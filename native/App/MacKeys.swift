@@ -1,5 +1,6 @@
-//  #683, stories 677-678: on a Mac, Enter or Command+Enter does what a text field's button does. Shift+Enter passes
-//  through, a new line in a growing field. A phone and an iPad keep their keyboard as it is.
+//  #683, story 678: on a Mac, Enter or Command+Enter does what a text field's button does. Shift+Enter passes
+//  through, a new line in a growing field. A phone and an iPad keep their keyboard as it is. Chat's bar has its own
+//  Return keys (story 749).
 
 import CoreTransferable
 import SwiftUI

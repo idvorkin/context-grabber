@@ -1817,34 +1817,34 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 
 #### Use Case:
 - **As** Igor, typing to Larry on the Mac
-- **I want** Enter or Command+Enter to send
+- **I want** Enter to send
 - **so that** my hands stay on the keyboard instead of reaching for the Send button
 
 #### Acceptance Criteria:
 - **Scenario:** Sending with a key
 - **Given:** the Mac build, a thread open, and words in the bar
-- **When:** I press Enter or Command+Enter
-- **Then:** the message sends and the bar empties, as a click on Send does
+- **When:** I press Enter, wherever the cursor stands
+- **Then:** the message sends and the bar empties, as a click on Send does; Command+Enter no longer sends in chat but starts a new line (story 749, Igor 2026-11-29: "Alt+Enter or Command+Enter if I want to add an insertion"); a short form's Command+Enter still confirms (story 678)
 
 ---
 
 ### User Story 679:
 
-- **Summary:** Start a new line in a Mac chat message with Shift+Enter
+- **Summary:** Start a new line in a Mac chat message with Shift+, Option+ or Command+Enter
 - **Status:** implemented on branch native/mac-send-keys (#683); the Mac build compiles. Not yet verified by pressing the keys on a Mac (the unsigned test runner refuses the UI test; Igor checks by hand)
 - **Issues:** [#683](https://github.com/idvorkin/context-grabber/issues/683)
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 
 #### Use Case:
 - **As** Igor, writing Larry a longer message on the Mac
-- **I want** Shift+Enter to start a new line
+- **I want** Shift+Enter, Option+Enter or Command+Enter to start a new line
 - **so that** I can break a message into lines without sending it half written
 
 #### Acceptance Criteria:
 - **Scenario:** A longer message
 - **Given:** the Mac build and words in the bar
-- **When:** I press Shift+Enter
-- **Then:** the bar starts a new line and nothing sends
+- **When:** I press Shift+Enter, Option+Enter or Command+Enter
+- **Then:** the bar starts a new line where the cursor stands and nothing sends
 
 ---
 

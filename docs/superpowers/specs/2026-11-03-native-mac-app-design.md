@@ -74,7 +74,7 @@ to bring it, so open it on the device that drew it — and, because no fix in th
 automatic report (#1254). A build with iCloud says what it always did: deleted, or not brought here yet.
 
 **Enter sends** (#683). Wherever the app asks Igor to type and then confirm, Enter confirms, on the Mac: chat's bar
-(where Command+Enter sends too and Shift+Enter is a new line, see the chat spec), renaming a board, adding a place, and
+(where Shift+Enter, Option+Enter and Command+Enter are a new line, see the chat spec), renaming a board, adding a place, and
 naming one. A
 problem report's note keeps Enter for a new line, because it is a long note, and sends with Command+Enter, as the report
 dialog already does. A key confirms only what the button would: a form missing what it needs stays as it is.

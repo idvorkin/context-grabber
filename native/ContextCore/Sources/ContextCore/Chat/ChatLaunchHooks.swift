@@ -41,7 +41,7 @@ public struct ChatViewHooks: Equatable, Sendable {
   public var imageOpen: Bool
   /// `GRABBER_CHAT_REVIEW=open`: a blog-review card's first note.
   public var reviewOpen: Bool
-  /// `GRABBER_CHAT_ENTER=<words>`: those words and two new lines, written in the open thread's bar as a keyboard would.
+  /// `GRABBER_CHAT_ENTER=<words>`: those words and a new line, written in the open thread's bar as a keyboard would.
   public var enter: String?
 
   public init(_ env: [String: String] = [:]) {
