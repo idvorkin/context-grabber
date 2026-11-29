@@ -207,8 +207,11 @@ covers the screen with the trainer's own drill, the same one as in the trainer a
   today, and the heading says the ledger's own name for it (*Today*, *Last 7 days*, *Last 30 days*); it opens on
   *Week* until another is picked, then on the last one picked, kept per app (story 239, trainer story 075, #35).
   Under the grid, the trailing 30 days are a calendar in week rows, each day coloured in four steps of the busiest
-  day by how many answers it had, with a *Practiced / Right / Wrong* switch; a day with no answers is blank, and
-  tapping a day says its numbers (story 568, trainer story 076). *Misses first* still reads all time.
+  day by how many answers it had, with a *Practiced / Right / Wrong / % Right* switch. *% Right* colours each
+  practised day by its right answers over all its answers on a fixed scale (under 50%, 50–74%, 75–89%, 90% and up)
+  rather than against the busiest day, so a day with every answer wrong still shows; a day with no answers is blank,
+  and tapping a day says its numbers and its percent right (story 568, trainer stories 076 and 077, #1531).
+  *Misses first* still reads all time.
   A Stats load that fails shows as a copyable error in the sheet, with the days asked for and the answers waiting
   (#563). When the ledger refuses the phone's key (it answers 401 or 403), the error also says what to do: the
   phone's pairing has lapsed or was refused, so ask Larry in chat for a pair link and paste it into *Pair with code*

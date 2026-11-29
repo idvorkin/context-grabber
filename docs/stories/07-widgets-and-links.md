@@ -626,8 +626,8 @@ apart."*
 ### User Story 568:
 
 - **Summary:** The drill's Stats show the last 30 days as a calendar heat map
-- **Status:** native app only: comes with think-a-card-trainer v0.3.10 (the calendar is the library's, trainer story 076, PR #51, verified there by its host tests: sources summed per Pacific day, empty days blank, the clock change, the colour steps), pinned here in [20e762c5](https://github.com/idvorkin/context-grabber/commit/20e762c5); verified by host `just native-test` and the Mac build (resolves ThinkACard 0.3.10); *Stats* on the phone not yet
-- **Issues:** [think-a-card-trainer#35](https://github.com/idvorkin/think-a-card-trainer/issues/35)
+- **Status:** native app only: comes with think-a-card-trainer v0.3.10 (the calendar is the library's, trainer story 076, PR #51, verified there by its host tests: sources summed per Pacific day, empty days blank, the clock change, the colour steps), pinned here in [20e762c5](https://github.com/idvorkin/context-grabber/commit/20e762c5); verified by host `just native-test` and the Mac build (resolves ThinkACard 0.3.10); the *% Right* view comes with think-a-card-trainer v0.3.11 (trainer story 077, PR #52, verified there by its host tests: the percent maths, the fixed steps and their edges, a practised day never blank), pinned here in [bc08054f](https://github.com/idvorkin/context-grabber/commit/bc08054f); verified by host `just test` and the Mac build (resolves ThinkACard 0.3.11 at 940a1c0); *Stats* on the phone not yet
+- **Issues:** [think-a-card-trainer#35](https://github.com/idvorkin/think-a-card-trainer/issues/35), [#1531](https://github.com/idvorkin/context-grabber/issues/1531) (Igor: *"Add percent correct to chart"*)
 - **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
 
 Igor, 2026-11-23: *"a calendar view with a heat map of the days of the month: the last trailing 30 days by day, and
@@ -635,7 +635,8 @@ a color heat map by how many practiced. Maybe I can flip to right and wrong."*
 
 #### Use Case:
 - **As a** man drilling his stack
-- **I want to** see the last 30 days as a calendar coloured by how much I practised, and flip it to right or wrong
+- **I want to** see the last 30 days as a calendar coloured by how much I practised, and flip it to right, wrong or
+  percent right
 - **so that** I can see which days I drilled and how they went at a glance
 
 #### Acceptance Criteria:
@@ -644,8 +645,11 @@ a color heat map by how many practiced. Maybe I can flip to right and wrong."*
 - **When:** I open *Stats*, whatever stretch is picked (story 239)
 - **Then:** under the grid the 30 Pacific days ending today sit in week rows, each day coloured in one of four steps
   of the busiest day's answers from every source; a day without answers is blank; tapping a day says its answers,
-  right and wrong; a *Practiced / Right / Wrong* switch above the calendar colours the days by all answers, the
-  right ones or the misses, each on its own scale
+  right and wrong; a *Practiced / Right / Wrong / % Right* switch above the calendar colours the days by all
+  answers, the right ones or the misses, each on its own scale, or in teal by percent right: each practised day's right
+  answers over all its answers, rounded to a whole percent, in four fixed steps (under 50%, 50–74%, 75–89%, 90% and
+  up) whatever the busiest day, where a day with every answer wrong shows the lightest step, not blank, the legend
+  runs from *<50%* to *90%+*, and tapping a day adds its percent right after its answers, right and wrong
 
 ---
 
