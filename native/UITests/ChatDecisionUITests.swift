@@ -18,9 +18,9 @@ final class ChatDecisionUITests: XCTestCase {
     ProcessInfo.processInfo.environment["GRABBER_FAKE_COCKPIT"].flatMap { $0.isEmpty ? nil : $0 }
   }
 
-  private func fakeCockpit(other: Bool = false, long: Bool = false) throws -> String {
+  private func fakeCockpit(other: Bool = false, long: Bool = false, link: Bool = false) throws -> String {
     guard let cockpit else { throw XCTSkip("needs the fake Cockpit: run scripts/native/test-chat-ui.sh") }
-    try post(cockpit, "/fake/asks", ["open": true, "other": other, "long": long])
+    try post(cockpit, "/fake/asks", ["open": true, "other": other, "long": long, "link": link])
     return cockpit
   }
 
@@ -323,6 +323,27 @@ final class ChatDecisionUITests: XCTestCase {
   }
 
   /// Story 830: a refused answer leaves the card, buttons live, with a copyable problem.
+  /// Story 1703 (bead context-grabber-7p7e): a web address in a card's context is a link, and a tap on it opens the page
+  /// in Safari.
+  func testALinkInTheContextOpensInSafari() throws {
+    let cockpit = try fakeCockpit(link: true)
+    let app = launch(cockpit, ["GRABBER_INBOX": "open"])
+
+    let decisions = app.buttons["chat-decisions"]
+    XCTAssertTrue(decisions.appears(within: 20), app.debugDescription)
+    let three = NSPredicate(format: "label CONTAINS %@", "Decisions (3)")
+    wait(for: [expectation(for: three, evaluatedWith: decisions)], timeout: 10)
+    decisions.tap()
+    let card = app.otherElements["decision-card-igor2-88g.879"]
+    XCTAssertTrue(card.appears(within: 10), app.debugDescription)
+    let link = card.links.firstMatch
+    XCTAssertTrue(link.appears(within: 5), "the address is a link: \(app.debugDescription)")
+    link.tap()
+    let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+    XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 20), "the page opens in Safari")
+    app.activate()
+  }
+
   func testARefusedAnswerLeavesTheCardWithACopyableProblem() throws {
     let cockpit = try fakeCockpit()
     let app = launch(cockpit, ["GRABBER_LINK": "grabbernative://chat?thread=igor2-88g.880"])

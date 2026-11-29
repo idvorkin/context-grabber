@@ -40,6 +40,12 @@ is marked *Default*; with no default, the one he recommends is marked *Recommend
 an expiry: *Expires in 5 h*, or *Expired 2 d ago* in orange. An expired ask is still open and still answerable: nothing
 happens by itself when it expires, as on the Cockpit. A **⋯** menu on the card holds the other ways to finish it.
 
+**Links in the context** (Igor, 2026-11-29, bead context-grabber-7p7e: *"ask cards should make URLs in the
+context tappable"*). A web address Larry writes in the context, such as the page an ask asks Igor to pick from, is a
+link in the accent colour; the rest of the context keeps its look. A tap on the link opens it as a link in a chat
+message does: a Cockpit thread the app knows in the app, any other page in the browser. A tap anywhere else on the
+context still opens or closes it.
+
 **Other.** Under the options, every card has one more button, *Other…*, for an answer in Igor's own words. A tap opens
 a text field under it with the microphone beside *Send*, as in a chat: he types or dictates, reads what he said, and
 *Send* answers the ask with his words. *Send* stays off until there are words. The words dictated here stay in this
@@ -185,6 +191,8 @@ problem carries. Every problem is copyable, naming the screen, the operation and
   with *Open chat*; with no open ask there is no row.
 - A card answered, closed or abandoned on *Decisions* gives way to its line there at once, the last card too, and is
   not left on screen answered and still tappable (#1072).
+- A web address in a card's context is a tappable link that opens as a chat message's link does (a web page in the
+  browser); the rest of the context looks as before, and a tap elsewhere on it still opens or closes it.
 - Every card has *Other…* under its options; it opens a field with the microphone and *Send*, and *Send* answers the ask
   with Igor's words exactly as the Inbox's free-text answer (*DECISION: \<the words\>*), giving way to *Decided: \<the
   words\>* in the ask's chat as an option does. *Send* is off with no words.

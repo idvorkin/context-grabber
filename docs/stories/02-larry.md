@@ -3313,6 +3313,29 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ---
 
+### User Story 1703:
+
+- **Summary:** A link in a decision card's context opens when I tap it
+- **Status:** native app: implemented in [66f07147](https://github.com/idvorkin/context-grabber/commit/66f07147), the card's context drawn with the chat bubble's link detection; verified by the lint and host rungs (`just test`) and the iPad Pro 11-inch (M5) simulator (rung 2, 2026-11-29: `ChatDecisionUITests` 8/8 against the fake Cockpit, `testALinkInTheContextOpensInSafari` new: the address is a link on *Decisions* and a tap opens Safari; the fold and long-card tests still open and close the context with a tap); the thread's card, the whiteboard popup and a device not yet seen
+- **Issues:** bead context-grabber-7p7e (Igor via Larry, 2026-11-29 11:25: *"ask cards should make URLs in the context
+  tappable"*; on ask igor2-88g.1897 the pick-page link in the card's context was plain text)
+- **Spec:** [Decision cards in Chat](../superpowers/specs/2026-11-14-chat-decision-cards-design.md), *Links in the context*
+
+#### Use Case:
+- **As** Igor, reading a decision card whose context names a page to look at
+- **I want to** tap the address in the context and have the page open
+- **so that** I can see what Larry is asking about without copying the address by hand
+
+#### Acceptance Criteria:
+- **Scenario:** A context with a web address
+- **Given:** a decision card, in its chat or on *Decisions*, whose context holds a web address
+- **When:** I look at the card and tap the address
+- **Then:** the address is drawn as a link in the accent colour and the rest of the context looks as before; the tap
+  opens the page as a link in a chat message does (a Cockpit thread the app knows in the app, any other page in the
+  browser); a tap elsewhere on the context still opens or closes it; a context with no address is unchanged
+
+---
+
 ### User Story 1134:
 
 - **Summary:** Every message I send Larry says which build of the app sent it
