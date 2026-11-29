@@ -432,26 +432,33 @@ at once with **Not sent yet** until the Cockpit has it, and the bar empties at o
 still up for the next message — typed or dictated alike (#449).
 
 **Sending from a Mac's keyboard** (Igor, 2026-11-05, #683: *"Either Command+Enter or Enter should work in all the dialogues
-to hit send."*). On the Mac, Enter sends and Command+Enter sends. Shift+Enter starts a new line, for a longer message. Both
-send only what Send itself would: with nothing to send, or with the thread still waiting to exist, a key does nothing and
-the words stay. A phone and an iPad keep the keyboard they have, where Return starts a new line, except for the double
-Return below.
+to hit send."*; changed for chat on 2026-11-29, below). On the Mac, Enter sends, wherever the cursor stands in the bar.
+Shift+Enter, Option+Enter and Command+Enter start a new line, for a longer message. Enter sends only what Send itself
+would: with nothing to send, or with the thread still waiting to exist, it does nothing and the words stay.
 
-**Two quick Returns send** (Igor, 2026-11-14: *"two enters is an auto-send. Trim the two enters before doing the
-auto-send"*, then *"Make it two enters and two enters very quickly"*). He dictates into the bar by voice and wants to
-send without touching the phone by ending with a double Return. At the end of a message with words in it, two Returns
-at most 400 milliseconds apart send it, exactly as Send would, with the blank lines and any spaces at its end
-taken off. It holds for every way a Return arrives: the on-screen keyboard, a hardware keyboard (Shift+Enter on the
-Mac), or a dictation tool. A tool that types both new lines at once, in one go, counts as two quick Returns, and so does
-a paste that ends in a blank line. Everything else is an ordinary new line:
-- two Returns further apart than that, which leave a blank line for a new paragraph;
-- Returns in the middle of the words, wherever the cursor stands;
-- a deletion, even one that leaves blank lines at the end (cutting the last paragraph, or the last letter of a line
-  under a blank one), which never sends and never counts as the first of two Returns;
-- a bar with no words, or only spaces and new lines, which never sends (an attachment alone still needs Send);
+**One Return sends** (Igor, 2026-11-29: *"Let's have a single Enter send data on the chat, so I don't think we need to
+do double Enter here"*, then *"And then Alt+Enter or Command+Enter if I want to add an insertion"*; it replaces the two
+quick Returns of 2026-11-14). He dictates into the bar by voice and wants to send without touching the phone by ending
+with a Return. At the end of a message with words in it, one Return sends it, exactly as Send would, with the new line
+and any blank lines and spaces at its end taken off, and the bar empties. It holds for every way a Return arrives at the
+end: the on-screen keyboard, a hardware keyboard, or a dictation tool such as Wispr Flow that ends what it writes with a
+new line. Words and their new line written in one go send as typed words and a Return do, and so does a paste that ends
+in a new line, since the bar can't tell the two apart.
+
+On a hardware keyboard (an iPad's, a phone's, the Mac's), Shift+Return, Option+Return and Command+Return put a new line
+where the cursor stands and never send, for a message of more than one line. The on-screen keyboard has no such key:
+there a Return at the end always sends, so a message typed on the phone's own keys is one paragraph, or gets its lines
+from a Return typed in the middle of the words, from a paste, or from a hardware keyboard.
+
+Everything else is an ordinary new line, and sends nothing:
+- a Return in the middle of the words, wherever the cursor stands, on any keyboard but the Mac's (where Enter sends);
+- a paste or a dictation tool's insert that has new lines inside it but doesn't end in one;
+- a deletion, even one that leaves a new line at the end (cutting the last paragraph, or the last letter of a line
+  under a blank one), which never counts as a Return;
+- a Return in a bar with no words, or only spaces and new lines (an attachment alone still needs Send);
 - a quote put into the bar by *Quote in reply*, and the words the chat's own mic writes in, which already end in a
-  blank line or arrive whole and are never taken for Returns;
-- a thread still waiting to exist, or anything else Send itself would refuse: the Returns stay as new lines.
+  blank line or arrive whole and are never taken for a Return;
+- a thread still waiting to exist, or anything else Send itself would refuse: the Return stays as a new line.
 
 **Bigger and smaller text on a Mac** (Igor, 2026-11-07, #781: *"Chat window should support font bigger smaller"*). On
 the Mac, the View menu has *Bigger Text* (Command+=), *Smaller Text* (Command+Minus) and *Actual Size*
@@ -842,8 +849,10 @@ asked him to confirm the build and he couldn't tell; only board pictures said).
   `dictation_stop` and `dictation_error` lines (the problem report's) carry the recognizer's side. Never the words.
 - `chat` no_address, once at each launch of a simulator with no address, says why chat reaches nothing; `inbox` no_address
   (how many wait, what asked) at each send it held back; a refresh that could not run says the same in its reason.
-- `chat` double_enter_sent (thread, how the Returns came: two changes or one, and for two the gap in milliseconds) at
-  each send the two Returns made. Never the words.
+- `chat` enter_sent (thread, and how the Return came: alone, or in one change with words, as a dictation tool or a
+  paste writes it) at each send a Return at the end made. Never the words.
+- `chat` new_line_key (thread, which key: shift, option or command, and whether the cursor stood at the end) at each new
+  line a hardware keyboard's modified Return put in the bar. Never the words.
 - `chat` image_pasted says how a picture came in (the button or the Mac's paste) and its bytes; a clipboard picture that
   could not be read logs the same line with what the clipboard held instead.
 - `chat` events for the press-and-hold menu: reaction (yes or no, thread, message id, whether it was the newest), quote
@@ -909,10 +918,10 @@ asked him to confirm the build and he couldn't tell; only board pictures said).
 - A sent message its thread never lists stops showing as pending five minutes after the send, so *Yes* on Larry's
   newest message there goes as the bare word; seven days after the send it is gone from the phone, thread opened or
   not. A message the thread lists is gone at that read. Messages an older build stored still load, in one state each.
-- Dictating "see you at noon" and ending with two quick Returns sends "see you at noon" with no blank line after it and
-  empties the bar; two slow Returns leave a blank line and send nothing; two quick Returns between two lines of words,
-  or in an empty bar, send nothing; deleting the last paragraph under a blank line sends nothing; a dictation tool's two new lines in one go send as two quick Returns do; *Quote in
-  reply* still sends nothing.
+- Dictating "see you at noon" and ending with one Return sends "see you at noon" with no new line after it and empties
+  the bar; a dictation tool's words and new line in one go send the same; a Return between two lines of words, or in an
+  empty bar, sends nothing; Shift+, Option+ or Command+Return on a hardware keyboard put a new line at the cursor and
+  send nothing; deleting the last paragraph under a blank line sends nothing; *Quote in reply* still sends nothing.
 - On the Mac, Command+= makes chat's text one size bigger and Command+Minus one smaller, Command+0 puts it back, the
   size is the same after a relaunch, and nothing outside chat changes size.
 - On the Mac, a picture copied in another app makes *Paste image* live on coming back to the window, and Command+V or

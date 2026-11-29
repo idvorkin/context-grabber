@@ -1755,9 +1755,11 @@ private struct ComposeBar: View {
   @State private var pickProblem: BugProblem?
   /// A new field after each send (#449): clearing the text alone could leave the old words in a field still editing.
   @State private var field = 0
-  /// Two quick Returns at the end of the words send (story 749).
-  @State private var enters = ChatDoubleEnter()
-  /// GRABBER_CHAT_ENTER=<words>: the words and two new lines land in the bar as typing would, for the simulator.
+  /// One Return at the end of the words sends (story 749).
+  @State private var enters = ChatEnter()
+  /// Where the cursor stands, so a modified Return's new line goes there (story 1704).
+  @State private var selection: TextSelection?
+  /// GRABBER_CHAT_ENTER=<words>: the words and a new line land in the bar as dictation would, for the simulator.
   @State private var enterHook = LaunchHooks.current.chat.enter
   @FocusState private var focused: Bool
 
@@ -1825,15 +1827,13 @@ private struct ComposeBar: View {
         }
         .disabled(!hasImage)
         .accessibilityLabel("Paste image")
-        TextField("Message \(answeredBy)", text: $draft.text, axis: .vertical)
+        TextField("Message \(answeredBy)", text: $draft.text, selection: $selection, axis: .vertical)
           .lineLimit(1...6)
           .padding(.horizontal, 12).padding(.vertical, 8)
           .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 18))
           .accessibilityIdentifier("chat-compose")
           .focused($focused)
-          .macEnterConfirms {
-            if ChatNewThread.canSend(target, draftReady: draft.canAdd) { send() }
-          }
+          .onKeyPress(.return, phases: .down) { returnKey($0) }
           .macPastesImage { paste(from: "mac_paste") }
           .id(field)
         MicButton(voice: voice, thread: thread, draft: draft.text)
@@ -1852,7 +1852,7 @@ private struct ComposeBar: View {
     .fileImporter(isPresented: $picking, allowedContentTypes: [.data]) { attach($0) }
     // The words stream into the draft as Igor speaks, after what was typed, for him to read before he sends (#448).
     .onChange(of: voice.words) { _, _ in takeWords() }
-    .onChange(of: draft.text) { old, new in sendOnDoubleEnter(from: old, to: new) }
+    .onChange(of: draft.text) { old, new in sendOnEnter(from: old, to: new) }
     .onChange(of: quoting) { _, message in
       if let message { take(quote: message) }
     }
@@ -1866,7 +1866,7 @@ private struct ComposeBar: View {
       if ChatNewThread.focusesOnOpen(target, recording: voice.recording) { focused = true }
       if let words = enterHook {
         enterHook = nil
-        draft.text = words + "\n\n"
+        draft.text = words + "\n"
       }
     }
     .onDisappear { voice.cancel(thread: thread, why: "left_thread") }
@@ -1946,18 +1946,48 @@ private struct ComposeBar: View {
     pickProblem = nil
   }
 
-  /// Story 749: the words, their blank lines off, go as Send would send them; what Send would refuse stays as typed.
-  private func sendOnDoubleEnter(from old: String, to new: String) {
-    let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
-    guard let asked = enters.change(from: old, to: new, at: nowMs),
-      ChatNewThread.canSend(target, draftReady: draft.canAdd)
+  /// Story 749: the words, their new line off, go as Send would send them; what Send would refuse stays as typed.
+  private func sendOnEnter(from old: String, to new: String) {
+    guard let asked = enters.change(from: old, to: new), ChatNewThread.canSend(target, draftReady: draft.canAdd)
     else { return }
-    var fields: [String: Any] = ["thread": thread, "how": asked.gapMs == nil ? "one_change" : "two_changes"]
-    if let gap = asked.gapMs { fields["gap_ms"] = Int(gap) }
-    chat.logAction("double_enter_sent", fields)
+    chat.logAction("enter_sent", ["thread": thread, "how": asked.alone ? "return" : "with_words"])
     enters.willWrite(asked.text)
     draft.text = asked.text
     send()
+  }
+
+  /// Story 1704: on a hardware keyboard, Shift-, Option- and Command-Return put a new line at the cursor and never send.
+  /// On a Mac a plain Return sends wherever the cursor stands (story 677); elsewhere it goes into the field, and the
+  /// rule reads it there as any keyboard's Return.
+  private func returnKey(_ press: KeyPress) -> KeyPress.Result {
+    if !press.modifiers.isDisjoint(with: [.shift, .option, .command]) {
+      newLine(
+        key: press.modifiers.contains(.command) ? "command" : press.modifiers.contains(.option) ? "option" : "shift")
+      return .handled
+    }
+    #if targetEnvironment(macCatalyst)
+      if ChatNewThread.canSend(target, draftReady: draft.canAdd) { send() }
+      return .handled
+    #else
+      return .ignored
+    #endif
+  }
+
+  /// A new line where the cursor stands, written by the bar itself so it is not read as a Return; with no cursor known,
+  /// at the end. `key`: which modifier asked, for the log.
+  private func newLine(key: String) {
+    let text = draft.text
+    var range = (text.count, text.count)
+    if case .selection(let picked) = selection?.indices {
+      // Clamped first: an index from before the last edit can point past the text.
+      let offset = { (index: String.Index) in text[..<min(index, text.endIndex)].count }
+      range = (offset(picked.lowerBound), offset(picked.upperBound))
+    }
+    let (new, cursor) = ChatEnter.newLine(in: text, from: range.0, to: range.1)
+    enters.willWrite(new)
+    draft.text = new
+    selection = TextSelection(insertionPoint: new.index(new.startIndex, offsetBy: cursor))
+    chat.logAction("new_line_key", ["thread": thread, "key": key, "at_end": range.0 == text.count])
   }
 
   private func send() {
@@ -1970,6 +2000,7 @@ private struct ComposeBar: View {
       // The message took the words heard so far: a recording still going stops, so none come back (#546).
       voice.sent(thread: thread)
       preview = nil
+      selection = nil
       clearProblems()
       let wasFocused = focused
       field += 1
