@@ -635,7 +635,8 @@ a color heat map by how many practiced. Maybe I can flip to right and wrong."*
 
 #### Use Case:
 - **As a** man drilling his stack
-- **I want to** see the last 30 days as a calendar coloured by how much I practised, and flip it to right or wrong
+- **I want to** see the last 30 days as a calendar coloured by how much I practised, and flip it to right, wrong or
+  percent right
 - **so that** I can see which days I drilled and how they went at a glance
 
 #### Acceptance Criteria:
@@ -644,16 +645,11 @@ a color heat map by how many practiced. Maybe I can flip to right and wrong."*
 - **When:** I open *Stats*, whatever stretch is picked (story 239)
 - **Then:** under the grid the 30 Pacific days ending today sit in week rows, each day coloured in one of four steps
   of the busiest day's answers from every source; a day without answers is blank; tapping a day says its answers,
-  right and wrong; a *Practiced / Right / Wrong* switch above the calendar colours the days by all answers, the
-  right ones or the misses, each on its own scale
-
-- **Scenario:** Percent right
-- **Given:** the drill's *Stats* calendar has days with answers
-- **When:** I pick *% Right* on the switch
-- **Then:** each practised day is coloured teal by its right answers over all its answers, rounded to a whole
-  percent, in four fixed steps (under 50%, 50–74%, 75–89%, 90% and up) whatever the busiest day; a day with every
-  answer wrong shows the lightest step, not blank; a day without answers stays blank; the legend runs from *<50%*
-  to *90%+*; tapping a day adds its percent right after its answers, right and wrong
+  right and wrong; a *Practiced / Right / Wrong / % Right* switch above the calendar colours the days by all
+  answers, the right ones or the misses, each on its own scale, or in teal by percent right: each practised day's right
+  answers over all its answers, rounded to a whole percent, in four fixed steps (under 50%, 50–74%, 75–89%, 90% and
+  up) whatever the busiest day, where a day with every answer wrong shows the lightest step, not blank, the legend
+  runs from *<50%* to *90%+*, and tapping a day adds its percent right after its answers, right and wrong
 
 ---
 
