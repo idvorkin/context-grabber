@@ -627,7 +627,7 @@ apart."*
 
 - **Summary:** The drill's Stats show the last 30 days as a calendar heat map
 - **Status:** native app only: comes with think-a-card-trainer v0.3.10 (the calendar is the library's, trainer story 076, PR #51, verified there by its host tests: sources summed per Pacific day, empty days blank, the clock change, the colour steps), pinned here in [20e762c5](https://github.com/idvorkin/context-grabber/commit/20e762c5); verified by host `just native-test` and the Mac build (resolves ThinkACard 0.3.10); *Stats* on the phone not yet
-- **Issues:** [think-a-card-trainer#35](https://github.com/idvorkin/think-a-card-trainer/issues/35)
+- **Issues:** [think-a-card-trainer#35](https://github.com/idvorkin/think-a-card-trainer/issues/35), [#1531](https://github.com/idvorkin/context-grabber/issues/1531) (Igor: *"Add percent correct to chart"*)
 - **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
 
 Igor, 2026-11-23: *"a calendar view with a heat map of the days of the month: the last trailing 30 days by day, and
@@ -646,6 +646,14 @@ a color heat map by how many practiced. Maybe I can flip to right and wrong."*
   of the busiest day's answers from every source; a day without answers is blank; tapping a day says its answers,
   right and wrong; a *Practiced / Right / Wrong* switch above the calendar colours the days by all answers, the
   right ones or the misses, each on its own scale
+
+- **Scenario:** Percent right
+- **Given:** the drill's *Stats* calendar has days with answers
+- **When:** I pick *% Right* on the switch
+- **Then:** each practised day is coloured teal by its right answers over all its answers, rounded to a whole
+  percent, in four fixed steps (under 50%, 50–74%, 75–89%, 90% and up) whatever the busiest day; a day with every
+  answer wrong shows the lightest step, not blank; a day without answers stays blank; the legend runs from *<50%*
+  to *90%+*; tapping a day adds its percent right after its answers, right and wrong
 
 ---
 
