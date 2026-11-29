@@ -1811,7 +1811,7 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 ### User Story 677:
 
 - **Summary:** Send a chat message from the Mac's keyboard
-- **Status:** implemented on branch native/mac-send-keys (#683); the Mac build compiles. Not yet verified by pressing the keys on a Mac (the unsigned test runner refuses the UI test; Igor checks by hand)
+- **Status:** implemented on branch native/mac-send-keys (#683); the Mac build compiles. Not yet verified by pressing the keys on a Mac (the unsigned test runner refuses the UI test; Igor checks by hand); Command+Enter in chat a new line instead of a send since [f09fc24b2](https://github.com/idvorkin/context-grabber/commit/f09fc24b2) (story 749, bead context-grabber-lmao), the Mac build compiles, `MacKeysUITests` updated and not run (it needs the signed Mac build)
 - **Issues:** [#683](https://github.com/idvorkin/context-grabber/issues/683)
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md), [Grabber Native on the Mac](../superpowers/specs/2026-11-03-native-mac-app-design.md)
 
@@ -1831,7 +1831,7 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 ### User Story 679:
 
 - **Summary:** Start a new line in a Mac chat message with Shift+, Option+ or Command+Enter
-- **Status:** implemented on branch native/mac-send-keys (#683); the Mac build compiles. Not yet verified by pressing the keys on a Mac (the unsigned test runner refuses the UI test; Igor checks by hand)
+- **Status:** implemented on branch native/mac-send-keys (#683); the Mac build compiles. Not yet verified by pressing the keys on a Mac (the unsigned test runner refuses the UI test; Igor checks by hand); Option+Enter and Command+Enter too, the new line at the cursor, since [f09fc24b2](https://github.com/idvorkin/context-grabber/commit/f09fc24b2) (story 749, bead context-grabber-lmao), the Mac build compiles, `MacKeysUITests` updated and not run (it needs the signed Mac build)
 - **Issues:** [#683](https://github.com/idvorkin/context-grabber/issues/683)
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 
