@@ -1,8 +1,8 @@
 //  Story 749: one Return at the end of a chat message sends it, the new line taken off (Igor, 2026-11-29: "Let's have a
 //  single Enter send data on the chat, so I don't think we need to do double Enter here"). The bar feeds every change of
 //  its text here; whatever wrote the change (the on-screen keyboard, a hardware one, a dictation tool) looks the same,
-//  so the rule reads only the text. A hardware keyboard's Shift-, Option- and Command-Return write their new line
-//  through `newLine`, and the bar marks that write as its own.
+//  so the rule reads only the text. A hardware keyboard's Shift-, Option- and Command-Return (story 1704) write their
+//  new line through `newLine`, and the bar marks that write as its own.
 
 import Foundation
 
@@ -37,7 +37,10 @@ public struct ChatEnter: Sendable {
     // blank lines above it at the end, and that must not send the paragraph before it.
     guard !words.isEmpty, new.count >= old.count else { return nil }
     let (oldWords, oldNewlines) = Self.split(old)
-    guard newlines > oldNewlines else { return nil }
+    // Words and their new line written in one go after the end of a bar that already ended in a new line (a modified
+    // Return's, a quote's) add no trailing new line, yet they are a Return at the end all the same.
+    let wordsAddedAtTheEnd = newlines > 0 && words != oldWords && new.hasPrefix(old)
+    guard newlines > oldNewlines || wordsAddedAtTheEnd else { return nil }
     return Send(text: words, alone: words == oldWords)
   }
 

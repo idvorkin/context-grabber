@@ -1,4 +1,4 @@
-//  Stories 677, 679 and 749 (#683): on a Mac, Enter sends and Shift+, Option+ and Command+Enter start a new line. Runs only against the
+//  Stories 677, 679 and 1704 (#683): on a Mac, Enter sends and Shift+, Option+ and Command+Enter start a new line. Runs only against the
 //  Mac build, signed so the runner can load it (docs/TESTING.md): a simulator has no such keys to press.
 
 #if targetEnvironment(macCatalyst)

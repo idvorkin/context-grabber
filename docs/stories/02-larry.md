@@ -3033,22 +3033,37 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ### User Story 749:
 
-- **Summary:** One Return at the end of a message sends it, the new line taken off; Shift-, Option- or Command-Return on a hardware keyboard is a new line
-- **Status:** native app only: implemented as two quick Returns in [e4f9de0d](https://github.com/idvorkin/context-grabber/commit/e4f9de0d) (PR [#885](https://github.com/idvorkin/context-grabber/pull/885), bead context-grabber-94m), a deletion never counting as a Return since [9b744756](https://github.com/idvorkin/context-grabber/commit/9b744756); one Return sends, and Shift-, Option- and Command-Return are a new line, since [f09fc24b2](https://github.com/idvorkin/context-grabber/commit/f09fc24b2) (bead context-grabber-lmao, 2026-11-29); verified on the Mac 2026-11-29: `just native-test` (swift-format, SwiftLint, `ChatEnterTests` 13 cases: what counts as a Return, a deletion, a paste, a quote, and where a modified Return's new line goes) and the Mac build (`just native-build-mac`); on the iPad simulator (iPad Pro 11-inch (M5), the chat suite against the fake Cockpit): `ChatEnterUITests` sends a new chat's first message and the next by a Return typed at the end, with no new line after it on the Cockpit and the bar empty, and the rest of the chat suite passes but `ChatCallLiveHeartRateUITests`' switch-on test (bead context-grabber-pn6k, a call screen, not the bar). Not yet seen: a hardware keyboard's Shift-, Option- and Command-Return (XCUITest's synthesized Return reaches nothing in the bar on the iPad simulator, with or without a modifier), the phone's own keyboard and Wispr Flow's new line on a device; on an iPad with a keyboard, a Shift-Return should log `chat` new_line_key and no enter_sent
-- **Issues:** bead context-grabber-lmao (Igor, 2026-11-29: "Let's have a single Enter send data on the chat, so I don't think we need to do double Enter here", then "And then Alt+Enter or Command+Enter if I want to add an insertion")
+- **Summary:** One Return at the end of a message sends it, the new line taken off
+- **Status:** native app only: implemented as two quick Returns in [e4f9de0d](https://github.com/idvorkin/context-grabber/commit/e4f9de0d) (PR [#885](https://github.com/idvorkin/context-grabber/pull/885), bead context-grabber-94m), a deletion never counting as a Return since [9b744756](https://github.com/idvorkin/context-grabber/commit/9b744756); one Return sends since [f09fc24b2](https://github.com/idvorkin/context-grabber/commit/f09fc24b2) (bead context-grabber-lmao, 2026-11-29), and dictated words with their new line send after a bar that already ended in one (a quote, a modified Return's new line) since the review fix on branch native/chat-single-enter; verified on the Mac 2026-11-29: `just native-test` (swift-format, SwiftLint, `ChatEnterTests`: what counts as a Return, a deletion, a paste, a quote, dictation after a new line) and the Mac build (`just native-build-mac`); on the iPad simulator (iPad Pro 11-inch (M5), the chat suite against the fake Cockpit): `ChatEnterUITests` sends a new chat's first message and the next by a Return typed at the end, with no new line after it on the Cockpit and the bar empty, and the rest of the chat suite passes but `ChatCallLiveHeartRateUITests`' switch-on test (bead context-grabber-pn6k, a call screen, not the bar). Not yet seen: the phone's own keyboard and Wispr Flow's new line on a device
+- **Issues:** bead context-grabber-lmao (Igor, 2026-11-29: "Let's have a single Enter send data on the chat, so I don't think we need to do double Enter here")
 - **Spec:** [Chat with Larry in Grabber Native — One Return sends](../superpowers/specs/2026-10-25-native-chat-design.md)
 
 #### Use Case:
 - **As** Igor, dictating into a chat thread by voice with the phone out of reach
-- **I want to** end what I said with one Return and have it sent, and still break a message into lines from a hardware keyboard
-- **so that** I send hands-free, without a new line at the end of the message, and a longer message keeps its lines
+- **I want to** end what I said with one Return and have it sent
+- **so that** I send hands-free, without a new line at the end of the message
 
 #### Acceptance Criteria:
 - **Scenario:** Dictated, then one Return
 - **Given:** an open thread whose bar reads "see you at noon"
 - **When:** I press Return at the end, on the on-screen keyboard or a hardware one, or the dictation tool writes its new line
-- **Then:** "see you at noon" is sent as Send would send it, with nothing after "noon", and the bar is empty; a Return between two lines or in an empty bar sends nothing, a paste with new lines inside it that doesn't end in one sends nothing, deleting the last paragraph so a blank line ends the bar sends nothing, and *Quote in reply* still sends nothing
+- **Then:** "see you at noon" is sent as Send would send it, with nothing after "noon", and the bar is empty; dictated words and their new line written in one go send too, even after a bar that already ended in a new line; a Return between two lines or in an empty bar sends nothing, a paste with new lines inside it that doesn't end in one sends nothing, deleting the last paragraph so a blank line ends the bar sends nothing, and *Quote in reply* still sends nothing
 
+---
+
+### User Story 1704:
+
+- **Summary:** Shift-, Option- or Command-Return on a hardware keyboard is a new line in a chat message, never a send
+- **Status:** native app only: implemented in [f09fc24b2](https://github.com/idvorkin/context-grabber/commit/f09fc24b2) (bead context-grabber-lmao, 2026-11-29); verified on the Mac 2026-11-29: `just native-test` (`ChatEnterTests`: where a modified Return's new line goes, at the cursor or over the selection, and that the bar's own new line sends nothing) and the Mac build compiles (`just native-build-mac`). Not yet seen on a device: XCUITest's synthesized Return reaches nothing in the bar on the iPad simulator, with or without a modifier; on an iPad with a keyboard, a Shift-Return should log `chat` new_line_key and no enter_sent
+- **Issues:** bead context-grabber-lmao (Igor, 2026-11-29: "And then Alt+Enter or Command+Enter if I want to add an insertion")
+- **Spec:** [Chat with Larry in Grabber Native — One Return sends](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Igor, typing a longer chat message on an iPad, a phone with a keyboard, or the Mac
+- **I want to** break the message into lines with a modified Return
+- **so that** a longer message keeps its lines while a plain Return still sends
+
+#### Acceptance Criteria:
 - **Scenario:** A new line from a hardware keyboard
 - **Given:** an open thread whose bar reads "one", on an iPad, a phone with a keyboard, or the Mac
 - **When:** I press Shift-Return, Option-Return or Command-Return, then type "two"

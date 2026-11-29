@@ -1757,7 +1757,7 @@ private struct ComposeBar: View {
   @State private var field = 0
   /// One Return at the end of the words sends (story 749).
   @State private var enters = ChatEnter()
-  /// Where the cursor stands, so a modified Return's new line goes there (story 749).
+  /// Where the cursor stands, so a modified Return's new line goes there (story 1704).
   @State private var selection: TextSelection?
   /// GRABBER_CHAT_ENTER=<words>: the words and a new line land in the bar as dictation would, for the simulator.
   @State private var enterHook = LaunchHooks.current.chat.enter
@@ -1956,7 +1956,7 @@ private struct ComposeBar: View {
     send()
   }
 
-  /// Story 749: on a hardware keyboard, Shift-, Option- and Command-Return put a new line at the cursor and never send.
+  /// Story 1704: on a hardware keyboard, Shift-, Option- and Command-Return put a new line at the cursor and never send.
   /// On a Mac a plain Return sends wherever the cursor stands (story 677); elsewhere it goes into the field, and the
   /// rule reads it there as any keyboard's Return.
   private func returnKey(_ press: KeyPress) -> KeyPress.Result {

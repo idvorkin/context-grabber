@@ -33,6 +33,18 @@ final class ChatEnterTests: XCTestCase {
     XCTAssertEqual(type(["ok\n\n"]).0?.text, "ok", "two new lines at once still send, both taken off")
   }
 
+  func testDictatedWordsAndNewLineAfterABarEndingInANewLineSend() {
+    XCTAssertEqual(
+      type(["one\ntwo\n"], from: "one\n").0, .init(text: "one\ntwo", alone: false),
+      "after a modified Return's new line, dictation writes its words and new line")
+    let quote = "> Larry's words\n\n"
+    XCTAssertEqual(
+      type([quote + "ok\n"], from: quote).0, .init(text: "> Larry's words\n\nok", alone: false),
+      "after a quote's two new lines, dictation writes its words and one new line")
+    XCTAssertTrue(type(["xone\n"], from: "one\n").1.isEmpty, "an edit earlier in the text is not a Return")
+    XCTAssertTrue(type(["one\n "], from: "one\n").1.isEmpty, "a space after the new line is not a Return")
+  }
+
   func testAPasteWithNewLinesInsideButNotAtTheEndDoesNotSend() {
     XCTAssertTrue(type(["one\ntwo\nthree"]).1.isEmpty)
     XCTAssertTrue(type(["say ", "say one\n\ntwo"]).1.isEmpty)
@@ -83,7 +95,7 @@ final class ChatEnterTests: XCTestCase {
     XCTAssertEqual(rule.change(from: "hi", to: "hi\n"), .init(text: "hi", alone: true))
   }
 
-  /// A hardware keyboard's Shift-, Option- or Command-Return: the bar writes the new line itself, so nothing sends, and
+  /// Story 1704: a hardware keyboard's Shift-, Option- or Command-Return: the bar writes the new line itself, so nothing sends, and
   /// the next plain Return at the end does.
   func testAModifiedReturnsNewLineIsTheBarsOwnWrite() {
     var rule = ChatEnter()
