@@ -106,7 +106,8 @@ struct ChatDecisionCard: View {
       ChatDecisionCappedBody(cap: bodyCap) {
         VStack(alignment: .leading, spacing: 8) {
           if !ask.context.isEmpty {
-            Text(ask.context)
+            // Story 1703: a web address in the context is a link, opened as a chat message's is.
+            Text(ChatText.linked(ask.context))
               .font(.subheadline)
               .foregroundStyle(.secondary)
               .lineLimit(draft.contextOpen ? nil : 3)

@@ -3313,6 +3313,29 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ---
 
+### User Story 1703:
+
+- **Summary:** A link in a decision card's context opens when I tap it
+- **Status:** native app: in progress on branch `native/ask-card-links`
+- **Issues:** bead context-grabber-7p7e (Igor via Larry, 2026-11-29 11:25: *"ask cards should make URLs in the context
+  tappable"*; on ask igor2-88g.1897 the pick-page link in the card's context was plain text)
+- **Spec:** [Decision cards in Chat](../superpowers/specs/2026-11-14-chat-decision-cards-design.md), *Links in the context*
+
+#### Use Case:
+- **As** Igor, reading a decision card whose context names a page to look at
+- **I want to** tap the address in the context and have the page open
+- **so that** I can see what Larry is asking about without copying the address by hand
+
+#### Acceptance Criteria:
+- **Scenario:** A context with a web address
+- **Given:** a decision card, in its chat or on *Decisions*, whose context holds a web address
+- **When:** I look at the card and tap the address
+- **Then:** the address is drawn as a link in the accent colour and the rest of the context looks as before; the tap
+  opens the page as a link in a chat message does (a Cockpit thread the app knows in the app, any other page in the
+  browser); a tap elsewhere on the context still opens or closes it; a context with no address is unchanged
+
+---
+
 ### User Story 1134:
 
 - **Summary:** Every message I send Larry says which build of the app sent it
