@@ -20,6 +20,13 @@
    "branch": "native/page-chat-chip-1564",
    "at": 1796051857.557013,
    "until": "2026-12-01T15:17:37Z"
+  },
+  {
+   "id": 575,
+   "journey": "07-widgets-and-links.md",
+   "branch": "native/tac-tap-to-pair",
+   "at": 1796052804.191807,
+   "until": "2026-12-01T15:33:24Z"
   }
  ]
 }
