@@ -683,7 +683,7 @@ redeem and reads the phone's shared pairing.
 ### User Story 571:
 
 - **Summary:** The drill's Stats says where a pair link comes from
-- **Status:** native app only: implemented in [4e31ea21](https://github.com/idvorkin/context-grabber/commit/4e31ea21), verified by host tests (`DrillPairingHintTests`), the Mac build and the iPad Pro 11-inch (M5) simulator (`CardUITests` and the smoke); the words on an unpaired phone not yet seen
+- **Status:** native app only: implemented in [4e31ea21](https://github.com/idvorkin/context-grabber/commit/4e31ea21), verified by host tests (`DrillPairingHintTests`), the Mac build and the iPad Pro 11-inch (M5) simulator (`CardUITests` and the smoke); the words on an unpaired phone not yet seen; the words changed to *Tap Pair, then approve the card in your Cockpit Inbox* in [21cc567e](https://github.com/idvorkin/context-grabber/commit/21cc567e) (story 575), verified by host tests (`DrillPairingHintTests`)
 - **Issues:** [#1356](https://github.com/idvorkin/context-grabber/issues/1356)
 - **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
 
@@ -700,13 +700,58 @@ code comes from: Larry makes one on the box and sends it as a link.
 - **Given:** the phone is unpaired, its key expired or the ledger refused it
 - **When:** I open the drill's *Stats*
 - **Then:** beside *Pair with code* it says to ask Larry in chat for a pair link, and that the link lasts 10 minutes
+  (until story 575: now it says to tap *Pair* and approve the card in the Cockpit Inbox, and *Pair with code* sits
+  under *Have a code?*)
+
+---
+
+### User Story 575:
+
+- **Summary:** The drill's Stats pairs by an approve card in the Cockpit Inbox
+- **Status:** native app only: implemented in [21cc567e](https://github.com/idvorkin/context-grabber/commit/21cc567e) on think-a-card-trainer v0.3.12 (its story 078: *Pair*, the code shown, the copyable failure, verified by its host tests) and BugKit 0.3.19 (`CockpitPairing`); verified by host `just test` (`DrillPairingHintTests`) and the Mac build; there is no simulator hook for the drill's *Stats*, and the first real approval is Igor's, on a device
+- **Issues:** [think-a-card-trainer#53](https://github.com/idvorkin/think-a-card-trainer/issues/53)
+- **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
+
+Igor, 2026-11-30: *"Let's upgrade pairing code in ThinkaCard to be the same mechanism as everywhere else with that
+pair code."* A pasted code broke when pasted twice, and every device needed Larry. The trainer's story 078 adds
+*Pair* to *Stats*; this app hosts it with BugKit's shared Cockpit pairing (BugKit 0.3.19, its stories 042–045).
+
+#### Use Case:
+- **As a** man practising his stack in Grabber Native whose phone needs pairing
+- **I want to** tap *Pair* in the drill's *Stats* and approve the card in my Cockpit Inbox
+- **so that** I pair any device myself, without asking Larry for a link
+
+#### Acceptance Criteria:
+- **Scenario:** Pair by approving
+- **Given:** the phone is unpaired, its key expired or the ledger refused it
+- **When:** I tap *Pair* in the drill's *Stats*
+- **Then:** a 4-letter code shows large with *Approve this in your Cockpit Inbox*; a card *Pair Grabber Native on
+  <this device>? Code XXXX* lands in my Inbox; approving it says *Paired with the Cockpit until* the day, loads the
+  stats and sends the answers that waited with this app's own key; the session log says started, approved or
+  failed, never the code, the handle or the key
+
+- **Scenario:** Denied, lapsed or unreachable
+- **When:** I deny the card, nobody answers within 5 minutes, or the Cockpit can't be reached
+- **Then:** *Stats* shows why as a copyable error, with *Pair* to ask again; a pairing from before is untouched
+
+- **Scenario:** Which key the drill sends with
+- **Given:** the phone has an approve-card key and a link pairing (238)
+- **When:** the drill sends an answer or loads *Stats*
+- **Then:** the drill sends with the approve-card key while it is good; once it has lapsed or was refused, a link
+  pairing that still works takes over, and with neither good *Stats* asks to pair
+
+- **Scenario:** What Stats says
+- **Given:** the phone needs pairing, or a Stats load was refused (401, 403; story 227)
+- **When:** I open the drill's *Stats*
+- **Then:** it says to tap *Pair* and approve the card in my Cockpit Inbox, never to ask Larry; *Pair with code* is
+  under *Have a code?*
 
 ---
 
 ### User Story 227:
 
 - **Summary:** A Stats load that fails in the drill is a copyable error
-- **Status:** native app only: implemented in [f0f149e](https://github.com/idvorkin/context-grabber/commit/f0f149e) (#563), on the drill of story 220; verified by a simulator build only, the failure itself not yet seen on a simulator or the phone; a refused key (401, 403) says to ask Larry in chat for a pair link in [3231680d](https://github.com/idvorkin/context-grabber/commit/3231680d) (#1371), verified by host tests (`DrillPairingHintTests`), the Mac build, and the iPad Pro 11-inch (M5) simulator (`CardUITests`; the refusal itself not yet seen on a device)
+- **Status:** native app only: implemented in [f0f149e](https://github.com/idvorkin/context-grabber/commit/f0f149e) (#563), on the drill of story 220; verified by a simulator build only, the failure itself not yet seen on a simulator or the phone; a refused key (401, 403) says to ask Larry in chat for a pair link in [3231680d](https://github.com/idvorkin/context-grabber/commit/3231680d) (#1371), verified by host tests (`DrillPairingHintTests`), the Mac build, and the iPad Pro 11-inch (M5) simulator (`CardUITests`; the refusal itself not yet seen on a device); since [21cc567e](https://github.com/idvorkin/context-grabber/commit/21cc567e) (story 575) it says to tap *Pair* and approve the card in the Cockpit Inbox instead, verified by host tests (`DrillPairingHintTests`)
 - **Issues:** [#563](https://github.com/idvorkin/context-grabber/issues/563), [#1371](https://github.com/idvorkin/context-grabber/issues/1371)
 - **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
 
@@ -727,8 +772,8 @@ lapsed, and nothing said so or what to do (#1371).
 - **Scenario:** The ledger refuses the phone's key
 - **Given:** the phone's pairing has lapsed or the ledger refuses its key
 - **When:** I open *Stats* and the ledger answers 401 or 403
-- **Then:** the copyable error says the pairing has lapsed or was refused and to ask Larry in chat for a pair link to
-  paste into *Pair with code*; any other failure reads as before
+- **Then:** the copyable error says the pairing has lapsed or was refused and to tap *Pair* and approve the card in
+  the Cockpit Inbox (story 575); any other failure reads as before
 
 ---
 

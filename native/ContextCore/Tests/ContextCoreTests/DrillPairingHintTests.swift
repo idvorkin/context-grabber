@@ -8,10 +8,11 @@ final class DrillPairingHintTests: XCTestCase {
     let said = DrillPairingHint.explained("Could not load the stats: the ledger answered 401")
     XCTAssertTrue(said.hasPrefix("Could not load the stats: the ledger answered 401. "), said)
     XCTAssertTrue(said.contains("pairing has lapsed or was refused"), said)
-    XCTAssertTrue(said.contains("ask Larry in chat for a pair link"), said)
-    XCTAssertTrue(said.contains("Pair with code"), said)
+    // Story 575: the way back is *Pair* and the approve card, not a link from Larry.
+    XCTAssertTrue(said.contains("tap Pair below and approve the card in your Cockpit Inbox"), said)
+    XCTAssertFalse(said.contains("ask Larry"), said)
     XCTAssertTrue(
-      DrillPairingHint.explained("Could not load the stats: the ledger answered 403").contains("Pair with code"))
+      DrillPairingHint.explained("Could not load the stats: the ledger answered 403").contains("Cockpit Inbox"))
   }
 
   func testAnyOtherFailureReadsAsBefore() {
@@ -23,11 +24,10 @@ final class DrillPairingHintTests: XCTestCase {
     }
   }
 
-  /// Story 571 (#1356): while the phone needs pairing, Stats says where a code comes from.
-  func testWhilePairingIsNeededItSaysWhereALinkComesFrom() {
-    let said = DrillPairingHint.pairingMessage("Not paired. Ask Larry to pair this device.", needsPairing: true)
-    XCTAssertEqual(
-      said, "Not paired. Ask Larry to pair this device. He sends a pair link in chat when asked; it lasts 10 minutes.")
+  /// Story 575 (replacing 571's pair link): while the phone needs pairing, Stats says to tap Pair and approve.
+  func testWhilePairingIsNeededItSaysToTapPairAndApprove() {
+    let said = DrillPairingHint.pairingMessage("Not paired with the Cockpit.", needsPairing: true)
+    XCTAssertEqual(said, "Not paired with the Cockpit. Tap Pair, then approve the card in your Cockpit Inbox.")
   }
 
   func testAPairedPhoneSaysOnlyItsPairing() {
