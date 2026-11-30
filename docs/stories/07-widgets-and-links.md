@@ -683,7 +683,7 @@ redeem and reads the phone's shared pairing.
 ### User Story 571:
 
 - **Summary:** The drill's Stats says where a pair link comes from
-- **Status:** native app only: implemented in [4e31ea21](https://github.com/idvorkin/context-grabber/commit/4e31ea21), verified by host tests (`DrillPairingHintTests`), the Mac build and the iPad Pro 11-inch (M5) simulator (`CardUITests` and the smoke); the words on an unpaired phone not yet seen; the words changed to *Tap Pair, then approve the card in your Cockpit Inbox* in [d8d06c95](https://github.com/idvorkin/context-grabber/commit/d8d06c95) (story 575), verified by host tests (`DrillPairingHintTests`)
+- **Status:** native app only: implemented in [4e31ea21](https://github.com/idvorkin/context-grabber/commit/4e31ea21), verified by host tests (`DrillPairingHintTests`), the Mac build and the iPad Pro 11-inch (M5) simulator (`CardUITests` and the smoke); the words on an unpaired phone not yet seen; the words changed to *Tap Pair, then approve the card in your Cockpit Inbox* in [21cc567e](https://github.com/idvorkin/context-grabber/commit/21cc567e) (story 575), verified by host tests (`DrillPairingHintTests`)
 - **Issues:** [#1356](https://github.com/idvorkin/context-grabber/issues/1356)
 - **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
 
@@ -708,7 +708,7 @@ code comes from: Larry makes one on the box and sends it as a link.
 ### User Story 575:
 
 - **Summary:** The drill's Stats pairs by an approve card in the Cockpit Inbox
-- **Status:** native app only: implemented in [d8d06c95](https://github.com/idvorkin/context-grabber/commit/d8d06c95) on think-a-card-trainer v0.3.12 (its story 078: *Pair*, the code shown, the copyable failure, verified by its host tests) and BugKit 0.3.19 (`CockpitPairing`); verified by host `just test` (`DrillPairingHintTests`) and the Mac build; there is no simulator hook for the drill's *Stats*, and the first real approval is Igor's, on a device
+- **Status:** native app only: implemented in [21cc567e](https://github.com/idvorkin/context-grabber/commit/21cc567e) on think-a-card-trainer v0.3.12 (its story 078: *Pair*, the code shown, the copyable failure, verified by its host tests) and BugKit 0.3.19 (`CockpitPairing`); verified by host `just test` (`DrillPairingHintTests`) and the Mac build; there is no simulator hook for the drill's *Stats*, and the first real approval is Igor's, on a device
 - **Issues:** [think-a-card-trainer#53](https://github.com/idvorkin/think-a-card-trainer/issues/53)
 - **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
 
@@ -751,7 +751,7 @@ pair code."* A pasted code broke when pasted twice, and every device needed Larr
 ### User Story 227:
 
 - **Summary:** A Stats load that fails in the drill is a copyable error
-- **Status:** native app only: implemented in [f0f149e](https://github.com/idvorkin/context-grabber/commit/f0f149e) (#563), on the drill of story 220; verified by a simulator build only, the failure itself not yet seen on a simulator or the phone; a refused key (401, 403) says to ask Larry in chat for a pair link in [3231680d](https://github.com/idvorkin/context-grabber/commit/3231680d) (#1371), verified by host tests (`DrillPairingHintTests`), the Mac build, and the iPad Pro 11-inch (M5) simulator (`CardUITests`; the refusal itself not yet seen on a device); since [d8d06c95](https://github.com/idvorkin/context-grabber/commit/d8d06c95) (story 575) it says to tap *Pair* and approve the card in the Cockpit Inbox instead, verified by host tests (`DrillPairingHintTests`)
+- **Status:** native app only: implemented in [f0f149e](https://github.com/idvorkin/context-grabber/commit/f0f149e) (#563), on the drill of story 220; verified by a simulator build only, the failure itself not yet seen on a simulator or the phone; a refused key (401, 403) says to ask Larry in chat for a pair link in [3231680d](https://github.com/idvorkin/context-grabber/commit/3231680d) (#1371), verified by host tests (`DrillPairingHintTests`), the Mac build, and the iPad Pro 11-inch (M5) simulator (`CardUITests`; the refusal itself not yet seen on a device); since [21cc567e](https://github.com/idvorkin/context-grabber/commit/21cc567e) (story 575) it says to tap *Pair* and approve the card in the Cockpit Inbox instead, verified by host tests (`DrillPairingHintTests`)
 - **Issues:** [#563](https://github.com/idvorkin/context-grabber/issues/563), [#1371](https://github.com/idvorkin/context-grabber/issues/1371)
 - **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
 
