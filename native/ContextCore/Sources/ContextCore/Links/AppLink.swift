@@ -23,8 +23,8 @@ public enum AppRoute: Equatable, Sendable {
   case supermix
   /// Chat with Larry (spec 2026-10-25): the thread list, or one thread (a notification's tap).
   case chat(thread: String?)
-  /// A new, empty chat with Larry, the keyboard up, as the chat list's + opens (story 574, #1563: the large widget's
-  /// *Start a chat*).
+  /// A new, empty chat with Larry, the keyboard up, as the chat list's + opens (story 576; the large widget's
+  /// *Start a chat*, story 574, #1563).
   case newChat
   /// The boards, or one board as it is now (a chat picture's *Jump to board*, #603).
   case whiteboard(board: String?)
@@ -200,7 +200,7 @@ public enum AppLink {
       route = .supermix
     case "chat", "inbox":
       let thread = take("thread").flatMap { $0.isEmpty ? nil : $0 }
-      // Story 574: `?new=1` opens a new chat; a thread named as well wins, since it says where to go.
+      // Story 576: `?new=1` opens a new chat; a thread named as well wins, since it says where to go.
       if autostart(key: "new") == true, thread == nil {
         route = .newChat
       } else {
