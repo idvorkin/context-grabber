@@ -201,7 +201,9 @@ struct ChatListView: View {
     .refreshable { await chat.refreshList(reason: "pull") }
     .task {
       await chat.refreshList(reason: "open")
-      if let action = threadLinkHook, let thread = chat.threads.first(where: { $0.link != nil }), let link = thread.link {
+      if let action = threadLinkHook, let thread = chat.threads.first(where: { $0.link != nil }),
+        let link = thread.link
+      {
         threadLinkHook = nil
         action.perform(link, thread: thread.key, chat: chat, from: "hook")
       }
@@ -476,9 +478,9 @@ private struct ThreadLinkMenu: View {
   }
 }
 
-private extension ChatViewHooks.ThreadLinkAction {
+extension ChatViewHooks.ThreadLinkAction {
   @MainActor
-  func perform(_ link: ChatThreadLink, thread: String, chat: ChatModel, from: String) {
+  fileprivate func perform(_ link: ChatThreadLink, thread: String, chat: ChatModel, from: String) {
     switch self {
     case .open:
       chat.logAction("thread_link_open", ["thread": thread, "from": from])
