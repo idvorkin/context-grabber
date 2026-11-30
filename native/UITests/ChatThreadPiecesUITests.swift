@@ -1,7 +1,7 @@
 //  Stories 1707 and 1708 (server-driven pieces, slice 1; #1564 option A) on the simulator, against the fake Cockpit
 //  (scripts/native/test-chat-ui.sh starts it): a thread the Cockpit describes shows both its chips, its long press offers
-//  the Cockpit's actions (and not one of a kind this build lacks), and a `post` action reaches the Cockpit and takes
-//  effect. Decoding, the three-chip cap, the queue's waiting, ordering and refusals are host tests
+//  the Cockpit's actions (and not one of a kind this build lacks), and its Archive and then Unarchive reach the Cockpit
+//  and take effect (the Cockpit's story 362). Decoding, the three-chip cap, the queue's waiting, ordering and refusals are host tests
 //  (`ChatThreadPiecesTests`, `ChatActionQueueTests`). The test leaves the thread live: the fake outlives a test.
 
 import XCTest
@@ -33,9 +33,8 @@ final class ChatThreadPiecesUITests: XCTestCase {
     // Story 1708: the long press offers the described actions; a kind this build lacks is left out.
     row.press(forDuration: 1.2)
     XCTAssertTrue(app.buttons["Open PR #1707"].appears(within: 5), app.debugDescription)
-    XCTAssertTrue(app.buttons["Mark done"].exists, app.debugDescription)
     XCTAssertFalse(app.buttons["Teleport"].exists, "an action of a kind this build doesn't know is not offered")
-    let archive = app.buttons["Archive this chat"]
+    let archive = app.buttons["chat-thread-action-archive"]
     XCTAssertTrue(archive.exists, app.debugDescription)
     archive.tap()
 
@@ -45,12 +44,14 @@ final class ChatThreadPiecesUITests: XCTestCase {
     XCTAssertTrue(done.appears(within: 15), app.debugDescription)
     XCTAssertFalse(app.staticTexts["chat-thread-action-waiting"].exists, "nothing is left waiting once it is taken")
 
-    // Back to live, as the next test expects.
+    // The Cockpit now offers Unarchive in Archive's place: through it, back to live, as the next test expects.
     done.tap()
     let archived = app.buttons["chat-thread-\(key)"]
     for _ in 0..<8 where !archived.isHittable { app.swipeUp() }
-    archived.swipeLeft()
-    app.buttons["Unarchive"].tapWhenSettled()
-    XCTAssertTrue(done.waitForNonExistence(timeout: 10), app.debugDescription)
+    archived.press(forDuration: 1.2)
+    let unarchive = app.buttons["chat-thread-action-unarchive"]
+    XCTAssertTrue(unarchive.appears(within: 5), app.debugDescription)
+    unarchive.tap()
+    XCTAssertTrue(done.waitForNonExistence(timeout: 15), app.debugDescription)
   }
 }

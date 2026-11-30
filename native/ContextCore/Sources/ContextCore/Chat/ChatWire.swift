@@ -36,6 +36,9 @@ public struct ChatSummary: Decodable, Equatable, Sendable, Identifiable {
   public var chip: ChatThreadChip? { chips.first }
   /// Story 1708: the actions the Cockpit offers on this thread's long press; empty for none or an older Cockpit.
   public let actions: [ChatThreadAction]
+  /// The newest message's id, when the Cockpit sends it: an action tapped on this row says it saw that message
+  /// (story 1709), so an Archive that lands after a newer reply doesn't bury it.
+  public let lastId: String?
   /// #1564, story 1706: the thread's link (a page chat's page), offered on a long press; nil for none.
   public let link: ChatThreadLink?
 
@@ -58,7 +61,7 @@ public struct ChatSummary: Decodable, Equatable, Sendable, Identifiable {
     key: String, title: String, count: Int = 1, lastTs: String, lastWho: String, lastText: String, unread: Int = 0,
     done: Bool = false, archived: Bool = false, looksDone: Bool = false, pinned: Bool = false, skill: String? = nil,
     lastAuthor: String = "", chip: ChatThreadChip? = nil, link: ChatThreadLink? = nil,
-    chips: [ChatThreadChip]? = nil, actions: [ChatThreadAction] = []
+    chips: [ChatThreadChip]? = nil, actions: [ChatThreadAction] = [], lastId: String? = nil
   ) {
     self.key = key
     self.title = title
@@ -76,6 +79,7 @@ public struct ChatSummary: Decodable, Equatable, Sendable, Identifiable {
     self.chips = Array((chips ?? chip.map { [$0] } ?? []).prefix(ChatThreadChip.rowLimit))
     self.link = link
     self.actions = actions
+    self.lastId = lastId
   }
 
   /// The same row archived or brought back, as it shows until the Cockpit's next list.
@@ -83,7 +87,7 @@ public struct ChatSummary: Decodable, Equatable, Sendable, Identifiable {
     ChatSummary(
       key: key, title: title, count: count, lastTs: lastTs, lastWho: lastWho, lastText: lastText, unread: unread,
       done: archive, archived: archive, looksDone: looksDone, pinned: pinned, skill: skill, lastAuthor: lastAuthor,
-      link: link, chips: chips, actions: actions)
+      link: link, chips: chips, actions: actions, lastId: lastId)
   }
 
   /// The same row with its replies read, as it shows until the Cockpit's next list.
@@ -91,7 +95,7 @@ public struct ChatSummary: Decodable, Equatable, Sendable, Identifiable {
     ChatSummary(
       key: key, title: title, count: count, lastTs: lastTs, lastWho: lastWho, lastText: lastText, unread: 0,
       done: done, archived: archived, looksDone: looksDone, pinned: pinned, skill: skill, lastAuthor: lastAuthor,
-      link: link, chips: chips, actions: actions)
+      link: link, chips: chips, actions: actions, lastId: lastId)
   }
 
   enum CodingKeys: String, CodingKey {
@@ -101,6 +105,7 @@ public struct ChatSummary: Decodable, Equatable, Sendable, Identifiable {
     case lastWho = "last_who"
     case lastText = "last_text"
     case lastAuthor = "last_author"
+    case lastId = "last_id"
   }
 
   public init(from decoder: Decoder) throws {
@@ -123,6 +128,7 @@ public struct ChatSummary: Decodable, Equatable, Sendable, Identifiable {
     chips = Array((listed ?? single.map { [$0] } ?? []).prefix(ChatThreadChip.rowLimit))
     link = try? c.decodeIfPresent(ChatThreadLink.self, forKey: .link)
     actions = (try? c.decodeIfPresent(ChatLossyList<ChatThreadAction>.self, forKey: .actions))?.elements ?? []
+    lastId = (try? c.decodeIfPresent(String.self, forKey: .lastId)).flatMap { $0?.isEmpty == false ? $0 : nil }
   }
 }
 

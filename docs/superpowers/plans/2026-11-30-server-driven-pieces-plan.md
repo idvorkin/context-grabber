@@ -18,23 +18,33 @@ in either order. Before building, the field names of each slice are posted on La
 ## Slice 1: one piece mechanism, and actions on a thread
 
 **What Igor sees.** A thread row can carry more than one chip, for example *Page* and the machine, instead of one. Long
-pressing a row offers the actions the Cockpit names for that thread. Examples are *Open PR #1567*, *Archive*, *Mark
-done* and *Copy link*. Each appears beside the row's own actions, which stay. The Cockpit can add a new action to the
+pressing a row offers the actions the Cockpit names for that thread. Examples are *Open PR #1567*, *Archive* and
+*Unarchive*; Archive is the done gesture, so there is no separate *Mark done*. Each appears beside the row's own actions, which stay. The Cockpit can add a new action to the
 menu without an app release.
 
 **Wire.** On each thread, all fields optional:
 - `chips: [chip]`, up to 3 drawn, in order. The single `chip` stays accepted, so a Cockpit that sends only `chip` still
   works; when both come, `chips` wins.
 - `actions: [{id, label, kind, url?, icon?, destructive?}]`. `kind` is one of `open` (a web URL), `copy` (copies `url`)
-  or `post` (`POST /chat/<key>/action` with `{id}`; it can wait offline). A `kind` the app doesn't know is skipped.
+  or `post` (`POST /chat/<key>/action` with `{id, seen?}`; it can wait offline). A `kind` the app doesn't know is
+  skipped. The ids are the Cockpit's (its story 362): `open_pr`, `archive`, `unarchive`.
+- `last_id` on each row, the newest message's id: a `post` sends it as `seen`, so an Archive queued offline that
+  lands after a newer reply is answered `changed: false, reason: "newer message"` instead of burying the reply.
 - The app sends `X-Grabber-Pieces: chips,actions;build=<sha>` on its chat reads, so the Cockpit knows which kinds this
   build draws. The Cockpit may use the header to keep sending only `chip` to older builds.
 
 **Cockpit half (Larry).**
 - Emit `chips` and `actions` on `GET /chat` (summary too) and `/chat/<key>`.
-- Accept `POST /chat/<key>/action {id}`. It must be idempotent per action id, because the app may resend after being
-  offline.
-- First actions: *Archive* (`post`), *Mark done* (`post`), and *Open PR* on threads that name one (`open`).
+- Accept `POST /chat/<key>/action {id, seen?}`. It must be idempotent per action id, because the app may resend after
+  being offline. Its answers, and what the app does with each:
+  - 200 `{changed: true}`: done; the next list read shows it.
+  - 200 `{changed: false}`: a stale post (Archive on an archived thread); quiet.
+  - 200 `{changed: false, reason: "newer message"}`: the thread stays; its row says *Not archived: a newer message
+    came*, as a note, not an error.
+  - 404 (an id the Cockpit doesn't know) and 409 `{reason}` (one that doesn't apply): a copyable error carrying the
+    reason, the thread, the action and what it saw; never sent again.
+- The actions: *Open PR* on threads that link one (`open_pr`, `open`), *Archive* on a live thread and *Unarchive* in
+  its place on an archived one (`post`).
 
 **App half.**
 - Decode `chips` and `actions` next to the existing chip (`ChatThreadChip.swift`; `ChatThreadAction` is new).

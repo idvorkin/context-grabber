@@ -98,6 +98,20 @@ struct ChatListView: View {
           problem: .grabber(problem, context: "ChatListView.archive", extra: ["cockpit": .string(chat.cockpit)]),
           logger: logger)
       }
+      // Story 1709: a described action the Cockpit refused (404, 409), with its reason and the state behind it.
+      if let refused = chat.actionProblem {
+        let title = chat.threads.first { $0.key == refused.action.thread }?.title ?? refused.action.thread
+        BugProblemView(
+          problem: .grabber(
+            "The Cockpit didn't \(refused.action.label.lowercased()) \(title): \(refused.reason)",
+            context: "ChatListView.thread_action",
+            extra: [
+              "cockpit": .string(chat.cockpit), "thread": .string(refused.action.thread),
+              "action": .string(refused.action.id), "status": .string(String(refused.status)),
+              "reason": .string(refused.reason), "seen": .string(refused.action.seen ?? ""),
+            ]),
+          logger: logger)
+      }
       if let line = ChatArchiver.undoLine(chat.undoArchive) {
         let undo = chat.undoArchive
         HStack {
@@ -328,7 +342,7 @@ struct ChatListView: View {
             .foregroundStyle(ticked ? Color.accentColor : .secondary)
           ThreadRow(
             thread: thread, decisionWaiting: waiting.contains(thread.key),
-            waitingActions: chat.waitingActions[thread.key] ?? [])
+            waitingActions: chat.waitingActions[thread.key] ?? [], actionNote: chat.actionNotes[thread.key])
         }
         .contentShape(Rectangle())
       }
@@ -372,7 +386,7 @@ struct ChatListView: View {
       VStack(alignment: .leading, spacing: 6) {
         ThreadRow(
           thread: thread, decisionWaiting: waiting.contains(thread.key), terms: terms,
-          waitingActions: chat.waitingActions[thread.key] ?? [])
+          waitingActions: chat.waitingActions[thread.key] ?? [], actionNote: chat.actionNotes[thread.key])
         // Borderless chips take their own taps; the rest of the row still opens the thread.
         if widthClass == .regular, let links = chat.rowLinks[thread.key], !links.isEmpty {
           RowLinks(chat: chat, thread: thread.key, links: chat.withStates(links)).padding(.leading, 19)
@@ -546,6 +560,8 @@ private struct ThreadRow: View {
   var terms: [String] = []
   /// Story 1709: the Cockpit's actions tapped here and not yet taken by it.
   var waitingActions: [ChatPendingAction] = []
+  /// Story 1709: an action the Cockpit didn't do because a newer message came.
+  var actionNote: String?
 
   private func text(_ s: String) -> Text {
     terms.isEmpty ? Text(s) : Text(ChatAskHitRow.marked(s, terms))
@@ -586,6 +602,10 @@ private struct ThreadRow: View {
           )
           .font(.caption).foregroundStyle(.orange)
           .accessibilityIdentifier("chat-thread-action-waiting")
+        }
+        if let actionNote {
+          Label(actionNote, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
+            .accessibilityIdentifier("chat-thread-action-note")
         }
       }
     }
@@ -2292,9 +2312,9 @@ extension InboxItem {
       ForEach(PreviewFixtures.threads) { thread in
         ThreadRow(
           thread: thread, decisionWaiting: thread.key == "igor2-88g.1620",
-          // Story 1709: a page chat whose *Mark done* hasn't reached the Cockpit yet.
+          // Story 1709: a page chat whose *Archive* hasn't reached the Cockpit yet.
           waitingActions: thread.chips.count > 1
-            ? [ChatPendingAction(thread: thread.key, id: "done", label: "Mark done", queuedAt: 0)] : [])
+            ? [ChatPendingAction(thread: thread.key, id: "archive", label: "Archive", queuedAt: 0)] : [])
       }
     }
   }

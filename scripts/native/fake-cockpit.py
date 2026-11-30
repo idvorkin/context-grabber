@@ -260,19 +260,17 @@ SEARCH_THREAD = {"title": "Travel docs", "seen": "", "messages": [  # story 1617
 ]}
 
 
-# Stories 1707-1709 (server-driven pieces, slice 1): a page chat carrying two chips and the actions the Cockpit offers
-# on its long press. POST /chat/<key>/action {"id"} takes them: archive archives it (ok again when already archived, as
-# the Cockpit treats a stale post), done is taken and changes nothing here, anything else is a 404. Dated long ago, so
-# it moves no other test's row down the list.
+# Stories 1707-1709 (server-driven pieces, slice 1; the Cockpit's story 362): a page chat carrying two chips and the
+# actions the Cockpit offers on its long press. POST /chat/<key>/action {"id", "seen"?} answers as the Cockpit's does:
+# 200 {changed} (false for a stale post, e.g. archive on an archived thread), 200 {changed: false, reason: "newer
+# message"} when `seen` isn't the thread's newest message, 404 for an id it doesn't know, 409 {reason} for one that
+# doesn't apply (an open action posted). Dated long ago, so it moves no other test's row down the list.
 THREADS["igor2-88g.1707"] = {"title": "A described page chat", "seen": "", "messages": [
     dict(row("igor2-88g.1707", "larry", "The page has your edits."), ts="2026-01-01T00:00:00+00:00"),
 ], "chips": [{"label": "Page", "icon": "doc.richtext", "tint": "blue"},
              {"label": "ig-mbp-home", "icon": "laptopcomputer", "tint": "purple"}],
-   "actions": [{"id": "pr", "label": "Open PR #1707", "kind": "open",
-                "url": "https://github.com/idvorkin/context-grabber/pull/1707"},
-               {"id": "done", "label": "Mark done", "kind": "post", "icon": "checkmark.circle"},
-               {"id": "archive", "label": "Archive this chat", "kind": "post", "icon": "archivebox",
-                "destructive": True},
+   "actions": [{"id": "open_pr", "label": "Open PR #1707", "kind": "open",
+                "url": "https://github.com/idvorkin/context-grabber/pull/1707", "icon": "arrow.up.right.square"},
                {"id": "x", "label": "Teleport", "kind": "teleport"}]}
 ACTIONS = []  # stories 1708-1709: each POST /chat/<key>/action the fake took, as "<key>:<id>"
 
@@ -466,7 +464,20 @@ def summary(key, t):
             "unread": unread, "done": t.get("archived", False), "archived": t.get("archived", False),
             "looks_done": t.get("looks_done", False), "pinned": t.get("pinned", False), "skill": t.get("skill"),
             "last_author": last.get("author", ""),
-            **{k: t[k] for k in ("chips", "actions") if k in t}}
+            **({"last_id": last["id"]} if last.get("id") else {}),
+            **{k: t[k] for k in ("chips",) if k in t},
+            **({"actions": thread_actions(t)} if "actions" in t else {})}
+
+
+def thread_actions(t):
+    """Stories 1708-1709, as the Cockpit's thread_actions.ACTIONS offers them (its story 362): the thread's own list, with
+    Archive on a live thread and Unarchive in its place on an archived one."""
+    out = [a for a in t["actions"] if a["id"] not in ("archive", "unarchive")]
+    if t.get("archived"):
+        out.append({"id": "unarchive", "label": "Unarchive", "kind": "post", "icon": "tray.and.arrow.up"})
+    else:
+        out.append({"id": "archive", "label": "Archive", "kind": "post", "icon": "archivebox", "destructive": True})
+    return out
 
 
 SEARCH_DOWN = 0  # story 1618: the status a GET /chat with a q answers while a test has the search down; 0 is up
@@ -1061,13 +1072,23 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(415, {"ok": False, "error": "application/json required"})
                 key = path[len("/chat/"):-len("/action")]
                 t = THREADS.get(key)
-                ids = [a["id"] for a in (t or {}).get("actions", []) if a.get("kind") == "post"]
-                if not t or data.get("id") not in ids:
-                    return self._json(404, {"ok": False, "error": "no such action"})
-                ACTIONS.append(key + ":" + data["id"])
-                if data["id"] == "archive":
-                    t["archived"] = True
-                return self._json(200, {"ok": True, "id": data["id"]})
+                action = data.get("id")
+                if not t:
+                    return self._json(400, {"ok": False, "error": "bad thread key"})
+                if action not in ("open_pr", "archive", "unarchive"):
+                    return self._json(404, {"ok": False, "error": "unknown action", "id": action})
+                if action == "open_pr":
+                    return self._json(409, {"ok": False, "id": action, "reason": "an open action is not posted",
+                                            "error": "an open action is not posted"})
+                ACTIONS.append(key + ":" + action)
+                newest = t["messages"][-1]["id"] if t["messages"] else None
+                if data.get("seen") and newest and data["seen"] != newest:
+                    return self._json(200, {"ok": True, "thread": key, "id": action, "changed": False,
+                                            "reason": "newer message"})
+                want = action == "archive"
+                changed = t.get("archived", False) != want
+                t["archived"] = want
+                return self._json(200, {"ok": True, "thread": key, "id": action, "changed": changed})
             if path.startswith("/chat/") and way in ("archive", "unarchive"):
                 if self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
                     return self._json(415, {"ok": False, "error": "application/json required"})

@@ -90,11 +90,10 @@
           "link": ["url": "https://idvorkin.com/blog-editing-workflow", "label": "blog-editing-workflow"],
           "actions": [
             [
-              "id": "pr", "label": "Open PR #1176", "kind": "open", "icon": "arrow.triangle.pull",
+              "id": "open_pr", "label": "Open PR #1176", "kind": "open", "icon": "arrow.up.right.square",
               "url": "https://github.com/idvorkin/idvorkin.github.io/pull/1176",
             ],
-            ["id": "done", "label": "Mark done", "kind": "post", "icon": "checkmark.circle"],
-            ["id": "archive", "label": "Archive", "kind": "post", "icon": "archivebox", "destructive": true],
+            ["id": "archive", "label": "Archive", "kind": "post", "icon": "archivebox"],
           ],
         ],
       ]

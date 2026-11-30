@@ -2,7 +2,10 @@
 //  action the Cockpit described as `post` waits on the phone until the Cockpit takes it. It is kept across launches,
 //  sent in the order it was tapped, once per thread and action, and the row says *Not sent yet* while it waits. There
 //  is no expiry (Larry, 2026-11-30): the Cockpit answers ok to an action that is already done, so a late send changes
-//  nothing. The app hands in the transport and where the list is saved, so a host test can step both.
+//  nothing. Each answer has its own outcome (the Cockpit's story 362): 200 done; 200 `changed: false` is quiet, or a
+//  note on the row when its reason is a newer message than the row showed; 404 (an action the Cockpit doesn't know)
+//  and 409 (one that doesn't apply) are refusals, shown as copyable errors with the Cockpit's reason. The app hands in
+//  the transport and where the list is saved, so a host test can step both.
 
 import Foundation
 
@@ -19,12 +22,15 @@ public struct ChatPendingAction: Codable, Equatable, Sendable {
   public let label: String
   /// Unix ms when it was tapped.
   public let queuedAt: Int64
+  /// The newest message the row showed when it was tapped, sent as `seen`; nil when the row didn't know one.
+  public let seen: String?
 
-  public init(thread: String, id: String, label: String, queuedAt: Int64) {
+  public init(thread: String, id: String, label: String, queuedAt: Int64, seen: String? = nil) {
     self.thread = thread
     self.id = id
     self.label = label
     self.queuedAt = queuedAt
+    self.seen = seen
   }
 }
 
@@ -36,11 +42,22 @@ public final class ChatActionQueue {
   public typealias Save = @MainActor ([ChatPendingAction]) -> Void
   public typealias Log = @MainActor ([String: any Sendable]) -> Void
 
+  /// An action the Cockpit answered without doing it, and why, in its words.
+  public struct Answered: Equatable, Sendable {
+    public let action: ChatPendingAction
+    public let reason: String
+    /// The HTTP status, for the copyable error.
+    public let status: Int
+  }
+
   /// What one pass of sending came to.
   public struct Report: Equatable, Sendable {
+    /// Done by the Cockpit, or already done there (`changed: false` with no reason worth saying).
     public var sent: [ChatPendingAction] = []
-    /// Ones the Cockpit said were wrong (a 4xx other than a timeout or too-many): never sent again.
-    public var refused: [ChatPendingAction] = []
+    /// `changed: false` because a message came after the one the row showed: the thread stays, with a note.
+    public var notDone: [Answered] = []
+    /// 404 or 409, or another 4xx other than a timeout or too-many: never sent again, shown as an error.
+    public var refused: [Answered] = []
     /// Still waiting, because the Cockpit couldn't be reached or answered with a server error.
     public var waiting = 0
   }
@@ -67,13 +84,15 @@ public final class ChatActionQueue {
   /// The actions waiting on one thread, oldest first.
   public func waiting(on thread: String) -> [ChatPendingAction] { pending.filter { $0.thread == thread } }
 
-  /// Adds a tapped `post` action; tapping it again while it waits adds nothing. Returns whether it was added.
+  /// Adds a tapped `post` action, with the newest message its row showed; tapping it again while it waits adds
+  /// nothing. Returns whether it was added.
   @discardableResult
-  public func add(_ action: ChatThreadAction, thread: String, nowMs: Int64) -> Bool {
+  public func add(_ action: ChatThreadAction, thread: String, seen: String? = nil, nowMs: Int64) -> Bool {
     guard action.kind == .post, !pending.contains(where: { $0.thread == thread && $0.id == action.id }) else {
       return false
     }
-    pending.append(ChatPendingAction(thread: thread, id: action.id, label: action.label, queuedAt: nowMs))
+    pending.append(
+      ChatPendingAction(thread: thread, id: action.id, label: action.label, queuedAt: nowMs, seen: seen))
     save(pending)
     log(["action": "thread_action_queued", "thread": thread, "id": action.id, "waiting": pending.count])
     return true
@@ -91,11 +110,17 @@ public final class ChatActionQueue {
     defer { sending = false }
     while let next = pending.first {
       let outcome = await post(next)
+      let event: String
       switch outcome {
       case .taken:
         report.sent.append(next)
-      case .refused:
-        report.refused.append(next)
+        event = "thread_action_sent"
+      case .notDone(let reason):
+        report.notDone.append(Answered(action: next, reason: reason, status: 200))
+        event = "thread_action_not_done"
+      case .refused(let status, let reason):
+        report.refused.append(Answered(action: next, reason: reason, status: status))
+        event = "thread_action_refused"
       case .later(let reason):
         report.waiting = pending.count
         log([
@@ -107,36 +132,49 @@ public final class ChatActionQueue {
       pending.removeFirst()
       save(pending)
       log([
-        "action": outcome == .taken ? "thread_action_sent" : "thread_action_refused", "thread": next.thread,
-        "id": next.id, "waited_ms": max(0, Self.nowMs - next.queuedAt), "why": why,
+        "action": event, "thread": next.thread, "id": next.id, "waited_ms": max(0, Self.nowMs - next.queuedAt),
+        "why": why, "outcome": "\(outcome)",
       ])
     }
     return report
   }
 
   enum Outcome: Equatable {
-    case taken, refused
+    /// Done, or already done (`changed: false` with no reason, or one other than a newer message).
+    case taken
+    /// `changed: false` because the thread has a message newer than the one the row showed.
+    case notDone(String)
+    /// The Cockpit says the action itself is wrong: its status and reason.
+    case refused(Int, String)
     case later(String)
   }
 
+  /// The reason the Cockpit gives when a newer message than `seen` is on the thread.
+  public static let newerMessage = "newer message"
+
   private func post(_ action: ChatPendingAction) async -> Outcome {
     do {
-      let request = try ChatWire.actionRequest(action.thread, action: action.id, cockpit: cockpit)
-      let (_, status) = try await transport(request)
-      return Self.outcome(status: status)
+      let request = try ChatWire.actionRequest(
+        action.thread, action: action.id, seen: action.seen, cockpit: cockpit)
+      let (body, status) = try await transport(request)
+      return Self.outcome(status: status, body: body)
     } catch {
       return .later(error.localizedDescription)
     }
   }
 
-  /// 2xx is taken. A 4xx says the action itself is wrong, except a timeout or too-many, which are worth a later try;
-  /// anything else, or no HTTP answer, waits.
-  static func outcome(status: Int?) -> Outcome {
+  /// 2xx is taken, unless it says `changed: false` for a newer message. A 4xx says the action itself is wrong, except a
+  /// timeout or too-many, which are worth a later try; anything else, or no HTTP answer, waits.
+  static func outcome(status: Int?, body: Data = Data()) -> Outcome {
     guard let status else { return .later("no HTTP answer") }
+    let answer = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]
+    let reason = (answer["reason"] as? String) ?? (answer["error"] as? String)
     switch status {
-    case 200..<300: return .taken
+    case 200..<300:
+      if answer["changed"] as? Bool == false, reason == newerMessage { return .notDone(reason ?? newerMessage) }
+      return .taken
     case 408, 429: return .later("HTTP \(status)")
-    case 400..<500: return .refused
+    case 400..<500: return .refused(status, reason ?? "HTTP \(status)")
     default: return .later("HTTP \(status)")
     }
   }

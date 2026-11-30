@@ -52,9 +52,13 @@ extension ChatWire {
     build.sha.isEmpty ? pieces : pieces + ";build=" + build.sha
   }
 
-  /// Story 1708: `POST /chat/<key>/action {"id": …}`, one of the thread's described actions. The Cockpit takes it
-  /// once per id and answers ok to one already done, so a resend after being offline changes nothing.
-  public static func actionRequest(_ key: String, action: String, cockpit: String) throws -> URLRequest {
+  /// Story 1708: `POST /chat/<key>/action {"id": …, "seen": …}`, one of the thread's described actions (the Cockpit's
+  /// story 362). `seen` is the newest message the row showed, when it knew one: an action that lands after a newer
+  /// message is answered `changed: false` rather than done. The Cockpit answers ok to one already done, so a resend
+  /// after being offline changes nothing.
+  public static func actionRequest(_ key: String, action: String, seen: String? = nil, cockpit: String) throws
+    -> URLRequest
+  {
     guard let base = URL(string: cockpit),
       let url = URL(string: cockpit.trimmingSuffix("/") + "/chat/" + encode(key) + "/action")
     else { throw URLError(.badURL) }
@@ -63,7 +67,9 @@ extension ChatWire {
     request.timeoutInterval = 15
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue(CockpitPage.origin(of: base), forHTTPHeaderField: "Origin")
-    request.httpBody = try JSONSerialization.data(withJSONObject: ["id": action])
+    var body = ["id": action]
+    if let seen, !seen.isEmpty { body["seen"] = seen }
+    request.httpBody = try JSONSerialization.data(withJSONObject: body)
     return request
   }
 

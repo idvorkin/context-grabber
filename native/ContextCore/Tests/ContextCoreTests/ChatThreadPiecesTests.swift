@@ -1,7 +1,10 @@
 // Server-driven pieces, slice 1 (#1564 option A; stories 1707–1709). The expectations come from the plan
-// (2026-11-30-server-driven-pieces-plan.md) and the fields Larry agreed on the thread: `chips` (at most 3 drawn, the
-// single `chip` still read, `chips` wins), `actions` (open, copy, post; an unknown kind or a bad entry is dropped and the
-// rest kept), and a `post` that waits on the phone until the Cockpit takes it, once per id, with no expiry.
+// (2026-11-30-server-driven-pieces-plan.md) and the Cockpit's contract (its story 362, docs/chat-parity.md "Thread
+// actions"): `chips` (at most 3 drawn, the single `chip` still read, `chips` wins), `actions` (open, copy, post; ids
+// open_pr, archive, unarchive; an unknown kind or a bad entry is dropped and the rest kept), and a `post` that waits on
+// the phone until the Cockpit takes it, once per id, with no expiry, sending the newest message its row showed as
+// `seen`. Its answers: 200 done; 200 changed:false quiet, or a note for "newer message"; 404 and 409 refusals with the
+// Cockpit's reason.
 
 import XCTest
 
@@ -51,9 +54,9 @@ final class ChatThreadPiecesTests: XCTestCase {
 
   func testTheThreeKindsOfAction() throws {
     let r = try row(
-      #"{"key": "p", "actions": [{"id": "archive", "label": "Archive", "kind": "post", "icon": "archivebox", "destructive": true}, {"id": "pr", "label": "Open PR #1567", "kind": "open", "url": "https://github.com/idvorkin/context-grabber/pull/1567"}, {"id": "copy", "label": "Copy PR link", "kind": "copy", "url": "https://github.com/idvorkin/context-grabber/pull/1567"}]}"#
+      #"{"key": "p", "actions": [{"id": "archive", "label": "Archive", "kind": "post", "icon": "archivebox", "destructive": true}, {"id": "open_pr", "label": "Open PR #1567", "kind": "open", "url": "https://github.com/idvorkin/context-grabber/pull/1567"}, {"id": "copy", "label": "Copy PR link", "kind": "copy", "url": "https://github.com/idvorkin/context-grabber/pull/1567"}]}"#
     )
-    XCTAssertEqual(r.actions.map(\.id), ["archive", "pr", "copy"])
+    XCTAssertEqual(r.actions.map(\.id), ["archive", "open_pr", "copy"])
     XCTAssertEqual(r.actions.map(\.kind), [.post, .open, .copy])
     XCTAssertTrue(r.actions[0].destructive)
     XCTAssertEqual(r.actions[0].icon, "archivebox")
@@ -62,9 +65,9 @@ final class ChatThreadPiecesTests: XCTestCase {
 
   func testAnUnknownKindOrABadEntryIsDroppedAndTheRestKept() throws {
     let r = try row(
-      #"{"key": "p", "actions": [{"id": "x", "label": "Teleport", "kind": "teleport"}, {"id": "o", "label": "Open", "kind": "open"}, {"id": "j", "label": "Script", "kind": "open", "url": "javascript:alert(1)"}, {"id": "", "label": "No id", "kind": "post"}, {"id": "done", "label": "Mark done", "kind": "post"}]}"#
+      #"{"key": "p", "actions": [{"id": "x", "label": "Teleport", "kind": "teleport"}, {"id": "o", "label": "Open", "kind": "open"}, {"id": "j", "label": "Script", "kind": "open", "url": "javascript:alert(1)"}, {"id": "", "label": "No id", "kind": "post"}, {"id": "archive", "label": "Archive", "kind": "post"}]}"#
     )
-    XCTAssertEqual(r.actions.map(\.id), ["done"], "open needs a web url; every other bad entry is left out alone")
+    XCTAssertEqual(r.actions.map(\.id), ["archive"], "open needs a web url; every other bad entry is left out alone")
   }
 
   func testAThreadWithoutActionsHasNone() throws {
@@ -83,13 +86,25 @@ final class ChatThreadPiecesTests: XCTestCase {
 
   // MARK: The wire
 
-  func testTheActionRequest() throws {
-    let request = try ChatWire.actionRequest("igor2-88g.1924", action: "archive", cockpit: "https://cockpit.example/")
+  func testTheActionRequestSaysWhatTheRowSaw() throws {
+    let request = try ChatWire.actionRequest(
+      "igor2-88g.1924", action: "archive", seen: "a1b2c3", cockpit: "https://cockpit.example/")
     XCTAssertEqual(request.httpMethod, "POST")
     XCTAssertEqual(request.url?.absoluteString, "https://cockpit.example/chat/igor2-88g.1924/action")
     XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
     let body = try XCTUnwrap(request.httpBody)
-    XCTAssertEqual(try JSONSerialization.jsonObject(with: body) as? [String: String], ["id": "archive"])
+    XCTAssertEqual(
+      try JSONSerialization.jsonObject(with: body) as? [String: String], ["id": "archive", "seen": "a1b2c3"])
+    let blind = try ChatWire.actionRequest("t", action: "archive", cockpit: "https://cockpit.example")
+    XCTAssertEqual(
+      try JSONSerialization.jsonObject(with: blind.httpBody ?? Data()) as? [String: String], ["id": "archive"],
+      "a row that knew no message sends no seen")
+  }
+
+  func testARowCarriesItsNewestMessagesId() throws {
+    XCTAssertEqual(try row(#"{"key": "p", "last_id": "a1b2c3"}"#).lastId, "a1b2c3")
+    XCTAssertNil(try row(#"{"key": "p", "last_id": ""}"#).lastId)
+    XCTAssertNil(try row(#"{"key": "p"}"#).lastId)
   }
 
   func testTheReadsSayWhichPiecesThisBuildDraws() throws {
@@ -106,19 +121,21 @@ final class ChatThreadPiecesTests: XCTestCase {
 @MainActor
 final class ChatActionQueueTests: XCTestCase {
   private let archive = ChatThreadAction(id: "archive", label: "Archive", kind: .post)
-  private let done = ChatThreadAction(id: "done", label: "Mark done", kind: .post)
+  private let unarchive = ChatThreadAction(id: "unarchive", label: "Unarchive", kind: .post)
 
-  /// A Cockpit whose answers are scripted per call: a status, or nil for no answer at all.
+  /// A Cockpit whose answers are scripted per call: a status and its body, or nil for no answer at all.
   private final class FakeCockpit {
-    var answers: [Int?] = []
+    var answers: [(Int, String)?] = []
     var posted: [String] = []
+    var seen: [String?] = []
 
     func transport(_ request: URLRequest) async throws -> (Data, Int?) {
       let body = try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: String]
       posted.append((request.url?.pathComponents.dropLast().last ?? "") + ":" + (body?["id"] ?? ""))
-      let answer = answers.isEmpty ? 200 : answers.removeFirst()
+      seen.append(body?["seen"])
+      let answer = answers.isEmpty ? (200, #"{"ok": true, "changed": true}"#) : answers.removeFirst()
       guard let answer else { throw URLError(.notConnectedToInternet) }
-      return (Data(), answer)
+      return (Data(answer.1.utf8), answer.0)
     }
   }
 
@@ -151,7 +168,7 @@ final class ChatActionQueueTests: XCTestCase {
     let cockpit = FakeCockpit()
     let q = queue(cockpit)
     q.add(archive, thread: "t", nowMs: 1)
-    q.add(done, thread: "u", nowMs: 2)
+    q.add(unarchive, thread: "u", nowMs: 2)
     cockpit.answers = [nil]
     let away = await q.send(why: "tap")
     XCTAssertEqual(away.waiting, 2)
@@ -159,34 +176,69 @@ final class ChatActionQueueTests: XCTestCase {
     XCTAssertEqual(q.pending.count, 2, "no expiry: it waits until it is sent")
 
     let back = await q.send(why: "network_back")
-    XCTAssertEqual(back.sent.map(\.id), ["archive", "done"])
+    XCTAssertEqual(back.sent.map(\.id), ["archive", "unarchive"])
     XCTAssertEqual(back.waiting, 0)
     XCTAssertTrue(q.pending.isEmpty)
-    XCTAssertEqual(cockpit.posted, ["t:archive", "t:archive", "u:done"], "the first try, then each once")
+    XCTAssertEqual(cockpit.posted, ["t:archive", "t:archive", "u:unarchive"], "the first try, then each once")
   }
 
   func testAServerErrorWaitsAndARefusalIsDropped() async {
     let cockpit = FakeCockpit()
     let q = queue(cockpit)
     q.add(archive, thread: "t", nowMs: 1)
-    q.add(done, thread: "u", nowMs: 2)
-    cockpit.answers = [404, 503]
+    q.add(unarchive, thread: "u", nowMs: 2)
+    cockpit.answers = [(404, #"{"ok": false, "error": "unknown action", "id": "archive"}"#), (503, "")]
     let report = await q.send(why: "tap")
-    XCTAssertEqual(report.refused.map(\.id), ["archive"], "a 404 says the action is wrong: never again")
+    XCTAssertEqual(report.refused.map(\.action.id), ["archive"], "a 404 says the action is wrong: never again")
+    XCTAssertEqual(report.refused.first?.reason, "unknown action", "with the Cockpit's own words for the error")
+    XCTAssertEqual(report.refused.first?.status, 404)
     XCTAssertEqual(report.waiting, 1, "a 503 is the Cockpit's trouble: it waits")
-    XCTAssertEqual(q.pending.map(\.id), ["done"])
+    XCTAssertEqual(q.pending.map(\.id), ["unarchive"])
   }
 
-  func testTimeoutAndTooManyWait() {
+  func testA409CarriesItsReason() async {
+    let cockpit = FakeCockpit()
+    let q = queue(cockpit)
+    q.add(archive, thread: "pinned", nowMs: 1)
+    cockpit.answers = [(409, #"{"ok": false, "id": "archive", "reason": "the pinned thread can't be archived"}"#)]
+    let report = await q.send(why: "tap")
+    XCTAssertEqual(report.refused.first?.reason, "the pinned thread can't be archived")
+    XCTAssertEqual(report.refused.first?.status, 409)
+    XCTAssertTrue(q.pending.isEmpty)
+  }
+
+  func testAStalePostIsQuietAndANewerMessageIsANote() async {
+    let cockpit = FakeCockpit()
+    let q = queue(cockpit)
+    q.add(archive, thread: "t", seen: "m1", nowMs: 1)
+    q.add(unarchive, thread: "u", seen: "m9", nowMs: 2)
+    cockpit.answers = [
+      (200, #"{"ok": true, "changed": false, "reason": "newer message"}"#),
+      (200, #"{"ok": true, "changed": false}"#),
+    ]
+    let report = await q.send(why: "network_back")
+    XCTAssertEqual(cockpit.seen, ["m1", "m9"], "each action says the newest message its row showed")
+    XCTAssertEqual(report.notDone.map(\.action.id), ["archive"], "a newer reply kept the thread out of Done: a note")
+    XCTAssertEqual(report.notDone.first?.reason, "newer message")
+    XCTAssertEqual(report.sent.map(\.id), ["unarchive"], "already done: quiet")
+    XCTAssertTrue(report.refused.isEmpty, "neither is an error")
+    XCTAssertTrue(q.pending.isEmpty)
+  }
+
+  func testEachAnswerHasItsOutcome() {
     XCTAssertEqual(ChatActionQueue.outcome(status: 408), .later("HTTP 408"))
     XCTAssertEqual(ChatActionQueue.outcome(status: 429), .later("HTTP 429"))
     XCTAssertEqual(ChatActionQueue.outcome(status: 204), .taken)
-    XCTAssertEqual(ChatActionQueue.outcome(status: 400), .refused)
+    XCTAssertEqual(ChatActionQueue.outcome(status: 400), .refused(400, "HTTP 400"), "no reason given: the status")
     XCTAssertEqual(ChatActionQueue.outcome(status: nil), .later("no HTTP answer"))
+    XCTAssertEqual(ChatActionQueue.outcome(status: 502), .later("HTTP 502"))
+    XCTAssertEqual(
+      ChatActionQueue.outcome(status: 200, body: Data(#"{"changed": false, "reason": "something else"}"#.utf8)), .taken,
+      "changed:false for any other reason is quiet")
   }
 
   func testWhatWasSavedComesBackAfterALaunch() {
-    let kept = [ChatPendingAction(thread: "t", id: "archive", label: "Archive", queuedAt: 5)]
+    let kept = [ChatPendingAction(thread: "t", id: "archive", label: "Archive", queuedAt: 5, seen: "m1")]
     let data = try? JSONEncoder().encode(kept)
     let back = data.flatMap { try? JSONDecoder().decode([ChatPendingAction].self, from: $0) }
     XCTAssertEqual(back, kept)
