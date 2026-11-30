@@ -91,6 +91,14 @@ final class AppLinkTests: XCTestCase {
     XCTAssertEqual(route("grabbernative://chat"), .chat(thread: nil))
     XCTAssertEqual(route("grabbernative://inbox"), .chat(thread: nil))
     XCTAssertEqual(route("grabbernative://chat?thread=igor2-88g.500"), .chat(thread: "igor2-88g.500"))
+    // Story 574 (#1563): the large widget's Start a chat; a named thread wins over `new`, and a bad value isn't new.
+    XCTAssertEqual(route("grabbernative://chat?new=1"), .newChat)
+    XCTAssertTrue(understood("grabbernative://chat?new=1"))
+    XCTAssertEqual(AppLink.link(for: .newChat), "grabbernative://chat?new=1")
+    XCTAssertEqual(route("grabbernative://chat?new=1&thread=t"), .chat(thread: "t"))
+    XCTAssertEqual(route("grabbernative://chat?new=0"), .chat(thread: nil))
+    XCTAssertEqual(route("grabbernative://chat?new=maybe"), .chat(thread: nil))
+    XCTAssertFalse(understood("grabbernative://chat?new=maybe"))
     // Story 744: Larry's short form of a Cockpit thread.
     XCTAssertEqual(route("larry://inbox/igor2-88g.1411.2"), .chat(thread: "igor2-88g.1411.2"))
     XCTAssertTrue(understood("larry://inbox/igor2-88g.1411.2"))
@@ -119,7 +127,7 @@ final class AppLinkTests: XCTestCase {
     let routes: [AppRoute] = [
       .home, .today, .places, .cockpit, .card(think: false), .card(think: true), .supermix, .call(via: nil),
       .call(via: .drill), .call(via: .direct),
-      .chat(thread: nil), .chat(thread: "auto:note:2026-10-25"), .chat(thread: "igor2-88g.500"),
+      .chat(thread: nil), .chat(thread: "auto:note:2026-10-25"), .chat(thread: "igor2-88g.500"), .newChat,
       .timer(TimerLink()), .timer(TimerLink(start: true)), .timer(TimerLink(preset: "1min", start: true)),
       .timer(TimerLink(preset: "2min")),
       .timer(TimerLink(custom: CustomPreset(work: 30, rest: 0, rounds: 4), start: true)),
@@ -156,7 +164,8 @@ final class AppLinkTests: XCTestCase {
     XCTAssertEqual(Set(links).count, links.count, "no link twice")
     let screens = Set(AppLink.catalog.map { AppLink.parse($0.link).route.name })
     XCTAssertEqual(
-      screens, ["home", "today", "timer", "breathe", "places", "cockpit", "whiteboard", "call", "card", "supermix"])
+      screens,
+      ["home", "today", "timer", "breathe", "places", "cockpit", "whiteboard", "call", "card", "supermix", "chat"])
     for entry in AppLink.catalog {
       XCTAssertTrue(AppLink.parse(entry.link).understood, entry.link)
       XCTAssertFalse(entry.summary.isEmpty)

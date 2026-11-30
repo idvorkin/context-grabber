@@ -2275,6 +2275,31 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 
 ---
 
+### User Story 574:
+
+- **Summary:** Today's hand: *Start a chat* on the big widget opens a new Larry chat
+- **Status:** in progress
+- **Issues:** [#1563](https://github.com/idvorkin/context-grabber/issues/1563)
+- **Spec:** [Today's hand](../superpowers/specs/2026-10-08-native-large-widget-design.md)
+
+#### Use Case:
+- **As someone** who thinks of something to tell Larry while looking at the home screen
+- **I want to** tap *Start a chat* on the big widget
+- **so that** I am typing to Larry in a new chat in one tap, without finding the app, the chat list and its +
+
+#### Acceptance Criteria:
+- **Scenario:** Start a chat from the widget
+- **Given:** *Today's hand* is on the home screen, showing four buttons under the role: *Think of a card*, *Supermix*, *Call Larry* and *Start a chat*, none clipped
+- **When:** I tap *Start a chat*
+- **Then:** the app opens on a new, empty Larry chat with the keyboard up, and the card does not deal
+
+- **Scenario:** The link behind it
+- **Given:** a link to a new chat, `grabbernative://chat?new=1`
+- **When:** it opens the app from anywhere (the widget, Shortcuts, a pasted link)
+- **Then:** the app opens a new Larry chat as the chat list's + does, and a plain `grabbernative://chat` still opens the chat list
+
+---
+
 ### User Story 573:
 
 - **Summary:** Cancel takes the week graph's bars back to what was saved

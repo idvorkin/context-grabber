@@ -105,6 +105,8 @@ private enum HandLinks {
   static let supermix = URL(string: AppLink.link(for: .supermix))!
   // swiftlint:disable:next force_unwrapping
   static let call = URL(string: AppLink.link(for: .call(via: nil)))!
+  // swiftlint:disable:next force_unwrapping
+  static let newChat = URL(string: AppLink.link(for: .newChat))!
 }
 
 struct TodaysHandView: View {
@@ -129,6 +131,8 @@ struct TodaysHandView: View {
         HandButton(title: "Think of a card", icon: "suit.spade.fill", url: HandLinks.think)
         HandButton(title: "Supermix", icon: "music.note.list", url: HandLinks.supermix)
         HandButton(title: "Call Larry", icon: "phone.fill", url: HandLinks.call)
+        // Story 574 (#1563): a new Larry chat, the keyboard up.
+        HandButton(title: "Start a chat", icon: "bubble.left.and.text.bubble.right.fill", url: HandLinks.newChat)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -1,12 +1,15 @@
 //  #221: Today's hand, the large widget. Added through SpringBoard's own gallery as Igor would: the card and the role
 //  of the day draw, a tap on the card deals another without opening the app, and Think of a card opens the card
-//  screen counting. Screenshots under GRABBER_SHOTS.
+//  screen counting, and Start a chat opens a new Larry chat with the keyboard up (story 574, #1563). Screenshots under
+//  GRABBER_SHOTS.
 
 import XCTest
 
 final class TodaysHandUITests: XCTestCase {
   func testTheLargeWidgetDealsInPlaceAndStartsTheCount() throws {
     let app = XCUIApplication.forTests()
+    // Nothing is sent: a new chat opens with no Cockpit to answer (as ChatNewThreadUITests' voice button does).
+    app.launchEnvironment["GRABBER_CHAT_URL"] = "http://127.0.0.1:9"
     app.launch()
     XCTAssertTrue(app.buttons["home-think_a_card"].appears(within: 15))
 
@@ -35,6 +38,14 @@ final class TodaysHandUITests: XCTestCase {
     guard UIDevice.current.userInterfaceIdiom != .pad else { return }
     springboard.buttons["Think of a card"].tap()
     XCTAssertTrue(app.buttons["card-done"].appears(within: 15), app.debugDescription)
+
+    // Story 574 (#1563): Start a chat, the fourth button, lands in a new Larry chat with the keyboard up.
+    XCUIDevice.shared.press(.home)
+    let startChat = springboard.buttons["Start a chat"]
+    XCTAssertTrue(startChat.appears(within: 10), springboard.debugDescription)
+    startChat.tap()
+    XCTAssertTrue(app.navigationBars["New chat"].appears(within: 15), app.debugDescription)
+    XCTAssertTrue(app.keyboards.firstMatch.appears(within: 5), "the keyboard is up: \(app.debugDescription)")
   }
 
   /// Long press, Edit, Add Widget, search, swipe to the large size, Add Widget.

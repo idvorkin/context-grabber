@@ -28,7 +28,7 @@ public enum WindowScreen: String, Codable, Hashable, CaseIterable, Sendable {
   /// The window a link to this route belongs in, if it can have one.
   public init?(route: AppRoute) {
     switch route {
-    case .chat: self = .chat
+    case .chat, .newChat: self = .chat
     case .today: self = .today
     case .cockpit: self = .cockpit
     case .places: self = .places
