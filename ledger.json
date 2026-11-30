@@ -1,46 +1,11 @@
 {
  "reservations": [
   {
-   "id": 574,
-   "journey": "07-widgets-and-links.md",
-   "branch": "native/widget-start-chat",
-   "at": 1796051850.9608781,
-   "until": "2026-12-01T15:17:30Z"
-  },
-  {
-   "id": 1705,
-   "journey": "02-larry.md",
-   "branch": "native/page-chat-chip-1564",
-   "at": 1796051857.557013,
-   "until": "2026-12-01T15:17:37Z"
-  },
-  {
-   "id": 1706,
-   "journey": "02-larry.md",
-   "branch": "native/page-chat-chip-1564",
-   "at": 1796051857.557013,
-   "until": "2026-12-01T15:17:37Z"
-  },
-  {
-   "id": 575,
-   "journey": "07-widgets-and-links.md",
-   "branch": "native/tac-tap-to-pair",
-   "at": 1796052804.191807,
-   "until": "2026-12-01T15:33:24Z"
-  },
-  {
-   "id": 576,
-   "journey": "07-widgets-and-links.md",
-   "branch": "?",
-   "at": 1796053077.343553,
-   "until": "2026-12-01T15:37:57Z"
-  },
-  {
-   "id": 1354,
-   "journey": "10-whiteboard-boards.md",
-   "branch": "native/mirror-fold-lines",
-   "at": 1796053133.249043,
-   "until": "2026-12-01T15:38:53Z"
+   "id": 445,
+   "journey": "01-mirror.md",
+   "branch": "native/bugkit-0.3.20-updates",
+   "at": 1796057829.619891,
+   "until": "2026-12-01T16:57:09Z"
   }
  ]
 }
