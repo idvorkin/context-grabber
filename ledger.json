@@ -27,6 +27,13 @@
    "branch": "native/tac-tap-to-pair",
    "at": 1796052804.191807,
    "until": "2026-12-01T15:33:24Z"
+  },
+  {
+   "id": 576,
+   "journey": "07-widgets-and-links.md",
+   "branch": "?",
+   "at": 1796053077.343553,
+   "until": "2026-12-01T15:37:57Z"
   }
  ]
 }
