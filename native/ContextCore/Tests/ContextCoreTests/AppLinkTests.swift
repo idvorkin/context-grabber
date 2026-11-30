@@ -91,7 +91,7 @@ final class AppLinkTests: XCTestCase {
     XCTAssertEqual(route("grabbernative://chat"), .chat(thread: nil))
     XCTAssertEqual(route("grabbernative://inbox"), .chat(thread: nil))
     XCTAssertEqual(route("grabbernative://chat?thread=igor2-88g.500"), .chat(thread: "igor2-88g.500"))
-    // Story 574 (#1563): the large widget's Start a chat; a named thread wins over `new`, and a bad value isn't new.
+    // Story 576 (#1563): the link behind the widget's Start a chat; a thread wins over `new`, a bad value isn't new.
     XCTAssertEqual(route("grabbernative://chat?new=1"), .newChat)
     XCTAssertTrue(understood("grabbernative://chat?new=1"))
     XCTAssertEqual(AppLink.link(for: .newChat), "grabbernative://chat?new=1")
