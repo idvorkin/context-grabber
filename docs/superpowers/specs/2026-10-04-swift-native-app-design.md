@@ -214,8 +214,8 @@ covers the screen with the trainer's own drill, the same one as in the trainer a
   *Misses first* still reads all time.
   A Stats load that fails shows as a copyable error in the sheet, with the days asked for and the answers waiting
   (#563). When the ledger refuses the phone's key (it answers 401 or 403), the error also says what to do: the
-  phone's pairing has lapsed or was refused, so ask Larry in chat for a pair link and paste it into *Pair with code*
-  (#1371).
+  phone's pairing has lapsed or was refused, so tap *Pair* and approve the card in the Cockpit Inbox (#1371; story
+  575 replaced "ask Larry in chat for a pair link").
 - **Pairing** (story 238, the trainer's stories 070, 071 and 074): the phone's pairing with Larry's box is one
   Keychain item shared by Grabber Native and the trainer, so pairing in either app pairs both. While paired, the drill
   sends with the phone's own key to the ledger the pairing names and the pasted URL and key wait under *Advanced*.
@@ -224,6 +224,13 @@ covers the screen with the trainer's own drill, the same one as in the trainer a
   redeems it with the keyring on Larry's box (never a host named in what was pasted); the sheet then shows the
   pairing and the stats, or the failure as a copyable error that never carries the code. The 4-letter Cockpit
   approval code is turned away with a message.
+- **Pairing by an approve card** (story 575, the trainer's story 078, #53): when the phone needs pairing, *Stats*
+  offers *Pair*. Tapping it shows a 4-letter code large with *Approve this in your Cockpit Inbox*, and a card *Pair
+  Grabber Native on <this device>? Code XXXX* lands in Igor's Inbox; approving it pairs the drill with this app's own
+  key (only the ledger's write scope), loads the stats and sends what waited. Denied, lapsed after 5 minutes, or the
+  Cockpit unreachable shows as a copyable error with *Pair* to ask again. The device's name is the one every app of
+  Igor's on it shares, so pairing one device never unpairs another. *Pair with code* stays under *Have a code?*
+  while devices move over. Neither the code, the request's handle nor the key is ever logged.
 - The log says what was pressed and what each send did, never a card beside its position, and never the key.
 - **Done** returns to the card.
 

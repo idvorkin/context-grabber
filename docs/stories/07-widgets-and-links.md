@@ -700,6 +700,49 @@ code comes from: Larry makes one on the box and sends it as a link.
 - **Given:** the phone is unpaired, its key expired or the ledger refused it
 - **When:** I open the drill's *Stats*
 - **Then:** beside *Pair with code* it says to ask Larry in chat for a pair link, and that the link lasts 10 minutes
+  (until story 575: now it says to tap *Pair* and approve the card in the Cockpit Inbox, and *Pair with code* sits
+  under *Have a code?*)
+
+---
+
+### User Story 575:
+
+- **Summary:** The drill's Stats pairs by an approve card in the Cockpit Inbox
+- **Status:** in progress
+- **Issues:** [think-a-card-trainer#53](https://github.com/idvorkin/think-a-card-trainer/issues/53)
+- **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
+
+Igor, 2026-11-30: *"Let's upgrade pairing code in ThinkaCard to be the same mechanism as everywhere else with that
+pair code."* A pasted code broke when pasted twice, and every device needed Larry. The trainer's story 078 adds
+*Pair* to *Stats*; this app hosts it with BugKit's shared Cockpit pairing (BugKit 0.3.19, its stories 042–045).
+
+#### Use Case:
+- **As a** man practising his stack in Grabber Native whose phone needs pairing
+- **I want to** tap *Pair* in the drill's *Stats* and approve the card in my Cockpit Inbox
+- **so that** I pair any device myself, without asking Larry for a link
+
+#### Acceptance Criteria:
+- **Scenario:** Pair by approving
+- **Given:** the phone is unpaired, its key expired or the ledger refused it
+- **When:** I tap *Pair* in the drill's *Stats*
+- **Then:** a 4-letter code shows large with *Approve this in your Cockpit Inbox*; a card *Pair Grabber Native on
+  <this device>? Code XXXX* lands in my Inbox; approving it says *Paired with the Cockpit until* the day, loads the
+  stats and sends the answers that waited with this app's own key; the session log says started, approved or
+  failed, never the code, the handle or the key
+
+- **Scenario:** Denied, lapsed or unreachable
+- **When:** I deny the card, nobody answers within 5 minutes, or the Cockpit can't be reached
+- **Then:** *Stats* shows why as a copyable error, with *Pair* to ask again; a pairing from before is untouched
+
+- **Scenario:** Which key the drill sends with
+- **Given:** the phone has an approve-card key and a link pairing (238)
+- **Then:** the drill sends with the approve-card key while it is good; once it has lapsed or was refused, a link
+  pairing that still works takes over, and with neither good *Stats* asks to pair
+
+- **Scenario:** What Stats says
+- **Given:** the phone needs pairing, or a Stats load was refused (401, 403; story 227)
+- **When:** I open the drill's *Stats*
+- **Then:** it says to tap *Pair* and approve the card in my Cockpit Inbox; *Pair with code* is under *Have a code?*
 
 ---
 

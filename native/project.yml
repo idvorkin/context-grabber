@@ -12,12 +12,12 @@ packages:
   # at a tag: a change there reaches this app when the tag here moves.
   ThinkACard:
     url: https://github.com/idvorkin/think-a-card-trainer
-    exactVersion: 0.3.11
+    exactVersion: 0.3.12
   # The report dialog, shake, dictation, What's new and iCloud delivery, shared with the other apps. Pinned to a
   # release tag exactly: every app and the Mac's reader must speak the same delivery format (bug-kit's rollout trains).
   BugKit:
     url: https://github.com/idvorkin/bug-kit
-    exactVersion: 0.3.18
+    exactVersion: 0.3.19
 settings:
   base:
     DEVELOPMENT_TEAM: 45P6D3439T
