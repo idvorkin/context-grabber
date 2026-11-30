@@ -61,6 +61,7 @@ the cutover registers `grabber` and every saved link keeps working.
 | `grabbernative://card` | the card screen on a fresh card, face up |
 | `grabbernative://card?think=1` | the card screen with "think of a card" already counting, as the home screen's row does |
 | `grabbernative://supermix` | Igor's Workout Supermix, as the home screen's tile plays it: straight in YouTube Music, else the browser (#372) |
+| `grabbernative://chat?new=1` | a new, empty chat with Larry, the keyboard up, as the chat list's + opens; a chat already being written is kept (the large widget's *Start a chat*, #1563). With a `thread` as well, that thread wins |
 
 - **The timer's grammar is the simulator hook's**: a preset is a chip's name or *work,rest,rounds*. Context
   Grabber's `timer?preset=1min&autostart=1` works too. `autostart=0` with a preset only selects it.

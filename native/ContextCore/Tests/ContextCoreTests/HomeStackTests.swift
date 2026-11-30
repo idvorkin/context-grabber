@@ -434,7 +434,7 @@ final class HomeStackTests: XCTestCase {
     let routes: [AppRoute] = [
       .home, .today, .timer(TimerLink()), .timer(TimerLink(start: true)), .breathe(BreatheLink(start: true)),
       .places, .cockpit, .call(via: nil), .card(think: true), .chat(thread: nil), .chat(thread: "t"),
-      .whiteboard(board: nil), .supermix,
+      .newChat, .whiteboard(board: nil), .supermix,
     ]
     let starts: [[Screen]] = [[], [.timer], [.chat], [.today, .call], [.eulogySong], [.card, .drill]]
     for start in starts {

@@ -23,6 +23,9 @@ public enum AppRoute: Equatable, Sendable {
   case supermix
   /// Chat with Larry (spec 2026-10-25): the thread list, or one thread (a notification's tap).
   case chat(thread: String?)
+  /// A new, empty chat with Larry, the keyboard up, as the chat list's + opens (story 576; the large widget's
+  /// *Start a chat*, story 574, #1563).
+  case newChat
   /// The boards, or one board as it is now (a chat picture's *Jump to board*, #603).
   case whiteboard(board: String?)
 
@@ -38,7 +41,7 @@ public enum AppRoute: Equatable, Sendable {
     case .call: return "call"
     case .card: return "card"
     case .supermix: return "supermix"
-    case .chat: return "chat"
+    case .chat, .newChat: return "chat"
     case .whiteboard: return "whiteboard"
     }
   }
@@ -51,6 +54,7 @@ public enum AppRoute: Equatable, Sendable {
     case .call: return true
     case .card(let think): return think
     case .chat(let thread): return thread != nil
+    case .newChat: return true
     case .whiteboard(let board): return board != nil
     default: return false
     }
@@ -196,7 +200,12 @@ public enum AppLink {
       route = .supermix
     case "chat", "inbox":
       let thread = take("thread").flatMap { $0.isEmpty ? nil : $0 }
-      route = .chat(thread: thread)
+      // Story 576: `?new=1` opens a new chat; a thread named as well wins, since it says where to go.
+      if autostart(key: "new") == true, thread == nil {
+        route = .newChat
+      } else {
+        route = .chat(thread: thread)
+      }
     case "whiteboard":
       route = .whiteboard(board: take("board").flatMap { $0.isEmpty ? nil : $0 })
     default:
@@ -229,6 +238,8 @@ public enum AppLink {
       if think { items.append(("think", "1")) }
     case .chat(let thread):
       if let thread { items.append(("thread", ChatWire.encode(thread))) }
+    case .newChat:
+      items.append(("new", "1"))
     case .whiteboard(let board):
       if let board { items.append(("board", ChatWire.encode(board))) }
     default:
@@ -267,6 +278,7 @@ public enum AppLink {
         (.breathe(BreatheLink(breath: 8, minutes: 5, start: true)), "Box breathing: 8-second breaths for 5 minutes"),
         (.places, "Places"),
         (.cockpit, "The Cockpit"),
+        (.newChat, "A new chat with Larry, the keyboard up"),
         (.whiteboard(board: nil), "The boards"),
         (.call(via: nil), "Call Larry on the remembered backend"),
         (.call(via: .eleven), "Call Larry on ElevenLabs (also gemini, openai, drill)"),

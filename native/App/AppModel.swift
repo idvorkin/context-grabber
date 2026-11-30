@@ -488,6 +488,7 @@ final class AppModel: ObservableObject {
     case .card(let think): openCard(think: think, from: source)
     case .supermix: openWorkoutSupermix(from: source)
     case .chat(let thread): openInbox(from: source, thread: thread)
+    case .newChat: newChat(from: source)
     case .whiteboard(let board):
       whiteboardLink = board
       openWhiteboard(from: source)

@@ -2275,6 +2275,46 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 
 ---
 
+### User Story 576:
+
+- **Summary:** A link opens a new Larry chat
+- **Status:** native app only: implemented in [a3d559f](https://github.com/idvorkin/context-grabber/commit/a3d559f03); verified by `AppLinkTests` (host: the link reads and writes, a named thread wins, a plain chat link stays the list, the Links screen lists it) and `LinksUITests` passing on the iPhone 17 simulator
+- **Issues:** [#1563](https://github.com/idvorkin/context-grabber/issues/1563)
+- **Spec:** [Links](../superpowers/specs/2026-10-06-native-links-design.md)
+
+#### Use Case:
+- **As someone** who starts Larry chats from Shortcuts, the widget or a pasted link
+- **I want** one link that opens a new chat
+- **so that** anything that can open a link puts me straight into a new Larry chat
+
+#### Acceptance Criteria:
+- **Scenario:** The link opens a new chat
+- **Given:** a link to a new chat, `grabbernative://chat?new=1`
+- **When:** it opens the app from anywhere (the widget, Shortcuts, a pasted link)
+- **Then:** the app opens a new Larry chat as the chat list's + does
+
+---
+
+### User Story 574:
+
+- **Summary:** Today's hand: *Start a chat* on the big widget opens a new Larry chat
+- **Status:** native app only: implemented in [a3d559f](https://github.com/idvorkin/context-grabber/commit/a3d559f03); verified by `AppLinkTests` and `HomeStackTests` (host: the link reads and writes, a named thread wins, the Links screen lists it) and `TodaysHandUITests` on the iPhone 17 simulator (added through SpringBoard's gallery: four buttons drawn in full under *Husband to Tori*, and a tap on *Start a chat* opened *New chat* with the keyboard up); the iPad's widget and the phone in the next install
+- **Issues:** [#1563](https://github.com/idvorkin/context-grabber/issues/1563)
+- **Spec:** [Today's hand](../superpowers/specs/2026-10-08-native-large-widget-design.md)
+
+#### Use Case:
+- **As someone** who thinks of something to tell Larry while looking at the home screen
+- **I want to** tap *Start a chat* on the big widget
+- **so that** I am typing to Larry in a new chat in one tap, without finding the app, the chat list and its +
+
+#### Acceptance Criteria:
+- **Scenario:** Start a chat from the widget
+- **Given:** *Today's hand* is on the home screen, showing four buttons under the role: *Think of a card*, *Supermix*, *Call Larry* and *Start a chat*, none clipped
+- **When:** I tap *Start a chat*
+- **Then:** the app opens on a new, empty Larry chat with the keyboard up, and the card does not deal
+
+---
+
 ### User Story 573:
 
 - **Summary:** Cancel takes the week graph's bars back to what was saved

@@ -6,15 +6,15 @@
 ## Summary
 
 A large home-screen widget for Grabber Native, *Today's hand*: the memdeck card, big, that a tap deals in place;
-one of the eulogy's roles for the day; and three one-tap starts for the things Igor reaches for: *Think of a card*,
-the *Workout Supermix*, and *Call Larry*.
+one of the eulogy's roles for the day; and four one-tap starts for the things Igor reaches for: *Think of a card*,
+the *Workout Supermix*, *Call Larry*, and *Start a chat* (added 2026-11-30, #1563).
 
 ## Goals
 
 - Every glance at the home screen is a memdeck prompt (the old app's large widget did this; the native app had no
   widget that could).
 - Every day the widget names one role from the eulogy, so the eulogy is in front of Igor without opening anything.
-- The card trick, the workout music and Larry are one tap from the home screen.
+- The card trick, the workout music and Larry, by voice or in writing, are one tap from the home screen.
 
 ## Non-goals
 
@@ -34,12 +34,18 @@ screen deal separately (Igor, 2026-10-08: the widget deals from the stack, as th
 **The role of the day** is on the right: *Today, be* and one of the eulogy's eleven roles, in the eulogy's order, a
 new one each local day, every role once in eleven days. Tapping it opens the app.
 
-**Three buttons** under the role:
+**Four buttons** under the role, the same size and style, stacked:
 
 - **Think of a card** opens the card screen with the count already running, as the home screen's row does.
 - **Workout Supermix** opens the app, which opens Igor's mix in YouTube Music, as the home screen's tile does
   (#372).
 - **Call Larry** opens the call screen and calls, as a link to the call does.
+- **Start a chat** opens the app on a new, empty Larry chat with the keyboard up, ready to type, as the chat
+  list's + does (Igor, 2026-11-30, #1563: "Let's add to the big card. Start a chat"). A chat already being
+  written is not thrown away.
+
+The four buttons fit in the right column under a two-line role on the smallest large widget (iPhone); a role that
+would push them out shrinks its text first. The medium tile keeps its own three (Gym Timer, Breathe, Call Larry).
 
 The widget is listed as *Today's hand*, large size only.
 
@@ -51,5 +57,7 @@ The widget is listed as *Today's hand*, large size only.
 - A tap never deals the card already on screen, even when iOS skipped redrawing the widget after an earlier tap
   (#230): the next tap deals a card that is not the one on screen, even when iOS has left an older card up.
 - With *Skip easy cards* on, no breather and no card within two of one shows on the widget.
-- Each button lands where it says: the card counting, YouTube Music playing the mix (#372), the call screen calling.
+- Each button lands where it says: the card counting, YouTube Music playing the mix (#372), the call screen calling,
+  and a new Larry chat with the keyboard up.
+- All four buttons show in full, none clipped, on the iPhone and the iPad, with the longest role.
 - Over any eleven days in a row, each role is shown once.
