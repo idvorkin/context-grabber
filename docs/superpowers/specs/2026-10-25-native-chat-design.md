@@ -113,9 +113,10 @@ otherwise the row says *Not sent yet: <the action>* and the action waits on the 
 expiry, until it goes: before the list is next read, in the order tapped, once per thread and action. Sending one late
 is safe, since the Cockpit treats an action that is already done as done (Larry, 2026-11-30), and quietly. An action
 says which message its row showed last, so an Archive that lands after a newer reply leaves the thread live and its row
-says *Not archived: a newer message came*, a note rather than an error. One the Cockpit doesn't know or that doesn't
-apply (the pinned thread, say) is dropped and shown as a copyable error with the Cockpit's reason; while the Cockpit is
-down it keeps waiting. The app tells the Cockpit on its chat
+says *Not archived: a newer message came*, a note rather than an error. One the Cockpit calls a bad request, doesn't
+know, or says doesn't apply (the pinned thread, say) is dropped and shown as a copyable error with the Cockpit's reason;
+while the Cockpit can't be reached or is down it and the ones after it keep waiting. Any other answer keeps that one
+waiting and the ones after it still go, so one action the Cockpit won't take yet never holds up the rest. The app tells the Cockpit on its chat
 reads which of these pieces it draws, so an older build is never sent one it can't.
 
 **Three voices, and a group chat** (the Cockpit's stories 321 and 322, 2026-11-24). A reply can name its author. A reply

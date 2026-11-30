@@ -3,8 +3,10 @@
 //  sent in the order it was tapped, once per thread and action, and the row says *Not sent yet* while it waits. There
 //  is no expiry (Larry, 2026-11-30): the Cockpit answers ok to an action that is already done, so a late send changes
 //  nothing. Each answer has its own outcome (the Cockpit's story 362): 200 done; 200 `changed: false` is quiet, or a
-//  note on the row when its reason is a newer message than the row showed; 404 (an action the Cockpit doesn't know)
-//  and 409 (one that doesn't apply) are refusals, shown as copyable errors with the Cockpit's reason. The app hands in
+//  note on the row when its reason is a newer message than the row showed; 400 (a request it can't take), 404 (an
+//  action the Cockpit doesn't know) and 409 (one that doesn't apply) are refusals, shown as copyable errors with the
+//  Cockpit's reason. No answer or a 5xx (the Cockpit away or down) stops the pass and keeps the rest; any other answer
+//  (401, 403, 408, 429, …) keeps that action waiting and the pass goes on to the next. The app hands in
 //  the transport and where the list is saved, so a host test can step both.
 
 import Foundation
@@ -65,9 +67,9 @@ public final class ChatActionQueue {
     public var sent: [ChatPendingAction] = []
     /// `changed: false` because a message came after the one the row showed: the thread stays, with a note.
     public var notDone: [Answered] = []
-    /// 404 or 409: never sent again, shown as an error.
+    /// 400, 404 or 409: never sent again, shown as an error.
     public var refused: [Answered] = []
-    /// Still waiting, because the Cockpit couldn't be reached or answered with anything but 2xx, 404 or 409.
+    /// Still waiting, because the Cockpit couldn't be reached or answered with anything but 2xx, 400, 404 or 409.
     public var waiting = 0
   }
 
@@ -107,7 +109,8 @@ public final class ChatActionQueue {
     return true
   }
 
-  /// Sends what waits, oldest first; stops at the first one the Cockpit can't take now and keeps it and the rest.
+  /// Sends what waits, oldest first. An action the Cockpit answers with a status that isn't an outcome (401, 429, …)
+  /// stays waiting and the pass goes on; no answer or a 5xx stops it and keeps that action and the rest.
   /// A pass already running makes this one return at once with nothing sent.
   public func send(why: String) async -> Report {
     var report = Report()
@@ -117,7 +120,9 @@ public final class ChatActionQueue {
     }
     sending = true
     defer { sending = false }
-    while let next = pending.first {
+    var index = 0
+    while index < pending.count {
+      let next = pending[index]
       let outcome = await post(next)
       let event: String
       switch outcome {
@@ -130,6 +135,13 @@ public final class ChatActionQueue {
       case .refused(let status, let reason):
         report.refused.append(Answered(action: next, reason: reason, status: status))
         event = "thread_action_refused"
+      case .held(let reason):
+        log([
+          "action": "thread_action_waiting", "thread": next.thread, "id": next.id, "reason": reason,
+          "waiting": pending.count, "why": why,
+        ])
+        index += 1
+        continue
       case .later(let reason):
         report.waiting = pending.count
         log([
@@ -138,13 +150,14 @@ public final class ChatActionQueue {
         ])
         return report
       }
-      pending.removeFirst()
+      pending.remove(at: index)
       save(pending)
       log([
         "action": event, "thread": next.thread, "id": next.id, "waited_ms": max(0, Self.nowMs - next.queuedAt),
         "why": why, "outcome": "\(outcome)",
       ])
     }
+    report.waiting = pending.count
     return report
   }
 
@@ -155,6 +168,9 @@ public final class ChatActionQueue {
     case notDone(String)
     /// The Cockpit says the action itself is wrong: its status and reason.
     case refused(Int, String)
+    /// The Cockpit answered but didn't take it (401, 403, 408, 429, …): this action waits, the next is still sent.
+    case held(String)
+    /// No answer, or a 5xx: the Cockpit is away or down, so the pass stops.
     case later(String)
   }
 
@@ -172,8 +188,8 @@ public final class ChatActionQueue {
     }
   }
 
-  /// 2xx is taken, unless it says `changed: false` for a newer message. 404 and 409 say the action itself is wrong;
-  /// anything else, or no HTTP answer, waits.
+  /// 2xx is taken, unless it says `changed: false` for a newer message. 400, 404 and 409 say the action itself is
+  /// wrong. No HTTP answer or a 5xx waits and stops the pass; anything else waits alone.
   static func outcome(status: Int?, body: Data = Data()) -> Outcome {
     guard let status else { return .later("no HTTP answer") }
     let answer = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]
@@ -182,8 +198,9 @@ public final class ChatActionQueue {
     case 200..<300:
       if answer["changed"] as? Bool == false, reason == newerMessage { return .notDone(reason ?? newerMessage) }
       return .taken
-    case 404, 409: return .refused(status, reason ?? "HTTP \(status)")
-    default: return .later("HTTP \(status)")
+    case 400, 404, 409: return .refused(status, reason ?? "HTTP \(status)")
+    case 500..<600: return .later("HTTP \(status)")
+    default: return .held("HTTP \(status)")
     }
   }
 

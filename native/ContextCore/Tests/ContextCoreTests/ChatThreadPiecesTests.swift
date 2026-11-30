@@ -3,8 +3,8 @@
 // actions"): `chips` (at most 3 drawn, the single `chip` still read, `chips` wins), `actions` (open, copy, post; ids
 // open_pr, archive, unarchive; an unknown kind or a bad entry is dropped and the rest kept), and a `post` that waits on
 // the phone until the Cockpit takes it, once per id, with no expiry, sending the newest message its row showed as
-// `seen`. Its answers: 200 done; 200 changed:false quiet, or a note for "newer message"; 404 and 409 refusals with the
-// Cockpit's reason.
+// `seen`. Its answers: 200 done; 200 changed:false quiet, or a note for "newer message"; 400, 404 and 409 refusals with
+// the Cockpit's reason; no answer or a 5xx stops the pass; any other status keeps that action waiting alone.
 
 import XCTest
 
@@ -227,19 +227,65 @@ final class ChatActionQueueTests: XCTestCase {
   }
 
   func testEachAnswerHasItsOutcome() {
-    XCTAssertEqual(ChatActionQueue.outcome(status: 408), .later("HTTP 408"))
-    XCTAssertEqual(ChatActionQueue.outcome(status: 429), .later("HTTP 429"))
+    XCTAssertEqual(ChatActionQueue.outcome(status: 408), .held("HTTP 408"))
+    XCTAssertEqual(ChatActionQueue.outcome(status: 429), .held("HTTP 429"))
     XCTAssertEqual(ChatActionQueue.outcome(status: 204), .taken)
     XCTAssertEqual(ChatActionQueue.outcome(status: 404), .refused(404, "HTTP 404"), "no reason given: the status")
-    for status in [400, 401, 403, 415] {
-      XCTAssertEqual(
-        ChatActionQueue.outcome(status: status), .later("HTTP \(status)"), "only 404 and 409 drop an action")
+    XCTAssertEqual(
+      ChatActionQueue.outcome(status: 400, body: Data(#"{"ok": false, "error": "missing id"}"#.utf8)),
+      .refused(400, "missing id"), "a 400 never succeeds: a refusal with the Cockpit's reason")
+    for status in [401, 403, 415] {
+      XCTAssertEqual(ChatActionQueue.outcome(status: status), .held("HTTP \(status)"), "it waits alone")
     }
     XCTAssertEqual(ChatActionQueue.outcome(status: nil), .later("no HTTP answer"))
     XCTAssertEqual(ChatActionQueue.outcome(status: 502), .later("HTTP 502"))
     XCTAssertEqual(
       ChatActionQueue.outcome(status: 200, body: Data(#"{"changed": false, "reason": "something else"}"#.utf8)), .taken,
       "changed:false for any other reason is quiet")
+  }
+
+  func testA400IsRefusedWithItsReason() async {
+    let cockpit = FakeCockpit()
+    let q = queue(cockpit)
+    q.add(archive, thread: "t", nowMs: 1)
+    q.add(unarchive, thread: "u", nowMs: 2)
+    cockpit.answers = [(400, #"{"ok": false, "error": "bad thread key"}"#)]
+    let report = await q.send(why: "tap")
+    XCTAssertEqual(report.refused.map(\.action.id), ["archive"])
+    XCTAssertEqual(report.refused.first?.reason, "bad thread key")
+    XCTAssertEqual(report.refused.first?.status, 400)
+    XCTAssertEqual(report.sent.map(\.id), ["unarchive"], "the queue behind it still goes")
+    XCTAssertTrue(q.pending.isEmpty, "a 400 is never sent again")
+  }
+
+  func testAnAnswerThatIsNoOutcomeKeepsThatActionAndSendsTheNext() async {
+    let cockpit = FakeCockpit()
+    var saved: [[ChatPendingAction]] = []
+    let q = queue(cockpit) { saved.append($0) }
+    q.add(archive, thread: "t", nowMs: 1)
+    q.add(unarchive, thread: "u", nowMs: 2)
+    cockpit.answers = [(401, ""), (200, #"{"ok": true, "changed": true}"#)]
+    let report = await q.send(why: "tap")
+    XCTAssertEqual(cockpit.posted, ["t:archive", "u:unarchive"])
+    XCTAssertEqual(report.sent.map(\.id), ["unarchive"], "a 401 at the head doesn't hold up the rest")
+    XCTAssertTrue(report.refused.isEmpty, "a 401 is not a refusal")
+    XCTAssertEqual(report.waiting, 1)
+    XCTAssertEqual(q.pending.map(\.id), ["archive"], "it waits, still first")
+    XCTAssertEqual(saved.last?.map(\.id), ["archive"])
+  }
+
+  func testTheCockpitDownOrUnreachableStopsThePass() async {
+    for answer: (Int, String)? in [(503, ""), nil] {
+      let cockpit = FakeCockpit()
+      let q = queue(cockpit)
+      q.add(archive, thread: "t", nowMs: 1)
+      q.add(unarchive, thread: "u", nowMs: 2)
+      cockpit.answers = [answer]
+      let report = await q.send(why: "tap")
+      XCTAssertEqual(cockpit.posted, ["t:archive"], "nothing more is tried while it is away")
+      XCTAssertEqual(report.waiting, 2)
+      XCTAssertEqual(q.pending.map(\.id), ["archive", "unarchive"])
+    }
   }
 
   func testWhatWasSavedComesBackAfterALaunch() {

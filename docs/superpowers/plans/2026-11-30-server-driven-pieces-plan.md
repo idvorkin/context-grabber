@@ -41,8 +41,10 @@ menu without an app release.
   - 200 `{changed: false}`: a stale post (Archive on an archived thread); quiet.
   - 200 `{changed: false, reason: "newer message"}`: the thread stays; its row says *Not archived: a newer message
     came*, as a note, not an error.
-  - 404 (an id the Cockpit doesn't know) and 409 `{reason}` (one that doesn't apply): a copyable error carrying the
-    reason, the thread, the action and what it saw; never sent again.
+  - 400 (a missing id or a bad thread key), 404 (an id the Cockpit doesn't know) and 409 `{reason}` (one that doesn't
+    apply): a copyable error carrying the reason, the thread, the action and what it saw; never sent again.
+  - No answer or a 5xx: the Cockpit is away or down; the pass stops and that action and the rest wait.
+  - Any other status (401, 403, 408, 429, …): that action waits and the pass goes on to the next.
 - The actions: *Open PR* on threads that link one (`open_pr`, `open`), *Archive* on a live thread and *Unarchive* in
   its place on an archived one (`post`).
 
