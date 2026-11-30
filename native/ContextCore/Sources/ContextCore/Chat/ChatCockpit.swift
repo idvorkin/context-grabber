@@ -43,6 +43,17 @@ public enum ChatCockpit {
     address(override: override, simulator: false)
   }
 
+  /// Story 445: the base address BugKit's Updates screen reads `/builds/index.json` from, the one the Cockpit screen
+  /// opens. `override`: GRABBER_COCKPIT_URL. Only an http(s) address with a host counts; a bundled test page's name or
+  /// the `.invalid` address is nil, which the screen shows as "Can't reach the Cockpit".
+  public static func updatesAddress(override: String?) -> URL? {
+    let raw = pageAddress(override: override)
+    guard raw != nowhere, let url = URL(string: raw), let scheme = url.scheme?.lowercased(),
+      scheme == "https" || scheme == "http", url.host?.isEmpty == false
+    else { return nil }
+    return url
+  }
+
   /// A call's bridge and voices. A phone and a simulator take no override here, GRABBER_CALL is what points their
   /// bridge (and starts a call); a Mac build follows GRABBER_CHAT_URL.
   public static func callAddress(chatOverride: String?, mac: Bool = isMac) -> String {

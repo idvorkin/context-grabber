@@ -2,6 +2,7 @@
 //  offline data. Render one from the command line with `just render-preview`. Debug builds only.
 
 #if DEBUG
+  import BugKit
   import SwiftUI
 
   #Preview("Chat list") {
@@ -44,6 +45,40 @@
   #Preview("Chat list, no Cockpit (error on purpose)") {
     NavigationStack {
       ChatListView(chat: PreviewFixtures.brokenChat, voice: PreviewFixtures.voice, logger: PreviewFixtures.logger)
+    }
+  }
+  // Story 445: Settings → Updates on a made-up build list (no network): two newer builds, then no Cockpit at all.
+  #Preview("Updates: newer builds") {
+    let running = BugKitRunningBuild(
+      bundleID: "com.idvorkin.grabbernative", version: "1.0", build: "4197",
+      commit: "26c1de6cf4bc8af560f451b0240c08f1b7dd9680")
+    let index = CockpitBuildIndex(builds: [
+      CockpitBuild(
+        name: "grabber", bundleID: "com.idvorkin.grabbernative", title: "Grabber", version: "1.0", build: "4231",
+        sha: "d64d6bfe9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", builtAt: "2026-11-30T16:00:00Z",
+        install: "itms-services://?action=download-manifest&url=https://example.invalid/grabber.plist"),
+      CockpitBuild(
+        name: "grabber", bundleID: "com.idvorkin.grabbernative", title: "Grabber", version: "1.0", build: "4210",
+        sha: "785db0c1abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", builtAt: "2026-11-30T02:00:00Z",
+        install: "itms-services://?action=download-manifest&url=https://example.invalid/grabber-2.plist"),
+      CockpitBuild(
+        name: "grabber", bundleID: "com.idvorkin.grabbernative", title: "Grabber", version: "1.0", build: "4197",
+        sha: "26c1de6cf4bc8af560f451b0240c08f1b7dd9680", builtAt: "2026-11-29T20:07:39Z",
+        install: "itms-services://?action=download-manifest&url=https://example.invalid/grabber-3.plist"),
+    ])
+    let data = (try? JSONEncoder().encode(index)) ?? Data()
+    return NavigationStack {
+      BugKitUpdatesView(
+        cockpit: URL(string: "https://cockpit.example.invalid"), running: running, load: { _ in data })
+    }
+  }
+
+  #Preview("Updates: no Cockpit") {
+    NavigationStack {
+      BugKitUpdatesView(
+        cockpit: nil,
+        running: BugKitRunningBuild(
+          bundleID: "com.idvorkin.grabbernative", commit: "26c1de6cf4bc8af560f451b0240c08f1b7dd9680"))
     }
   }
 #endif

@@ -52,6 +52,21 @@ final class ChatCockpitTests: XCTestCase {
     XCTAssertEqual(ChatCockpit.callAddress(chatOverride: ChatCockpit.nowhere, mac: true), ChatCockpit.nowhere)
   }
 
+  // MARK: Updates (story 445)
+
+  func testUpdatesReadTheCockpitThePageOpens() {
+    XCTAssertEqual(ChatCockpit.updatesAddress(override: nil)?.absoluteString, CockpitPage.url)
+    XCTAssertEqual(ChatCockpit.updatesAddress(override: "")?.absoluteString, CockpitPage.url)
+    XCTAssertEqual(
+      ChatCockpit.updatesAddress(override: "http://127.0.0.1:8797")?.absoluteString, "http://127.0.0.1:8797")
+  }
+
+  func testUpdatesHaveNoAddressForABundledPageOrNowhere() {
+    XCTAssertNil(ChatCockpit.updatesAddress(override: "cockpit-bridge-test"))
+    XCTAssertNil(ChatCockpit.updatesAddress(override: ChatCockpit.nowhere))
+    XCTAssertNil(ChatCockpit.updatesAddress(override: "file:///tmp/page.html"))
+  }
+
   func testAMacBuildGoesWhereItIsPointed() {
     XCTAssertEqual(ChatCockpit.pageAddress(override: "http://127.0.0.1:8797"), "http://127.0.0.1:8797")
     XCTAssertEqual(ChatCockpit.callAddress(chatOverride: "http://127.0.0.1:8797", mac: true), "http://127.0.0.1:8797")

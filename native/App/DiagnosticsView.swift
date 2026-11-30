@@ -455,6 +455,14 @@ private struct HomeSettingsView: View {
           // #303 (bug-kit#45): the same About page as Igor's other apps, from the built app's Info.plist.
           BugKitAboutLink()
             .accessibilityIdentifier("home-settings-about")
+          // Story 445 (bug-kit#151): is a newer build on the Cockpit, what it brings, and Install. Over-the-air
+          // builds are for the iPhone and the iPad, so the Mac build has no row.
+          if !ProcessInfo.processInfo.isMacCatalystApp {
+            BugKitUpdatesLink(
+              cockpit: ChatCockpit.updatesAddress(override: LaunchHooks.current.cockpitURL), logger: model.bugLogger
+            )
+            .accessibilityIdentifier("home-settings-updates")
+          }
           Button {
             showWhatsNew = true
           } label: {
