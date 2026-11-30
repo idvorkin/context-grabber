@@ -326,7 +326,9 @@ struct ChatListView: View {
         HStack(alignment: .top, spacing: 10) {
           Image(systemName: ticked ? "checkmark.circle.fill" : "circle")
             .foregroundStyle(ticked ? Color.accentColor : .secondary)
-          ThreadRow(thread: thread, decisionWaiting: waiting.contains(thread.key))
+          ThreadRow(
+            thread: thread, decisionWaiting: waiting.contains(thread.key),
+            waitingActions: chat.waitingActions[thread.key] ?? [])
         }
         .contentShape(Rectangle())
       }
@@ -338,6 +340,7 @@ struct ChatListView: View {
       .contextMenu {
         Button("Open chat", systemImage: "bubble.left.and.text.bubble.right") { peek(thread, from: "hold") }
         ThreadLinkMenu(chat: chat, thread: thread)
+        ThreadActionsMenu(chat: chat, thread: thread)
       }
       Button {
         peek(thread, from: "arrow")
@@ -367,7 +370,9 @@ struct ChatListView: View {
         }
     } label: {
       VStack(alignment: .leading, spacing: 6) {
-        ThreadRow(thread: thread, decisionWaiting: waiting.contains(thread.key), terms: terms)
+        ThreadRow(
+          thread: thread, decisionWaiting: waiting.contains(thread.key), terms: terms,
+          waitingActions: chat.waitingActions[thread.key] ?? [])
         // Borderless chips take their own taps; the rest of the row still opens the thread.
         if widthClass == .regular, let links = chat.rowLinks[thread.key], !links.isEmpty {
           RowLinks(chat: chat, thread: thread.key, links: chat.withStates(links)).padding(.leading, 19)
@@ -377,7 +382,11 @@ struct ChatListView: View {
     }
     .accessibilityIdentifier("chat-thread-\(thread.key)")
     // #1564, story 1706: a thread the Cockpit gave a link offers it on a long press.
-    .contextMenu { ThreadLinkMenu(chat: chat, thread: thread) }
+    // Story 1708: and the actions the Cockpit describes for it.
+    .contextMenu {
+      ThreadLinkMenu(chat: chat, thread: thread)
+      ThreadActionsMenu(chat: chat, thread: thread)
+    }
     // #589: a swipe left archives a live thread, or brings back an archived one.
     .swipeActions {
       switch ChatArchiveAction.swipe(thread) {
@@ -478,6 +487,43 @@ private struct ThreadLinkMenu: View {
   }
 }
 
+/// Story 1708: the actions the Cockpit describes for a thread, after the row's own. `open` goes to the browser, `copy`
+/// copies, and `post` goes to the Cockpit, waiting on the phone while it can't be reached (story 1709).
+private struct ThreadActionsMenu: View {
+  let chat: ChatModel
+  let thread: ChatSummary
+
+  var body: some View {
+    ForEach(thread.actions) { action in
+      Button(role: action.destructive ? .destructive : nil) {
+        run(action)
+      } label: {
+        if let icon = action.icon, UIImage(systemName: icon) != nil {
+          Label(action.label, systemImage: icon)
+        } else {
+          Text(action.label)
+        }
+      }
+      .accessibilityIdentifier("chat-thread-action-\(action.id)")
+    }
+  }
+
+  private func run(_ action: ChatThreadAction) {
+    switch action.kind {
+    case .open:
+      guard let url = action.url else { return }
+      chat.logAction("thread_action", ["thread": thread.key, "id": action.id, "kind": "open", "from": "menu"])
+      UIApplication.shared.open(url)
+    case .copy:
+      guard let url = action.url else { return }
+      UIPasteboard.general.url = url
+      chat.logAction("thread_action", ["thread": thread.key, "id": action.id, "kind": "copy", "from": "menu"])
+    case .post:
+      Task { await chat.perform(action, thread: thread.key, from: "menu") }
+    }
+  }
+}
+
 extension ChatViewHooks.ThreadLinkAction {
   @MainActor
   fileprivate func perform(_ link: ChatThreadLink, thread: String, chat: ChatModel, from: String) {
@@ -498,6 +544,8 @@ private struct ThreadRow: View {
   var decisionWaiting = false
   /// #1443: a search's words, marked in the title and the message line; none outside a search.
   var terms: [String] = []
+  /// Story 1709: the Cockpit's actions tapped here and not yet taken by it.
+  var waitingActions: [ChatPendingAction] = []
 
   private func text(_ s: String) -> Text {
     terms.isEmpty ? Text(s) : Text(ChatAskHitRow.marked(s, terms))
@@ -512,7 +560,10 @@ private struct ThreadRow: View {
             Image(systemName: "pin.fill").font(.caption).foregroundStyle(.secondary).accessibilityLabel("Pinned")
           }
           text(thread.title).font(.body.weight(thread.unread > 0 ? .semibold : .regular)).lineLimit(2)
-          if let chip = thread.chip { ThreadChip(chip: chip).layoutPriority(-1) }
+          // Story 1707: up to three of the Cockpit's chips, in its order.
+          ForEach(Array(thread.chips.enumerated()), id: \.offset) { _, chip in
+            ThreadChip(chip: chip).layoutPriority(-1)
+          }
           Spacer(minLength: 8)
           if let at = thread.lastAt {
             Text(at, format: .relative(presentation: .numeric, unitsStyle: .abbreviated)).font(.caption)
@@ -527,6 +578,14 @@ private struct ThreadRow: View {
         }
         if thread.showsLooksDone {
           Label("Looks done", systemImage: "checkmark.seal").font(.caption).foregroundStyle(.secondary)
+        }
+        if !waitingActions.isEmpty {
+          Label(
+            "Not sent yet: " + waitingActions.map(\.label).joined(separator: ", "),
+            systemImage: "clock.arrow.circlepath"
+          )
+          .font(.caption).foregroundStyle(.orange)
+          .accessibilityIdentifier("chat-thread-action-waiting")
         }
       }
     }
@@ -2231,7 +2290,11 @@ extension InboxItem {
   #Preview("Thread rows") {
     List {
       ForEach(PreviewFixtures.threads) { thread in
-        ThreadRow(thread: thread, decisionWaiting: thread.key == "igor2-88g.1620")
+        ThreadRow(
+          thread: thread, decisionWaiting: thread.key == "igor2-88g.1620",
+          // Story 1709: a page chat whose *Mark done* hasn't reached the Cockpit yet.
+          waitingActions: thread.chips.count > 1
+            ? [ChatPendingAction(thread: thread.key, id: "done", label: "Mark done", queuedAt: 0)] : [])
       }
     }
   }

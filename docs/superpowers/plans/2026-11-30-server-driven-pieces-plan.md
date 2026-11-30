@@ -103,7 +103,7 @@ install* and *PRs waiting on you*. Each item has a title, a line and the slice 1
 
 **Offline.** The same as slice 1.
 
-## Open question for Igor
+## Settled: how long a queued action waits
 
-How long a queued action may wait: until it is sent (the default here, the same as messages), or only for a day. The
-spec's third pick is still open. Slice 1 builds the default and can add a cut-off later.
+Until it is sent, with no expiry (Larry, 2026-11-30). The Cockpit treats a stale `post` as a no-op that answers ok, so
+a late send changes nothing, and nothing is left for Igor to decide. Slice 1 is built this way (stories 1707–1709).

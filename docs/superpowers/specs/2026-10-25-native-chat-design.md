@@ -103,6 +103,18 @@ The Cockpit supplies a friendly name for links on its private host, including La
 left out independently, as are links on the private Cockpit host without a name. A thread without either descriptor,
 and every thread on a Cockpit that doesn't send them, reads as before.
 
+*Several chips, and the Cockpit's actions* (Igor picked server-driven pieces, 2026-11-30; stories 1707–1709). A thread
+can carry a list of chips, drawn in the Cockpit's order beside the title, at most three; a Cockpit that sends only the
+single chip still shows it, and when both come the list wins. A thread can also carry actions, offered on its long
+press after the row's own items: one that opens a web page, one that copies a web link, and one the Cockpit carries out
+(mark done, archive). A destructive action looks destructive. An action of a kind this build doesn't know, or a
+malformed one, is not offered; the rest are. An action the Cockpit carries out goes at once when it can be reached;
+otherwise the row says *Not sent yet: <the action>* and the action waits on the phone, across relaunches and with no
+expiry, until it goes: before the list is next read, in the order tapped, once per thread and action. Sending one late
+is safe, since the Cockpit treats an action that is already done as done (Larry, 2026-11-30). One the Cockpit refuses as
+wrong is dropped and the list says so; while the Cockpit is down it keeps waiting. The app tells the Cockpit on its chat
+reads which of these pieces it draws, so an older build is never sent one it can't.
+
 **Three voices, and a group chat** (the Cockpit's stories 321 and 322, 2026-11-24). A reply can name its author. A reply
 whose author is Larry's own name is Larry's, drawn as Larry's replies always are, never as a skill called *larry*; a reply
 whose author is *tony* is Tony, the voice that phones Larry; any other author is a skill, as above. A thread where more

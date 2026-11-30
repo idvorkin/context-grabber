@@ -1,0 +1,56 @@
+//  Stories 1707 and 1708 (server-driven pieces, slice 1; #1564 option A) on the simulator, against the fake Cockpit
+//  (scripts/native/test-chat-ui.sh starts it): a thread the Cockpit describes shows both its chips, its long press offers
+//  the Cockpit's actions (and not one of a kind this build lacks), and a `post` action reaches the Cockpit and takes
+//  effect. Decoding, the three-chip cap, the queue's waiting, ordering and refusals are host tests
+//  (`ChatThreadPiecesTests`, `ChatActionQueueTests`). The test leaves the thread live: the fake outlives a test.
+
+import XCTest
+
+final class ChatThreadPiecesUITests: XCTestCase {
+  override func setUp() { continueAfterFailure = false }
+
+  private let key = "igor2-88g.1707"
+
+  func testADescribedThreadShowsItsChipsAndItsActionsTakeEffect() throws {
+    guard let cockpit = ProcessInfo.processInfo.environment["GRABBER_FAKE_COCKPIT"], !cockpit.isEmpty else {
+      throw XCTSkip("needs the fake Cockpit: run scripts/native/test-chat-ui.sh")
+    }
+    let app = SharedApp.open(
+      ["GRABBER_CHAT_URL": cockpit, "GRABBER_INBOX": "open", "GRABBER_SILENT": "1"], for: self
+    ) { app in
+      for _ in 0..<3 where !app.buttons["inbox-add"].exists {
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+      }
+    }
+    let row = app.buttons["chat-thread-\(key)"]
+    for _ in 0..<8 where !row.isHittable { app.swipeUp() }
+    XCTAssertTrue(row.appears(within: 20), app.debugDescription)
+
+    // Story 1707: both chips, in the Cockpit's order, on the row.
+    XCTAssertTrue(row.label.contains("Page"), row.label)
+    XCTAssertTrue(row.label.contains("ig-mbp-home"), row.label)
+
+    // Story 1708: the long press offers the described actions; a kind this build lacks is left out.
+    row.press(forDuration: 1.2)
+    XCTAssertTrue(app.buttons["Open PR #1707"].appears(within: 5), app.debugDescription)
+    XCTAssertTrue(app.buttons["Mark done"].exists, app.debugDescription)
+    XCTAssertFalse(app.buttons["Teleport"].exists, "an action of a kind this build doesn't know is not offered")
+    let archive = app.buttons["Archive this chat"]
+    XCTAssertTrue(archive.exists, app.debugDescription)
+    archive.tap()
+
+    // The Cockpit took it: the thread goes to the Done fold.
+    let done = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Done (")).firstMatch
+    for _ in 0..<8 where !done.exists { app.swipeUp() }
+    XCTAssertTrue(done.appears(within: 15), app.debugDescription)
+    XCTAssertFalse(app.staticTexts["chat-thread-action-waiting"].exists, "nothing is left waiting once it is taken")
+
+    // Back to live, as the next test expects.
+    done.tap()
+    let archived = app.buttons["chat-thread-\(key)"]
+    for _ in 0..<8 where !archived.isHittable { app.swipeUp() }
+    archived.swipeLeft()
+    app.buttons["Unarchive"].tapWhenSettled()
+    XCTAssertTrue(done.waitForNonExistence(timeout: 10), app.debugDescription)
+  }
+}

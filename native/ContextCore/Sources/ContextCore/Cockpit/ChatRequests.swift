@@ -43,6 +43,30 @@ extension ChatWire {
     return request
   }
 
+  /// Story 1707: the pieces this build draws, sent on the chat's reads so the Cockpit can keep an older build to what
+  /// it knows. `X-Grabber-Pieces: chips,actions;build=<sha>`.
+  public static let piecesHeader = "X-Grabber-Pieces"
+  public static let pieces = "chips,actions"
+
+  public static func piecesValue(_ build: AppBuild) -> String {
+    build.sha.isEmpty ? pieces : pieces + ";build=" + build.sha
+  }
+
+  /// Story 1708: `POST /chat/<key>/action {"id": …}`, one of the thread's described actions. The Cockpit takes it
+  /// once per id and answers ok to one already done, so a resend after being offline changes nothing.
+  public static func actionRequest(_ key: String, action: String, cockpit: String) throws -> URLRequest {
+    guard let base = URL(string: cockpit),
+      let url = URL(string: cockpit.trimmingSuffix("/") + "/chat/" + encode(key) + "/action")
+    else { throw URLError(.badURL) }
+    var request = URLRequest(url: url)
+    request.httpMethod = "POST"
+    request.timeoutInterval = 15
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.setValue(CockpitPage.origin(of: base), forHTTPHeaderField: "Origin")
+    request.httpBody = try JSONSerialization.data(withJSONObject: ["id": action])
+    return request
+  }
+
   public static func get(_ cockpit: String, _ path: String) throws -> URLRequest {
     guard let url = URL(string: cockpit.trimmingSuffix("/") + path) else { throw URLError(.badURL) }
     var request = URLRequest(url: url)
