@@ -8,21 +8,21 @@ server driven in general for Grabber Native. Think of it how to make it server d
 
 Today most new looks in Grabber Native need an app change and an install, even when the Cockpit already knows what to
 show (a page chat, a decision, a PR's state). Server-driven means the Cockpit describes more of what the app shows,
-and the app draws it, so Larry can change a row, a chip or the big widget's card without waiting for a build. Offline
-means the app keeps the last description it got and keeps working from it, saying how old it is, and queues what Igor
-does until the Cockpit answers.
+and the app draws it, so Larry can change a row, a chip or the big widget's card without waiting for a build. For native
+surfaces, the app can show the last description offline with its age and queue actions that can wait. A web page's
+offline access depends on what that page supports.
 
 ## Goals
 
 - A new kind of thread, card or action needs a Cockpit change, not an app release, for the parts Igor picks.
-- Offline, the app shows the last thing the Cockpit described, says *as of <time>*, and nothing Igor does is lost.
+- Offline, a described native surface shows the last thing the Cockpit described, says *as of <time>*, and keeps
+  eligible actions until they are sent.
 - A Cockpit change never strands an older build: an old build shows less, never something broken.
 
 ## Non-goals
 
-- Moving the app to web pages. The things that need the phone (Health, location, the mic, widgets, the lock screen)
-  stay native.
-- Letting the Cockpit run code on the phone. It describes; the app decides how to draw and what is safe to do.
+- Moving phone features such as Health, location, the mic, widgets, and the lock screen to web pages.
+- Running Cockpit code in the native renderer. The app controls how descriptions are drawn and what actions are safe.
 
 ## Where the server would describe things, first to last
 
@@ -40,14 +40,14 @@ does until the Cockpit answers.
 | What the Cockpit sends | data for named slots: a chip, an action list, the widget card | a small layout: stacks of text, buttons, images, lists, for whole screens | a page |
 | What changes without a release | the contents of each slot | the layout of the screens it covers | everything on those pages |
 | Looks native | yes | mostly | no |
-| Offline | the last data per slot, drawn as before | the last layout per screen | only what the page cached itself |
+| Offline | the last data per slot and the app's outbox | the last layout per screen and the app's outbox | only the reads and actions each page supports offline |
 | Old build | ignores slots and kinds it doesn't know | needs a fallback screen per layout version | always current |
 | Cost | small per slot; #1564 is the pattern | a renderer and a versioned schema | small, but every native strength is lost there |
 
 **Recommendation:** A now, one slot at a time (rows, then actions, then the widget card), and B only for one screen if
 A leaves Igor wanting more. C only for pages that are web pages anyway (blog previews, Lavish).
 
-## Offline mode, for every option
+## Offline mode for described native surfaces (A and B)
 
 - **Reading:** each surface keeps the last description it got, with the time, on the phone (the widget's in the shared
   container). Offline, the app draws it and says *as of 2:14 pm*; it never shows an empty screen when it once had data.
@@ -56,6 +56,9 @@ A leaves Igor wanting more. C only for pages that are web pages anyway (blog pre
   that can't (open a live page) says it needs the network.
 - **Coming back:** queued actions go first, in order, once each (they carry ids, as messages do today), then the app
   reads fresh descriptions.
+
+Option C can reopen content a page cached for offline use and can queue actions only if the page implements that
+behavior. A live page without offline support needs the network, even after Igor has visited it.
 
 ## The boundary, so a server change never strands an old build
 

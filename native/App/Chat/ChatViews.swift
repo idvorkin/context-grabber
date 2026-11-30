@@ -79,6 +79,7 @@ struct ChatListView: View {
   @State private var peekKey: String?
   /// GRABBER_CHAT_SELECT=archive: once the list is read, *Review* and *Archive (N)* tap themselves, for the simulator.
   @State private var selectHook = LaunchHooks.current.chat.selectArchive
+  @State private var threadLinkHook = LaunchHooks.current.chat.threadLinkAction
 
   var body: some View {
     List {
@@ -200,6 +201,10 @@ struct ChatListView: View {
     .refreshable { await chat.refreshList(reason: "pull") }
     .task {
       await chat.refreshList(reason: "open")
+      if let action = threadLinkHook, let thread = chat.threads.first(where: { $0.link != nil }), let link = thread.link {
+        threadLinkHook = nil
+        action.perform(link, thread: thread.key, chat: chat, from: "hook")
+      }
       if selectHook {
         selectHook = false
         review(from: "hook")
@@ -437,7 +442,6 @@ private struct ThreadChip: View {
     .font(.caption2.weight(.semibold))
     .foregroundStyle(color)
     .lineLimit(1)
-    .fixedSize()
     .padding(.horizontal, 6).padding(.vertical, 2)
     .background(color.opacity(0.15), in: Capsule())
     .accessibilityElement(children: .combine)
@@ -459,18 +463,29 @@ private struct ThreadChip: View {
 private struct ThreadLinkMenu: View {
   let chat: ChatModel
   let thread: ChatSummary
-  @Environment(\.openURL) private var openURL
 
   var body: some View {
     if let link = thread.link {
       Button("Open \(link.label)", systemImage: "safari") {
-        chat.logAction("thread_link_open", ["thread": thread.key])
-        openURL(link.url)
+        ChatViewHooks.ThreadLinkAction.open.perform(link, thread: thread.key, chat: chat, from: "menu")
       }
       Button("Copy link", systemImage: "doc.on.doc") {
-        UIPasteboard.general.url = link.url
-        chat.logAction("thread_link_copy", ["thread": thread.key])
+        ChatViewHooks.ThreadLinkAction.copy.perform(link, thread: thread.key, chat: chat, from: "menu")
       }
+    }
+  }
+}
+
+private extension ChatViewHooks.ThreadLinkAction {
+  @MainActor
+  func perform(_ link: ChatThreadLink, thread: String, chat: ChatModel, from: String) {
+    switch self {
+    case .open:
+      chat.logAction("thread_link_open", ["thread": thread, "from": from])
+      UIApplication.shared.open(link.url)
+    case .copy:
+      UIPasteboard.general.url = link.url
+      chat.logAction("thread_link_copy", ["thread": thread, "from": from])
     }
   }
 }
@@ -495,7 +510,7 @@ private struct ThreadRow: View {
             Image(systemName: "pin.fill").font(.caption).foregroundStyle(.secondary).accessibilityLabel("Pinned")
           }
           text(thread.title).font(.body.weight(thread.unread > 0 ? .semibold : .regular)).lineLimit(2)
-          if let chip = thread.chip { ThreadChip(chip: chip) }
+          if let chip = thread.chip { ThreadChip(chip: chip).layoutPriority(-1) }
           Spacer(minLength: 8)
           if let at = thread.lastAt {
             Text(at, format: .relative(presentation: .numeric, unitsStyle: .abbreviated)).font(.caption)

@@ -110,8 +110,8 @@ public struct ChatSummary: Decodable, Equatable, Sendable, Identifiable {
     done = (try? c.decode(Bool.self, forKey: .done)) ?? false
     skill = (try? c.decode(String.self, forKey: .skill)).flatMap { $0.isEmpty ? nil : $0 }
     lastAuthor = (try? c.decode(String.self, forKey: .lastAuthor)) ?? ""
-    chip = (try? c.decode(Lenient<ChatThreadChip>.self, forKey: .chip))?.value
-    link = (try? c.decode(Lenient<ChatThreadLink>.self, forKey: .link))?.value
+    chip = try? c.decodeIfPresent(ChatThreadChip.self, forKey: .chip)
+    link = try? c.decodeIfPresent(ChatThreadLink.self, forKey: .link)
   }
 }
 

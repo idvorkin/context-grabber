@@ -97,8 +97,11 @@ optional symbol and colour, and a link. The list row shows the chip beside the t
 rule of its own for which threads get one, so a new kind of thread needs only a Cockpit change. A thread started from a
 blog page or an explainer gets *Page* with a page symbol, and its link is that page. Pressing and holding a row with a
 link offers *Open <the link's name>* and *Copy link*, beside the row's other actions; opening it goes to the browser. A
-symbol the phone doesn't know shows the label alone; a colour it doesn't know is grey; a link that isn't a web address
-is left out. A thread without them, and every thread on a Cockpit that doesn't send them, reads as before.
+long chip label can truncate to leave room for the thread title and timestamp. A symbol the phone doesn't know shows
+the label alone, and a colour it doesn't know is grey. A public web link without a name uses its host and full path.
+The Cockpit supplies a friendly name for links on its private host, including Lavish. Malformed chips and links are
+left out independently, as are links on the private Cockpit host without a name. A thread without either descriptor,
+and every thread on a Cockpit that doesn't send them, reads as before.
 
 **Three voices, and a group chat** (the Cockpit's stories 321 and 322, 2026-11-24). A reply can name its author. A reply
 whose author is Larry's own name is Larry's, drawn as Larry's replies always are, never as a skill called *larry*; a reply
@@ -1017,9 +1020,9 @@ way any new chat is, and answer with the new chat and its title; to refuse a mes
 moved, and to answer an unknown chat or message as not found. The old chat keeps a line saying the message moved,
 naming the new chat, and Larry answers the moved message in the new chat. Replies he already made stay put.
 
-A thread's chip and link (#1564) need the Cockpit to send, on each thread in the list (the short list included) and on
-one thread's answer, an optional chip (its label, and optionally a symbol name and one of five colours) and an optional
-link (a web address and its name). Page chats get *Page* and the page.
+A thread's chip and link (#1564) need the Cockpit to send on thread lists, including the short list, an optional chip
+(its label, and optionally a symbol name and one of five colours) and an optional web link. The link's name is optional
+for public pages and required for pages on the private Cockpit host. Page chats get *Page* and the page.
 
 A pull request's state (#736, option C) needs nothing new: the Cockpit already tracks pull requests for its own
 summaries and answers, for any list of them the app names, each one's state and whether it is a draft; one it wasn't

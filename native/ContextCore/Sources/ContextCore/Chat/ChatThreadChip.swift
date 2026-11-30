@@ -11,7 +11,7 @@
 /// `"chip": {"label": "Page", "icon": "doc.richtext", "tint": "blue"}`; only the label is required.
 public struct ChatThreadChip: Decodable, Equatable, Sendable {
   /// The five colours the Cockpit may name; anything else is gray.
-  public enum Tint: String, Sendable, CaseIterable {
+  public enum Tint: String, Sendable {
     case blue, green, orange, purple, gray
   }
 
@@ -20,67 +20,49 @@ public struct ChatThreadChip: Decodable, Equatable, Sendable {
   public let icon: String?
   public let tint: Tint
 
-  public init(label: String, icon: String? = nil, tint: Tint = .gray) {
-    self.label = label
-    self.icon = icon
-    self.tint = tint
-  }
-
   enum CodingKeys: String, CodingKey { case label, icon, tint }
 
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
-    let label = ((try? c.decode(String.self, forKey: .label)) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    let label = try c.decode(String.self, forKey: .label).trimmingCharacters(in: .whitespacesAndNewlines)
     guard !label.isEmpty else {
       throw DecodingError.dataCorruptedError(forKey: .label, in: c, debugDescription: "a chip needs a label")
     }
     self.label = label
-    icon = (try? c.decode(String.self, forKey: .icon)).flatMap { $0.isEmpty ? nil : $0 }
-    tint = (try? c.decode(String.self, forKey: .tint)).flatMap(Tint.init(rawValue:)) ?? .gray
+    icon = try c.decodeIfPresent(String.self, forKey: .icon)
+    tint = try c.decodeIfPresent(String.self, forKey: .tint).flatMap(Tint.init(rawValue:)) ?? .gray
   }
 }
 
 /// `"link": {"url": "https://…", "label": "blog-editing-workflow"}`; a web address only.
 public struct ChatThreadLink: Decodable, Equatable, Sendable {
   public let url: URL
-  /// What *Open …* says: the Cockpit's label, else the address's host and path.
+  /// What *Open …* says: the Cockpit's label, else the public address's host and path.
   public let label: String
-
-  public init?(url: String, label: String? = nil) {
-    guard let parsed = ChatThreadLink.web(url) else { return nil }
-    self.url = parsed
-    self.label = ChatThreadLink.name(label, parsed)
-  }
 
   enum CodingKeys: String, CodingKey { case url, label }
 
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
-    guard let parsed = ChatThreadLink.web((try? c.decode(String.self, forKey: .url)) ?? "") else {
+    let text = try c.decode(String.self, forKey: .url)
+    guard let parsed = URL(string: text, encodingInvalidCharacters: false),
+      let scheme = parsed.scheme?.lowercased(), scheme == "http" || scheme == "https",
+      let host = parsed.host(percentEncoded: false), !host.isEmpty
+    else {
       throw DecodingError.dataCorruptedError(forKey: .url, in: c, debugDescription: "a link needs an http(s) url")
     }
     url = parsed
-    label = ChatThreadLink.name(try? c.decode(String.self, forKey: .label), parsed)
+    if let given = try c.decodeIfPresent(String.self, forKey: .label) {
+      label = given.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !label.isEmpty else {
+        throw DecodingError.dataCorruptedError(forKey: .label, in: c, debugDescription: "a link label cannot be empty")
+      }
+    } else {
+      let canonicalHost = host.lowercased()
+      guard canonicalHost != CockpitPage.host, canonicalHost != CockpitPage.host + "." else {
+        throw DecodingError.dataCorruptedError(forKey: .label, in: c, debugDescription: "a Cockpit link needs a label")
+      }
+      label = host + parsed.path(percentEncoded: false)
+    }
   }
-
-  static func web(_ text: String) -> URL? {
-    guard let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
-      let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
-      let host = url.host, !host.isEmpty
-    else { return nil }
-    return url
-  }
-
-  static func name(_ label: String?, _ url: URL) -> String {
-    let given = (label ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-    if !given.isEmpty { return given }
-    let path = url.path == "/" ? "" : url.path
-    return (url.host ?? "") + path
-  }
-}
-
-/// Decodes an optional chip or link leniently: absent or malformed is nil, never a failed thread list.
-struct Lenient<T: Decodable>: Decodable {
-  let value: T?
-  init(from decoder: Decoder) throws { value = try? T(from: decoder) }
 }

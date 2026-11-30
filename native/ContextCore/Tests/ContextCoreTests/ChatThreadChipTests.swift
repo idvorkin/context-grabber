@@ -17,7 +17,9 @@ final class ChatThreadChipTests: XCTestCase {
       #"{"key": "p", "title": "Page chat: blog", "last_ts": "2026-11-30T06:33:00-08:00", "chip": {"label": "Page", "icon": "doc.richtext", "tint": "blue"}, "link": {"url": "https://idvorkin.com/blog-editing-workflow", "label": "blog-editing-workflow"}}"#
     )
     let row = try XCTUnwrap(rows.first)
-    XCTAssertEqual(row.chip, ChatThreadChip(label: "Page", icon: "doc.richtext", tint: .blue))
+    XCTAssertEqual(row.chip?.label, "Page")
+    XCTAssertEqual(row.chip?.icon, "doc.richtext")
+    XCTAssertEqual(row.chip?.tint, .blue)
     XCTAssertEqual(row.link?.url.absoluteString, "https://idvorkin.com/blog-editing-workflow")
     XCTAssertEqual(row.link?.label, "blog-editing-workflow")
   }
@@ -30,28 +32,74 @@ final class ChatThreadChipTests: XCTestCase {
 
   func testAnUnknownColourIsGreyAndTheSymbolIsOptional() throws {
     let row = try XCTUnwrap(list(#"{"key": "a", "chip": {"label": "PR", "tint": "magenta"}}"#).first)
-    XCTAssertEqual(row.chip, ChatThreadChip(label: "PR", icon: nil, tint: .gray))
+    XCTAssertEqual(row.chip?.label, "PR")
+    XCTAssertNil(row.chip?.icon)
+    XCTAssertEqual(row.chip?.tint, .gray)
   }
 
-  func testAChipWithoutALabelIsDroppedAndTheThreadStillLists() throws {
-    let rows = list(#"{"key": "a", "title": "A", "chip": {"icon": "doc"}}"#)
-    XCTAssertEqual(rows.map(\.key), ["a"])
-    XCTAssertNil(rows[0].chip)
+  func testMalformedChipsLeaveTheThreadAndValidLink() throws {
+    for chip in [#"{"icon": "doc"}"#, #"{"label": "Page", "icon": 5}"#, #"{"label": "Page", "tint": true}"#] {
+      let row = try XCTUnwrap(list(#"{"key": "a", "chip": \#(chip), "link": {"url": "https://a.b/c"}}"#).first)
+      XCTAssertEqual(row.key, "a")
+      XCTAssertNil(row.chip, chip)
+      XCTAssertEqual(row.link?.url.absoluteString, "https://a.b/c")
+    }
   }
 
   func testOnlyAWebAddressIsALink() {
-    for bad in ["javascript:alert(1)", "file:///etc/passwd", "grabbernative://chat", "not a url", ""] {
+    for bad in [
+      "javascript:alert(1)", "file:///etc/passwd", "grabbernative://chat", "https:///missing-host", "not a url", "",
+      "https://example.com/blog page", "https://example.com/bad%2", " https://example.com",
+    ] {
       let rows = list(#"{"key": "a", "link": {"url": "\#(bad)"}}"#)
       XCTAssertEqual(rows.count, 1, bad)
       XCTAssertNil(rows.first?.link, bad)
     }
   }
 
+  func testMalformedLinkLabelsLeaveTheThreadAndValidChip() throws {
+    for label in ["{}", #""  ""#] {
+      let row = try XCTUnwrap(
+        list(#"{"key": "a", "chip": {"label": "Page"}, "link": {"url": "https://a.b/c", "label": \#(label)}}"#).first)
+      XCTAssertEqual(row.key, "a")
+      XCTAssertNil(row.link, label)
+      XCTAssertEqual(row.chip?.label, "Page")
+    }
+  }
+
   func testALinkWithoutALabelIsNamedByItsHostAndPath() throws {
-    let row = try XCTUnwrap(list(#"{"key": "a", "link": {"url": "https://idvorkin.com/ai-journal"}}"#).first)
-    XCTAssertEqual(row.link?.label, "idvorkin.com/ai-journal")
-    let bare = try XCTUnwrap(list(#"{"key": "b", "link": {"url": "http://example.com/"}}"#).first)
-    XCTAssertEqual(bare.link?.label, "example.com")
+    for (url, expected) in [
+      ("https://idvorkin.com/ai-journal", "idvorkin.com/ai-journal"),
+      ("http://example.com", "example.com"),
+      ("http://example.com/", "example.com/"),
+      ("https://example.com/blog%20page/?q=a#b", "example.com/blog page/"),
+    ] {
+      let row = try XCTUnwrap(list(#"{"key": "a", "link": {"url": "\#(url)"}}"#).first)
+      XCTAssertEqual(row.link?.label, expected)
+      XCTAssertEqual(row.link?.url.absoluteString, url)
+    }
+  }
+
+  func testNullOptionalFieldsUseTheSameDefaultsAsMissingFields() throws {
+    let row = try XCTUnwrap(
+      list(
+        #"{"key": "a", "chip": {"label": "Page", "icon": null, "tint": null}, "link": {"url": "https://a.b/c", "label": null}}"#
+      ).first)
+    XCTAssertNil(row.chip?.icon)
+    XCTAssertEqual(row.chip?.tint, .gray)
+    XCTAssertEqual(row.link?.label, "a.b/c")
+  }
+
+  func testPrivateCockpitLinksRequireAServerLabel() throws {
+    let lavish = "https://C-5004.SQUEAKER-TEETH.TS.NET.:8444/review/page"
+    let thread = "https://c-5004.squeaker-teeth.ts.net/#thread/a"
+    for url in [lavish, thread] {
+      let unnamed = try XCTUnwrap(list(#"{"key": "a", "link": {"url": "\#(url)"}}"#).first)
+      XCTAssertNil(unnamed.link)
+      let named = try XCTUnwrap(list(#"{"key": "a", "link": {"url": "\#(url)", "label": "Larry’s page"}}"#).first)
+      XCTAssertEqual(named.link?.label, "Larry’s page")
+      XCTAssertEqual(named.link?.url.absoluteString, url)
+    }
   }
 
   func testArchivingReadingAndDecliningKeepTheChipAndLink() throws {
@@ -59,9 +107,13 @@ final class ChatThreadChipTests: XCTestCase {
       list(
         #"{"key": "p", "unread": 2, "looks_done": true, "chip": {"label": "Page"}, "link": {"url": "https://a.b/c"}}"#
       ).first)
-    for changed in [row.archiving(true), row.read(), row.declined()] {
-      XCTAssertEqual(changed.chip, row.chip)
-      XCTAssertEqual(changed.link, row.link)
+    let archived = row.archiving(true)
+    for changed in [archived, archived.archiving(false), row.read(), row.declined()] {
+      XCTAssertEqual(changed.chip?.label, "Page")
+      XCTAssertNil(changed.chip?.icon)
+      XCTAssertEqual(changed.chip?.tint, .gray)
+      XCTAssertEqual(changed.link?.url.absoluteString, "https://a.b/c")
+      XCTAssertEqual(changed.link?.label, "a.b/c")
     }
   }
 }

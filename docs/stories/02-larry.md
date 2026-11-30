@@ -3868,7 +3868,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1705:
 
 - **Summary:** A page chat wears a chip in the thread list, as the Cockpit describes it
-- **Status:** implemented on branch `native/page-chat-chip-1564` (commit named at merge); host-verified by `ChatThreadChipTests` (the chip and link decoded, absent on an older Cockpit, an unknown colour grey, a chip with no label dropped, kept through archive, read and decline) and the Mac build (rung 1.5); the Cockpit's half is Larry's (fields posted on igor2-88g.1620, cc-lane-1564-fields); seen on the phone after the next install
+- **Status:** implemented in [47e02b37](https://github.com/idvorkin/context-grabber/commit/47e02b37); host-verified by `ChatThreadChipTests` and built on the Mac (rung 1.5); the Cockpit's half is Larry's (fields posted on igor2-88g.1620, cc-lane-1564-fields); phone verification is pending the lead's install
 - **Issues:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564)
 - **Spec:** [Native chat — A thread's chip and link](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -3881,14 +3881,14 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** A thread started from a page
 - **Given:** the Cockpit sends a thread with a chip *Page* and a page symbol
 - **When:** I open the chat list
-- **Then:** the row shows *Page* with the symbol beside the title; a thread without a chip, or any thread from a Cockpit that doesn't send one, looks as before; a symbol the phone doesn't know shows the label alone, and a colour it doesn't know is grey
+- **Then:** the row shows *Page* with the symbol beside the title; a long chip label can truncate to leave room for the title and timestamp; a thread without a valid chip, or any thread from a Cockpit that doesn't send one, looks as before; a symbol the phone doesn't know shows the label alone, and a colour it doesn't know is grey
 
 ---
 
 ### User Story 1706:
 
 - **Summary:** Holding a thread with a link offers to open or copy it
-- **Status:** implemented on branch `native/page-chat-chip-1564` (commit named at merge); the link's rules host-verified by `ChatThreadChipTests` (only an http or https address, named by the Cockpit or by its host and path) and the Mac build (rung 1.5); the hold menu seen on the phone after the next install
+- **Status:** implemented in [47e02b37](https://github.com/idvorkin/context-grabber/commit/47e02b37); the link's rules were host-verified by `ChatThreadChipTests` and built on the Mac (rung 1.5); phone verification is pending the lead's install
 - **Issues:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564)
 - **Spec:** [Native chat — A thread's chip and link](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -3901,4 +3901,4 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Press and hold a page chat
 - **Given:** the Cockpit sends a thread with a link to a page
 - **When:** I press and hold its row
-- **Then:** the menu offers *Open <the page's name>*, which opens it in the browser, and *Copy link*; a thread without a link offers neither, and a link that isn't a web address is never offered
+- **Then:** the menu offers *Open <the page's name>*, which opens it in the browser, and *Copy link*; a public web link without a name uses its host and full path, including an explicit root slash; a thread without a valid web link, or with an unnamed link on the private Cockpit host, offers neither action
