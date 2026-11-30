@@ -219,8 +219,9 @@ covers the screen with the trainer's own drill, the same one as in the trainer a
 - **Pairing** (story 238, the trainer's stories 070, 071 and 074): the phone's pairing with Larry's box is one
   Keychain item shared by Grabber Native and the trainer, so pairing in either app pairs both. While paired, the drill
   sends with the phone's own key to the ledger the pairing names and the pasted URL and key wait under *Advanced*.
-  *Stats* says *Paired as … until* the day, or, when unpaired, expired or refused, *Ask Larry to pair again* with a
-  *Pair with code* field, and says how: Larry sends a pair link in chat when asked, and it lasts 10 minutes (story 571, #1356): paste Larry's pairing link or type its 26-character code, press *Pair*, and the phone
+  *Stats* says *Paired as … until* the day, or, when unpaired, expired or refused, that the phone needs pairing and
+  how (story 571, #1356; since story 575, *Pair* and the approve card below, with *Pair with code* under *Have a
+  code?*). For *Pair with code*: paste Larry's pairing link or type its 26-character code, press *Pair*, and the phone
   redeems it with the keyring on Larry's box (never a host named in what was pasted); the sheet then shows the
   pairing and the stats, or the failure as a copyable error that never carries the code. The 4-letter Cockpit
   approval code is turned away with a message.

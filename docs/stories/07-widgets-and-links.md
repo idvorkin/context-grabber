@@ -772,8 +772,8 @@ lapsed, and nothing said so or what to do (#1371).
 - **Scenario:** The ledger refuses the phone's key
 - **Given:** the phone's pairing has lapsed or the ledger refuses its key
 - **When:** I open *Stats* and the ledger answers 401 or 403
-- **Then:** the copyable error says the pairing has lapsed or was refused and to ask Larry in chat for a pair link to
-  paste into *Pair with code*; any other failure reads as before
+- **Then:** the copyable error says the pairing has lapsed or was refused and to tap *Pair* and approve the card in
+  the Cockpit Inbox (story 575); any other failure reads as before
 
 ---
 
