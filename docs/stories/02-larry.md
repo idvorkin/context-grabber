@@ -3908,7 +3908,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1707:
 
 - **Summary:** A thread can wear several chips, in the Cockpit's order
-- **Status:** implemented on branch native/thread-pieces-slice1 (commit to follow); host-verified by `ChatThreadPiecesTests` and built on the Mac (rung 1.5); on the simulator by `ChatThreadPiecesUITests` against the fake Cockpit; phone verification is pending the lead's install
+- **Status:** implemented in [a8be6314](https://github.com/idvorkin/context-grabber/commit/a8be6314); host-verified by `ChatThreadPiecesTests` and built on the Mac (rung 1.5); on the simulator by `ChatThreadPiecesUITests` against the fake Cockpit; phone verification is pending the lead's install
 - **Issues:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564)
 - **Spec:** [Native chat — A thread's chip and link](../superpowers/specs/2026-10-25-native-chat-design.md); [server-driven pieces plan, slice 1](../superpowers/plans/2026-11-30-server-driven-pieces-plan.md)
 
@@ -3928,7 +3928,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1708:
 
 - **Summary:** Holding a thread offers the actions the Cockpit describes for it
-- **Status:** implemented on branch native/thread-pieces-slice1 (commit to follow); host-verified by `ChatThreadPiecesTests`; on the simulator by `ChatThreadPiecesUITests` (the menu, and *Archive this chat* taking effect on the fake Cockpit); phone verification is pending the lead's install
+- **Status:** implemented in [a8be6314](https://github.com/idvorkin/context-grabber/commit/a8be6314); host-verified by `ChatThreadPiecesTests`; on the simulator by `ChatThreadPiecesUITests` (the menu, and *Archive this chat* taking effect on the fake Cockpit); phone verification is pending the lead's install
 - **Issues:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564)
 - **Spec:** [Native chat — A thread's chip and link](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -3948,7 +3948,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1709:
 
 - **Summary:** An action tapped while the Cockpit can't be reached waits on the phone until it is sent
-- **Status:** implemented on branch native/thread-pieces-slice1 (commit to follow); host-verified by `ChatActionQueueTests`; phone verification is pending the lead's install
+- **Status:** implemented in [a8be6314](https://github.com/idvorkin/context-grabber/commit/a8be6314); host-verified by `ChatActionQueueTests`; phone verification is pending the lead's install
 - **Issues:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564)
 - **Spec:** [Server-driven Grabber, offline mode](../superpowers/specs/2026-11-30-server-driven-native-design.md)
 
