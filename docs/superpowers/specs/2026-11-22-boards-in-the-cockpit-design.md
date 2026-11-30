@@ -272,7 +272,8 @@ board", 08:15). Behind the same beta switch:
   as one (Igor's, Larry's kept replies, a kept diagram's boxes), kept texts, question cards and Larry's answer cards,
   and the connectors between boxes reach the Cockpit's copy as the same things the web board draws, so the web board
   and Larry see the board as the iPad shows it. Folding a header, moving a card or keeping a reply changes only that
-  thing in the Cockpit. A connector goes as the arrow between its two ends, not as the ink it was drawn with, so the
+  thing in the Cockpit. A folded header also says how many lines it folds, the number the iPad shows as
+  "▸ N lines folded", so the web board's fold tag can say the same. A connector goes as the arrow between its two ends, not as the ink it was drawn with, so the
   web board's arrow follows its boxes; a connector to loose ink, with nothing on the web to follow, stays ink. What
   goes is agreed with Larry (2026-11-26); the iPad's own bookkeeping (what Larry asked to tidy, his op records) stays
   on the iPad.

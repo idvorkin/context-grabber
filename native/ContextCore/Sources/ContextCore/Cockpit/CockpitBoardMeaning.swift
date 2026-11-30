@@ -176,7 +176,10 @@ public enum CockpitBoardMeaning {
       if let deeper = header.deeper { body["deeper"] = deeper.map { mapped($0) } }
       if let ends = header.ends { body["ends"] = ends.compactMap { idOf[$0] ?? (textIDs.contains($0) ? $0 : nil) } }
       if let fold = header.fold {
-        body["folded"] = ["ids": mapped(fold.ids), "oids": mapped(fold.own), "shift": tenth(fold.shift)]
+        // Story 1354: `lines`, the count the iPad shows as "▸ N lines folded", for the web's fold tag.
+        body["folded"] = [
+          "ids": mapped(fold.ids), "oids": mapped(fold.own), "shift": tenth(fold.shift), "lines": fold.lines,
+        ]
       }
       lists.headers.append(BoardStoreJSON(any: body))
     }

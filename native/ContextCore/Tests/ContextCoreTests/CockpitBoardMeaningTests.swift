@@ -8,8 +8,8 @@ final class CockpitBoardMeaningTests: XCTestCase {
     ["id": .string(id), "pts": [[.number(x), .number(y), 0.5], [.number(x + 30), .number(y + 12), 0.5]]]
   }
 
-  private func fold(_ ids: [String], own: [String], shift: Double) -> BoardHeader.Fold {
-    let json = #"{"ids":\#(ids),"own":\#(own),"shift":\#(shift),"lines":1,"bottom":500}"#
+  private func fold(_ ids: [String], own: [String], shift: Double, lines: Int = 1) -> BoardHeader.Fold {
+    let json = #"{"ids":\#(ids),"own":\#(own),"shift":\#(shift),"lines":\#(lines),"bottom":500}"#
     // swiftlint:disable:next force_try
     return try! JSONDecoder().decode(BoardHeader.Fold.self, from: Data(json.utf8))
   }
@@ -77,14 +77,15 @@ final class CockpitBoardMeaningTests: XCTestCase {
 
   func testAHeaderNamesItsStrokesByTheMirrorsIDsAndDropsUnknownNames() {
     var (meaning, names, records) = sample()
-    meaning.headers[0].fold = fold(["b", "p"], own: ["b"], shift: 120.04)
+    meaning.headers[0].fold = fold(["b", "p"], own: ["b"], shift: 120.04, lines: 5)
     let lists = CockpitBoardMeaning.lists(meaning: meaning, names: names, records: records)
     let header = lists.headers.first
     XCTAssertEqual(header?["ids"]?.strings, ["s-100x1"], "z is no stroke on the board")
     XCTAssertEqual(header?["folded"]?["ids"]?.strings, ["s-200x2", "s-500x5"])
     XCTAssertEqual(header?["folded"]?["oids"]?.strings, ["s-200x2"])
     XCTAssertEqual(header?["folded"]?["shift"], .number(120), "to a tenth of a point")
-    XCTAssertNil(header?["folded"]?["lines"], "the iPad's own fold bookkeeping stays on the iPad")
+    XCTAssertEqual(header?["folded"]?["lines"], .int(5), "story 1354: the web's tag says the iPad's line count")
+    XCTAssertNil(header?["folded"]?["bottom"], "the iPad's own fold bookkeeping stays on the iPad")
   }
 
   func testQuestionAndAnswerCardsAreCards() {
