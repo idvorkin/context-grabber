@@ -475,7 +475,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** Settings → Updates: is a newer build on the Cockpit, what it brings, and Install
 - **Issues:** [bug-kit#151](https://github.com/idvorkin/bug-kit/issues/151)
-- **Status:** in progress on branch native/bugkit-0.3.20-updates (BugKit 0.3.20)
+- **Status:** implemented in [b3efbc3b](https://github.com/idvorkin/context-grabber/commit/b3efbc3b) (BugKit 0.3.20); the address rule verified on the host (`ChatCockpitTests`), the row opening the screen with no Cockpit on the iPhone simulator (`SettingsUpdatesUITests`); newer builds and Install not yet seen on the phone
 
 #### Use Case:
 - **As** someone who just got told "a new build is on the Cockpit"
