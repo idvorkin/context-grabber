@@ -1,6 +1,8 @@
 # Server-driven Grabber Native, with an offline mode (proposal)
 
-**Status:** proposal for Igor to pick from; nothing built yet beyond the first slot (a thread's chip and link, #1564).
+**Status:** Igor picked **A, described pieces** (2026-11-30, 08:55). The first slot, a thread's chip and link (#1564),
+is built. The rest is planned as slices in
+[the build plan](../plans/2026-11-30-server-driven-pieces-plan.md).
 **Issue:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564) part 2. Igor, 2026-11-30: "Try to make it more
 server driven in general for Grabber Native. Think of it how to make it server driven but also have an off-line mode."
 
@@ -74,3 +76,11 @@ behavior. A live page without offline support needs the network, even after Igor
 1. A, B, or C (or A then B for one named screen).
 2. The order of slots after thread rows: actions, the widget card, or the Inbox.
 3. Whether offline actions may be queued for a whole day, or only while the app is open.
+
+## Decision (Igor, 2026-11-30)
+
+1. **A, described pieces.** Slots are built one at a time, each with its Cockpit half.
+2. **Order after thread rows:** actions on a thread first, together with more than one chip on a row. Then the big
+   widget's card, then the Inbox's sections. The order follows what Igor touches most.
+3. **Still open:** how long an action may wait offline. Until it is decided, a queued action waits until it is sent,
+   as a message does, and shows *Not sent yet* while it waits.
