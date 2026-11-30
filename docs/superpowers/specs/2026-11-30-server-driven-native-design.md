@@ -1,4 +1,4 @@
-# Server-driven Grabber Native, with an offline mode (proposal)
+# Server-driven Grabber Native, with an offline mode
 
 **Status:** Igor picked **A, described pieces** (2026-11-30, 08:55). The first slot, a thread's chip and link (#1564),
 is built. The rest is planned as slices in
