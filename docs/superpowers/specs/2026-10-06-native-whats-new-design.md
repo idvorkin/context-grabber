@@ -58,6 +58,25 @@ acceptance criteria, on GitHub in Safari, at the story itself rather than the to
 is a link (an arrow at its end). An empty list says there is nothing new in the last thirty days. Back returns
 home.
 
+## Updates: is a newer build waiting? (story 445, BugKit 0.3.20, bug-kit #151)
+
+Igor, 2026-11-30: a shared Updates screen that compares the app's build with the Cockpit's builds, offers Install
+for the newest, and lists the changelogs of the newer builds so he can pick one. On the iPhone and the iPad, the
+cog's sheet has *Updates* right under *About*. It opens the same screen every app of Igor's has:
+
+- *Up to date* when the newest build the Cockpit keeps is the one running.
+- Otherwise *N newer builds are on the Cockpit* (kept builds: the Cockpit keeps one a day for a week, so this is not
+  a count of commits), an *Install* button for the newest, and for each newer build its own *Install* and the stories
+  it added, from that build's own What's new.
+- A build the Cockpit doesn't list (one built on the Mac, or older than it keeps) sees every listed build.
+- A build that names no commit can't be compared: the screen says so and lists every build with *Install*.
+- No reachable Cockpit (off the tailnet, the Cockpit down) shows *Can't reach the Cockpit* as a copyable error with
+  Retry; it is not filed as a bug, because being offline is expected.
+
+It reads the same Cockpit address the Cockpit screen opens. Installing hands the build's over-the-air link to iOS,
+which asks before it installs; nothing installs on its own. The Mac build has no *Updates* row: an over-the-air
+build is for the iPhone and the iPad.
+
 ## Explaining itself
 
 Opening the screen is logged (`ui`, action open_whats_new), with how many days and changes it held and the
@@ -80,3 +99,7 @@ newest day. A tap on a change is logged (`ui`, action open_story) with the story
   commit closes an issue filed from one of this phone's own reports shows that report under it, and the home row
   headlines the fix only in the build that brought it. The match is made on the phone; nothing about the reports
   leaves it. A build made without GitHub access simply has no fixed reports.
+- *Updates* (story 445): the cog's sheet on the iPhone and the iPad offers *Updates* under *About*; it says *Up to
+  date* when the Cockpit's newest kept build is this one, otherwise how many newer kept builds there are with
+  *Install* for the newest and, per newer build, its stories; a build without a commit never counts as newer; no
+  Cockpit is a copyable *Can't reach the Cockpit* with Retry, never filed; the Mac build has no row.

@@ -468,3 +468,37 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a metric's detail open in a wide window, on a source's tab
 - **When:** I narrow the window past the point where a new detail would open as a sheet
 - **Then:** the detail stays open as it was, on the same tab, and the next one opened follows the new width
+
+---
+
+### User Story 445:
+
+- **Summary:** Settings → Updates: is a newer build on the Cockpit, what it brings, and Install
+- **Issues:** [bug-kit#151](https://github.com/idvorkin/bug-kit/issues/151)
+- **Status:** implemented in [b3efbc3b](https://github.com/idvorkin/context-grabber/commit/b3efbc3b) (BugKit 0.3.20); the address rule verified on the host (`ChatCockpitTests`), the row opening the screen with no Cockpit on the iPhone simulator (`SettingsUpdatesUITests`); newer builds and Install not yet seen on the phone
+
+#### Use Case:
+- **As** someone who just got told "a new build is on the Cockpit"
+- **I want to** open Settings → Updates and see whether my phone is behind, what the newer builds bring, and install one
+- **so that** I pick up the build I want without a Mac or a trip to the /builds page
+
+#### Acceptance Criteria:
+- **Scenario:** A newer build is waiting
+- **Given:** the Cockpit keeps a build newer than the one running
+- **When:** I open the cog's sheet and tap *Updates*, under *About*
+- **Then:** it says how many newer kept builds there are, offers *Install* for the newest, and lists each newer build with its own *Install* and the stories it added
+
+- **Scenario:** Already current
+- **Given:** the Cockpit's newest kept build is the one running
+- **When:** I open *Updates*
+- **Then:** it says *Up to date*
+
+- **Scenario:** No Cockpit
+- **Given:** the phone can't reach the Cockpit
+- **When:** I open *Updates*
+- **Then:** it shows *Can't reach the Cockpit* as a copyable error with Retry, and files nothing
+
+- **Scenario:** The Mac build
+- **Given:** Grabber running on the Mac
+- **When:** I open the cog's sheet
+- **Then:** there is no *Updates* row
