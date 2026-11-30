@@ -3902,3 +3902,63 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** the Cockpit sends a thread with a link to a page
 - **When:** I press and hold its row
 - **Then:** the menu offers *Open <the page's name>*, which opens it in the browser, and *Copy link*; a public web link without a name uses its host and full path, including an explicit root slash; a thread without a valid web link, or with an unnamed link on the private Cockpit host, offers neither action
+
+---
+
+### User Story 1707:
+
+- **Summary:** A thread can wear several chips, in the Cockpit's order
+- **Status:** implemented in [5ce92004](https://github.com/idvorkin/context-grabber/commit/5ce92004) and [9e0f5f56](https://github.com/idvorkin/context-grabber/commit/9e0f5f56); host-verified by `ChatThreadPiecesTests` and built on the Mac (rung 1.5); on the simulator by `ChatThreadPiecesUITests` against the fake Cockpit (rung 2); checked against the live Cockpit (cockpit main 35c4c1f): the app's decoder read all 496 rows of GET /chat, and each answer of POST /chat/<key>/action was exercised on a test thread; phone verification is pending the lead's install
+- **Issues:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564)
+- **Spec:** [Native chat — A thread's chip and link](../superpowers/specs/2026-10-25-native-chat-design.md); [server-driven pieces plan, slice 1](../superpowers/plans/2026-11-30-server-driven-pieces-plan.md)
+
+#### Use Case:
+- **As** Igor, scanning the chat list
+- **I want to** see every tag the Cockpit gives a thread (a page chat, the machine that posted)
+- **so that** I can tell threads apart at a glance, and Larry can add a new tag without an app release
+
+#### Acceptance Criteria:
+- **Scenario:** A thread with two chips
+- **Given:** the Cockpit sends a thread with the chips *Page* and *ig-mbp-home*
+- **When:** I open the chat list
+- **Then:** the row shows both, in that order, beside the title; at most three are drawn; a malformed chip is left out and the rest shown; a Cockpit that sends only the single chip of before still shows it; when both come, the list wins
+
+---
+
+### User Story 1708:
+
+- **Summary:** Holding a thread offers the actions the Cockpit describes for it
+- **Status:** implemented in [5ce92004](https://github.com/idvorkin/context-grabber/commit/5ce92004) and [9e0f5f56](https://github.com/idvorkin/context-grabber/commit/9e0f5f56); host-verified by `ChatThreadPiecesTests`; on the simulator by `ChatThreadPiecesUITests` (the menu, then Archive and Unarchive taking effect on the fake Cockpit, rung 2); checked against the live Cockpit (cockpit main 35c4c1f): the app's decoder read all 496 rows of GET /chat, and each answer of POST /chat/<key>/action was exercised on a test thread; phone verification is pending the lead's install
+- **Issues:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564)
+- **Spec:** [Native chat — A thread's chip and link](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Igor, holding a thread in the list
+- **I want to** reach what the Cockpit knows I can do with it (open its PR, archive it: the done gesture)
+- **so that** I act on a thread without opening it, and Larry can offer a new action without an app release
+
+#### Acceptance Criteria:
+- **Scenario:** Press and hold a thread with described actions
+- **Given:** the Cockpit sends a thread with *Open PR #1567* and *Archive* (and *Unarchive* in Archive's place on an archived thread)
+- **When:** I press and hold its row
+- **Then:** the menu offers each after the row's own items; *Open …* opens the page in the browser, a copy action copies its link, and an action sent to the Cockpit takes effect there; a destructive one is shown as such; an action of a kind this build doesn't know, or a malformed one, is not offered and the rest are; there is no *Mark done*, since Archive is the done gesture
+
+---
+
+### User Story 1709:
+
+- **Summary:** An action tapped while the Cockpit can't be reached waits on the phone until it is sent
+- **Status:** implemented in [5ce92004](https://github.com/idvorkin/context-grabber/commit/5ce92004) and [9e0f5f56](https://github.com/idvorkin/context-grabber/commit/9e0f5f56); the note's wording in [d5d7668e](https://github.com/idvorkin/context-grabber/commit/d5d7668e), a 400 refused and another 4xx waiting alone in [5b6699c7](https://github.com/idvorkin/context-grabber/commit/5b6699c7); host-verified by `ChatActionQueueTests` (waiting, order, once per id, 200 changed:false quiet, newer message a note, 400, 404 and 409 refusals with their reasons, another 4xx waiting alone, a 5xx or no answer stopping the pass); checked against the live Cockpit (cockpit main 35c4c1f): the app's decoder read all 496 rows of GET /chat, and each answer of POST /chat/<key>/action was exercised on a test thread; phone verification is pending the lead's install
+- **Issues:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564)
+- **Spec:** [Server-driven Grabber, offline mode](../superpowers/specs/2026-11-30-server-driven-native-design.md)
+
+#### Use Case:
+- **As** Igor, offline or with the Cockpit down
+- **I want to** still archive a thread (the done gesture)
+- **so that** I don't have to remember to do it again later
+
+#### Acceptance Criteria:
+- **Scenario:** Archive while offline
+- **Given:** the phone can't reach the Cockpit
+- **When:** I choose *Archive* from a thread's menu
+- **Then:** the row says *Not sent yet: Archive*; the action is kept across a relaunch and has no expiry; once the Cockpit can be reached it is sent before the list is read, in the order tapped, once per thread and action, with the newest message the row showed; a second tap while it waits adds nothing; if the thread is already archived nothing is said; if a newer reply came meanwhile the thread stays live and its row says *Not archived: a newer message came*; if the Cockpit says the request is wrong, doesn't know the action or says it doesn't apply, it is dropped and shown as a copyable error with the Cockpit's reason; if the Cockpit can't be reached or is down, it and everything after it keep waiting; if the Cockpit answers anything else, that action keeps waiting and the ones after it are still sent

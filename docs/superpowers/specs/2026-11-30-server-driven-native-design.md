@@ -82,5 +82,6 @@ behavior. A live page without offline support needs the network, even after Igor
 1. **A, described pieces.** Slots are built one at a time, each with its Cockpit half.
 2. **Order after thread rows:** actions on a thread first, together with more than one chip on a row. Then the big
    widget's card, then the Inbox's sections. The order follows what Igor touches most.
-3. **Still open:** how long an action may wait offline. Until it is decided, a queued action waits until it is sent,
-   as a message does, and shows *Not sent yet* while it waits.
+3. **How long an action may wait offline:** until it is sent, as a message does, with no expiry (Larry, 2026-11-30,
+   for Igor). It shows *Not sent yet* while it waits. The Cockpit treats an action that is already done as done (an
+   *Archive* of an archived thread answers ok and changes nothing), so a late send is safe.

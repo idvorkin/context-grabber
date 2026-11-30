@@ -82,8 +82,19 @@
           "key": "igor2-88g.1897", "title": "Page chat: blog-editing-workflow", "count": 4,
           "last_ts": "2026-11-23T09:30:00Z", "last_who": "larry", "last_author": "larry",
           "last_text": "The video sits under the second heading now.",
-          "chip": ["label": "Page", "icon": "doc.richtext", "tint": "blue"],
+          // Stories 1707 and 1708: two chips, and the actions the Cockpit offers on a long press.
+          "chips": [
+            ["label": "Page", "icon": "doc.richtext", "tint": "blue"],
+            ["label": "ig-mbp-home", "icon": "laptopcomputer", "tint": "purple"],
+          ],
           "link": ["url": "https://idvorkin.com/blog-editing-workflow", "label": "blog-editing-workflow"],
+          "actions": [
+            [
+              "id": "open_pr", "label": "Open PR #1176", "kind": "open", "icon": "arrow.up.right.square",
+              "url": "https://github.com/idvorkin/idvorkin.github.io/pull/1176",
+            ],
+            ["id": "archive", "label": "Archive", "kind": "post", "icon": "archivebox"],
+          ],
         ],
       ]
       return (try? JSONSerialization.data(withJSONObject: ["ok": true, "threads": rows])) ?? Data()

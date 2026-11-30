@@ -4,7 +4,7 @@
   scripts/native/fake-cockpit.py PORT REPORT
 
 GET /chat, GET /chat/<key>, POST /chat (a new thread; with subject_id, the ask's own thread, #1387), POST /chat/<key>, POST /chat-seen, POST /attachments,
-POST /chat/<key>/archive and /unarchive (#589; a new message brings a thread back; 415 unless application/json, as on
+POST /chat/<key>/action (stories 1708-1709, the thread igor2-88g.1707 below), POST /chat/<key>/archive and /unarchive (#589; a new message brings a thread back; 415 unless application/json, as on
 the Cockpit's write boundary),
 GET /attachments/<ref>, the board store's /boards routes (fake_cockpit_store.py, stories 1330-1334), POST /whiteboard/strokes (story 419: counted and answered, never kept), POST /whiteboard/suggest (a ghost circle at the picture's right edge, streamed as NDJSON when the request
 accepts it, as one JSON when not). A chat URL ending /plain gets a Cockpit that doesn't stream whatever is asked; one ending /many gets six marks of every kind, 400 ms apart. GET /fake/strokes says the ids of each POST /whiteboard/strokes so far, and the folds beside each (story 857). GET /fake/turns lists the board of each POST /whiteboard/suggest so far (story 1171). GET and POST /whiteboard/responder keep each board's knob (story 659), Sonnet by default. A message resent with an id the thread has is a duplicate, as on the Cockpit. Larry
@@ -260,6 +260,21 @@ SEARCH_THREAD = {"title": "Travel docs", "seen": "", "messages": [  # story 1617
 ]}
 
 
+# Stories 1707-1709 (server-driven pieces, slice 1; the Cockpit's story 362): a page chat carrying two chips and the
+# actions the Cockpit offers on its long press. POST /chat/<key>/action {"id", "seen"?} answers as the Cockpit's does:
+# 200 {changed} (false for a stale post, e.g. archive on an archived thread), 200 {changed: false, reason: "newer
+# message"} when `seen` isn't the thread's newest message, 404 for an id it doesn't know, 409 {reason} for one that
+# doesn't apply (an open action posted). Dated long ago, so it moves no other test's row down the list.
+THREADS["igor2-88g.1707"] = {"title": "A described page chat", "seen": "", "messages": [
+    dict(row("igor2-88g.1707", "larry", "The page has your edits."), ts="2026-01-01T00:00:00+00:00"),
+], "chips": [{"label": "Page", "icon": "doc.richtext", "tint": "blue"},
+             {"label": "ig-mbp-home", "icon": "laptopcomputer", "tint": "purple"}],
+   "actions": [{"id": "open_pr", "label": "Open PR #1707", "kind": "open",
+                "url": "https://github.com/idvorkin/context-grabber/pull/1707", "icon": "arrow.up.right.square"},
+               {"id": "x", "label": "Teleport", "kind": "teleport"}]}
+ACTIONS = []  # stories 1708-1709: each POST /chat/<key>/action the fake took, as "<key>:<id>"
+
+
 SLOW = 0.0  # story 1608: seconds each GET /chat/<key> waits before it answers; 0 answers at once
 # #1454, story 569: a thread of the web ink board's turns, its board a web board (`ink-<name>`) no device draws. Last
 # of the threads and dated long ago, so it moves no other test's row down the list.
@@ -448,7 +463,21 @@ def summary(key, t):
             "last_who": last["who"], "last_text": last["text"] or ("[image]" if t["messages"] else ""), "larry_ts": larry,
             "unread": unread, "done": t.get("archived", False), "archived": t.get("archived", False),
             "looks_done": t.get("looks_done", False), "pinned": t.get("pinned", False), "skill": t.get("skill"),
-            "last_author": last.get("author", "")}
+            "last_author": last.get("author", ""),
+            **({"last_id": last["id"]} if last.get("id") else {}),
+            **{k: t[k] for k in ("chips",) if k in t},
+            **({"actions": thread_actions(t)} if "actions" in t else {})}
+
+
+def thread_actions(t):
+    """Stories 1708-1709, as the Cockpit's thread_actions.ACTIONS offers them (its story 362): the thread's own list, with
+    Archive on a live thread and Unarchive in its place on an archived one."""
+    out = [a for a in t["actions"] if a["id"] not in ("archive", "unarchive")]
+    if t.get("archived"):
+        out.append({"id": "unarchive", "label": "Unarchive", "kind": "post", "icon": "tray.and.arrow.up"})
+    else:
+        out.append({"id": "archive", "label": "Archive", "kind": "post", "icon": "archivebox", "destructive": True})
+    return out
 
 
 SEARCH_DOWN = 0  # story 1618: the status a GET /chat with a q answers while a test has the search down; 0 is up
@@ -1038,6 +1067,28 @@ class Handler(BaseHTTPRequestHandler):
                       "origin": self.headers.get("Origin")})
         with LOCK:
             way = path.rsplit("/", 1)[-1]
+            if path.startswith("/chat/") and way == "action":
+                if self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
+                    return self._json(415, {"ok": False, "error": "application/json required"})
+                key = path[len("/chat/"):-len("/action")]
+                t = THREADS.get(key)
+                action = data.get("id")
+                if not t:
+                    return self._json(400, {"ok": False, "error": "bad thread key"})
+                if action not in ("open_pr", "archive", "unarchive"):
+                    return self._json(404, {"ok": False, "error": "unknown action", "id": action})
+                if action == "open_pr":
+                    return self._json(409, {"ok": False, "id": action, "reason": "an open action is not posted",
+                                            "error": "an open action is not posted"})
+                ACTIONS.append(key + ":" + action)
+                newest = t["messages"][-1]["id"] if t["messages"] else None
+                if data.get("seen") and newest and data["seen"] != newest:
+                    return self._json(200, {"ok": True, "thread": key, "id": action, "changed": False,
+                                            "reason": "newer message"})
+                want = action == "archive"
+                changed = t.get("archived", False) != want
+                t["archived"] = want
+                return self._json(200, {"ok": True, "thread": key, "id": action, "changed": changed})
             if path.startswith("/chat/") and way in ("archive", "unarchive"):
                 if self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
                     return self._json(415, {"ok": False, "error": "application/json required"})

@@ -35,6 +35,28 @@ final class ChatModel: ObservableObject {
       let (data, response) = try await URLSession.shared.data(for: request)
       return (data, (response as? HTTPURLResponse)?.statusCode)
     })
+  /// Story 1709: thread actions the Cockpit described as `post`, waiting until it takes them, kept across launches
+  /// in the settings table. In ContextCore with its host tests.
+  private lazy var actions = ChatActionQueue(
+    pending: database.setting(Self.pendingActionsKey)
+      .flatMap { try? JSONDecoder().decode([ChatPendingAction].self, from: Data($0.utf8)) } ?? [],
+    cockpit: cockpit,
+    transport: { request in
+      let (data, response) = try await URLSession.shared.data(for: request)
+      return (data, (response as? HTTPURLResponse)?.statusCode)
+    },
+    save: { [weak self] pending in
+      guard let data = try? JSONEncoder().encode(pending) else { return }
+      self?.database.setSetting(Self.pendingActionsKey, String(decoding: data, as: UTF8.self))
+    },
+    log: { [weak self] fields in self?.log.event("chat", fields) })
+  private static let pendingActionsKey = "chat_pending_actions"
+  /// What waits on each thread, for its row's *Not sent yet*.
+  @Published private(set) var waitingActions: [String: [ChatPendingAction]] = [:]
+  /// Story 1709: an action the Cockpit didn't do because a newer message came, as a quiet note on its row.
+  @Published private(set) var actionNotes: [String: String] = [:]
+  /// Story 1709: the last action the Cockpit refused (404, 409), with its reason, for a copyable error.
+  @Published var actionProblem: ChatActionQueue.Answered?
   /// The list is on screen: only then does a refresh count its replies as shown (local review).
   var listOnScreen = false
   /// Story 1136: the Cockpit's outage as the reads see it; a problem from it files no report of its own.
@@ -297,7 +319,10 @@ final class ChatModel: ObservableObject {
 
   func refreshList(reason: String) async {
     inbox.reload()
+    showWaitingActions()
     guard !inbox.offline else { return }
+    // Story 1709: what waited goes first, so the list read after it shows its effect.
+    await sendWaitingActions(why: reason)
     guard cockpit != ChatCockpit.nowhere else {
       return listFailed(ChatCockpit.noAddress, reason: reason, kind: .other, problem: ChatCockpit.noAddress)
     }
@@ -456,6 +481,35 @@ final class ChatModel: ObservableObject {
   /// Several threads together (#599): one problem names every thread that didn't take.
   func setArchived(_ keys: [String], _ archive: Bool, from: String) async {
     await archiver.setArchived(keys, archive, from: from)
+  }
+
+  // MARK: Described actions (story 1708, 1709)
+
+  /// A `post` action from a thread's long press: it waits on the phone, then goes at once if the network is there.
+  func perform(_ action: ChatThreadAction, thread: String, from: String) async {
+    logAction("thread_action", ["thread": thread, "id": action.id, "kind": action.kind.rawValue, "from": from])
+    actionNotes[thread] = nil
+    actionProblem = nil
+    let seen = threads.first { $0.key == thread }?.lastId
+    guard actions.add(action, thread: thread, seen: seen, nowMs: Self.nowMs) else { return }
+    showWaitingActions()
+    guard !inbox.offline else { return }
+    await sendWaitingActions(why: "tap")
+    await refreshList(reason: "thread_action")
+  }
+
+  private func sendWaitingActions(why: String) async {
+    guard !actions.pending.isEmpty else { return }
+    let report = await actions.send(why: why)
+    showWaitingActions()
+    for answered in report.notDone {
+      actionNotes[answered.action.thread] = answered.note
+    }
+    if let refused = report.refused.last { actionProblem = refused }
+  }
+
+  private func showWaitingActions() {
+    waitingActions = Dictionary(grouping: actions.pending, by: \.thread)
   }
 
   func logAction(_ action: String, _ fields: [String: Any] = [:]) {

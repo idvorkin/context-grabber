@@ -44,6 +44,7 @@ public struct ChatThreadPoll: Equatable, Sendable {
       path += "?after=" + (cursor.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? cursor)
     }
     var request = try ChatWire.get(cockpit, path)
+    request.setValue(ChatWire.piecesValue(.current), forHTTPHeaderField: ChatWire.piecesHeader)
     if held, let etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
     return request
   }
@@ -149,6 +150,7 @@ public struct ChatListPoll: Equatable, Sendable {
 
   public func request(cockpit: String) throws -> URLRequest {
     var request = try ChatWire.get(cockpit, "/chat?fields=summary")
+    request.setValue(ChatWire.piecesValue(.current), forHTTPHeaderField: ChatWire.piecesHeader)
     if let etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
     return request
   }
