@@ -52,7 +52,8 @@ extension ChatSummary {
   public func declined() -> ChatSummary {
     ChatSummary(
       key: key, title: title, count: count, lastTs: lastTs, lastWho: lastWho, lastText: lastText, unread: unread,
-      done: done, archived: archived, looksDone: false, pinned: pinned, skill: skill, lastAuthor: lastAuthor)
+      done: done, archived: archived, looksDone: false, pinned: pinned, skill: skill, lastAuthor: lastAuthor,
+      chip: chip, link: link)
   }
 }
 

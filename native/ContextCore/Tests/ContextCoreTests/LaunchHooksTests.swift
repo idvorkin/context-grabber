@@ -383,6 +383,13 @@ final class LaunchHooksTests: XCTestCase {
       ChatSendHook(file: "t1|/tmp/a.pdf").map { [.chatSendFile($0)] })
   }
 
+  func testThreadLinkActionFromLaunchEnvironment() {
+    XCTAssertEqual(LaunchHooks(["GRABBER_CHAT_THREAD_LINK": "open"]).chat.threadLinkAction, .open)
+    XCTAssertEqual(LaunchHooks(["GRABBER_CHAT_THREAD_LINK": "copy"]).chat.threadLinkAction, .copy)
+    XCTAssertNil(LaunchHooks(["GRABBER_CHAT_THREAD_LINK": "other"]).chat.threadLinkAction)
+    XCTAssertNil(LaunchHooks([:]).chat.threadLinkAction)
+  }
+
   func testWhatChatTapsByItself() {
     let chat = LaunchHooks([
       "GRABBER_CHAT_SELECT": "archive", "GRABBER_CHAT_LINKS": "fold", "GRABBER_CHAT_HOLD": "quote",

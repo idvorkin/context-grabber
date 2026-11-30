@@ -34,17 +34,7 @@
     static let voice = ChatVoiceModel(log: log, callLive: Just(false).eraseToAnyPublisher())
     static let logger: BugLogger = { _, _ in }
 
-    static let threads: [ChatSummary] = [
-      ChatSummary(
-        key: "igor2-88g.1620", title: "Larry", count: 42, lastTs: "2026-11-24T21:10:00Z", lastWho: "larry",
-        lastText: "Header patch is a branch you can fetch.", unread: 2, pinned: true, lastAuthor: "larry"),
-      ChatSummary(
-        key: "igor2-88g.1801", title: "How far from deploying?", count: 9, lastTs: "2026-11-24T16:55:00Z",
-        lastWho: "agent", lastText: "Installed on the iPad and iPhone.", lastAuthor: "agent"),
-      ChatSummary(
-        key: "igor2-88g.1810", title: "Weekend plans", count: 3, lastTs: "2026-11-23T18:02:00Z", lastWho: "igor",
-        lastText: "Harry Potter tickets for Saturday", looksDone: true, lastAuthor: "igor"),
-    ]
+    static let threads = ChatWire.summaries(listJSON) ?? []
 
     static let messages: [ChatMessage] = [
       ChatMessage(id: "m1", ts: "2026-11-24T21:00:00Z", who: "igor", text: "How far from deploying?", receipt: .done),
@@ -87,6 +77,13 @@
           "key": "igor2-88g.1810", "title": "Weekend plans", "count": 3, "last_ts": "2026-11-23T18:02:00Z",
           "last_who": "igor", "last_text": "Harry Potter tickets for Saturday", "looks_done": true,
           "last_author": "igor",
+        ],
+        [
+          "key": "igor2-88g.1897", "title": "Page chat: blog-editing-workflow", "count": 4,
+          "last_ts": "2026-11-23T09:30:00Z", "last_who": "larry", "last_author": "larry",
+          "last_text": "The video sits under the second heading now.",
+          "chip": ["label": "Page", "icon": "doc.richtext", "tint": "blue"],
+          "link": ["url": "https://idvorkin.com/blog-editing-workflow", "label": "blog-editing-workflow"],
         ],
       ]
       return (try? JSONSerialization.data(withJSONObject: ["ok": true, "threads": rows])) ?? Data()

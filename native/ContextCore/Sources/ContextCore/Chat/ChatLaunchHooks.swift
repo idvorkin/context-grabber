@@ -31,8 +31,11 @@ public struct ChatSendHook: Equatable, Sendable {
 
 /// What taps itself once its screen shows.
 public struct ChatViewHooks: Equatable, Sendable {
+  public enum ThreadLinkAction: String, Sendable { case open, copy }
+
   /// `GRABBER_CHAT_SELECT=archive`: *Review* and *Archive (N)*.
   public var selectArchive: Bool
+  public var threadLinkAction: ThreadLinkAction?
   /// `GRABBER_CHAT_LINKS=fold` / `all`, as written.
   public var links: String?
   /// `GRABBER_CHAT_HOLD=yes` / `no` / `quote` / `copy` / `new-chat`, as written (`ChatHold(hook:)` reads it).
@@ -46,6 +49,7 @@ public struct ChatViewHooks: Equatable, Sendable {
 
   public init(_ env: [String: String] = [:]) {
     selectArchive = env["GRABBER_CHAT_SELECT"] == "archive"
+    threadLinkAction = env["GRABBER_CHAT_THREAD_LINK"].flatMap(ThreadLinkAction.init(rawValue:))
     links = env["GRABBER_CHAT_LINKS"]
     hold = env["GRABBER_CHAT_HOLD"]
     imageOpen = env["GRABBER_CHAT_IMAGE"] == "open"
