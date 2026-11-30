@@ -1613,6 +1613,24 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **When:** the board saves
 - **Then:** the Cockpit's copy holds the header over those same strokes and the group as one thing, and folding the header later changes only that header in the Cockpit
 
+### User Story 1354:
+
+- **Summary:** A folded header in the Cockpit says how many lines it folds
+- **Status:** implemented in [87b549fb](https://github.com/idvorkin/context-grabber/commit/87b549fb27c05159d387094039b4927e814982e0); verified on the host (`CockpitBoardMeaningTests.testAHeaderNamesItsStrokesByTheMirrorsIDsAndDropsUnknownNames`)
+- **Issues:** cockpit-8kh; Larry, 2026-11-30 (msg 1cd18670150b)
+- **Spec:** [Boards live in the Cockpit](../superpowers/specs/2026-11-22-boards-in-the-cockpit-design.md), *Sending a board to the Cockpit (the mirror, beta)*
+
+#### Use Case:
+- **As someone** whose mirrored board has folded sections
+- **I want to** see on the web board how many lines each fold hides, as the iPad shows it
+- **so that** the web and the iPad tell me the same thing about a fold
+
+#### Acceptance Criteria:
+- **Scenario:** A folded header goes to the Cockpit
+- **Given:** a mirrored board with a header folded over five lines, shown on the iPad as "▸ 5 lines folded"
+- **When:** the board saves
+- **Then:** the Cockpit's copy of that header says it folds 5 lines, beside the strokes it hides and how far the ink below moved up
+
 ### User Story 1363:
 
 - **Summary:** No board went to the Cockpit before its backup was live
