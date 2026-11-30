@@ -1616,7 +1616,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 ### User Story 1354:
 
 - **Summary:** A folded header in the Cockpit says how many lines it folds
-- **Status:** implemented; verified on the host (`CockpitBoardMeaningTests`)
+- **Status:** implemented in [87b549fb](https://github.com/idvorkin/context-grabber/commit/87b549fb27c05159d387094039b4927e814982e0); verified on the host (`CockpitBoardMeaningTests.testAHeaderNamesItsStrokesByTheMirrorsIDsAndDropsUnknownNames`)
 - **Issues:** cockpit-8kh; Larry, 2026-11-30 (msg 1cd18670150b)
 - **Spec:** [Boards live in the Cockpit](../superpowers/specs/2026-11-22-boards-in-the-cockpit-design.md), *Sending a board to the Cockpit (the mirror, beta)*
 
