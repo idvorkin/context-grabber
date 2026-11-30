@@ -3862,3 +3862,43 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** Grabber installed, Health access granted, the phone locked
 - **When:** the Watch's new readings reach the phone and I unlock it a while later
 - **Then:** the readings go to the Cockpit's archive the next time Grabber runs with the phone unlocked (a later Health wake, the unlock itself while Grabber is still awake, opening Grabber, or a background refresh), without waiting for the four-hourly run, and a locked wake is not forgotten when iOS suspends or relaunches Grabber; the session log has an `hr_wake` line saying how many new readings there were and how old the newest was; and nothing is sent twice
+
+---
+
+### User Story 1705:
+
+- **Summary:** A page chat wears a chip in the thread list, as the Cockpit describes it
+- **Status:** implemented on branch `native/page-chat-chip-1564` (commit named at merge); host-verified by `ChatThreadChipTests` (the chip and link decoded, absent on an older Cockpit, an unknown colour grey, a chip with no label dropped, kept through archive, read and decline) and the Mac build (rung 1.5); the Cockpit's half is Larry's (fields posted on igor2-88g.1620, cc-lane-1564-fields); seen on the phone after the next install
+- **Issues:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564)
+- **Spec:** [Native chat — A thread's chip and link](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Igor, who starts chats with Larry from blog pages
+- **I want to** see at a glance which threads are page chats
+- **so that** I can find the conversation about a page without opening each thread
+
+#### Acceptance Criteria:
+- **Scenario:** A thread started from a page
+- **Given:** the Cockpit sends a thread with a chip *Page* and a page symbol
+- **When:** I open the chat list
+- **Then:** the row shows *Page* with the symbol beside the title; a thread without a chip, or any thread from a Cockpit that doesn't send one, looks as before; a symbol the phone doesn't know shows the label alone, and a colour it doesn't know is grey
+
+---
+
+### User Story 1706:
+
+- **Summary:** Holding a thread with a link offers to open or copy it
+- **Status:** implemented on branch `native/page-chat-chip-1564` (commit named at merge); the link's rules host-verified by `ChatThreadChipTests` (only an http or https address, named by the Cockpit or by its host and path) and the Mac build (rung 1.5); the hold menu seen on the phone after the next install
+- **Issues:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564)
+- **Spec:** [Native chat — A thread's chip and link](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Igor, looking at a page chat in the list
+- **I want to** reach the page itself from the row
+- **so that** I can reread what we are talking about without hunting for the link
+
+#### Acceptance Criteria:
+- **Scenario:** Press and hold a page chat
+- **Given:** the Cockpit sends a thread with a link to a page
+- **When:** I press and hold its row
+- **Then:** the menu offers *Open <the page's name>*, which opens it in the browser, and *Copy link*; a thread without a link offers neither, and a link that isn't a web address is never offered

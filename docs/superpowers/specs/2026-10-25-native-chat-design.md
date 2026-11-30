@@ -91,6 +91,15 @@ failure from a reply, since the list doesn't say, so it shows the failure's own 
 A Cockpit that doesn't have skill threads yet changes nothing: no second pinned thread, and Larry's threads read as
 before.
 
+**A thread's chip and link** (#1564, Igor 2026-11-30: "Page chat seems like I could use a special icon or chip in
+the thread view. Press and hold give me the link"). The Cockpit can hand any thread a small chip, a short label with an
+optional symbol and colour, and a link. The list row shows the chip beside the title, whatever it says: the app has no
+rule of its own for which threads get one, so a new kind of thread needs only a Cockpit change. A thread started from a
+blog page or an explainer gets *Page* with a page symbol, and its link is that page. Pressing and holding a row with a
+link offers *Open <the link's name>* and *Copy link*, beside the row's other actions; opening it goes to the browser. A
+symbol the phone doesn't know shows the label alone; a colour it doesn't know is grey; a link that isn't a web address
+is left out. A thread without them, and every thread on a Cockpit that doesn't send them, reads as before.
+
 **Three voices, and a group chat** (the Cockpit's stories 321 and 322, 2026-11-24). A reply can name its author. A reply
 whose author is Larry's own name is Larry's, drawn as Larry's replies always are, never as a skill called *larry*; a reply
 whose author is *tony* is Tony, the voice that phones Larry; any other author is a skill, as above. A thread where more
@@ -875,6 +884,8 @@ asked him to confirm the build and he couldn't tell; only board pictures said).
 
 - The tile reads *Chat* and counts unread conversations plus unsent messages.
 - The list shows every Cockpit chat thread, Done folded the same as the Cockpit; opening one marks it read on both.
+- A thread the Cockpit gives a chip shows it on its row; one with a link offers *Open* and *Copy link* on a long press;
+  without them the row is unchanged (#1564).
 - A message typed or dictated in a thread appears at once, reads **Not sent yet** offline, and reaches the Cockpit
   once when the network returns; Larry's reply appears in the open thread within seconds without a manual refresh.
 - Sharing a Safari link, a Notes text and a Photos image makes three new threads with sensible titles, in aeroplane
@@ -1005,6 +1016,10 @@ the thread*).
 way any new chat is, and answer with the new chat and its title; to refuse a message that isn't Igor's or was already
 moved, and to answer an unknown chat or message as not found. The old chat keeps a line saying the message moved,
 naming the new chat, and Larry answers the moved message in the new chat. Replies he already made stay put.
+
+A thread's chip and link (#1564) need the Cockpit to send, on each thread in the list (the short list included) and on
+one thread's answer, an optional chip (its label, and optionally a symbol name and one of five colours) and an optional
+link (a web address and its name). Page chats get *Page* and the page.
 
 A pull request's state (#736, option C) needs nothing new: the Cockpit already tracks pull requests for its own
 summaries and answers, for any list of them the app names, each one's state and whether it is a draft; one it wasn't

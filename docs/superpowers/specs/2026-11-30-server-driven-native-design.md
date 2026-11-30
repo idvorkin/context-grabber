@@ -1,0 +1,73 @@
+# Server-driven Grabber Native, with an offline mode (proposal)
+
+**Status:** proposal for Igor to pick from; nothing built yet beyond the first slot (a thread's chip and link, #1564).
+**Issue:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564) part 2. Igor, 2026-11-30: "Try to make it more
+server driven in general for Grabber Native. Think of it how to make it server driven but also have an off-line mode."
+
+## Summary
+
+Today most new looks in Grabber Native need an app change and an install, even when the Cockpit already knows what to
+show (a page chat, a decision, a PR's state). Server-driven means the Cockpit describes more of what the app shows,
+and the app draws it, so Larry can change a row, a chip or the big widget's card without waiting for a build. Offline
+means the app keeps the last description it got and keeps working from it, saying how old it is, and queues what Igor
+does until the Cockpit answers.
+
+## Goals
+
+- A new kind of thread, card or action needs a Cockpit change, not an app release, for the parts Igor picks.
+- Offline, the app shows the last thing the Cockpit described, says *as of <time>*, and nothing Igor does is lost.
+- A Cockpit change never strands an older build: an old build shows less, never something broken.
+
+## Non-goals
+
+- Moving the app to web pages. The things that need the phone (Health, location, the mic, widgets, the lock screen)
+  stay native.
+- Letting the Cockpit run code on the phone. It describes; the app decides how to draw and what is safe to do.
+
+## Where the server would describe things, first to last
+
+1. **Thread rows** (started, #1564): chips, links, badges, the row's second line.
+2. **Actions** on a thread or a card: what a long press or a button offers (open, copy, archive, answer), each named by
+   the Cockpit with a label and a kind the app knows.
+3. **The big widget's card**: its title, lines, and up to four buttons, so *Start a chat* or a new button is a Cockpit
+   change (#1563 is the first ask of this kind).
+4. **Inbox cards**: decision cards already come from the Cockpit; the rest of the Inbox's sections could too.
+
+## Options
+
+| | A. Described pieces (recommended first) | B. Described screens | C. Cockpit web pages inside the app |
+|---|---|---|---|
+| What the Cockpit sends | data for named slots: a chip, an action list, the widget card | a small layout: stacks of text, buttons, images, lists, for whole screens | a page |
+| What changes without a release | the contents of each slot | the layout of the screens it covers | everything on those pages |
+| Looks native | yes | mostly | no |
+| Offline | the last data per slot, drawn as before | the last layout per screen | only what the page cached itself |
+| Old build | ignores slots and kinds it doesn't know | needs a fallback screen per layout version | always current |
+| Cost | small per slot; #1564 is the pattern | a renderer and a versioned schema | small, but every native strength is lost there |
+
+**Recommendation:** A now, one slot at a time (rows, then actions, then the widget card), and B only for one screen if
+A leaves Igor wanting more. C only for pages that are web pages anyway (blog previews, Lavish).
+
+## Offline mode, for every option
+
+- **Reading:** each surface keeps the last description it got, with the time, on the phone (the widget's in the shared
+  container). Offline, the app draws it and says *as of 2:14 pm*; it never shows an empty screen when it once had data.
+- **Doing:** each action the Cockpit describes says whether it can wait. One that can (send a message, answer a
+  decision, archive) goes to the outbox the chat already has and shows *Not sent yet* until the Cockpit takes it; one
+  that can't (open a live page) says it needs the network.
+- **Coming back:** queued actions go first, in order, once each (they carry ids, as messages do today), then the app
+  reads fresh descriptions.
+
+## The boundary, so a server change never strands an old build
+
+- Every field the Cockpit adds is optional. Absent means the app's old look.
+- The app tells the Cockpit its build and the kinds it understands (chip, action kinds, card layouts) on each read; the
+  Cockpit sends only those, and falls back to plain text for the rest.
+- A kind the app doesn't know is skipped, never an error. A value it doesn't know (a colour, a symbol) gets its plain
+  default.
+- The Cockpit never removes a field an installed build still reads until the ledger says no device runs that build.
+
+## For Igor to pick
+
+1. A, B, or C (or A then B for one named screen).
+2. The order of slots after thread rows: actions, the widget card, or the Inbox.
+3. Whether offline actions may be queued for a whole day, or only while the app is open.

@@ -28,6 +28,10 @@ public struct ChatSummary: Decodable, Equatable, Sendable, Identifiable {
   public let skill: String?
   /// The skill's name when it spoke last, otherwise empty.
   public let lastAuthor: String
+  /// #1564, story 1705: the chip the Cockpit gives this thread (a page chat's *Page*); nil for none or an older Cockpit.
+  public let chip: ChatThreadChip?
+  /// #1564, story 1706: the thread's link (a page chat's page), offered on a long press; nil for none.
+  public let link: ChatThreadLink?
 
   public var id: String { key }
   public var larryHasLastWord: Bool { lastWho == "larry" }
@@ -47,7 +51,7 @@ public struct ChatSummary: Decodable, Equatable, Sendable, Identifiable {
   public init(
     key: String, title: String, count: Int = 1, lastTs: String, lastWho: String, lastText: String, unread: Int = 0,
     done: Bool = false, archived: Bool = false, looksDone: Bool = false, pinned: Bool = false, skill: String? = nil,
-    lastAuthor: String = ""
+    lastAuthor: String = "", chip: ChatThreadChip? = nil, link: ChatThreadLink? = nil
   ) {
     self.key = key
     self.title = title
@@ -62,24 +66,28 @@ public struct ChatSummary: Decodable, Equatable, Sendable, Identifiable {
     self.pinned = pinned
     self.skill = skill
     self.lastAuthor = lastAuthor
+    self.chip = chip
+    self.link = link
   }
 
   /// The same row archived or brought back, as it shows until the Cockpit's next list.
   public func archiving(_ archive: Bool) -> ChatSummary {
     ChatSummary(
       key: key, title: title, count: count, lastTs: lastTs, lastWho: lastWho, lastText: lastText, unread: unread,
-      done: archive, archived: archive, looksDone: looksDone, pinned: pinned, skill: skill, lastAuthor: lastAuthor)
+      done: archive, archived: archive, looksDone: looksDone, pinned: pinned, skill: skill, lastAuthor: lastAuthor,
+      chip: chip, link: link)
   }
 
   /// The same row with its replies read, as it shows until the Cockpit's next list.
   public func read() -> ChatSummary {
     ChatSummary(
       key: key, title: title, count: count, lastTs: lastTs, lastWho: lastWho, lastText: lastText, unread: 0,
-      done: done, archived: archived, looksDone: looksDone, pinned: pinned, skill: skill, lastAuthor: lastAuthor)
+      done: done, archived: archived, looksDone: looksDone, pinned: pinned, skill: skill, lastAuthor: lastAuthor,
+      chip: chip, link: link)
   }
 
   enum CodingKeys: String, CodingKey {
-    case key, title, count, unread, done, archived, pinned, skill
+    case key, title, count, unread, done, archived, pinned, skill, chip, link
     case looksDone = "looks_done"
     case lastTs = "last_ts"
     case lastWho = "last_who"
@@ -102,6 +110,8 @@ public struct ChatSummary: Decodable, Equatable, Sendable, Identifiable {
     done = (try? c.decode(Bool.self, forKey: .done)) ?? false
     skill = (try? c.decode(String.self, forKey: .skill)).flatMap { $0.isEmpty ? nil : $0 }
     lastAuthor = (try? c.decode(String.self, forKey: .lastAuthor)) ?? ""
+    chip = (try? c.decode(Lenient<ChatThreadChip>.self, forKey: .chip))?.value
+    link = (try? c.decode(Lenient<ChatThreadLink>.self, forKey: .link))?.value
   }
 }
 

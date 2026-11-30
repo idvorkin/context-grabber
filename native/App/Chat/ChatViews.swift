@@ -330,6 +330,7 @@ struct ChatListView: View {
       // Story 1138 (#1258): the hold Igor reached for opens the chat; the ticks wait behind it.
       .contextMenu {
         Button("Open chat", systemImage: "bubble.left.and.text.bubble.right") { peek(thread, from: "hold") }
+        ThreadLinkMenu(chat: chat, thread: thread)
       }
       Button {
         peek(thread, from: "arrow")
@@ -368,6 +369,8 @@ struct ChatListView: View {
       .task(id: "\(thread.lastTs) \(inbox.offline)") { if widthClass == .regular { await chat.readRowLinks(thread) } }
     }
     .accessibilityIdentifier("chat-thread-\(thread.key)")
+    // #1564, story 1706: a thread the Cockpit gave a link offers it on a long press.
+    .contextMenu { ThreadLinkMenu(chat: chat, thread: thread) }
     // #589: a swipe left archives a live thread, or brings back an archived one.
     .swipeActions {
       switch ChatArchiveAction.swipe(thread) {
@@ -421,6 +424,57 @@ private struct NewChatVoiceButton: View {
   }
 }
 
+/// #1564, story 1705: the Cockpit's chip on a thread's row, drawn as given; a symbol the phone doesn't know shows the
+/// label alone.
+private struct ThreadChip: View {
+  let chip: ChatThreadChip
+
+  var body: some View {
+    HStack(spacing: 3) {
+      if let icon = chip.icon, UIImage(systemName: icon) != nil { Image(systemName: icon) }
+      Text(chip.label)
+    }
+    .font(.caption2.weight(.semibold))
+    .foregroundStyle(color)
+    .lineLimit(1)
+    .fixedSize()
+    .padding(.horizontal, 6).padding(.vertical, 2)
+    .background(color.opacity(0.15), in: Capsule())
+    .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("chat-thread-chip")
+  }
+
+  private var color: Color {
+    switch chip.tint {
+    case .blue: return .blue
+    case .green: return .green
+    case .orange: return .orange
+    case .purple: return .purple
+    case .gray: return .secondary
+    }
+  }
+}
+
+/// #1564, story 1706: *Open <name>* and *Copy link* for a thread the Cockpit gave a link; nothing for any other.
+private struct ThreadLinkMenu: View {
+  let chat: ChatModel
+  let thread: ChatSummary
+  @Environment(\.openURL) private var openURL
+
+  var body: some View {
+    if let link = thread.link {
+      Button("Open \(link.label)", systemImage: "safari") {
+        chat.logAction("thread_link_open", ["thread": thread.key])
+        openURL(link.url)
+      }
+      Button("Copy link", systemImage: "doc.on.doc") {
+        UIPasteboard.general.url = link.url
+        chat.logAction("thread_link_copy", ["thread": thread.key])
+      }
+    }
+  }
+}
+
 private struct ThreadRow: View {
   let thread: ChatSummary
   /// #878: the thread's bead is an open ask.
@@ -441,6 +495,7 @@ private struct ThreadRow: View {
             Image(systemName: "pin.fill").font(.caption).foregroundStyle(.secondary).accessibilityLabel("Pinned")
           }
           text(thread.title).font(.body.weight(thread.unread > 0 ? .semibold : .regular)).lineLimit(2)
+          if let chip = thread.chip { ThreadChip(chip: chip) }
           Spacer(minLength: 8)
           if let at = thread.lastAt {
             Text(at, format: .relative(presentation: .numeric, unitsStyle: .abbreviated)).font(.caption)

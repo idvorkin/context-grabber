@@ -44,6 +44,12 @@
       ChatSummary(
         key: "igor2-88g.1810", title: "Weekend plans", count: 3, lastTs: "2026-11-23T18:02:00Z", lastWho: "igor",
         lastText: "Harry Potter tickets for Saturday", looksDone: true, lastAuthor: "igor"),
+      // #1564: a page chat, with the Cockpit's chip and link.
+      ChatSummary(
+        key: "igor2-88g.1897", title: "Page chat: blog-editing-workflow", count: 4, lastTs: "2026-11-23T09:30:00Z",
+        lastWho: "larry", lastText: "The video sits under the second heading now.", lastAuthor: "larry",
+        chip: ChatThreadChip(label: "Page", icon: "doc.richtext", tint: .blue),
+        link: ChatThreadLink(url: "https://idvorkin.com/blog-editing-workflow", label: "blog-editing-workflow")),
     ]
 
     static let messages: [ChatMessage] = [
