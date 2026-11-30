@@ -220,6 +220,7 @@ final class ChatActionQueueTests: XCTestCase {
     XCTAssertEqual(cockpit.seen, ["m1", "m9"], "each action says the newest message its row showed")
     XCTAssertEqual(report.notDone.map(\.action.id), ["archive"], "a newer reply kept the thread out of Done: a note")
     XCTAssertEqual(report.notDone.first?.reason, "newer message")
+    XCTAssertEqual(report.notDone.first?.note, "Not archived: a newer message came", "story 1709's words on the row")
     XCTAssertEqual(report.sent.map(\.id), ["unarchive"], "already done: quiet")
     XCTAssertTrue(report.refused.isEmpty, "neither is an error")
     XCTAssertTrue(q.pending.isEmpty)
@@ -229,7 +230,11 @@ final class ChatActionQueueTests: XCTestCase {
     XCTAssertEqual(ChatActionQueue.outcome(status: 408), .later("HTTP 408"))
     XCTAssertEqual(ChatActionQueue.outcome(status: 429), .later("HTTP 429"))
     XCTAssertEqual(ChatActionQueue.outcome(status: 204), .taken)
-    XCTAssertEqual(ChatActionQueue.outcome(status: 400), .refused(400, "HTTP 400"), "no reason given: the status")
+    XCTAssertEqual(ChatActionQueue.outcome(status: 404), .refused(404, "HTTP 404"), "no reason given: the status")
+    for status in [400, 401, 403, 415] {
+      XCTAssertEqual(
+        ChatActionQueue.outcome(status: status), .later("HTTP \(status)"), "only 404 and 409 drop an action")
+    }
     XCTAssertEqual(ChatActionQueue.outcome(status: nil), .later("no HTTP answer"))
     XCTAssertEqual(ChatActionQueue.outcome(status: 502), .later("HTTP 502"))
     XCTAssertEqual(

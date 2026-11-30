@@ -48,6 +48,15 @@ public final class ChatActionQueue {
     public let reason: String
     /// The HTTP status, for the copyable error.
     public let status: Int
+
+    /// The row's quiet note when a newer message kept the action from being done.
+    public var note: String {
+      switch action.id {
+      case "archive": "Not archived: a newer message came"
+      case "unarchive": "Not unarchived: a newer message came"
+      default: "\(action.label) wasn't done: a newer message came"
+      }
+    }
   }
 
   /// What one pass of sending came to.
@@ -56,9 +65,9 @@ public final class ChatActionQueue {
     public var sent: [ChatPendingAction] = []
     /// `changed: false` because a message came after the one the row showed: the thread stays, with a note.
     public var notDone: [Answered] = []
-    /// 404 or 409, or another 4xx other than a timeout or too-many: never sent again, shown as an error.
+    /// 404 or 409: never sent again, shown as an error.
     public var refused: [Answered] = []
-    /// Still waiting, because the Cockpit couldn't be reached or answered with a server error.
+    /// Still waiting, because the Cockpit couldn't be reached or answered with anything but 2xx, 404 or 409.
     public var waiting = 0
   }
 
@@ -163,8 +172,8 @@ public final class ChatActionQueue {
     }
   }
 
-  /// 2xx is taken, unless it says `changed: false` for a newer message. A 4xx says the action itself is wrong, except a
-  /// timeout or too-many, which are worth a later try; anything else, or no HTTP answer, waits.
+  /// 2xx is taken, unless it says `changed: false` for a newer message. 404 and 409 say the action itself is wrong;
+  /// anything else, or no HTTP answer, waits.
   static func outcome(status: Int?, body: Data = Data()) -> Outcome {
     guard let status else { return .later("no HTTP answer") }
     let answer = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]
@@ -173,8 +182,7 @@ public final class ChatActionQueue {
     case 200..<300:
       if answer["changed"] as? Bool == false, reason == newerMessage { return .notDone(reason ?? newerMessage) }
       return .taken
-    case 408, 429: return .later("HTTP \(status)")
-    case 400..<500: return .refused(status, reason ?? "HTTP \(status)")
+    case 404, 409: return .refused(status, reason ?? "HTTP \(status)")
     default: return .later("HTTP \(status)")
     }
   }

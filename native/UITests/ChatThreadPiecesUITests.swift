@@ -42,12 +42,13 @@ final class ChatThreadPiecesUITests: XCTestCase {
     let done = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Done (")).firstMatch
     for _ in 0..<8 where !done.exists { app.swipeUp() }
     XCTAssertTrue(done.appears(within: 15), app.debugDescription)
-    XCTAssertFalse(app.staticTexts["chat-thread-action-waiting"].exists, "nothing is left waiting once it is taken")
-
-    // The Cockpit now offers Unarchive in Archive's place: through it, back to live, as the next test expects.
     done.tap()
     let archived = app.buttons["chat-thread-\(key)"]
     for _ in 0..<8 where !archived.isHittable { app.swipeUp() }
+    XCTAssertTrue(archived.appears(within: 5), app.debugDescription)
+    XCTAssertFalse(archived.label.contains("Not sent yet"), "nothing is left waiting once taken: \(archived.label)")
+
+    // The Cockpit now offers Unarchive in Archive's place: through it, back to live, as the next test expects.
     archived.press(forDuration: 1.2)
     let unarchive = app.buttons["chat-thread-action-unarchive"]
     XCTAssertTrue(unarchive.appears(within: 5), app.debugDescription)

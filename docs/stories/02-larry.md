@@ -3934,7 +3934,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 #### Use Case:
 - **As** Igor, holding a thread in the list
-- **I want to** reach what the Cockpit knows I can do with it (open its PR, mark it done, archive it)
+- **I want to** reach what the Cockpit knows I can do with it (open its PR, archive it: the done gesture)
 - **so that** I act on a thread without opening it, and Larry can offer a new action without an app release
 
 #### Acceptance Criteria:
@@ -3954,11 +3954,11 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 #### Use Case:
 - **As** Igor, offline or with the Cockpit down
-- **I want to** still mark a thread done or archive it
+- **I want to** still archive a thread (the done gesture)
 - **so that** I don't have to remember to do it again later
 
 #### Acceptance Criteria:
 - **Scenario:** Archive while offline
 - **Given:** the phone can't reach the Cockpit
 - **When:** I choose *Archive* from a thread's menu
-- **Then:** the row says *Not sent yet: Archive*; the action is kept across a relaunch and has no expiry; once the Cockpit can be reached it is sent before the list is read, in the order tapped, once per thread and action, with the newest message the row showed; a second tap while it waits adds nothing; if the thread is already archived nothing is said; if a newer reply came meanwhile the thread stays live and its row says *Not archived: a newer message came*; if the Cockpit doesn't know the action or it doesn't apply, it is dropped and shown as a copyable error with the Cockpit's reason; if the Cockpit is down it keeps waiting
+- **Then:** the row says *Not sent yet: Archive*; the action is kept across a relaunch and has no expiry; once the Cockpit can be reached it is sent before the list is read, in the order tapped, once per thread and action, with the newest message the row showed; a second tap while it waits adds nothing; if the thread is already archived nothing is said; if a newer reply came meanwhile the thread stays live and its row says *Not archived: a newer message came*; if the Cockpit doesn't know the action or it doesn't apply, it is dropped and shown as a copyable error with the Cockpit's reason; if the Cockpit is down, or answers anything else, it keeps waiting

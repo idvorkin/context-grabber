@@ -503,7 +503,7 @@ final class ChatModel: ObservableObject {
     let report = await actions.send(why: why)
     showWaitingActions()
     for answered in report.notDone {
-      actionNotes[answered.action.thread] = "Not \(answered.action.label.lowercased()): a newer message came"
+      actionNotes[answered.action.thread] = answered.note
     }
     if let refused = report.refused.last { actionProblem = refused }
   }
