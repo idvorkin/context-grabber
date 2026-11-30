@@ -2278,7 +2278,7 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 ### User Story 574:
 
 - **Summary:** Today's hand: *Start a chat* on the big widget opens a new Larry chat
-- **Status:** in progress
+- **Status:** native app only: implemented in [a3d559f](https://github.com/idvorkin/context-grabber/commit/a3d559f03); verified by `AppLinkTests` and `HomeStackTests` (host: the link reads and writes, a named thread wins, the Links screen lists it) and `TodaysHandUITests` on the iPhone 17 simulator (added through SpringBoard's gallery: four buttons drawn in full under *Husband to Tori*, and a tap on *Start a chat* opened *New chat* with the keyboard up); the iPad's widget and the phone in the next install
 - **Issues:** [#1563](https://github.com/idvorkin/context-grabber/issues/1563)
 - **Spec:** [Today's hand](../superpowers/specs/2026-10-08-native-large-widget-design.md)
 
