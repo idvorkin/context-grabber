@@ -1,11 +1,11 @@
 {
  "reservations": [
   {
-   "id": 1704,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1795991700.523702,
-   "until": "2026-11-30T22:35:00Z"
+   "id": 574,
+   "journey": "07-widgets-and-links.md",
+   "branch": "native/widget-start-chat",
+   "at": 1796051850.9608781,
+   "until": "2026-12-01T15:17:30Z"
   }
  ]
 }
