@@ -736,13 +736,15 @@ pair code."* A pasted code broke when pasted twice, and every device needed Larr
 
 - **Scenario:** Which key the drill sends with
 - **Given:** the phone has an approve-card key and a link pairing (238)
+- **When:** the drill sends an answer or loads *Stats*
 - **Then:** the drill sends with the approve-card key while it is good; once it has lapsed or was refused, a link
   pairing that still works takes over, and with neither good *Stats* asks to pair
 
 - **Scenario:** What Stats says
 - **Given:** the phone needs pairing, or a Stats load was refused (401, 403; story 227)
 - **When:** I open the drill's *Stats*
-- **Then:** it says to tap *Pair* and approve the card in my Cockpit Inbox; *Pair with code* is under *Have a code?*
+- **Then:** it says to tap *Pair* and approve the card in my Cockpit Inbox, never to ask Larry; *Pair with code* is
+  under *Have a code?*
 
 ---
 

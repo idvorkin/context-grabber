@@ -104,7 +104,14 @@ enum GrabberLedger {
       config = LedgerConfig(url: ledger.absoluteString, key: device.key)
     }
     // #1356, story 575: while pairing is needed, how to pair.
-    let message = DrillPairingHint.pairingMessage(status.message(), needsPairing: status.needsPairing)
+    let said: String
+    switch status {
+    case .unpaired: said = CockpitPairingStatus.unpaired.message
+    case .expired(let name): said = "\(name)'s key has expired."
+    case .refused(let name): said = "The box refused \(name)'s key."
+    case .paired, .expiring: said = status.message()
+    }
+    let message = DrillPairingHint.pairingMessage(said, needsPairing: status.needsPairing)
     return LedgerPairing(config: config, message: message, needsPairing: status.needsPairing)
   }
 
