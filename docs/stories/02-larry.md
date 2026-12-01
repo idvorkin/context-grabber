@@ -3982,3 +3982,24 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** the Cockpit sends a thread whose title fills two lines, with the chips *Page* and *ig-mbp-home*
 - **When:** I open the chat list
 - **Then:** the card around the rows sits close to the screen's edges and the row's text starts near the card's edge; the chips sit on their own line under the title, each label whole, wrapping to a next line when they don't fit; the title and the time keep the first line; on an iPad or the Mac the margins are as before
+
+---
+
+### User Story 1711:
+
+- **Summary:** On an iPhone a chat row's time is compact and *Review* is one small button by the picker
+- **Status:** implemented; host-verified by `ChatListTimeTests`; on the simulator by `ChatThreadPiecesUITests.testOnAnIPhoneTimesAreCompactAndReviewSitsByThePicker` (rung 2); phone verification is pending the lead's install
+- **Issues:** [#1577](https://github.com/idvorkin/context-grabber/issues/1577)
+- **Spec:** [Native chat — Dense on the iPhone](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Igor, scanning the chat list on my iPhone
+- **I want to** see how long ago in a few characters and the *Review* control take no row of its own
+- **so that** more of each thread and more threads fit on the screen
+
+#### Acceptance Criteria:
+- **Scenario:** The list on an iPhone with chats that look done
+- **Given:** a thread whose last message came 4 minutes ago, and 16 live chats Larry judges done
+- **When:** I open the chat list on my iPhone
+- **Then:** the row's time reads *4m* (*now* under a minute, *20h*, *3d*, then the date from a week on, the year added when it isn't this year); a small *Review* button showing 16 sits on the *All* / *New* picker's line, and a tap on it starts Review as before; there is no separate *16 chats look done* line; on an iPad or the Mac the time reads *4 min. ago* and the Review line is as before
+

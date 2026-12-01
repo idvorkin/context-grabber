@@ -129,7 +129,7 @@ struct ChatListView: View {
         }
         .font(.footnote)
       }
-      if let line = selection.reviewLine(chat.threads) {
+      if widthClass != .compact, let line = selection.reviewLine(chat.threads) {
         HStack {
           Text(line)
           Spacer()
@@ -160,11 +160,30 @@ struct ChatListView: View {
         searchResults
       } else {
         if !selection.selecting && !chat.threads.isEmpty {
-          Picker("Show", selection: Binding(get: { inboxFilter }, set: { showInbox($0) })) {
-            ForEach(ChatInboxFilter.allCases, id: \.self) { Text($0.title).tag($0) }
+          HStack(spacing: 8) {
+            Picker("Show", selection: Binding(get: { inboxFilter }, set: { showInbox($0) })) {
+              ForEach(ChatInboxFilter.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("chat-inbox-filter")
+            // #1577, story 1711: an iPhone folds "N chats look done · Review" into one small button by the picker.
+            if widthClass == .compact, selection.reviewLine(chat.threads) != nil {
+              Button {
+                review(from: "looks_done")
+              } label: {
+                // An icon and the count: a Label here draws its icon alone.
+                HStack(spacing: 3) {
+                  Image(systemName: "checkmark.seal")
+                  Text("\(ChatListSelection.looksDone(chat.threads).count)").monospacedDigit()
+                }
+                .font(.footnote.weight(.medium))
+              }
+              .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small)
+              .fixedSize()
+              .accessibilityLabel(selection.reviewLine(chat.threads).map { "Review: \($0)" } ?? "Review")
+              .accessibilityIdentifier("chat-review-done")
+            }
           }
-          .pickerStyle(.segmented)
-          .accessibilityIdentifier("chat-inbox-filter")
         }
         if selection.selecting {
           // Bead context-grabber-szom: Review opens on what looks done, Select on every live thread; ticks stay put.
@@ -576,6 +595,8 @@ private struct CompactListMargins: ViewModifier {
 }
 
 private struct ThreadRow: View {
+  /// #1577, story 1711: an iPhone's row is denser than an iPad's.
+  @Environment(\.horizontalSizeClass) private var rowWidth
   let thread: ChatSummary
   /// #878: the thread's bead is an open ask.
   var decisionWaiting = false
@@ -601,8 +622,15 @@ private struct ThreadRow: View {
           text(thread.title).font(.body.weight(thread.unread > 0 ? .semibold : .regular)).lineLimit(2)
           Spacer(minLength: 8)
           if let at = thread.lastAt {
-            Text(at, format: .relative(presentation: .numeric, unitsStyle: .abbreviated)).font(.caption)
-              .foregroundStyle(.secondary)
+            if rowWidth == .compact {
+              // #1577, story 1711: an iPhone says how long ago in the fewest characters ("4m", "20h"). Worked out when
+              // the row is drawn: the list redraws on every read of the Cockpit, so it stays current.
+              Text(ChatListTime.compact(at, now: .now)).font(.caption).monospacedDigit()
+                .foregroundStyle(.secondary).fixedSize()
+            } else {
+              Text(at, format: .relative(presentation: .numeric, unitsStyle: .abbreviated)).font(.caption)
+                .foregroundStyle(.secondary)
+            }
           }
         }
         // Story 1707: up to three of the Cockpit's chips, in its order. #1576, story 1710: on a line of their own under the
