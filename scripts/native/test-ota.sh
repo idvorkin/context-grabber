@@ -34,12 +34,13 @@ repo=$tmp/repo
 git init -q --bare -b main "$origin" || exit
 git clone -q "$origin" "$producer" 2>/dev/null || exit
 mkdir -p "$producer/scripts/native" "$producer/native" "$tmp/bin"
-cp -f "$here/ota.sh" "$here/ota-watch.sh" "$here/testflight.sh" "$producer/scripts/native/"
+cp -f "$here/ota.sh" "$here/ota-watch.sh" "$here/testflight.sh" "$here/asc-key.sh" "$producer/scripts/native/"
 cp -f "$here/../../justfile" "$producer/"
 printf 'native/Build/\nscripts/native/ipad-udid.local\n' >"$producer/.gitignore"
 printf 'settings:\n  base:\n    DEVELOPMENT_TEAM: TEAM\n    MARKETING_VERSION: "2.0.0"\n' >"$producer/native/project.yml"
 cat >"$producer/scripts/native/xcodebuild-log.sh" <<'STUB'
 #!/usr/bin/env bash
+[ -z "${XCB_ARGS_LOG:-}" ] || printf '%s\n' "$@" >"$XCB_ARGS_LOG"
 while [ $# -gt 1 ]; do
   if [ "$1" = -exportPath ]; then
     cp -f "$FAKE_IPA" "$2/GrabberNative.ipa"
@@ -163,7 +164,8 @@ mkdir -p "$builds"
 published=$builds/grabber-$short.ipa
 printf 'known good' >"$published"
 run_ota() {
-  PATH="$tmp/bin:$PATH" OTA_LOCKED=1 OTA_HOST=me@box OTA_DIR="$builds" FAKE_IPA="$1" \
+  env -u ASC_KEY_ID -u ASC_ISSUER_ID -u ASC_KEY_PATH TESTFLIGHT_LOCAL="$tmp/no-local" \
+    PATH="$tmp/bin:$PATH" OTA_LOCKED=1 OTA_HOST=me@box OTA_DIR="$builds" FAKE_IPA="$1" \
     "$repo/scripts/native/ota.sh" >"$out" 2>&1
 }
 run_ota "$corrupt"
@@ -178,6 +180,24 @@ run_ota "$ipa"
 expect $? "ota: a complete copy is published" 0 "ota-built: 2.0.0 1 $short $base"
 cmp -s "$published" "$ipa" && ok "ota: the published bytes match the complete export" ||
   bad "ota: the published bytes match the complete export"
+
+# The App Store Connect key (asc-key.sh): without one the export is unchanged; with one it carries all three flags,
+# so a locked Mac doesn't hold it (BugKit's guard, bug-kit story 028), and never prints the key's ids or path.
+args_log=$tmp/xcb-args
+XCB_ARGS_LOG=$args_log run_ota "$ipa"
+expect $? "ota: no key: the export still runs" 0 "provisioning with Xcode's Apple ID"
+grep -qx -- '-authenticationKeyPath' "$args_log" && bad "ota: no key: no key flags" || ok "ota: no key: no key flags"
+mkdir -p "$tmp/keys" && echo 'not a real key' >"$tmp/keys/AuthKey_FAKE.p8"
+XCB_ARGS_LOG=$args_log PATH="$tmp/bin:$PATH" OTA_LOCKED=1 OTA_HOST=me@box OTA_DIR="$builds" FAKE_IPA="$ipa" \
+  ASC_KEY_ID=FAKEKEYID9 ASC_ISSUER_ID=fake-issuer-9 ASC_KEY_PATH="$tmp/keys/AuthKey_FAKE.p8" \
+  TESTFLIGHT_LOCAL="$tmp/no-local" "$repo/scripts/native/ota.sh" >"$out" 2>&1
+expect $? "ota: with a key: the export runs" 0 "provisioning with the App Store Connect key"
+want=$(printf '%s\n' -allowProvisioningUpdates -authenticationKeyPath "$tmp/keys/AuthKey_FAKE.p8" \
+  -authenticationKeyID FAKEKEYID9 -authenticationKeyIssuerID fake-issuer-9)
+grep -qF -- "$want" "$args_log" && ok "ota: with a key: the export carries all three key flags" ||
+  bad "ota: with a key: the export carries all three key flags"
+absent "ota: with a key: its ids and path are never printed" "FAKEKEYID9"
+absent "ota: with a key: the issuer is never printed" "fake-issuer-9"
 
 cat >"$tmp/ota" <<'STUB'
 #!/usr/bin/env bash

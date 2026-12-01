@@ -2277,6 +2277,28 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+### User Story 1900:
+
+- **Summary:** With an App Store Connect key, an over-the-air or TestFlight build signs on a locked Mac
+- **Status:** built on branch native/ota-asc-key. Host coverage: `scripts/native/test-ota.sh` (no key: the export runs as before with no key flags; with a key: all three flags, the plan names the key, its ids and path never printed) and `scripts/native/test-testflight.sh` (the plan names the credential; an unreadable key falls back to the Apple ID). Not yet proven on a real locked Mac: one keyed `just ota` locked, with Igor near the Mac, settles it. Needs the BugKit release with bug-kit story 028.
+- **Issues:** Igor, 2026-11-30/12-01: /builds waited all day on a locked Mac; "Let's figure out how to get lock screen signing working"
+
+#### Use Case:
+- **As Igor,** who leaves the Mac locked while agents keep building
+- **I want to** have `just ota` and `just testflight` sign with an App Store Connect key instead of Xcode's Apple ID
+- **so that** new builds reach /builds and TestFlight without me unlocking the Mac
+
+#### Acceptance Criteria:
+- **Scenario:** A key is set up
+- **Given:** `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` in the environment or the ignored local file, the key file readable and outside the repository
+- **When:** `just ota` or `just testflight` runs, locked or not
+- **Then:** every `xcodebuild` that updates provisioning passes the key, the plan says it provisions with the App Store Connect key, the key's ids and path are never printed, and BugKit's guard starts it without waiting for an unlock
+
+- **Scenario:** No key, or an unusable one
+- **Given:** any of the three is missing, or the file can't be read
+- **When:** either runs
+- **Then:** nothing changes from today: no key flags, the plan says it provisions with Xcode's Apple ID, and a locked Mac waits
+
 ### User Story 1901:
 
 - **Summary:** A lane that can't lease a slot stops instead of working in the main checkout

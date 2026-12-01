@@ -13,7 +13,7 @@ bad() {
 }
 repo=$tmp/repo
 mkdir -p "$repo/scripts/native" "$repo/native" "$tmp/keys"
-cp -f "$here/testflight.sh" "$repo/scripts/native/"
+cp -f "$here/testflight.sh" "$here/asc-key.sh" "$repo/scripts/native/"
 printf 'settings:\n  base:\n    DEVELOPMENT_TEAM: TEAM\n    MARKETING_VERSION: "2.0.0"\n' >"$repo/native/project.yml"
 (
   cd "$repo" || exit 1
@@ -62,6 +62,12 @@ grep -qE "KEYID123|ISSUER456|AuthKey_T" "$out" && bad "the key's ids and path ar
 
 dry -- --export-only
 expect $? "export only: no key needed" 0 ", export only"
+expect 0 "export only, no key: provisioning uses Xcode's Apple ID" 0 "provisioning with Xcode's Apple ID"
+dry ASC_KEY_ID=KEYID123 ASC_ISSUER_ID=ISSUER456 ASC_KEY_PATH="$tmp/keys/AuthKey_T.p8" -- --export-only
+expect $? "export only, with a key: provisioning uses the key" 0 "provisioning with the App Store Connect key"
+grep -qE "KEYID123|ISSUER456|AuthKey_T" "$out" && bad "export only, with a key: never printed" || ok "export only, with a key: never printed"
+dry ASC_KEY_ID=KEYID123 ASC_ISSUER_ID=ISSUER456 ASC_KEY_PATH="$tmp/keys/missing.p8" -- --export-only
+expect $? "export only, unreadable key: falls back to the Apple ID" 0 "provisioning with Xcode's Apple ID"
 dry BUILD_NUMBER=41 -- --export-only
 expect $? "a build number given" 0 "2.0.0 (41)"
 dry -- --export-only --build-number 4x

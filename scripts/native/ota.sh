@@ -97,6 +97,12 @@ if [ -n "$check_ipa" ]; then
   exit
 fi
 
+# The App Store Connect key, when there is one, so a locked Mac doesn't hold the export (asc-key.sh).
+# shellcheck source=asc-key.sh
+. "$repo/scripts/native/asc-key.sh"
+asc_key_load "${TESTFLIGHT_LOCAL:-scripts/native/testflight.local}"
+asc_key_flags
+
 if [ "$dry_run" = 1 ]; then
   branch=$(git branch --show-current)
   plan=$(scripts/native/testflight.sh --export-only --dry-run --allow-dirty) || exit
@@ -105,6 +111,7 @@ if [ "$dry_run" = 1 ]; then
   echo "  build:   $(head -1 <<<"$plan" | sed 's/^testflight: //') (after the pull it may be newer)"
   echo "  archive: native/Build/Archives/$stamp.xcarchive, as just testflight --export-only"
   echo "  export:  native/Build/Export/$stamp-dev, development-signed"
+  echo "  signing: provisioning with $(asc_key_mode)"
   echo "  check:   the profiles list the iPad ($shown_ipad)"
   echo "  copy:    $host:$dir/grabber-${stamp##*-}.ipa"
   exit 0
@@ -168,10 +175,10 @@ cat >"$out/ExportOptions.plist" <<EOF
 </plist>
 EOF
 guard=native/Build/SourcePackages/checkouts/bug-kit/scripts/signing-guard.sh
-echo "ota: exporting development-signed (native/Build/logs/ota-export.log)"
+echo "ota: exporting development-signed, provisioning with $(asc_key_mode) (native/Build/logs/ota-export.log)"
 scripts/native/xcodebuild-log.sh ota-export "EXPORT SUCCEEDED" lockf "$HOME/tmp/agent/locks/xcode-signing.lock" "$guard" \
   xcodebuild -exportArchive -archivePath "$archive" -exportPath "$out" -exportOptionsPlist "$out/ExportOptions.plist" \
-  -allowProvisioningUpdates >/dev/null || exit
+  -allowProvisioningUpdates ${ASC_AUTH[@]+"${ASC_AUTH[@]}"} >/dev/null || exit
 ipa=$out/GrabberNative.ipa
 [ -f "$ipa" ] || {
   echo "ota: the export left no $ipa" >&2

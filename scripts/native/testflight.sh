@@ -41,17 +41,9 @@ done
 
 # --- The key: the environment first, then the ignored local file (values only, never evaluated) ---
 local_file=${TESTFLIGHT_LOCAL:-scripts/native/testflight.local}
-if [ -f "$local_file" ]; then
-  while IFS='=' read -r k v || [ -n "$k" ]; do
-    v=${v%$'\r'}
-    v=${v#\"} v=${v%\"}
-    case "$k" in
-      ASC_KEY_ID | ASC_ISSUER_ID | ASC_KEY_PATH) [ -n "${!k:-}" ] || printf -v "$k" '%s' "$v" ;;
-    esac
-  done <"$local_file"
-fi
-ASC_KEY_PATH=${ASC_KEY_PATH:-}
-ASC_KEY_PATH=${ASC_KEY_PATH/#\~/$HOME}
+# shellcheck source=asc-key.sh
+. "$(dirname "$0")/asc-key.sh"
+asc_key_load "$local_file"
 if [ "$export_only" = 0 ]; then
   missing=()
   [ -n "${ASC_KEY_ID:-}" ] || missing+=(ASC_KEY_ID)
@@ -73,6 +65,9 @@ if [ "$export_only" = 0 ]; then
       ;;
   esac
 fi
+
+# Provisioning with the key when there is one, so a locked Mac doesn't hold the build (asc-key.sh).
+asc_key_flags
 
 # --- The checkout: a TestFlight build is a commit that exists ---
 if [ "$allow_dirty" = 0 ]; then
@@ -107,6 +102,7 @@ echo "testflight: $version ($build_number) from $sha on ${branch:-a detached HEA
 if [ "$dry_run" = 1 ]; then
   echo "  archive: $archive"
   echo "  export:  $export_dir"
+  echo "  signing: provisioning with $(asc_key_mode)"
   [ "$export_only" = 1 ] || echo "  upload:  with the App Store Connect key (found)"
   exit 0
 fi
@@ -125,7 +121,7 @@ scripts/native/xcodebuild-log.sh testflight-archive "ARCHIVE SUCCEEDED" lockf "$
   bash -c 'archive=$1; shift; rm -rf -- "$archive" && exec "$@"' bash "$archive" xcodebuild \
   -project native/GrabberNative.xcodeproj -scheme GrabberNative -configuration Release \
   -destination generic/platform=iOS -derivedDataPath native/Build -archivePath "$archive" \
-  -allowProvisioningUpdates \
+  -allowProvisioningUpdates ${ASC_AUTH[@]+"${ASC_AUTH[@]}"} \
   GIT_SHA="$sha" GIT_BRANCH="$branch" BUGKIT_COMMIT="$described" CURRENT_PROJECT_VERSION="$build_number" \
   archive || exit
 
@@ -146,7 +142,7 @@ cat >"$options" <<EOF
 EOF
 scripts/native/xcodebuild-log.sh testflight-export "EXPORT SUCCEEDED" lockf "$lock" "$guard" xcodebuild \
   -exportArchive -archivePath "$archive" -exportPath "$export_dir" -exportOptionsPlist "$options" \
-  -allowProvisioningUpdates || exit
+  -allowProvisioningUpdates ${ASC_AUTH[@]+"${ASC_AUTH[@]}"} || exit
 ipa=$(ls "$export_dir"/*.ipa 2>/dev/null | head -1)
 [ -n "$ipa" ] || {
   echo "testflight: the export left no .ipa in $export_dir" >&2
