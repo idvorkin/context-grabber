@@ -28,9 +28,10 @@ development-signed package to the Cockpit's `/builds` page, from where the iPad 
 
 ## `just ota`
 
-- Switches the Mac's checkout to main and brings it up to date, then archives it as `just testflight --export-only`
+- Switches the Mac's checkout to main and brings it up to date, then archives it as `just testflight --archive-only`
   does (the same build stamps, the same build number, the same signing lock and screen-lock guard), and exports the
-  archive signed for development, for the devices in the team's profile.
+  archive signed for development, for the devices in the team's profile. It never makes the App Store export, so an
+  App Store Connect key with the Developer role is enough to publish.
 - Checks that every embedded profile can be read and lists the iPad. The id comes from the local file git ignores
   and is never printed whole. A failed check stops publication and explains what needs attention.
 - Publishes the package to the Cockpit's builds folder as `grabber-<commit>.ipa` after the transfer completes. A
