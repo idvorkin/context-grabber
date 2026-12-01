@@ -1019,7 +1019,8 @@ Mac's one signing lock and BugKit's screen-lock guard, as `native-build-device` 
 stay under `native/Build/Archives` and `native/Build/Export`, named by version, build number and commit; the logs are
 `native/Build/logs/testflight-{archive,export}.log`.
 
-- `just testflight --export-only`: the archive and the signed package, no upload and no key. It is how a Release-only
+- `just testflight --export-only`: the archive and the signed package, no upload, and no key needed (one that is set up
+  provisions instead of Xcode's Apple ID; [DEPLOYING.md](DEPLOYING.md), Signing). It is how a Release-only
   compile failure or a distribution-signing problem shows up before the day it matters.
 - `just testflight --dry-run`: checks the key and the checkout and prints the plan. The host rung runs
   `scripts/native/test-testflight.sh` against it: each refusal above, the plan, and that the key's values are never
@@ -1027,8 +1028,8 @@ stay under `native/Build/Archives` and `native/Build/Export`, named by version, 
 
 **The key** comes from the environment, `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` (the `.p8` file), else from
 the same three as `KEY=value` lines in `scripts/native/testflight.local`, which git ignores. The repository is public:
-none of the three is committed, and the lane refuses a key file inside the checkout. Without them, the upload stops
-before building and names what is missing.
+none of the three is committed, and the lane refuses a key file inside the checkout. A pool slot or other worktree
+falls back to the main checkout's file. Without them, the upload stops before building and names what is missing.
 
 **Once, by Igor:**
 
@@ -1040,8 +1041,9 @@ before building and names what is missing.
    note its key id and the issuer id shown above the list.
 3. Put the three values in your shell's environment or in `scripts/native/testflight.local`.
 4. TestFlight → Internal Testing → +: a group with yourself in it, so every processed build is offered to the phone.
-5. Archive and export use Xcode's signed-in account (Settings → Accounts), as the device build does; the first export
-   lets Xcode create the team's cloud-managed Apple Distribution certificate and the App Store profiles.
+5. Archive and export provision with the key when it is set up, else with Xcode's signed-in account (Settings →
+   Accounts), as the device build does ([DEPLOYING.md](DEPLOYING.md), Signing); the first export lets Xcode create the
+   team's cloud-managed Apple Distribution certificate and the App Store profiles.
 
 **What a TestFlight build gives up:**
 
