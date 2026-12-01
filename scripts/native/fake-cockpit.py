@@ -56,6 +56,7 @@ parent's chat), igor2-88g.879 on no chat (thread null), and igor2-88g.880 on a c
 refused (502, as bd failing); with "other": true too, igor2-88g.879 also has Larry's own option keyed "other", labelled "Something else" (stories 1129, 1130);
 with "long": true too, igor2-88g.881's context runs to 80 lines, longer than any screen (story 1603);
 with "link": true too, igor2-88g.879's context starts with a web address, its pick page (story 1703);
+with "wordy": true too, igor2-88g.879's options run to several lines each, the first one its Default (#1575);
 {"open": false} removes them and their chats, so no other test sees an extra row. POST /act
 answers one (409 already closed, or changed with the fresh ask when base_updated_at is stale), POST /close closes or
 abandons, POST /snooze snoozes; GET /fake/answers lists every one of those posted. With "post_to_chat": true, a decided
@@ -302,7 +303,7 @@ def ask(aid, title, options, default="", expires_in=None, thread=None):
             "seconds_left": expires_in, "expired": bool(expires_in is not None and expires_in < 0), "thread": thread}
 
 
-def open_asks(on, other=False, board=None, long=False, link=False):
+def open_asks(on, other=False, board=None, long=False, link=False, wordy=False):
     ASKS.clear()
     ANSWERED.clear()
     del ANSWERS[:]
@@ -327,6 +328,12 @@ def open_asks(on, other=False, board=None, long=False, link=False):
         ASKS["igor2-88g.879"]["context"] = f"Larry asks about board {board}."
     if link:
         ASKS["igor2-88g.879"]["context"] = "https://example.com/pick is the page to pick from."
+    if wordy:
+        ASKS["igor2-88g.879"] = ask("igor2-88g.879", "Renew the gym for a year?", [
+            ("yes", "Renew for the whole year at the old price, with the classes and the pool both included",
+             "The price holds only if we renew before the end of the month; after that it goes up"),
+            ("no", "Let it lapse and pay by the visit while the knee heals", "Cheaper if fewer than six visits a month"),
+        ], default="yes")
     ASKS["igor2-88g.880"] = ask("igor2-88g.880", "Move the review to Monday?",
                                 [("move", "Move it", ""), ("keep", "Keep Friday", "")], expires_in=-3600,
                                 thread="igor2-88g.880")
@@ -970,7 +977,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/fake/asks":
             with LOCK:
                 open_asks(bool(data.get("open")), other=bool(data.get("other")), board=data.get("board"),
-                          long=bool(data.get("long")), link=bool(data.get("link")))
+                          long=bool(data.get("long")), link=bool(data.get("link")), wordy=bool(data.get("wordy")))
             return self._json(200, {"ok": True, "asks": len(ASKS)})
         if path in ("/act", "/close", "/snooze"):
             self._report({"body": data, "origin": self.headers.get("Origin")})

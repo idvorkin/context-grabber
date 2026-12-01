@@ -3113,7 +3113,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 - **Summary:** Answer Larry's decision from its chat
 - **Status:** native app: implemented on branch `native/878-decision-cards` (6b5534a2: the answer is Igor's message in the chat the ask continues); verified on the host (`just native-test`: `ChatDecisionsTests`), the Mac build (`just native-build-mac`) and the simulator: `ChatDecisionUITests` passed three runs of three on the iPhone 17 simulator against the fake Cockpit (8f5d70ca: the thread screen's identifier had hidden the card's; 6b5534a2: the ask's `thread` and `post_to_chat`), the answer arriving as Igor's *Decided: Ramen* in the thread the ask was filed from; the real Cockpit's `post_to_chat` and the phone not yet; 41071987: a read that began before an answer is dropped, so the card can't come back, and offline a thread shows no card, verified on the host and the Mac build, the simulator not yet
-- **Issues:** [#878](https://github.com/idvorkin/context-grabber/issues/878)
+- **Issues:** [#878](https://github.com/idvorkin/context-grabber/issues/878), [#1575](https://github.com/idvorkin/context-grabber/issues/1575) (the long options' pill corners cut into their words)
 - **Spec:** [Decision cards in Chat](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 
 #### Use Case:
@@ -3126,6 +3126,11 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** an open chat that an open ask continues (Larry filed it from that chat, or it is the chat's own bead), its card pinned at the top with the question, Larry's context, one button per option, the default (or else the recommended) option marked and, when it has one, its expiry
 - **When:** I tap an option
 - **Then:** the Cockpit records it exactly as an answer on its own card, and the card gives way to my answer as my own message in the thread, *Decided: \<label>*, there on the laptop too; when the Cockpit couldn't write that message (or is one from before it could), the card gives way to *You decided: \<label>* instead; a refused or failed answer leaves the card with its buttons live and a copyable problem; an ask answered elsewhere says *Already answered elsewhere* and leaves; one changed since it loaded says so and shows the new version; an expired ask is still answerable
+
+- **Scenario:** A long option keeps its corners clear of its words (#1575)
+- **Given:** a decision card whose options run to several lines, one of them marked *Default*
+- **When:** I look at the card
+- **Then:** every option button, *Other…* included, has the same gently rounded corners whatever its height, and no option's label, detail or mark runs into a corner (a several-line option was drawn as a pill whose round ends cut into its last line and its *Default* mark)
 
 ---
 

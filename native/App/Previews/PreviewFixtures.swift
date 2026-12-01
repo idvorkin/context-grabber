@@ -52,10 +52,12 @@
          "context": "Boards move to the Cockpit; pick how two devices drawing at once are settled.",
          "options": [{"key": "a", "label": "The drawing device only"},
                      {"key": "b", "label": "Any device, last write wins"},
-                     {"key": "c", "label": "Any device, clashes refused out loud", "detail": "Most work"}],
+                     {"key": "c", "label": "Any device, clashes refused out loud, with the board saying which device's stroke lost and why",
+                      "detail": "Most work: both devices keep drawing, and a refused stroke comes back as a note on the board"}],
          "recommendation_key": "c", "status": "open", "updated_at": "2026-11-24T20:00:00Z",
          "thread": "igor2-88g.1620"}
         """
+      // Option c runs to several lines and carries the Recommended mark: the case whose corners #1575 fixed.
       // A fixture that doesn't decode is a programming error in this file, caught the first time a preview runs.
       // swiftlint:disable:next force_try
       return try! JSONDecoder().decode(ChatAsk.self, from: Data(json.utf8))

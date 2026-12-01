@@ -57,6 +57,12 @@ struct ChatDecisionOtherField: View {
   static func voiceThread(_ ask: ChatAsk) -> String { "decision-other:\(ask.id)" }
 }
 
+/// The one shape of a decision card's option buttons (#1575): a gently rounded rectangle whatever the option's height,
+/// never the capsule `.bordered` draws by default, whose round ends cut into a several-line option's words and mark.
+enum ChatDecisionOptionShape {
+  static let shape = ButtonBorderShape.roundedRectangle(radius: 10)
+}
+
 /// The card's own *Other…* button, drawn as its options are.
 struct ChatDecisionOtherButton: View {
   let action: () -> Void
@@ -67,6 +73,7 @@ struct ChatDecisionOtherButton: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
     .buttonStyle(.bordered)
+    .buttonBorderShape(ChatDecisionOptionShape.shape)
     .accessibilityIdentifier("decision-other")
   }
 }
