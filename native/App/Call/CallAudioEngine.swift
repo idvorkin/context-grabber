@@ -32,6 +32,8 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   private var outRate = 24000.0
   private var micListener: (([Float], Double) -> Void)?
   private var tapInstalled = false
+  /// #1574: the format the microphone's tap was armed with, for the route-change log.
+  private var tapFormat: MicTapFormat?
   private var paused = false
   private var armedAt = 0.0
   private var lastBufferAt = 0.0
@@ -458,6 +460,21 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     ]
   }
 
+  /// #1574, story 088: what a route change did to the microphone's format. The tap keeps the format it was armed
+  /// with; a headset that takes over mid-call can run the input at another rate. Logged, not acted on, until a call
+  /// shows whether a stale tap is what goes quiet.
+  private func tapFormatState() -> [String: Any] {
+    guard let engine, tapInstalled, let tapFormat else { return ["tap_armed": false] }
+    let node = engine.inputNode.outputFormat(forBus: 0)
+    let input = MicTapFormat(rate: node.sampleRate, channels: Int(node.channelCount))
+    return [
+      "tap_armed": true, "tap_rate": tapFormat.rate, "tap_channels": tapFormat.channels,
+      "input_rate": input.rate, "input_channels": input.channels,
+      "input_hw_rate": engine.inputNode.inputFormat(forBus: 0).sampleRate, "session_rate": session.sampleRate,
+      "tap_stale": tapFormat.isStale(against: input),
+    ]
+  }
+
   private func armTap() throws {
     guard let engine else { throw CallAudioError("no audio engine") }
     let input = engine.inputNode
@@ -487,6 +504,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       self.queue.async { self.onTapBuffer(samples, rate: rate) }
     }
     tapInstalled = true
+    tapFormat = MicTapFormat(rate: rate, channels: Int(format.channelCount))
     armedAt = nowMs
     lastBufferAt = 0
     // #146: with voice processing on, the engine started for playback is stopped again by the time the mic arms
@@ -757,7 +775,9 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
         let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt ?? 0
         let reason = AVAudioSession.RouteChangeReason(rawValue: raw).map(Self.name) ?? "\(raw)"
         self?.queue.async {
-          self?.log("call_audio", ["action": "route_change", "reason": reason, "route": Self.describeRoute()])
+          guard let self else { return }
+          let fields: [String: Any] = ["action": "route_change", "reason": reason, "route": Self.describeRoute()]
+          self.log("call_audio", fields.merging(self.tapFormatState(), uniquingKeysWith: { old, _ in old }))
         }
       })
     observers.append(
@@ -838,6 +858,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       engine.stop()
     }
     tapInstalled = false
+    tapFormat = nil
     mixTapInstalled = false
     engine = nil
     lock.withLock { publishedVoiceProcessing = nil }

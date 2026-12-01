@@ -264,6 +264,13 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** a route change kills the microphone tap (plugging and unplugging a USB mic)
 - **Then:** within about two seconds Diagnostics shows *mic stalled … → re-arming (1/3)*, my next sentence is captioned, and no error is on screen
 
+- **Scenario:** A route change says what it did to the microphone's format
+- **Given:** a call is live with the microphone armed
+- **When:** the route changes (a USB mic unplugged, AirPods taking over as headset)
+- **Then:** the session log's route change names the format the microphone was armed at, the format the input runs at now and the session's rate, and says when the two disagree, so a call that goes quiet after the switch can be told apart from a mic that was already silent
+
+- **Issues:** [#1574](https://github.com/idvorkin/context-grabber/issues/1574) (2026-11-30, Tony call a4c3f9e91d3f): the USB receiver *S70-RX-C* delivered exact zeros from the start, the heal's restart did not help, and *the microphone is delivering silence* showed at +8 s; when it went away (*oldDeviceUnavailable*) the AirPods took over and audio came back (*audio_back*, speech), but no words were captioned before the hang-up 12 s later. The armed tap still said 48000 Hz while the session ran at 24000 Hz on the headset; whether that mismatch garbled the audio is not settled, so this change logs it (instrument first) rather than guessing a fix
+
 ---
 
 ### User Story 089:
