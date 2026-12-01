@@ -1422,7 +1422,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 
 - **Summary:** A faint outline shows what my tap will pick, before it picks it
 - **Issues:** [#1386](https://github.com/idvorkin/context-grabber/issues/1386) (Igor, 2026-12-01: keep today's tap, add a faint outline as I touch showing what it will pick)
-- **Status:** implemented in [63a6f3e9](https://github.com/idvorkin/context-grabber/commit/63a6f3e9). Rung 1 covers tap decisions in `WhiteboardTapPickTests`. At rung 2, `WhiteboardGroupTapUITests.testAFingerLandingOnAGroupOutlinesItAndTheTapStillSelectsIt` checks the selected group and stroke count. Its new screenshot assertion checks for dashes around all three circles and awaits an iPad simulator run.
+- **Status:** implemented in [63a6f3e9](https://github.com/idvorkin/context-grabber/commit/63a6f3e9), the preview aligned with the tap's own decision in [4b180655](https://github.com/idvorkin/context-grabber/commit/4b180655). Rung 1 covers tap decisions in `WhiteboardTapPickTests`. At rung 2, `WhiteboardGroupTapUITests.testAFingerLandingOnAGroupOutlinesItAndTheTapStillSelectsIt` checks the selected group and stroke count. Its new screenshot assertion checks for dashes around all three circles and awaits an iPad simulator run.
 - **Spec:** [Whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md), *What a tap selects*
 
 #### Use Case:
