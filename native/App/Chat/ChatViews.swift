@@ -18,6 +18,10 @@ struct ChatListView: View {
   @State private var doneOpen = false
   /// #736: an iPad at full width and the Mac show each row's newest links; an iPhone's list is unchanged.
   @Environment(\.horizontalSizeClass) private var widthClass
+  /// #1576, story 1710: an iPhone's row text starts near the card's edge; nil keeps the system's insets elsewhere.
+  private var compactRowInsets: EdgeInsets? {
+    widthClass == .compact ? EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 12) : nil
+  }
   /// #1443, stories 1616-1618: the words in the list's search box and the Cockpit's part of the answer.
   @StateObject private var search: ChatThreadSearchModel
 
@@ -249,7 +253,7 @@ struct ChatListView: View {
     // the last row scroll clear of them.
     .contentMargins(.bottom, 76, for: .scrollContent)
     // #1576, story 1710: on an iPhone the rows get the width; an iPad and the Mac keep the roomier margins.
-    .contentMargins(.horizontal, widthClass == .compact ? 8 : nil, for: .scrollContent)
+    .modifier(CompactListMargins(compact: widthClass == .compact))
     .overlay(alignment: .bottomTrailing) {
       HStack(spacing: 12) {
         NewChatVoiceButton(chat: chat, voice: voice)
@@ -398,7 +402,7 @@ struct ChatListView: View {
     }
     .accessibilityIdentifier("chat-thread-\(thread.key)")
     // #1576, story 1710: on an iPhone a row's text starts near the card's edge; nil keeps the system's insets elsewhere.
-    .listRowInsets(widthClass == .compact ? EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 12) : nil)
+    .listRowInsets(compactRowInsets)
     // #1564, story 1706: a thread the Cockpit gave a link offers it on a long press.
     // Story 1708: and the actions the Cockpit describes for it.
     .contextMenu {
@@ -553,6 +557,16 @@ extension ChatViewHooks.ThreadLinkAction {
       UIPasteboard.general.url = link.url
       chat.logAction("thread_link_copy", ["thread": thread, "from": from])
     }
+  }
+}
+
+/// #1576, story 1710: on an iPhone the list's card sits close to the screen's edges; an iPad and the Mac keep the
+/// system's margins.
+private struct CompactListMargins: ViewModifier {
+  let compact: Bool
+
+  func body(content: Content) -> some View {
+    if compact { content.contentMargins(.horizontal, 8, for: .scrollContent) } else { content }
   }
 }
 
