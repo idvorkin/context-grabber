@@ -15,22 +15,8 @@ extension PaperBoardController {
   /// or a kept text that isn't the whole selection. The selection keeps it, so PaperKit's menu shows; a drawing finger's
   /// dot is taken back. False (and nothing done) otherwise, for the tap to go on as before.
   func selectionKeptTap(at: CGPoint, beganAt: Date) -> Bool {
-    guard !paper.selection.isEmpty else { return false }
+    guard let landed = selectionKeeps(at: at) else { return false }
     let box = selectionBox
-    let reach = WhiteboardTurn.tapReach / max(screenScale, 0.01)
-    guard WhiteboardMarkChoice.onSelection(box, at: at, reach: reach, onMark: false) else { return false }
-    let landed: (kind: String, whole: Bool)
-    if let group = tappedGroup(at: at) ?? tappedTheirs(at: at) {
-      landed = (group.kind, group.selected)
-    } else if let keys = keptTextKeys(at: at) {
-      landed = ("text", keys == Set(paper.selection.map(Self.key)))
-    } else {
-      return false
-    }
-    guard
-      WhiteboardMarkChoice.selectionKeeps(
-        box, at: at, reach: reach, onMark: false, tappedIsWholeSelection: landed.whole)
-    else { return false }
     let kept = paper.selection
     if fingersDraw { ghostTap = TapDot(at: at, beganAt: beganAt, kept: kept) }
     log.event(
@@ -51,6 +37,29 @@ extension PaperBoardController {
         ])
     }
     return true
+  }
+
+  /// Story 1196: what the tap at `at` (board points) landed on inside his selection, when the selection keeps it: a
+  /// group, a thing of Larry's or a kept text that isn't the whole selection. Nil (the tap goes on as before) otherwise.
+  /// Asks only; the kept tap (above) and the touch-down outline (story 1370) both go by it.
+  func selectionKeeps(at: CGPoint) -> (kind: String, whole: Bool)? {
+    guard !paper.selection.isEmpty else { return nil }
+    let box = selectionBox
+    let reach = WhiteboardTurn.tapReach / max(screenScale, 0.01)
+    guard WhiteboardMarkChoice.onSelection(box, at: at, reach: reach, onMark: false) else { return nil }
+    let landed: (kind: String, whole: Bool)
+    if let group = tappedGroup(at: at) ?? tappedTheirs(at: at) {
+      landed = (group.kind, group.selected)
+    } else if let keys = keptTextKeys(at: at) {
+      landed = ("text", keys == Set(paper.selection.map(Self.key)))
+    } else {
+      return nil
+    }
+    guard
+      WhiteboardMarkChoice.selectionKeeps(
+        box, at: at, reach: reach, onMark: false, tappedIsWholeSelection: landed.whole)
+    else { return nil }
+    return landed
   }
 
   /// Story 1196: the selection a kept tap found, put back once PaperKit's dot for that tap is taken back, which on the

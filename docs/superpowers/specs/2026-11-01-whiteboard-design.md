@@ -647,17 +647,26 @@ Principle 3 of the vision: one touch, one meaning; a tap picks up one thing, and
 (Igor, 05:19): **To text only in the hold menu**, never beside a selection (stories 1309, 1310); with *A tap brings up
 no system menu*, nothing pops up on a plain tap. A hold on his selection acts on all of it.
 
-Still open, for Igor: what a single finger tap selects. Today it depends on what is under it: a group of Larry's whole
-(story 947), one thing of Larry's (story 1140), a kept text (story 1197), inside his selection the selection (story
-1196), and on his own plain writing whatever PaperKit's own tap picks, which is the surprise.
+What a single finger tap selects depends on what is under it: a group of Larry's whole (story 947), one thing of
+Larry's (story 1140), a kept text (story 1197), inside his selection the selection (story 1196), and on his own plain
+writing whatever PaperKit's own tap picks.
 
-- **A (recommended): a tap picks up the thing the hold menu would name, and shows it first.** The thing under the finger
-  is the same one *Select* in the hold menu takes (a word of his, a group, a kept text, a header's row, one thing of
-  Larry's), outlined faintly the moment the finger lands, and selected when it lifts. Inside his selection, the
-  selection. On blank paper, nothing.
-- **B: a tap never selects.** Selecting is the lasso or the hold menu's *Select*; a tap only clears a selection. The
-  most predictable, but a group of Larry's no longer comes up whole on a tap (story 947).
-- **C: as today, with only the outline added.** The least change; his own writing still selects what PaperKit picks.
+**Decided (Igor, 2026-12-01, option C): what a tap selects stays exactly as it is; a faint outline shows what it will
+pick, the moment the finger lands** (story 1370).
+
+- **The outline:** a thin, faint, dashed outline round the thing the tap will pick (the whole group, the one thing of
+  Larry's, the kept text, or his selection when the tap lands inside it), shown as a finger touches down on the paper.
+  It is drawn over the board, never into it: no stroke, nothing in the board's store, the export or the picture
+  Larry sees.
+- **It never decides anything.** The tap selects on the lift exactly as before, outline or not; the outline only names
+  it beforehand. Where the tap would pick nothing (blank paper, the margin, a mark of Larry's showing, one of his
+  controls, words open for editing) no outline shows.
+- **It goes when the tap stops being a tap:** on the lift, when the touch is called off, when a second finger comes
+  down, when the finger moves farther than a tap may (the drag pans, scrolls or draws as before), or when it stays down longer than a tap (a hold is the hold menu's).
+- **The finger only.** A tap selects with a finger; the Pencil writes, so a Pencil touching down outlines nothing.
+- **His own plain writing:** there the selection is PaperKit's own, made after the lift, so the board can't know it
+  beforehand and shows no outline. The log notes each tap that selected with no outline shown, and what it selected,
+  so the iPad's log can say what PaperKit picks before anything more is built.
 
 ### The log says what a moving touch held and what moved (story 1143, bead context-grabber-eg7v)
 

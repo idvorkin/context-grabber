@@ -55,7 +55,7 @@ let boardTests = [
   "WhiteboardLarryWaitTests.swift", "WhiteboardLostConnectionTests.swift", "WhiteboardMarkChoiceTests.swift",
   "WhiteboardNoteTests.swift", "WhiteboardOneSendTests.swift", "WhiteboardPacerTests.swift",
   "WhiteboardPanelLookTests.swift", "WhiteboardPanelPlaceTests.swift",
-  "WhiteboardPasteTests.swift",
+  "WhiteboardPasteTests.swift", "WhiteboardTapPickTests.swift",
   "WhiteboardAnswerCardsTests.swift", "WhiteboardQuestionsArchiveTests.swift", "WhiteboardQuestionsLooksTests.swift",
   "WhiteboardQuestionsTests.swift",
   "WhiteboardResponderTests.swift",

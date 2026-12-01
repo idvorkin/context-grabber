@@ -99,6 +99,25 @@ final class WhiteboardGroupTapUITests: XCTestCase {
     }
   }
 
+  /// Story 1370 (#1386): as the finger lands on a group's stroke, a faint dashed outline shows round the whole group,
+  /// and the tap still selects exactly that group. The outline normally goes on the lift; the launch hook keeps it
+  /// 3 s so the screenshot can show it.
+  func testAFingerLandingOnAGroupOutlinesItAndTheTapStillSelectsIt() throws {
+    let app = XCUIApplication.forTests(animated: true)
+    app.launchEnvironment["GRABBER_WHITEBOARD_TAP_OUTLINE_LINGER"] = "3"
+    let marks = try keptGroup(app)
+    let kept = try XCTUnwrap(visibleGroup(app, at: marks), "all three circles kept at their ghost positions")
+    let selected = app.selectionLabel
+    XCTAssertFalse(selected.exists, "nothing selected yet")
+    PaperScreen.tap(app, CGPoint(x: kept.minX + 0.003, y: kept.center.y))
+    shot(app, "the outline round the group the tap picks")
+    XCTAssertTrue(selected.appears(within: 5), "the tap selected ink: \(app.debugDescription)")
+    sleep(2)
+    XCTAssertTrue(selected.label.hasPrefix("Selected: Group"), "the tap's pick is unchanged: \(selected.label)")
+    XCTAssertEqual(
+      app.buttons["whiteboard-send"].label, "Send to Larry, 4 strokes", "no dot, no stroke for the outline")
+  }
+
   func testAFingerTapOnAGroupsStrokeSelectsItAllAndItDragsAsOne() throws {
     let app = XCUIApplication.forTests(animated: true)
     let marks = try keptGroup(app)

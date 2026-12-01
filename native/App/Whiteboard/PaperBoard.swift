@@ -101,6 +101,8 @@ final class PaperBoardController: PaperHost, ObservableObject, PaperMarkupViewCo
   /// Story 1188: PaperKit's handwriting reflow, for the log (PaperBoard+ReflowWatch.swift).
   let reflowWatch = BoardReflowWatch()
   let selectionDrag = SelectionDragWatch()
+  /// Story 1370: the outline of what a landing finger's tap will pick (PaperBoard+TapOutline.swift).
+  let tapOutline = BoardTapOutline()
   /// A page wide.
   let board = BoardPages()
   var pages = 1
@@ -643,6 +645,7 @@ final class PaperBoardController: PaperHost, ObservableObject, PaperMarkupViewCo
     groupTap = nil
     reflowTouched(touch)
     selectionTouchDown(touch)
+    tapOutlineDown(touch)
     // Story 1143: the turns logged as the touch began, so its line says how many came while it was down.
     if touchesDown == 0 { run?.turnsAtStart = model.turnsLogged }
     if touch.type == .pencil {
@@ -676,6 +679,7 @@ final class PaperBoardController: PaperHost, ObservableObject, PaperMarkupViewCo
 
   override func touchEnded(_ touch: UITouch, cancelled: Bool, seconds: Double, travel: CGFloat) {
     roomBandPencilLifted(touch)
+    tapOutlineEnded(touch)
     guard let attempt = marginTry, attempt.touch == ObjectIdentifier(touch) else { return }
     marginTry = nil
     var event: [String: Any] = [
@@ -699,6 +703,7 @@ final class PaperBoardController: PaperHost, ObservableObject, PaperMarkupViewCo
     pathTouch(touch, .moved, draws: touch.type == .pencil || fingersDraw)
     foldEraserMoved(touch)
     selectionTouchMoved(touch)
+    tapOutlineMoved(touch)
     roomBandPencilMoved(touch, at: lines.columnPoint(of: touch.location(in: lines)))
     guard touchTool.erases, touch.type == .pencil || fingersDraw,
       model.questions.board.cards.contains(where: { $0.answered != nil })
