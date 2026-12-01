@@ -3868,7 +3868,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1705:
 
 - **Summary:** A page chat wears a chip in the thread list, as the Cockpit describes it
-- **Status:** implemented in [47e02b37](https://github.com/idvorkin/context-grabber/commit/47e02b37); host-verified by `ChatThreadChipTests` and built on the Mac (rung 1.5); the Cockpit's half is Larry's (fields posted on igor2-88g.1620, cc-lane-1564-fields); phone verification is pending the lead's install
+- **Status:** implemented in [47e02b37](https://github.com/idvorkin/context-grabber/commit/47e02b37), the chip moved under the title in [97b8dd92](https://github.com/idvorkin/context-grabber/commit/97b8dd92); host-verified by `ChatThreadChipTests` and built on the Mac (rung 1.5); the Cockpit's half is Larry's (fields posted on igor2-88g.1620, cc-lane-1564-fields); phone verification is pending the lead's install
 - **Issues:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564)
 - **Spec:** [Native chat — A thread's chip and link](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -3881,7 +3881,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** A thread started from a page
 - **Given:** the Cockpit sends a thread with a chip *Page* and a page symbol
 - **When:** I open the chat list
-- **Then:** the row shows *Page* with the symbol beside the title; a long chip label can truncate to leave room for the title and timestamp; a thread without a valid chip, or any thread from a Cockpit that doesn't send one, looks as before; a symbol the phone doesn't know shows the label alone, and a colour it doesn't know is grey
+- **Then:** the row shows *Page* with the symbol under the title; the chip's label is never cut short (story 1710); a thread without a valid chip, or any thread from a Cockpit that doesn't send one, looks as before; a symbol the phone doesn't know shows the label alone, and a colour it doesn't know is grey
 
 ---
 
@@ -3908,7 +3908,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1707:
 
 - **Summary:** A thread can wear several chips, in the Cockpit's order
-- **Status:** implemented in [5ce92004](https://github.com/idvorkin/context-grabber/commit/5ce92004) and [9e0f5f56](https://github.com/idvorkin/context-grabber/commit/9e0f5f56); host-verified by `ChatThreadPiecesTests` and built on the Mac (rung 1.5); on the simulator by `ChatThreadPiecesUITests` against the fake Cockpit (rung 2); checked against the live Cockpit (cockpit main 35c4c1f): the app's decoder read all 496 rows of GET /chat, and each answer of POST /chat/<key>/action was exercised on a test thread; phone verification is pending the lead's install
+- **Status:** implemented in [5ce92004](https://github.com/idvorkin/context-grabber/commit/5ce92004) and [9e0f5f56](https://github.com/idvorkin/context-grabber/commit/9e0f5f56), the chips moved under the title in [97b8dd92](https://github.com/idvorkin/context-grabber/commit/97b8dd92); host-verified by `ChatThreadPiecesTests` and built on the Mac (rung 1.5); on the simulator by `ChatThreadPiecesUITests` against the fake Cockpit (rung 2); checked against the live Cockpit (cockpit main 35c4c1f): the app's decoder read all 496 rows of GET /chat, and each answer of POST /chat/<key>/action was exercised on a test thread; phone verification is pending the lead's install
 - **Issues:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564)
 - **Spec:** [Native chat — A thread's chip and link](../superpowers/specs/2026-10-25-native-chat-design.md); [server-driven pieces plan, slice 1](../superpowers/plans/2026-11-30-server-driven-pieces-plan.md)
 
@@ -3921,7 +3921,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** A thread with two chips
 - **Given:** the Cockpit sends a thread with the chips *Page* and *ig-mbp-home*
 - **When:** I open the chat list
-- **Then:** the row shows both, in that order, beside the title; at most three are drawn; a malformed chip is left out and the rest shown; a Cockpit that sends only the single chip of before still shows it; when both come, the list wins
+- **Then:** the row shows both, in that order, under the title (story 1710); at most three are drawn; a malformed chip is left out and the rest shown; a Cockpit that sends only the single chip of before still shows it; when both come, the list wins
 
 ---
 
@@ -3962,3 +3962,23 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** the phone can't reach the Cockpit
 - **When:** I choose *Archive* from a thread's menu
 - **Then:** the row says *Not sent yet: Archive*; the action is kept across a relaunch and has no expiry; once the Cockpit can be reached it is sent before the list is read, in the order tapped, once per thread and action, with the newest message the row showed; a second tap while it waits adds nothing; if the thread is already archived nothing is said; if a newer reply came meanwhile the thread stays live and its row says *Not archived: a newer message came*; if the Cockpit says the request is wrong, doesn't know the action or says it doesn't apply, it is dropped and shown as a copyable error with the Cockpit's reason; if the Cockpit can't be reached or is down, it and everything after it keep waiting; if the Cockpit answers anything else, that action keeps waiting and the ones after it are still sent
+
+---
+
+### User Story 1710:
+
+- **Summary:** On an iPhone the chat list gives its width to the rows, and a thread's chips show whole
+- **Status:** implemented in [97b8dd92](https://github.com/idvorkin/context-grabber/commit/97b8dd92) and [0c4d64cf](https://github.com/idvorkin/context-grabber/commit/0c4d64cf); host lint and tests, and on the simulator by `ChatThreadPiecesUITests.testOnAnIPhoneTheRowsTakeTheWidth` (rung 2); phone verification is pending the lead's install
+- **Issues:** [#1576](https://github.com/idvorkin/context-grabber/issues/1576)
+- **Spec:** [Native chat — Dense on the iPhone; A thread's chip and link](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Igor, scanning the chat list on my iPhone
+- **I want to** have the rows use the screen's width and every chip read in full
+- **so that** I can read more of each title and tell which machine posted (*"I can't see that Mac label"*)
+
+#### Acceptance Criteria:
+- **Scenario:** A thread with a long title, a page chip and a machine chip, on an iPhone
+- **Given:** the Cockpit sends a thread whose title fills two lines, with the chips *Page* and *ig-mbp-home*
+- **When:** I open the chat list
+- **Then:** the card around the rows sits close to the screen's edges and the row's text starts near the card's edge; the chips sit on their own line under the title, each label whole, wrapping to a next line when they don't fit; the title and the time keep the first line; on an iPad or the Mac the margins are as before

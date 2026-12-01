@@ -46,6 +46,11 @@ float ... to maximize my available space"*; this replaces the opaque bar of #637
 around them, and the end of the list scrolls up clear of them, so no row is ever stuck beneath. A swipe can't start on a
 button itself, only on the rest of the row. The **+** starts a new thread. Pull to refresh. With no network, the quiet offline line from the Inbox stays.
 
+**Dense on the iPhone** (Igor, 2026-12-01, #1576, #1577, #1579: *"Just think about how to get more density on this screen,
+especially on the iPhone build. Not as important on the other platforms like the iPad."*). On an iPhone the list gives its
+width to the rows: the card around them sits close to the screen's edges and a row's text starts near the card's edge,
+so a title, its chips and its time fit without squeezing one another. An iPad and the Mac keep their roomier margins.
+
 **Decision cards** (Igor, 2026-11-14, #878). Larry's asks — the Cockpit's Inbox of decisions — show in Chat: the card at the top of the chat the ask continues, *Decision waiting* on that thread's row, and *Decisions (N)* under Larry's pinned thread with every open ask as a card. A tap on an option answers it; the card's **⋯** snoozes, closes or abandons it. *Decisions* has a search box that finds asks, open or answered, by words anywhere in them, as the Cockpit's Inbox search does (Igor, 2026-11-22, bead context-grabber-4dme). The whole behaviour is its own spec: [Decision cards in Chat](2026-11-14-chat-decision-cards-design.md).
 
 **Searching the threads** (Igor, 2026-11-24, #1443: "Didn't we add search from thread list" → "Yes"; the Cockpit's
@@ -93,18 +98,20 @@ before.
 
 **A thread's chip and link** (#1564, Igor 2026-11-30: "Page chat seems like I could use a special icon or chip in
 the thread view. Press and hold give me the link"). The Cockpit can hand any thread a small chip, a short label with an
-optional symbol and colour, and a link. The list row shows the chip beside the title, whatever it says: the app has no
+optional symbol and colour, and a link. The list row shows the chip under the title, whatever it says: the app has no
 rule of its own for which threads get one, so a new kind of thread needs only a Cockpit change. A thread started from a
 blog page or an explainer gets *Page* with a page symbol, and its link is that page. Pressing and holding a row with a
-link offers *Open <the link's name>* and *Copy link*, beside the row's other actions; opening it goes to the browser. A
-long chip label can truncate to leave room for the thread title and timestamp. A symbol the phone doesn't know shows
+link offers *Open <the link's name>* and *Copy link*, beside the row's other actions; opening it goes to the browser. The
+chips sit on a line of their own under the title, each at its full size, so a chip's label is never cut short and never
+pushes the title or the time aside (Igor, 2026-12-01, #1576: *"I can't see that Mac label"*); chips that don't fit on
+one line wrap to the next. A symbol the phone doesn't know shows
 the label alone, and a colour it doesn't know is grey. A public web link without a name uses its host and full path.
 The Cockpit supplies a friendly name for links on its private host, including Lavish. Malformed chips and links are
 left out independently, as are links on the private Cockpit host without a name. A thread without either descriptor,
 and every thread on a Cockpit that doesn't send them, reads as before.
 
 *Several chips, and the Cockpit's actions* (Igor picked server-driven pieces, 2026-11-30; stories 1707–1709). A thread
-can carry a list of chips, drawn in the Cockpit's order beside the title, at most three; a Cockpit that sends only the
+can carry a list of chips, drawn in the Cockpit's order under the title, at most three; a Cockpit that sends only the
 single chip still shows it, and when both come the list wins. A thread can also carry actions, offered on its long
 press after the row's own items: one that opens a web page, one that copies a web link, and one the Cockpit carries out
 (archive, which is the done gesture, and unarchive). A destructive action looks destructive. An action of a kind this build doesn't know, or a
@@ -157,7 +164,7 @@ take it off yet).
 **Which machine started a chat** (Igor, 2026-11-21: *"In chat mode, sometimes the chat gets started by one of the
 machines. Can we get a chip making that clear: the machine name?"*). A chat that one of Igor's computers started, an
 agent or a script there rather than Igor himself, shows a small chip with that machine's name: on its row in the list,
-beside the title, and in the open chat's header. A chat Igor started himself, from the phone, the Cockpit's page or
+under the title, and in the open chat's header. A chat Igor started himself, from the phone, the Cockpit's page or
 Telegram, has no chip. The name is the one the Cockpit gives; the app never works it out from a sender's label. A
 Cockpit that names no machine, as every one does today, changes nothing: no chip anywhere. Whether a chat Larry starts
 counts as a machine's, and with which name, is the Cockpit's call (asked of Larry, 2026-11-21). *Not built yet: it waits

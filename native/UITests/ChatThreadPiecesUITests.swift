@@ -55,4 +55,40 @@ final class ChatThreadPiecesUITests: XCTestCase {
     unarchive.tap()
     XCTAssertTrue(done.waitForNonExistence(timeout: 15), app.debugDescription)
   }
+
+  /// #1576, story 1710: on an iPhone a row takes the screen's width (the inset card's margins left it about 370 of 402
+  /// points), and a described thread's chips show their labels whole. GRABBER_SHOTS keeps the list's picture.
+  func testOnAnIPhoneTheRowsTakeTheWidth() throws {
+    guard let cockpit = ProcessInfo.processInfo.environment["GRABBER_FAKE_COCKPIT"], !cockpit.isEmpty else {
+      throw XCTSkip("needs the fake Cockpit: run scripts/native/test-chat-ui.sh")
+    }
+    let app = SharedApp.open(
+      ["GRABBER_CHAT_URL": cockpit, "GRABBER_INBOX": "open", "GRABBER_SILENT": "1"], for: self
+    ) { app in
+      for _ in 0..<3 where !app.buttons["inbox-add"].exists {
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+      }
+    }
+    guard app.windows.firstMatch.horizontalSizeClass == .compact else {
+      throw XCTSkip("an iPad keeps the roomier margins")
+    }
+    let row = app.buttons["chat-thread-\(key)"]
+    for _ in 0..<8 where !row.isHittable { app.swipeUp() }
+    XCTAssertTrue(row.appears(within: 20), app.debugDescription)
+    shot("chat-list-density-1576")
+    let screen = app.windows.firstMatch.frame.width
+    XCTAssertGreaterThanOrEqual(row.frame.width, screen * 0.95, "the row is \(row.frame.width) of \(screen) points")
+    let title = row.staticTexts["A described page chat"]
+    let chip = row.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "ig-mbp-home"))
+      .matching(identifier: "chat-thread-chip").firstMatch
+    XCTAssertTrue(title.exists && chip.exists, app.debugDescription)
+    XCTAssertGreaterThanOrEqual(chip.frame.minY, title.frame.maxY - 1, "chip \(chip.frame), title \(title.frame)")
+    XCTAssertTrue(row.frame.contains(chip.frame), "chip \(chip.frame), row \(row.frame)")
+    XCTAssertGreaterThanOrEqual(chip.frame.width, 70, "the chip reads whole: \(chip.frame)")
+  }
+
+  private func shot(_ name: String) {
+    guard let dir = ProcessInfo.processInfo.environment["GRABBER_SHOTS"] else { return }
+    try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))
+  }
 }

@@ -18,6 +18,10 @@ struct ChatListView: View {
   @State private var doneOpen = false
   /// #736: an iPad at full width and the Mac show each row's newest links; an iPhone's list is unchanged.
   @Environment(\.horizontalSizeClass) private var widthClass
+  /// #1576, story 1710: an iPhone's row text starts near the card's edge; nil keeps the system's insets elsewhere.
+  private var compactRowInsets: EdgeInsets? {
+    widthClass == .compact ? EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 12) : nil
+  }
   /// #1443, stories 1616-1618: the words in the list's search box and the Cockpit's part of the answer.
   @StateObject private var search: ChatThreadSearchModel
 
@@ -57,6 +61,7 @@ struct ChatListView: View {
         ChatDecisionsRow(count: decisions.shown.count)
       }
       .accessibilityIdentifier("chat-decisions")
+      .listRowInsets(compactRowInsets)
     }
   }
 
@@ -179,6 +184,7 @@ struct ChatListView: View {
           }
           if let line = selection.emptyLine(chat.threads, inbox: inboxFilter, keeping: openKey) {
             Text(line).foregroundStyle(.secondary).accessibilityIdentifier("chat-select-empty")
+              .listRowInsets(compactRowInsets)
           }
         }
         if selection.showsDone(chat.threads, inbox: inboxFilter) {
@@ -186,6 +192,7 @@ struct ChatListView: View {
             DisclosureGroup("Done (\(done.count))", isExpanded: $doneOpen) {
               ForEach(done) { thread in threadLink(thread) }
             }
+            .listRowInsets(compactRowInsets)
           }
         }
       }
@@ -195,6 +202,7 @@ struct ChatListView: View {
             EarlierSharesView(inbox: inbox, logger: logger)
           }
           .accessibilityIdentifier("chat-earlier-shares")
+          .listRowInsets(compactRowInsets)
         }
       }
       if chat.threads.isEmpty && chat.pendingThreads.isEmpty && chat.listProblem == nil {
@@ -248,6 +256,8 @@ struct ChatListView: View {
     // #424, story 262: a fixed thumb target. #685, story 506: floating, so the list has the whole screen; its margin lets
     // the last row scroll clear of them.
     .contentMargins(.bottom, 76, for: .scrollContent)
+    // #1576, story 1710: on an iPhone the rows get the width; an iPad and the Mac keep the roomier margins.
+    .modifier(CompactListMargins(compact: widthClass == .compact))
     .overlay(alignment: .bottomTrailing) {
       HStack(spacing: 12) {
         NewChatVoiceButton(chat: chat, voice: voice)
@@ -366,6 +376,7 @@ struct ChatListView: View {
       .accessibilityLabel("Open chat")
       .accessibilityIdentifier("chat-tick-open-\(thread.key)")
     }
+    .listRowInsets(compactRowInsets)
   }
 
   /// Story 1138 (#1258): a ticking row's chat, opened as from the list; Back returns to the same ticks.
@@ -395,6 +406,8 @@ struct ChatListView: View {
       .task(id: "\(thread.lastTs) \(inbox.offline)") { if widthClass == .regular { await chat.readRowLinks(thread) } }
     }
     .accessibilityIdentifier("chat-thread-\(thread.key)")
+    // #1576, story 1710: on an iPhone a row's text starts near the card's edge; nil keeps the system's insets elsewhere.
+    .listRowInsets(compactRowInsets)
     // #1564, story 1706: a thread the Cockpit gave a link offers it on a long press.
     // Story 1708: and the actions the Cockpit describes for it.
     .contextMenu {
@@ -552,6 +565,16 @@ extension ChatViewHooks.ThreadLinkAction {
   }
 }
 
+/// #1576, story 1710: on an iPhone the list's card sits close to the screen's edges; an iPad and the Mac keep the
+/// system's margins.
+private struct CompactListMargins: ViewModifier {
+  let compact: Bool
+
+  func body(content: Content) -> some View {
+    if compact { content.contentMargins(.horizontal, 8, for: .scrollContent) } else { content }
+  }
+}
+
 private struct ThreadRow: View {
   let thread: ChatSummary
   /// #878: the thread's bead is an open ask.
@@ -576,15 +599,21 @@ private struct ThreadRow: View {
             Image(systemName: "pin.fill").font(.caption).foregroundStyle(.secondary).accessibilityLabel("Pinned")
           }
           text(thread.title).font(.body.weight(thread.unread > 0 ? .semibold : .regular)).lineLimit(2)
-          // Story 1707: up to three of the Cockpit's chips, in its order.
-          ForEach(Array(thread.chips.enumerated()), id: \.offset) { _, chip in
-            ThreadChip(chip: chip).layoutPriority(-1)
-          }
           Spacer(minLength: 8)
           if let at = thread.lastAt {
             Text(at, format: .relative(presentation: .numeric, unitsStyle: .abbreviated)).font(.caption)
               .foregroundStyle(.secondary)
           }
+        }
+        // Story 1707: up to three of the Cockpit's chips, in its order. #1576, story 1710: on a line of their own under the
+        // title, each at full size, so a label is never cut short and never pushes the title or the time aside.
+        if !thread.chips.isEmpty {
+          WordFlow(spacing: 4, lineSpacing: 3) {
+            ForEach(Array(thread.chips.enumerated()), id: \.offset) { _, chip in
+              ThreadChip(chip: chip).fixedSize()
+            }
+          }
+          .padding(.vertical, 1)
         }
         text(thread.lastLine)
           .font(.subheadline)
