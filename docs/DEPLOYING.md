@@ -86,8 +86,9 @@ iPad to install over the air, from anywhere:
 
 1. Switches the checkout it runs in to main and pulls (run it from the main checkout; a pool slot can't check out
    main while the main checkout has it). When the watcher starts OTA, it defers if main has advanced since the poll.
-2. Archives main as `just testflight --export-only` does: Release, the build stamps, the build number from the commit
-   count, under the signing lock and BugKit's guard (`native/Build/logs/ota-testflight.log`).
+2. Archives main with `just testflight --archive-only`: Release, the build stamps, the build number from the commit
+   count, under the signing lock and BugKit's guard (`native/Build/logs/ota-testflight.log`). Archive only: it never
+   makes the App Store export, which needs a distribution certificate /builds doesn't.
 3. Exports the archive development-signed (method `debugging`, automatic signing, the team from `project.yml`) to
    `native/Build/Export/<stamp>-dev`, again under the lock and the guard (`native/Build/logs/ota-export.log`).
 4. Checks that every profile in the package (the app, the widgets, the share extension) can be read and lists the
@@ -160,6 +161,11 @@ minutes pass with no newer merge (a batch), it runs `just ota` and posts to Igor
   Xcode's account was still there after the unlock. xcodebuild still logs `Failed to load credentials` during a keyed
   run; BugKit 0.3.21's guard treats that as noise for a keyed build that succeeds. Cable and network installs
   (`native-run-device`, `deploy`) don't use the key yet.
+- **The key's role decides what it can sign.** A **Developer** key is enough for `just ota`: the archive and the
+  development export. `just testflight`'s App Store export signs with a cloud-managed distribution certificate, and
+  with a Developer key it fails (`Cloud signing permission error`, `No signing certificate "iOS Distribution"`,
+  exit 70; 2026-12-01). For TestFlight the key needs a role allowed to use cloud distribution signing (App Manager or
+  Admin), which is the account owner's call. That is why `just ota` archives with `--archive-only`.
 
 ## Renewing the profile
 

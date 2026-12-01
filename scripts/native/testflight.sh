@@ -4,8 +4,10 @@
 # Archives Grabber Native in Release with the build stamps, exports it signed for App Store distribution (the app, the
 # widgets, the share extension), then uploads it with an App Store Connect API key.
 #
-# Usage: testflight.sh [--export-only] [--allow-dirty] [--build-number <n>] [--dry-run]
+# Usage: testflight.sh [--export-only | --archive-only] [--allow-dirty] [--build-number <n>] [--dry-run]
 #   --export-only   archive and export only: needs no key, uploads nothing (story 1013)
+#   --archive-only  archive only, no App Store export: what `just ota` builds on. The App Store export needs a
+#                   distribution certificate (cloud signing with a key whose role allows it); /builds doesn't
 #   --allow-dirty   ship a checkout with uncommitted changes (the build's BugKit commit then says -dirty)
 #   --build-number  instead of the commit count (also BUILD_NUMBER=<n>)
 #   --dry-run       check the key and the checkout, print the plan, build nothing
@@ -16,11 +18,12 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
-export_only=0 allow_dirty=0 dry_run=0
+export_only=0 archive_only=0 allow_dirty=0 dry_run=0
 build_number=${BUILD_NUMBER:-}
 while [ $# -gt 0 ]; do
   case "$1" in
     --export-only) export_only=1 ;;
+    --archive-only) export_only=1 archive_only=1 ;;
     --allow-dirty) allow_dirty=1 ;;
     --dry-run) dry_run=1 ;;
     --build-number)
@@ -28,7 +31,7 @@ while [ $# -gt 0 ]; do
       shift
       ;;
     -h | --help)
-      sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -98,10 +101,10 @@ version=$(sed -n 's/^ *MARKETING_VERSION: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' nati
 stamp="GrabberNative-$version-$build_number-$sha"
 archive=native/Build/Archives/$stamp.xcarchive
 export_dir=native/Build/Export/$stamp
-echo "testflight: $version ($build_number) from $sha on ${branch:-a detached HEAD}$([ "$export_only" = 1 ] && echo ', export only')"
+echo "testflight: $version ($build_number) from $sha on ${branch:-a detached HEAD}$([ "$archive_only" = 1 ] && echo ', archive only' || { [ "$export_only" = 1 ] && echo ', export only'; })"
 if [ "$dry_run" = 1 ]; then
   echo "  archive: $archive"
-  echo "  export:  $export_dir"
+  if [ "$archive_only" = 1 ]; then echo "  export:  none (archive only)"; else echo "  export:  $export_dir"; fi
   echo "  signing: provisioning with $(asc_key_mode)"
   [ "$export_only" = 1 ] || echo "  upload:  with the App Store Connect key (found)"
   exit 0
@@ -110,7 +113,8 @@ fi
 # --- Archive and export, under the Mac's one signing lock and BugKit's screen-lock guard, as the cable build ---
 guard=native/Build/SourcePackages/checkouts/bug-kit/scripts/signing-guard.sh
 lock=$HOME/tmp/agent/locks/xcode-signing.lock
-mkdir -p "${lock%/*}" native/Build/Archives "$export_dir"
+mkdir -p "${lock%/*}" native/Build/Archives
+[ "$archive_only" = 1 ] || mkdir -p "$export_dir"
 xcodebuild -resolvePackageDependencies -project native/GrabberNative.xcodeproj -scheme GrabberNative \
   -derivedDataPath native/Build -quiet || exit 1
 [ -x "$guard" ] || {
@@ -124,6 +128,10 @@ scripts/native/xcodebuild-log.sh testflight-archive "ARCHIVE SUCCEEDED" lockf "$
   -allowProvisioningUpdates ${ASC_AUTH[@]+"${ASC_AUTH[@]}"} \
   GIT_SHA="$sha" GIT_BRANCH="$branch" BUGKIT_COMMIT="$described" CURRENT_PROJECT_VERSION="$build_number" \
   archive || exit
+if [ "$archive_only" = 1 ]; then
+  echo "testflight: archived $archive (archive only, no App Store export)"
+  exit 0
+fi
 
 options=$export_dir/ExportOptions.plist
 cat >"$options" <<EOF

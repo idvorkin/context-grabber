@@ -68,6 +68,9 @@ expect $? "export only, with a key: provisioning uses the key" 0 "provisioning w
 grep -qE "KEYID123|ISSUER456|AuthKey_T" "$out" && bad "export only, with a key: never printed" || ok "export only, with a key: never printed"
 dry ASC_KEY_ID=KEYID123 ASC_ISSUER_ID=ISSUER456 ASC_KEY_PATH="$tmp/keys/missing.p8" -- --export-only
 expect $? "export only, unreadable key: falls back to the Apple ID" 0 "provisioning with Xcode's Apple ID"
+dry -- --archive-only
+expect $? "archive only: no key needed, no export planned" 0 "export:  none (archive only)"
+grep -qF "upload:" "$out" && bad "archive only: no upload planned" || ok "archive only: no upload planned"
 dry BUILD_NUMBER=41 -- --export-only
 expect $? "a build number given" 0 "2.0.0 (41)"
 dry -- --export-only --build-number 4x
@@ -126,6 +129,18 @@ for call in testflight-archive testflight-export; do
     ok "$call carries all three key flags" || bad "$call carries all three key flags"
 done
 grep -qE "KEYID123|ISSUER456|AuthKey_T" "$out" && bad "a real run never prints the key" || ok "a real run never prints the key"
+
+# An archive-only run (what `just ota` builds on): the archive carries the key, and no App Store export runs at all,
+# since that export needs a distribution certificate a Developer-role key can't get (2026-12-01, exit 70).
+rm -f "$tmp/calls/"*
+(cd "$repo" && env -u BUILD_NUMBER HOME="$tmp" PATH="$tmp/bin:$PATH" CALLS="$tmp/calls" TESTFLIGHT_LOCAL="$tmp/none" \
+  ASC_KEY_ID=KEYID123 ASC_ISSUER_ID=ISSUER456 ASC_KEY_PATH="$tmp/keys/AuthKey_T.p8" \
+  scripts/native/testflight.sh --archive-only --allow-dirty) >"$out" 2>&1
+expect $? "archive only, with a key: the run finishes" 0 "archive only, no App Store export"
+[ "$(grep -x -A6 -- -allowProvisioningUpdates "$tmp/calls/testflight-archive" 2>/dev/null)" = "$want" ] &&
+  ok "archive only: the archive carries all three key flags" || bad "archive only: the archive carries all three key flags"
+[ ! -e "$tmp/calls/testflight-export" ] && ok "archive only: no App Store export runs" ||
+  bad "archive only: no App Store export runs"
 
 # macOS's own /bin/bash is 3.2, where sourcing a process substitution (`. <(...)`) silently loads nothing: the key
 # loader must read the local file with a plain read loop, and load all three there.

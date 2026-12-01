@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # `just ota`: main, development-signed, on the Cockpit's /builds page, from where the iPad installs it over the air
 # (bead context-grabber-omes, stories 1027-1029; spec docs/superpowers/specs/2026-11-22-ota-builds-design.md;
-# docs/DEPLOYING.md). Archives main as `just testflight --export-only` does, exports it signed for development under
+# docs/DEPLOYING.md). Archives main as `just testflight --archive-only` does (no App Store export: /builds needs no distribution certificate), exports it signed for development under
 # the signing lock and BugKit's screen-lock guard, checks the profile lists the iPad, and copies it to the Cockpit.
 #
 # Usage: ota.sh [--dry-run] [--check-ipa <ipa>]
@@ -105,11 +105,11 @@ asc_key_flags
 
 if [ "$dry_run" = 1 ]; then
   branch=$(git branch --show-current)
-  plan=$(scripts/native/testflight.sh --export-only --dry-run --allow-dirty) || exit
-  stamp=$(sed -n 's#^  export:  native/Build/Export/##p' <<<"$plan")
+  plan=$(scripts/native/testflight.sh --archive-only --dry-run --allow-dirty) || exit
+  stamp=$(sed -n 's#^  archive: native/Build/Archives/\(.*\)\.xcarchive$#\1#p' <<<"$plan")
   echo "ota: dry run: would switch to main$([ "$branch" = main ] || echo " (now on ${branch:-a detached HEAD})") and pull, then:"
   echo "  build:   $(head -1 <<<"$plan" | sed 's/^testflight: //') (after the pull it may be newer)"
-  echo "  archive: native/Build/Archives/$stamp.xcarchive, as just testflight --export-only"
+  echo "  archive: native/Build/Archives/$stamp.xcarchive, as just testflight --archive-only (no App Store export)"
   echo "  export:  native/Build/Export/$stamp-dev, development-signed"
   echo "  signing: provisioning with $(asc_key_mode)"
   echo "  check:   the profiles list the iPad ($shown_ipad)"
@@ -140,8 +140,8 @@ if ! git merge -q --ff-only "$selected" || [ "$(git rev-parse HEAD)" != "$select
   echo "ota: main can't be pulled fast-forward" >&2
   exit 65
 fi
-plan=$(scripts/native/testflight.sh --export-only --dry-run) || exit
-stamp=$(sed -n 's#^  export:  native/Build/Export/##p' <<<"$plan")
+plan=$(scripts/native/testflight.sh --archive-only --dry-run) || exit
+stamp=$(sed -n 's#^  archive: native/Build/Archives/\(.*\)\.xcarchive$#\1#p' <<<"$plan")
 [ -n "$stamp" ] || {
   echo "ota: no stamp in testflight's plan:" >&2
   echo "$plan" >&2
@@ -149,8 +149,8 @@ stamp=$(sed -n 's#^  export:  native/Build/Export/##p' <<<"$plan")
 }
 mkdir -p native/Build/logs
 tf_log=native/Build/logs/ota-testflight.log
-echo "ota: archiving $stamp (just testflight --export-only; $tf_log)"
-just testflight --export-only >"$tf_log" 2>&1 || {
+echo "ota: archiving $stamp (just testflight --archive-only; $tf_log)"
+just testflight --archive-only >"$tf_log" 2>&1 || {
   rc=$?
   tail -20 "$tf_log" >&2
   exit "$rc"
