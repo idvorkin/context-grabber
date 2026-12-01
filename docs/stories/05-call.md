@@ -251,7 +251,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 088:
 
 - **Summary:** Audio that stops mid-call heals itself, in either direction
-- **Status:** implemented in [7db050d](https://github.com/idvorkin/context-grabber/commit/7db050d), [9c50345](https://github.com/idvorkin/context-grabber/commit/9c50345); verified by `callSession.test.ts` and on the phone; native app: [f6092a3](https://github.com/idvorkin/context-grabber/commit/f6092a3), [d782599](https://github.com/idvorkin/context-grabber/commit/d782599) (tap re-armed up to three times, the graph rebuilt on an interruption or a configuration change); verified by `just native-test` (`CallWatchdogTests`); the phone still to be checked by Igor
+- **Status:** implemented in [7db050d](https://github.com/idvorkin/context-grabber/commit/7db050d), [9c50345](https://github.com/idvorkin/context-grabber/commit/9c50345); verified by `callSession.test.ts` and on the phone; native app: [f6092a3](https://github.com/idvorkin/context-grabber/commit/f6092a3), [d782599](https://github.com/idvorkin/context-grabber/commit/d782599) (tap re-armed up to three times, the graph rebuilt on an interruption or a configuration change); verified by `just native-test` (`CallWatchdogTests`); the phone still to be checked by Igor; the route change's tap-format log (#1574): [7af7dad2](https://github.com/idvorkin/context-grabber/commit/7af7dad2), verified by `just test` (host: `MicTapFormatTests`) and the Mac build; the log itself only on the phone, on the next call that changes route
 
 #### Use Case:
 - **As a** Larry's client whose microphone went quiet after the route settled
