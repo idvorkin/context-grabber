@@ -41,6 +41,13 @@
    "branch": "native/ota-asc-key",
    "at": 1796135624.8191,
    "until": "2026-12-02T14:33:44Z"
+  },
+  {
+   "id": 578,
+   "journey": "07-widgets-and-links.md",
+   "branch": "native/deeplink-direct-1578",
+   "at": 1796137514.894978,
+   "until": "2026-12-02T15:05:14Z"
   }
  ]
 }
