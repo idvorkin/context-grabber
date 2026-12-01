@@ -658,15 +658,17 @@ pick, the moment the finger lands** (story 1370).
   Larry's, the kept text, or his selection when the tap lands inside it), shown as a finger touches down on the paper.
   It is drawn over the board, never into it: no stroke, nothing in the board's store, the export or the picture
   Larry sees.
-- **It never decides anything.** The tap selects on the lift exactly as before, outline or not; the outline only names
-  it beforehand. Where the tap would pick nothing (blank paper, the margin, a mark of Larry's showing, one of his
-  controls, words open for editing) no outline shows.
+- **The tap still decides on lift.** The outline shows the board's pick at touch-down. A tap that preserves the selection
+  while Larry's marks are elsewhere on the page outlines the selection. The margin, a selection menu, Larry's controls,
+  a mark the tap reaches, and taps that open or finish editing words show no outline.
 - **It goes when the tap stops being a tap:** on the lift, when the touch is called off, when a second finger comes
-  down, when the finger moves farther than a tap may (the drag pans, scrolls or draws as before), or when it stays down longer than a tap (a hold is the hold menu's).
-- **The finger only.** A tap selects with a finger; the Pencil writes, so a Pencil touching down outlines nothing.
+  down, when the finger moves farther than a tap may (the drag pans, scrolls or draws as before), or after half a second
+  with the finger still down.
+- **The finger only.** The Pencil writes. Its arrival draws no outline and a finger can still preview a tap while
+  the Pencil is down.
 - **His own plain writing:** there the selection is PaperKit's own, made after the lift, so the board can't know it
-  beforehand and shows no outline. The log notes each tap that selected with no outline shown, and what it selected,
-  so the iPad's log can say what PaperKit picks before anything more is built.
+  beforehand and shows no outline. Blank paper shows no outline either. Each confirmed finger tap's log records whether
+  the outline showed, and the selection log records what PaperKit picked.
 
 ### The log says what a moving touch held and what moved (story 1143, bead context-grabber-eg7v)
 

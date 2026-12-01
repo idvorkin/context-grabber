@@ -1422,7 +1422,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 
 - **Summary:** A faint outline shows what my tap will pick, before it picks it
 - **Issues:** [#1386](https://github.com/idvorkin/context-grabber/issues/1386) (Igor, 2026-12-01: keep today's tap, add a faint outline as I touch showing what it will pick)
-- **Status:** implemented in [63a6f3e9](https://github.com/idvorkin/context-grabber/commit/63a6f3e9); verified by host tests (`WhiteboardTapPickTests`: the tap's own order and which picks are outlined; `just native-test`), the Mac build (rung 1.5) and on the iPad simulator (rung 2: `WhiteboardGroupTapUITests.testAFingerLandingOnAGroupOutlinesItAndTheTapStillSelectsIt` shows the dashed outline round Larry's group and the tap still selects the whole group). The feel under a real finger is the iPad's to show
+- **Status:** implemented in [63a6f3e9](https://github.com/idvorkin/context-grabber/commit/63a6f3e9). Rung 1 covers tap decisions in `WhiteboardTapPickTests`. At rung 2, `WhiteboardGroupTapUITests.testAFingerLandingOnAGroupOutlinesItAndTheTapStillSelectsIt` checks the selected group and stroke count. Its new screenshot assertion checks for dashes around all three circles and awaits an iPad simulator run.
 - **Spec:** [Whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md), *What a tap selects*
 
 #### Use Case:
@@ -1434,14 +1434,4 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **Scenario:** A finger lands on a group of Larry's
 - **Given:** a board with a group of Larry's, no marks showing
 - **When:** I put a finger down on one of its strokes
-- **Then:** a faint dashed outline shows round the whole group, and when I lift, the group is selected exactly as before
-
-- **Scenario:** The outline goes when the touch stops being a tap
-- **Given:** the outline showing under my finger
-- **When:** I drag the finger farther than a tap, lift it, or a second finger comes down
-- **Then:** the outline goes, and the drag pans or draws as it always has
-
-- **Scenario:** Nothing to pick
-- **Given:** a finger landing on blank paper, in the margin, on a mark of Larry's, or the Pencil touching down
-- **When:** it touches down
-- **Then:** no outline shows, and what the tap does is unchanged
+- **Then:** a faint dashed outline shows round the whole group, and when I lift, the outline goes and the group is selected exactly as before

@@ -20,8 +20,10 @@ struct PaperScreen {
   private let width: Int
   private let height: Int
   private let bytes: [UInt8]
-  init(_ app: XCUIApplication) {
-    let image = app.screenshot().image.cgImage!
+  init(_ app: XCUIApplication) { self.init(app.screenshot()) }
+
+  init(_ screenshot: XCUIScreenshot) {
+    let image = screenshot.image.cgImage!
     width = image.width
     height = image.height
     var buffer = [UInt8](repeating: 0, count: width * height * 4)
@@ -85,6 +87,40 @@ struct PaperScreen {
   /// A kept mark of Larry's, at full strength.
   var larryKept: Box? { larryKept(in: nil) }
   func larryKept(in region: Box?) -> Box? { box(in: region) { r, g, b in r > 150 && r < 215 && g < 110 && b > 190 } }
+
+  func hasDashedEdge(
+    comparedWith settled: PaperScreen, from start: CGPoint, to end: CGPoint, outward: CGVector
+  ) -> Bool {
+    guard width == settled.width, height == settled.height else { return false }
+    let w = CGFloat(width)
+    let h = CGFloat(height)
+    let steps = Int(hypot((end.x - start.x) * w, (end.y - start.y) * h))
+    guard steps > 0 else { return false }
+    for offset in 1...max(1, Int(min(w, h) / 80)) {
+      var changed = 0
+      var dashes = 0
+      var wasDash = false
+      for step in 0..<steps {
+        let fraction = 0.15 + 0.7 * CGFloat(step) / CGFloat(steps)
+        let x = Int((start.x + (end.x - start.x) * fraction) * w + CGFloat(offset) * outward.dx)
+        let y = Int((start.y + (end.y - start.y) * fraction) * h + CGFloat(offset) * outward.dy)
+        guard (0..<width).contains(x), (0..<height).contains(y) else { return false }
+        let i = (y * width + x) * 4
+        let r = Int(bytes[i])
+        let g = Int(bytes[i + 1])
+        let b = Int(bytes[i + 2])
+        let dimmed = Int(settled.bytes[i]) - r + Int(settled.bytes[i + 1]) - g + Int(settled.bytes[i + 2]) - b
+        let dash = dimmed > 45 && max(r, g, b) - min(r, g, b) < 35
+        if dash {
+          changed += 1
+          if !wasDash { dashes += 1 }
+        }
+        wasDash = dash
+      }
+      if dashes >= 2, changed * 5 > steps, changed * 5 < steps * 4 { return true }
+    }
+    return false
+  }
 
   static func tap(_ app: XCUIApplication, _ at: CGPoint) {
     app.coordinate(withNormalizedOffset: CGVector(dx: at.x, dy: at.y)).tap()

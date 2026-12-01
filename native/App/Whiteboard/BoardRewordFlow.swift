@@ -34,14 +34,15 @@ final class BoardRewordState: ObservableObject {
 }
 
 extension PaperBoardController {
-  /// A finger tap at `at` (board points), with no marks showing: true when it was the reword's, a tap on a kept text
-  /// that opened it, or a tap off an open one that is done with it.
-  func rewordTapped(at point: CGPoint) -> Bool {
-    if reword.editing != nil {
-      finishReword(why: "tap_off")
-      return true
-    }
-    guard model.editable, let found = keptTextGlyphs(at: point) else { return false }
+  struct TextGlyphs {
+    var text: BoardText
+    var keys: Set<String>
+    var box: CGRect
+    var pen: CGFloat
+    var color: UIColor
+  }
+
+  func openReword(_ found: TextGlyphs) {
     let text = found.text
     let face = text.font.face
     let size = CGFloat(text.size)
@@ -65,7 +66,6 @@ extension PaperBoardController {
         "action": "reword_open", "board": model.board.id, "text_id": text.id, "chars": text.text.count,
         "glyphs": found.keys.count, "box": rect(found.box), "width": round(width),
       ])
-    return true
   }
 
   /// Stories 940–942: the field's words applied to the text. `why`: return, tap_off or focus, for the log.
@@ -116,26 +116,18 @@ extension PaperBoardController {
     }
   }
 
-  /// The strokes (by key) of the kept text a finger tap at `point` would open, or nil off every text (story 1196).
-  func keptTextKeys(at point: CGPoint) -> Set<String>? {
-    guard model.editable else { return nil }
-    return keptTextGlyphs(at: point)?.keys
-  }
-
   /// The whole kept text whose glyphs are at `point` (within a finger's width), the nearest if two are: its version, its
   /// glyphs' keys and box, and their pen and colour. A text missing glyphs is plain ink by now (story 854).
-  private func keptTextGlyphs(at point: CGPoint)
-    -> (text: BoardText, keys: Set<String>, box: CGRect, pen: CGFloat, color: UIColor)?
-  {
-    guard !model.texts.isEmpty, let markup = paper.markup else { return nil }
+  func keptTextGlyphs(at point: CGPoint, in markup: PaperMarkup) -> TextGlyphs? {
+    guard model.editable, !model.texts.isEmpty else { return nil }
     let byTime = BoardText.byTime(model.texts)
-    var found: [Int64: (text: BoardText, keys: Set<String>, box: CGRect, pen: CGFloat, color: UIColor)] = [:]
+    var found: [Int64: TextGlyphs] = [:]
     for element in markup.subelements.strokes {
+      let t = BoardMoment.ms(element.path.creationDate)
+      guard let text = BoardText.owning(t, in: byTime) else { continue }
       let stroke = PKStroke(
         ink: element.ink, path: element.path, transform: element.transform, mask: element.mask,
         randomSeed: element.randomSeed)
-      let t = BoardMoment.of(stroke)
-      guard let text = BoardText.owning(t, in: byTime) else { continue }
       let key = Self.key(element.elementID)
       if var entry = found[text.t] {
         entry.keys.insert(key)
@@ -143,7 +135,7 @@ extension PaperBoardController {
         found[text.t] = entry
       } else {
         let pen = stroke.path.first?.size.width ?? WhiteboardTurn.defaultPen
-        found[text.t] = (text, [key], stroke.renderBounds, pen, stroke.ink.color)
+        found[text.t] = TextGlyphs(text: text, keys: [key], box: stroke.renderBounds, pen: pen, color: stroke.ink.color)
       }
     }
     let tolerance = WhiteboardTurn.tapReach / screenScale
@@ -154,7 +146,7 @@ extension PaperBoardController {
       .filter { entry in
         (entry.text.glyphs.map { $0 == entry.keys.count } ?? true) && distance(entry.box) <= tolerance
       }
-      .min { distance($0.box) < distance($1.box) }
+      .min { (distance($0.box), $0.text.t) < (distance($1.box), $1.text.t) }
   }
 }
 

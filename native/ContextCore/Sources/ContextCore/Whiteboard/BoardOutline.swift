@@ -703,9 +703,8 @@ public struct BoardOutline: Sendable {
   /// of one of a group's strokes (a kept reply's, or one of Larry's own groups), and no other ink nearer. A text inside
   /// the group is the group's; a folded or header row, a bare text and his own writing are no group's. Nil off groups.
   public func group(at point: CGPoint, slop: CGFloat) -> (group: String, names: [String])? {
-    guard let hit = nearest(at: point, slop: slop), let tag = hit.tag, Set(groups.values).contains(tag), !isText(tag)
-    else { return nil }
-    return (tag, names(hit.members))
+    guard case .group(let name, let names) = tap(at: point, slop: slop, moments: []) else { return nil }
+    return (name, names)
   }
 
   /// #1171 (stories 1140–1142): the one thing of Larry's (or Claude's) a finger tapped at `point`, outside any group:
@@ -714,32 +713,58 @@ public struct BoardOutline: Sendable {
   /// off ink.
   public func theirs(at point: CGPoint, slop: CGFloat, moments theirs: Set<Int64>) -> (moment: Int64, names: [String])?
   {
-    guard !theirs.isEmpty, let hit = nearest(at: point, slop: slop), hit.header == nil else { return nil }
-    if let tag = hit.tag, Set(groups.values).contains(tag) { return nil }
+    guard !theirs.isEmpty, case .theirs(let moment, let names) = tap(at: point, slop: slop, moments: theirs)
+    else { return nil }
+    return (moment, names)
+  }
+
+  public enum TapTarget {
+    case group(String, [String])
+    case theirs(Int64, [String])
+  }
+
+  public func tap(at point: CGPoint, slop: CGFloat, moments theirs: Set<Int64>) -> TapTarget? {
+    guard !groups.isEmpty || !theirs.isEmpty else { return nil }
+    let units = units()
+    guard let hit = nearest(at: point, slop: slop, in: units) else { return nil }
+    let groupNames = Set(groups.values)
+    if let tag = hit.tag, groupNames.contains(tag) {
+      return isText(tag) ? nil : .group(tag, names(hit.members))
+    }
+    guard !theirs.isEmpty, hit.header == nil else { return nil }
     let nearestStroke = hit.members.min { inkDistance(point, strokes[$0]) < inkDistance(point, strokes[$1]) }
     guard let tapped = nearestStroke, let moment = strokes[tapped].t, theirs.contains(moment) else { return nil }
     // The whole of it: every loose stroke, or text, of that moment; none in a group, under a header or hidden.
-    let members = units().filter { u in
-      u.header == nil && !(u.tag.map(Set(groups.values).contains) ?? false)
+    let members = units.filter { u in
+      u.header == nil && !(u.tag.map(groupNames.contains) ?? false)
     }.flatMap(\.members).filter { strokes[$0].t == moment && !strokes[$0].hidden }
-    return members.isEmpty ? nil : (moment, names(members))
+    return members.isEmpty ? nil : .theirs(moment, names(members))
   }
 
   /// The thing that moves whole nearest `point`, within `slop` of a stroke's line (a text's box): the later in the
   /// outline's order between two as near (by each one's first stroke). Nil off ink.
-  private func nearest(at point: CGPoint, slop: CGFloat) -> Unit? {
+  private func nearest(at point: CGPoint, slop: CGFloat, in units: [Unit]) -> Unit? {
     var best: (unit: Unit, distance: CGFloat)?
-    for u in units() {
+    for u in units {
+      let limit = best?.distance ?? slop
+      let boxDistance = Self.boxDistance(point, u.bounds)
+      guard boxDistance <= limit else { continue }
       let d: CGFloat
       if isText(u.tag) {
-        let box = u.bounds
-        d = hypot(max(box.minX - point.x, 0, point.x - box.maxX), max(box.minY - point.y, 0, point.y - box.maxY))
+        d = boxDistance
       } else {
-        d = u.members.map { inkDistance(point, strokes[$0]) }.min() ?? .infinity
+        d =
+          u.members.lazy.map { self.strokes[$0] }
+          .filter { Self.boxDistance(point, $0.bounds) <= limit }
+          .map { self.inkDistance(point, $0) }.min() ?? .infinity
       }
-      if d <= slop, d <= (best?.distance ?? .infinity) { best = (u, d) }
+      if d <= limit { best = (u, d) }
     }
     return best?.unit
+  }
+
+  private static func boxDistance(_ point: CGPoint, _ box: CGRect) -> CGFloat {
+    hypot(max(box.minX - point.x, 0, point.x - box.maxX), max(box.minY - point.y, 0, point.y - box.maxY))
   }
 
   /// How far `point` is from a stroke's line; infinite for a hidden one.

@@ -60,7 +60,7 @@ class PaperHost: UIViewController {
   private var runEnding: Task<Void, Never>?
   private var touchStarts: [ObjectIdentifier: (at: CGPoint, began: Double, timestamp: Double, farthest: CGFloat)] = [:]
   /// Fingers on the glass now, and together since the last time there were none. A Pencil beside one doesn't count.
-  private var fingersDown = 0
+  private(set) var fingersDown = 0
   private var fingersTogether = 0
   private(set) var lastTouchBoardPoint: CGPoint?
   /// Story 1284: each finger contact down now, at its widest, why the pinch is held off until everything lifts, and
