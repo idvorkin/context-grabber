@@ -95,4 +95,36 @@ expect $? "a worktree uses the main checkout's key" 0 "provisioning with the App
 grep -qE "SLOTKEY77|slot-issuer-77|AuthKey_T" "$out" && bad "a worktree: the main checkout's key is never printed" ||
   ok "a worktree: the main checkout's key is never printed"
 
+# A real export-only run with a key, against stand-ins for xcodebuild, BugKit's guard and the logged xcodebuild: the
+# archive and the export each pass all three key flags right after -allowProvisioningUpdates.
+mkdir -p "$tmp/bin" "$tmp/calls" "$repo/native/Build/SourcePackages/checkouts/bug-kit/scripts"
+printf '#!/bin/sh\nexit 0\n' >"$tmp/bin/xcodebuild"
+cp -f "$tmp/bin/xcodebuild" "$repo/native/Build/SourcePackages/checkouts/bug-kit/scripts/signing-guard.sh"
+cat >"$repo/scripts/native/xcodebuild-log.sh" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$@" >>"$CALLS/$1"
+while [ $# -gt 1 ]; do
+  if [ "$1" = -exportPath ]; then
+    app=$(mktemp -d)/Payload/GrabberNative.app && mkdir -p "$app" || exit 1
+    printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>2.0.0</string><key>CFBundleVersion</key><string>2</string><key>GitSha</key><string>abc</string></dict></plist>\n' >"$app/Info.plist"
+    (cd "${app%/Payload/*}" && zip -qr - Payload) >"$2/GrabberNative.ipa"
+    exit
+  fi
+  shift
+done
+STUB
+chmod +x "$tmp/bin/xcodebuild" "$repo/native/Build/SourcePackages/checkouts/bug-kit/scripts/signing-guard.sh" \
+  "$repo/scripts/native/xcodebuild-log.sh"
+(cd "$repo" && env -u BUILD_NUMBER HOME="$tmp" PATH="$tmp/bin:$PATH" CALLS="$tmp/calls" TESTFLIGHT_LOCAL="$tmp/none" \
+  ASC_KEY_ID=KEYID123 ASC_ISSUER_ID=ISSUER456 ASC_KEY_PATH="$tmp/keys/AuthKey_T.p8" \
+  scripts/native/testflight.sh --export-only --allow-dirty) >"$out" 2>&1
+expect $? "export only, with a key: the run finishes" 0 "export only, nothing uploaded"
+want=$(printf '%s\n' -allowProvisioningUpdates -authenticationKeyPath "$tmp/keys/AuthKey_T.p8" \
+  -authenticationKeyID KEYID123 -authenticationKeyIssuerID ISSUER456)
+for call in testflight-archive testflight-export; do
+  [ "$(grep -x -A6 -- -allowProvisioningUpdates "$tmp/calls/$call" 2>/dev/null)" = "$want" ] &&
+    ok "$call carries all three key flags" || bad "$call carries all three key flags"
+done
+grep -qE "KEYID123|ISSUER456|AuthKey_T" "$out" && bad "a real run never prints the key" || ok "a real run never prints the key"
+
 [ "$fails" = 0 ] || exit 1
