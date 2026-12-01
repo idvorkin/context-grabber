@@ -55,4 +55,34 @@ final class ChatThreadPiecesUITests: XCTestCase {
     unarchive.tap()
     XCTAssertTrue(done.waitForNonExistence(timeout: 15), app.debugDescription)
   }
+
+  /// #1576, story 1710: on an iPhone a row takes the screen's width (the inset card's margins left it about 370 of 402
+  /// points), and a described thread's chips show their labels whole. GRABBER_SHOTS keeps the list's picture.
+  func testOnAnIPhoneTheRowsTakeTheWidth() throws {
+    guard let cockpit = ProcessInfo.processInfo.environment["GRABBER_FAKE_COCKPIT"], !cockpit.isEmpty else {
+      throw XCTSkip("needs the fake Cockpit: run scripts/native/test-chat-ui.sh")
+    }
+    let app = SharedApp.open(
+      ["GRABBER_CHAT_URL": cockpit, "GRABBER_INBOX": "open", "GRABBER_SILENT": "1"], for: self
+    ) { app in
+      for _ in 0..<3 where !app.buttons["inbox-add"].exists {
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+      }
+    }
+    guard app.windows.firstMatch.horizontalSizeClass == .compact else {
+      throw XCTSkip("an iPad keeps the roomier margins")
+    }
+    let row = app.buttons["chat-thread-\(key)"]
+    for _ in 0..<8 where !row.isHittable { app.swipeUp() }
+    XCTAssertTrue(row.appears(within: 20), app.debugDescription)
+    shot("chat-list-density-1576")
+    let screen = app.windows.firstMatch.frame.width
+    XCTAssertGreaterThanOrEqual(row.frame.width, screen * 0.95, "the row is \(row.frame.width) of \(screen) points")
+    XCTAssertTrue(row.label.contains("ig-mbp-home"), row.label)
+  }
+
+  private func shot(_ name: String) {
+    guard let dir = ProcessInfo.processInfo.environment["GRABBER_SHOTS"] else { return }
+    try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))
+  }
 }

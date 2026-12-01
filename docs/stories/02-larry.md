@@ -3962,3 +3962,23 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** the phone can't reach the Cockpit
 - **When:** I choose *Archive* from a thread's menu
 - **Then:** the row says *Not sent yet: Archive*; the action is kept across a relaunch and has no expiry; once the Cockpit can be reached it is sent before the list is read, in the order tapped, once per thread and action, with the newest message the row showed; a second tap while it waits adds nothing; if the thread is already archived nothing is said; if a newer reply came meanwhile the thread stays live and its row says *Not archived: a newer message came*; if the Cockpit says the request is wrong, doesn't know the action or says it doesn't apply, it is dropped and shown as a copyable error with the Cockpit's reason; if the Cockpit can't be reached or is down, it and everything after it keep waiting; if the Cockpit answers anything else, that action keeps waiting and the ones after it are still sent
+
+---
+
+### User Story 1710:
+
+- **Summary:** On an iPhone the chat list gives its width to the rows, and a thread's chips show whole
+- **Status:** implemented; host lint and tests, and on the simulator by `ChatThreadPiecesUITests.testOnAnIPhoneTheRowsTakeTheWidth` (rung 2); phone verification is pending the lead's install
+- **Issues:** [#1576](https://github.com/idvorkin/context-grabber/issues/1576)
+- **Spec:** [Native chat — Dense on the iPhone; A thread's chip and link](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Igor, scanning the chat list on my iPhone
+- **I want to** have the rows use the screen's width and every chip read in full
+- **so that** I can read more of each title and tell which machine posted (*"I can't see that Mac label"*)
+
+#### Acceptance Criteria:
+- **Scenario:** A thread with a long title, a page chip and a machine chip, on an iPhone
+- **Given:** the Cockpit sends a thread whose title fills two lines, with the chips *Page* and *ig-mbp-home*
+- **When:** I open the chat list
+- **Then:** the card around the rows sits close to the screen's edges and the row's text starts near the card's edge; the chips sit on their own line under the title, each label whole, wrapping to a next line when they don't fit; the title and the time keep the first line; on an iPad or the Mac the margins are as before
