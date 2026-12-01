@@ -8,13 +8,6 @@
    "until": "2026-12-02T14:00:49Z"
   },
   {
-   "id": 1710,
-   "journey": "02-larry.md",
-   "branch": "native/chat-row-width-1576",
-   "at": 1796134713.128464,
-   "until": "2026-12-02T14:18:33Z"
-  },
-  {
    "id": 1711,
    "journey": "02-larry.md",
    "branch": "native/chat-row-width-1576",
@@ -55,6 +48,13 @@
    "branch": "?",
    "at": 1796137626.146498,
    "until": "2026-12-02T15:07:06Z"
+  },
+  {
+   "id": 1903,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/build-number-1585",
+   "at": 1796141528.6714082,
+   "until": "2026-12-02T16:12:08Z"
   }
  ]
 }
