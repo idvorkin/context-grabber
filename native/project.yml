@@ -102,6 +102,12 @@ targets:
         script: '"$SRCROOT/../scripts/native/bundle-trainer.sh" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH" --voice'
         basedOnDependencyAnalysis: false
         showEnvVars: false
+      # Story 1903 (#1585): the commit count as the build number and the commit, on every build path. It runs before
+      # signing, and each extension stamps its own, so the app and its extensions always agree.
+      - name: Stamp the build number
+        script: '"$SRCROOT/../scripts/native/stamp-build-number.sh" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"'
+        basedOnDependencyAnalysis: false
+        showEnvVars: false
     settings:
       base:
         # Its own id until the cutover, so it installs beside Context Grabber (story 140).
@@ -148,6 +154,10 @@ targets:
         script: '"$SRCROOT/../scripts/native/bundle-trainer.sh" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"'
         basedOnDependencyAnalysis: false
         showEnvVars: false
+      - name: Stamp the build number
+        script: '"$SRCROOT/../scripts/native/stamp-build-number.sh" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"'
+        basedOnDependencyAnalysis: false
+        showEnvVars: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.idvorkin.grabbernative.widgets
@@ -176,9 +186,16 @@ targets:
     dependencies:
       - package: ContextCore
       - package: BugKit
+    postBuildScripts:
+      - name: Stamp the build number
+        script: '"$SRCROOT/../scripts/native/stamp-build-number.sh" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"'
+        basedOnDependencyAnalysis: false
+        showEnvVars: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.idvorkin.grabbernative.share
+        # The build-number phase reads the repository's git history, outside what a sandbox allows.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
         INFOPLIST_FILE: Share/Info.plist
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Grabber Native
