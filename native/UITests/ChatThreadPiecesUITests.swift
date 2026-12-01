@@ -23,8 +23,8 @@ final class ChatThreadPiecesUITests: XCTestCase {
       }
     }
     let row = app.buttons["chat-thread-\(key)"]
-    for _ in 0..<8 where !row.isHittable { app.swipeUp() }
     XCTAssertTrue(row.appears(within: 20), app.debugDescription)
+    reveal(row, in: app)
 
     // Story 1707: both chips, in the Cockpit's order, on the row.
     XCTAssertTrue(row.label.contains("Page"), row.label)
@@ -44,8 +44,8 @@ final class ChatThreadPiecesUITests: XCTestCase {
     XCTAssertTrue(done.appears(within: 15), app.debugDescription)
     done.tap()
     let archived = app.buttons["chat-thread-\(key)"]
-    for _ in 0..<8 where !archived.isHittable { app.swipeUp() }
     XCTAssertTrue(archived.appears(within: 5), app.debugDescription)
+    reveal(archived, in: app)
     XCTAssertFalse(archived.label.contains("Not sent yet"), "nothing is left waiting once taken: \(archived.label)")
 
     // The Cockpit now offers Unarchive in Archive's place: through it, back to live, as the next test expects.
@@ -85,6 +85,48 @@ final class ChatThreadPiecesUITests: XCTestCase {
     XCTAssertGreaterThanOrEqual(chip.frame.minY, title.frame.maxY - 1, "chip \(chip.frame), title \(title.frame)")
     XCTAssertTrue(row.frame.contains(chip.frame), "chip \(chip.frame), row \(row.frame)")
     XCTAssertGreaterThanOrEqual(chip.frame.width, 70, "the chip reads whole: \(chip.frame)")
+  }
+
+  /// #1577, story 1711: on an iPhone a row's time is compact ("4m", not "4 min. ago"), and *Review* is one small button
+  /// on the picker's line rather than a row of its own.
+  func testOnAnIPhoneTimesAreCompactAndReviewSitsByThePicker() throws {
+    guard let cockpit = ProcessInfo.processInfo.environment["GRABBER_FAKE_COCKPIT"], !cockpit.isEmpty else {
+      throw XCTSkip("needs the fake Cockpit: run scripts/native/test-chat-ui.sh")
+    }
+    let app = SharedApp.open(
+      ["GRABBER_CHAT_URL": cockpit, "GRABBER_INBOX": "open", "GRABBER_SILENT": "1"], for: self
+    ) { app in
+      for _ in 0..<3 where !app.buttons["inbox-add"].exists {
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+      }
+    }
+    guard app.windows.firstMatch.horizontalSizeClass == .compact else {
+      throw XCTSkip("an iPad keeps the words and the Review line")
+    }
+    let filter = app.segmentedControls["chat-inbox-filter"]
+    for _ in 0..<4 where !filter.isHittable { app.swipeDown() }
+    XCTAssertTrue(filter.appears(within: 20), app.debugDescription)
+    let review = app.buttons["chat-review-done"]
+    XCTAssertTrue(review.appears(within: 10), app.debugDescription)
+    XCTAssertEqual(review.frame.midY, filter.frame.midY, accuracy: 6, "Review sits on the picker's line")
+    XCTAssertTrue(review.label.contains("look"), "Review says how many look done: \(review.label)")
+    XCTAssertTrue(
+      review.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[0-9]+")).firstMatch.exists,
+      "the count shows on the button: \(review.debugDescription)")
+    shot("chat-list-density-1577")
+    let row = app.buttons["chat-thread-\(key)"]
+    for _ in 0..<8 where !row.isHittable { app.swipeUp() }
+    XCTAssertTrue(row.appears(within: 10), app.debugDescription)
+    XCTAssertFalse(row.label.contains(" ago"), "the time is compact: \(row.label)")
+  }
+
+  /// Scrolls until the whole row is on screen and clear of the floating buttons. `isHittable` is true while only a sliver
+  /// of a row shows, and a press at its centre then lands off the screen (#1577: a shorter list left this row at y 864
+  /// of 874, and its long press opened the thread instead of the menu).
+  private func reveal(_ row: XCUIElement, in app: XCUIApplication) {
+    let bottom = app.windows.firstMatch.frame.maxY - 100
+    for _ in 0..<8 where !row.isHittable || row.frame.maxY > bottom { app.swipeUp() }
+    XCTAssertLessThanOrEqual(row.frame.maxY, bottom, "the row is on screen: \(row.frame)")
   }
 
   private func shot(_ name: String) {
