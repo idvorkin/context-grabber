@@ -175,8 +175,12 @@ final class ChatDecisionUITests: XCTestCase {
     long.tap()
     let card = app.otherElements["decision-card-igor2-88g.879"]
     XCTAssertTrue(card.waitForNonExistence(timeout: 10), app.debugDescription)
+    let label = "Renew for the whole year at the old price, with the classes and the pool both included"
     let acted = try answers(cockpit).filter { $0["path"] as? String == "/act" }
-    XCTAssertEqual(acted.count, 1, "answered once: \(acted)")
+    XCTAssertEqual(acted.map { $0["response"] as? String }, ["DECISION: \(label)"], "answered once: \(acted)")
+    let line = app.staticTexts.matching(identifier: "decision-line")
+      .matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+    XCTAssertTrue(line.appears(within: 5), "its line names the option: \(app.debugDescription)")
   }
 
   /// Story 1128: *Other…* in the card's chat opens a field with the mic beside Send; Igor's words answer the ask as the

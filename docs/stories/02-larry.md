@@ -3123,14 +3123,9 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 #### Acceptance Criteria:
 - **Scenario:** Tapping an option on the card in its thread
-- **Given:** an open chat that an open ask continues (Larry filed it from that chat, or it is the chat's own bead), its card pinned at the top with the question, Larry's context, one button per option, the default (or else the recommended) option marked and, when it has one, its expiry
+- **Given:** an open chat that an open ask continues (Larry filed it from that chat, or it is the chat's own bead), its card pinned at the top with the question, Larry's context, one button per option, the default (or else the recommended) option marked and, when it has one, its expiry; every option button, *Other…* included, has the same gently rounded corners whatever its height, so no several-line option's label, detail or mark runs into a corner (#1575: such an option was drawn as a pill whose round ends cut into its last line and its *Default* mark)
 - **When:** I tap an option
 - **Then:** the Cockpit records it exactly as an answer on its own card, and the card gives way to my answer as my own message in the thread, *Decided: \<label>*, there on the laptop too; when the Cockpit couldn't write that message (or is one from before it could), the card gives way to *You decided: \<label>* instead; a refused or failed answer leaves the card with its buttons live and a copyable problem; an ask answered elsewhere says *Already answered elsewhere* and leaves; one changed since it loaded says so and shows the new version; an expired ask is still answerable
-
-- **Scenario:** A long option keeps its corners clear of its words (#1575)
-- **Given:** a decision card whose options run to several lines, one of them marked *Default*
-- **When:** I look at the card
-- **Then:** every option button, *Other…* included, has the same gently rounded corners whatever its height, and no option's label, detail or mark runs into a corner (a several-line option was drawn as a pill whose round ends cut into its last line and its *Default* mark)
 
 ---
 

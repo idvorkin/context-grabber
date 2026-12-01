@@ -321,19 +321,18 @@ def open_asks(on, other=False, board=None, long=False, link=False, wordy=False):
     )
     if long:
         ASKS["igor2-88g.881"]["context"] = "\n".join(f"Line {n} of what Larry found about lunch." for n in range(1, 81))
+    renew = [
+        ("yes", "Renew for the whole year at the old price, with the classes and the pool both included",
+         "The price holds only if we renew before the end of the month; after that it goes up"),
+        ("no", "Let it lapse and pay by the visit while the knee heals", "Cheaper if fewer than six visits a month"),
+    ] if wordy else [("yes", "Renew", ""), ("no", "Let it lapse", "")]
     ASKS["igor2-88g.879"] = ask("igor2-88g.879", "Renew the gym for a year?",
-                                [("yes", "Renew", ""), ("no", "Let it lapse", "")]
-                                + ([("other", "Something else", "Type your own answer")] if other else []))
+                                renew + ([("other", "Something else", "Type your own answer")] if other else []),
+                                default="yes" if wordy else "")
     if board:
         ASKS["igor2-88g.879"]["context"] = f"Larry asks about board {board}."
     if link:
         ASKS["igor2-88g.879"]["context"] = "https://example.com/pick is the page to pick from."
-    if wordy:
-        ASKS["igor2-88g.879"] = ask("igor2-88g.879", "Renew the gym for a year?", [
-            ("yes", "Renew for the whole year at the old price, with the classes and the pool both included",
-             "The price holds only if we renew before the end of the month; after that it goes up"),
-            ("no", "Let it lapse and pay by the visit while the knee heals", "Cheaper if fewer than six visits a month"),
-        ], default="yes")
     ASKS["igor2-88g.880"] = ask("igor2-88g.880", "Move the review to Monday?",
                                 [("move", "Move it", ""), ("keep", "Keep Friday", "")], expires_in=-3600,
                                 thread="igor2-88g.880")
