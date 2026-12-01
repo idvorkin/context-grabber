@@ -841,14 +841,16 @@ final class ChatModel: ObservableObject {
   // MARK: Writing
 
   /// The + (#536): an empty thread with the ordinary bar, not a sheet. `voice`: the button beside it (#637), the same
-  /// thread with its mic tapped as it opens.
-  func openNewChat(from source: String, voice: Bool = false) {
+  /// thread with its mic tapped as it opens. `direct` (#1578, story 577): a link, Shortcut or menu, which lands on the
+  /// new chat in one hop: no push sliding over the list, and a new chat already open is kept rather than reopened.
+  func openNewChat(from source: String, voice: Bool = false, direct: Bool = false) {
     // #1365: what the + found, so a tap that opens nothing says why. `was_open` is a new chat already flagged open.
     let wasOpen = newChatOpen
     log.event(
       "ui",
       [
         "action": "open_new_chat", "from": source, "voice": voice, "was_open": wasOpen, "list": listOnScreen,
+        "direct": direct,
         "thread": openThread ?? "",
       ])
     newChatVoice.open(voice: voice)
@@ -857,6 +859,13 @@ final class ChatModel: ObservableObject {
     Task { [weak self] in
       try? await Task.sleep(for: .milliseconds(HomeStack.coverSettles + 1500))
       self?.checkNewChatShown(tap: tap, wasOpen: wasOpen, from: source)
+    }
+    if direct {
+      // One update, no animation: a Chat coming up shows the new chat at once, and one in front shows it in place.
+      var instant = Transaction()
+      instant.disablesAnimations = true
+      withTransaction(instant) { newChatOpen = true }
+      return
     }
     guard wasOpen else {
       newChatOpen = true

@@ -123,7 +123,8 @@ public enum HomeStack {
   /// home window. `ownWindow`: the route's screen is in a window of its own.
   ///
   /// Whatever is in front goes, then the route's screen comes up. The screen already in front stays when the link
-  /// starts nothing; the call screen stays either way (a live call is brought forward, not restarted). Home has
+  /// starts nothing; the call screen stays either way (a live call is brought forward, not restarted), and so does
+  /// Chat for a new chat, which it opens in place (#1578). Home has
   /// nothing to bring up, so a link home closes what is in front and waits for nothing (#818).
   public static func go(to route: AppRoute, up: Set<Screen>, ownWindow: Bool) -> [Step] {
     // The supermix is another app: nothing here needs to move.
@@ -132,6 +133,8 @@ public enum HomeStack {
     if ownWindow { return [.present(route)] }
     if front(of: up) == screen {
       if screen == .call { return [.showHomeWindow, .present(route)] }
+      // #1578, story 577: no multi-hop. Chat opens a new chat where it is, rather than closing and opening again.
+      if route == .newChat { return [.showHomeWindow, .present(route)] }
       if !route.starts { return [.showHomeWindow] }
     }
     // What a link closes: the screens a route names. A sheet over home stays up.

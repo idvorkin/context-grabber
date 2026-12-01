@@ -2320,6 +2320,32 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 
 ---
 
+### User Story 577:
+
+- **Summary:** A link lands straight on its destination, with no screen in between
+- **Status:** native app only: in progress
+- **Issues:** [#1578](https://github.com/idvorkin/context-grabber/issues/1578)
+- **Spec:** [Links](../superpowers/specs/2026-10-06-native-links-design.md)
+
+#### Use Case:
+- **As someone** who opens Grabber from the widget, a Shortcut or a link
+- **I want** the link to take me straight to where it names
+- **so that** one tap is one hop, never a "multi-putt" through the home screen and a list first
+
+#### Acceptance Criteria:
+- **Scenario:** Start a chat while Chat is already open
+- **Given:** Chat is open on its list or in a thread, and the app is in the background
+- **When:** I tap *Start a chat* on the big widget (`grabbernative://chat?new=1`)
+- **Then:** the new, empty Larry chat is on screen with the keyboard up, Chat is not closed and opened again, and
+  neither the home screen nor the chat list shows in between
+
+- **Scenario:** Start a chat from the home screen, or with the app not running
+- **Given:** the app shows its home screen, or isn't running
+- **When:** I tap *Start a chat*
+- **Then:** Chat comes up already on the new chat with the keyboard up; the chat list never shows first
+
+---
+
 ### User Story 576:
 
 - **Summary:** A link opens a new Larry chat
