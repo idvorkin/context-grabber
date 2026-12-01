@@ -53,6 +53,16 @@ iPad) from anywhere, installed and updated by the TestFlight app, with no cable 
   whoever builds it, so a build number points back to its commit as well as the stamp does.
 - Uploading the same commit twice is refused by App Store Connect (the number is taken); that is the right outcome.
   An explicit build number can be given for the rare case that needs one.
+- **Every build carries it, not only TestFlight's (#1585).** A cable or network install, a build from Xcode, a
+  simulator run and the Mac build all get the same number for the same commit, and name that commit. So About on the
+  phone reads "2.0.0 (4259)" with commit 4f24aab0, the same as that build's row on the Cockpit's builds page.
+- **Why it matters beyond the label.** On 2026-12-01 Igor tapped Install on 4259 from the builds page. iOS said it
+  installed, but the phone kept the cable build, which read "2.0.0 (1)". The likely cause (not yet proven) is that iOS
+  compares the over-the-air manifest's version with what is installed and treats an equal one as already installed. So
+  a build with a number that only ever goes up is what makes an over-the-air install replace a cable build, and the
+  Cockpit's manifest carries that build number too (Larry's side).
+- When the history can't be counted (a shallow clone), the build still succeeds, keeps the project's placeholder and
+  says why in the build log. It never invents a number.
 
 ## What a TestFlight build gives up
 

@@ -183,6 +183,8 @@ native-test-host:
     scripts/native/test-testflight.sh
     # Stories 1027-1029 (bead context-grabber-omes): just ota's arguments and dry run; ota-watch's batch rule and post.
     scripts/native/test-ota.sh
+    # Story 1903 (#1585): every build carries the commit count as its build number and names its commit.
+    scripts/native/test-stamp-build-number.sh
     # #943: URL loading on Linux needs FoundationNetworking. Bead cmk: check Apple-only imports against Linux branches,
     # including #if canImport and #if os, on the Mac host rung.
     scripts/native/test-linux-imports.sh

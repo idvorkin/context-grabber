@@ -1144,6 +1144,28 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+### User Story 1903:
+
+- **Summary:** Every build says the same build number and commit as the builds page
+- **Status:** implemented in this PR; verified on the host rung (`scripts/native/test-stamp-build-number.sh`) and the Mac build
+- **Issues:** [#1585](https://github.com/idvorkin/context-grabber/issues/1585)
+
+#### Use Case:
+- **As Igor,** comparing the app's About with the Cockpit's builds page
+- **I want to** see the same "2.0.0 (4259)" and commit in both, with a number that only grows
+- **so that** I can tell which build I'm running, and an over-the-air install of a newer build replaces a cable one
+  ([spec](../superpowers/specs/2026-11-20-testflight-lane-design.md#the-build-number))
+
+#### Acceptance Criteria:
+- **Scenario:** A cable, network, Xcode, simulator or Mac build
+- **Given:** no build number or commit passed in for the build
+- **When:** the app and its extensions are built
+- **Then:** each carries the number of commits up to the built commit as its build number, and the app names that commit
+- **And:** About reads "2.0.0 (<that number>)" with that commit, as the builds page does, and the next commit's build has a larger number
+- **And:** a build whose number was passed in (TestFlight, the over-the-air package) keeps it; a shallow clone keeps "1" and says why in the build log without failing the build
+
+---
+
 ### User Story 1012:
 
 - **Summary:** The TestFlight lane says what is missing before it spends a build
