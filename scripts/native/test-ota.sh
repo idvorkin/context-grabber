@@ -137,7 +137,10 @@ expect $? "ota: one failed extraction rejects a partially readable IPA" 78 "can'
 
 cat >"$tmp/bin/just" <<'STUB'
 #!/usr/bin/env bash
-[ "$*" = 'testflight --export-only' ]
+# ota archives only: it must never ask testflight for the App Store export (a distribution certificate it can't get
+# with a Developer-role key; 2026-12-01). Any other call fails the run.
+printf '%s\n' "$*" >>"${JUST_CALLS:-/dev/null}"
+[ "$*" = 'testflight --archive-only' ]
 STUB
 cat >"$tmp/bin/mkdir" <<'STUB'
 #!/usr/bin/env bash
@@ -165,7 +168,7 @@ published=$builds/grabber-$short.ipa
 printf 'known good' >"$published"
 run_ota() {
   env -u ASC_KEY_ID -u ASC_ISSUER_ID -u ASC_KEY_PATH TESTFLIGHT_LOCAL="$tmp/no-local" \
-    PATH="$tmp/bin:$PATH" OTA_LOCKED=1 OTA_HOST=me@box OTA_DIR="$builds" FAKE_IPA="$1" \
+    PATH="$tmp/bin:$PATH" OTA_LOCKED=1 OTA_HOST=me@box OTA_DIR="$builds" FAKE_IPA="$1" JUST_CALLS="$tmp/just-calls" \
     "$repo/scripts/native/ota.sh" >"$out" 2>&1
 }
 run_ota "$corrupt"
@@ -180,6 +183,9 @@ run_ota "$ipa"
 expect $? "ota: a complete copy is published" 0 "ota-built: 2.0.0 1 $short $base"
 cmp -s "$published" "$ipa" && ok "ota: the published bytes match the complete export" ||
   bad "ota: the published bytes match the complete export"
+grep -qx 'testflight --archive-only' "$tmp/just-calls" && ! grep -qv -x 'testflight --archive-only' "$tmp/just-calls" &&
+  ok "ota: archives with --archive-only and never asks for the App Store export" ||
+  bad "ota: archives with --archive-only and never asks for the App Store export ($(tr '\n' ';' <"$tmp/just-calls"))"
 
 # The App Store Connect key (asc-key.sh): without one the export is unchanged; with one it carries all three flags,
 # so a locked Mac doesn't hold it (BugKit's guard, bug-kit story 028), and never prints the key's ids or path.

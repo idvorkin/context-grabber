@@ -2303,7 +2303,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** With an App Store Connect key, an over-the-air or TestFlight build signs on a locked Mac
 - **Status:** implemented in [595901d9](https://github.com/idvorkin/context-grabber/commit/595901d9), [569bd5e4](https://github.com/idvorkin/context-grabber/commit/569bd5e4), [92475105](https://github.com/idvorkin/context-grabber/commit/92475105), [6e0d4e51](https://github.com/idvorkin/context-grabber/commit/6e0d4e51), [9d52eacf](https://github.com/idvorkin/context-grabber/commit/9d52eacf); verified on the host rung by `scripts/native/test-ota.sh` (with a key the export passes all three key flags, the plan names the key, and its ids and path are never printed) and `scripts/native/test-testflight.sh` (with a key, from the environment, the ignored local file, or a worktree's main checkout, the plan names the key and never prints it; a real `--export-only` run against stand-in build tools passes all three flags on both the archive and the export). Proved on the real Mac 2026-12-01 (15:04:59Z): with the screen locked, a keyed development export succeeded with a signed .ipa, and the account was still there after the unlock; BugKit 0.3.21 lets the keyed build start locked and ignores the `Failed to load credentials` line xcodebuild logs for it. `scripts/native/test-testflight.sh` also loads the key under macOS's /bin/bash 3.2.
-- **Issues:** Igor, 2026-11-30/12-01: /builds waited all day on a locked Mac; "Let's figure out how to get lock screen signing working"
+- **Issues:** Igor, 2026-11-30/12-01: /builds waited all day on a locked Mac; "Let's figure out how to get lock screen signing working". 2026-12-01: the first keyed `just ota` failed in the App Store export (Cloud signing permission error, exit 70), fixed by archiving only
 
 #### Use Case:
 - **As Igor,** who leaves the Mac locked while agents keep building
@@ -2315,6 +2315,11 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` in the environment or the ignored local file (in a pool slot or other worktree, the main checkout's copy when the slot has none), the key file readable and outside the repository
 - **When:** `just ota` or `just testflight` runs, locked or not
 - **Then:** every `xcodebuild` that updates provisioning passes the key, the plan says it provisions with the App Store Connect key, the key's ids and path are never printed, and BugKit's guard starts it without waiting for an unlock
+
+- **Scenario:** An over-the-air build with a Developer-role key
+- **Given:** the key can provision but not use cloud distribution signing (Developer role)
+- **When:** `just ota` runs
+- **Then:** it archives only and exports development-signed, never making the App Store export, so it publishes to /builds; `just testflight`'s App Store export still needs a key whose role allows cloud distribution signing
 
 ### User Story 1902:
 

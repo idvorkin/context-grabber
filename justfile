@@ -325,12 +325,13 @@ native-run-device: native-build-device
 
 # The current commit to TestFlight, beside the cable install (#1012, stories 1011-1013; docs/TESTING.md "TestFlight"):
 # a Release archive with the build stamps, signed for App Store distribution, uploaded with the App Store Connect key
-# (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH, or the ignored scripts/native/testflight.local). --export-only needs no key.
+# (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH, or the ignored scripts/native/testflight.local). --export-only needs no key;
+# --archive-only makes no App Store export at all (what ota builds on).
 testflight *args: native-project
     scripts/native/testflight.sh {{args}}
 
 # A development build of main over the air (bead context-grabber-omes, stories 1027-1028; docs/DEPLOYING.md): archived as
-# testflight --export-only does, exported development-signed, checked that its profile lists the iPad, and copied to
+# testflight --archive-only (no App Store export), exported development-signed, checked that its profile lists the iPad, and copied to
 # the Cockpit's /builds as grabber-<sha>.ipa (OTA_HOST, OTA_DIR). --dry-run builds nothing; --check-ipa <ipa> only checks.
 [positional-arguments]
 ota *args:
