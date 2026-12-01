@@ -2320,6 +2320,48 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 
 ---
 
+### User Story 578:
+
+- **Summary:** Start a chat from the home screen opens Chat already on the new chat
+- **Status:** native app only: implemented in [2a78ca9e8](https://github.com/idvorkin/context-grabber/commit/2a78ca9e8); verified by `HomeStackTests` (host: a new-chat link from home opens Chat at once) and `LinksDirectUITests.testStartAChatFromHomeNeverShowsTheList` passing on the iPhone 17 simulator (the link through iOS: the chat list never showed); the phone in the next install
+- **Issues:** [#1578](https://github.com/idvorkin/context-grabber/issues/1578)
+- **Spec:** [Links](../superpowers/specs/2026-10-06-native-links-design.md)
+
+#### Use Case:
+- **As someone** who starts a Larry chat from the widget while Grabber is on its home screen or not running
+- **I want** Chat to open already on the new chat
+- **so that** I can start typing without the chat list flashing up first
+
+#### Acceptance Criteria:
+- **Scenario:** Start a chat from the home screen, or with the app not running
+- **Given:** the app shows its home screen, or isn't running
+- **When:** I tap *Start a chat*
+- **Then:** Chat comes up already on the new chat with the keyboard up; the chat list never shows first
+
+---
+
+### User Story 577:
+
+- **Summary:** A link lands straight on its destination, with no screen in between
+- **Status:** native app only: implemented in [2a78ca9e8](https://github.com/idvorkin/context-grabber/commit/2a78ca9e8); verified by `HomeStackTests` (host: a new-chat link with Chat in front opens in place, from home at once, with Chat under another screen it still closes that one) and `LinksDirectUITests` passing on the iPhone 17 simulator (the link through iOS: from Chat the list never left and nothing else showed before *New chat*); its cases from a thread opened from the list or by a link, and from a new chat already sent from, run against the fake Cockpit in `scripts/native/test-chat-ui.sh` and are not yet run; the phone in the next install
+- **Issues:** [#1578](https://github.com/idvorkin/context-grabber/issues/1578)
+- **Spec:** [Links](../superpowers/specs/2026-10-06-native-links-design.md)
+
+#### Use Case:
+- **As someone** who opens Grabber from the widget, a Shortcut or a link
+- **I want** the link to take me straight to where it names
+- **so that** one tap is one hop, never a "multi-putt" through the home screen and a list first
+
+#### Acceptance Criteria:
+- **Scenario:** Start a chat while Chat is already open
+- **Given:** Chat is open on its list or in a thread, and the app is in the background
+- **When:** I tap *Start a chat* on the big widget (`grabbernative://chat?new=1`)
+- **Then:** the new, empty Larry chat is on screen with the keyboard up, Chat is not closed and opened again, and
+  neither the home screen nor the chat list shows in between; a new chat I had already sent from is a thread now,
+  so a fresh, empty one replaces it in place, while one I am still writing stays as it is
+
+---
+
 ### User Story 576:
 
 - **Summary:** A link opens a new Larry chat

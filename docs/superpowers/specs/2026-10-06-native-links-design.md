@@ -73,6 +73,14 @@ the cutover registers `grabber` and every saved link keeps working.
   link during a breathing session ends the session and starts the workout. A call carries on behind any screen,
   as it does when its own screen is closed. A link to the screen already in front with nothing to start leaves
   it as it is.
+- **A link lands directly on its destination: never a multi-hop** (Igor, 2026-12-01, #1578: "I never want
+  multi-putt. I want a deep link directly into where I'm going"). Between the tap and the destination no other screen
+  shows: not the home screen, not a list the destination sits in, not a push sliding over that list. A link whose
+  screen is already in front opens its destination there, in place, instead of closing that screen and opening it
+  again: a new-chat link from Chat (its list or any thread) goes straight to the new chat. A new chat still being
+  written is kept; one already sent from is a thread now, and a fresh, empty new chat replaces it in place. A link that opens a screen
+  opens it already on the destination, so `grabbernative://chat?new=1` brings Chat up on the new chat with the
+  keyboard up, not on the list with the new chat pushed over it. This holds cold (the app not running) and warm.
 - **Who wins when links come close together** (#818). Closing a screen takes a moment before another can come up, so
   a link that closed something waits until what it closed has finished going down, and its screen comes up then: as
   soon as the last one is gone, never after a fixed pause, and never more than about 0.7 s even if a closing screen

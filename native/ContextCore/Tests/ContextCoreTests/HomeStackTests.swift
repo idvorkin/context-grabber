@@ -171,6 +171,23 @@ final class HomeStackTests: XCTestCase {
       go(thread, up: [.chat]), [.showHomeWindow, .close(.chat), .wait(milliseconds: 700), .present(thread)])
   }
 
+  // #1578, story 577: no multi-hop. A new-chat link with Chat in front opens the new chat in place: Chat is not
+  // closed, the home screen never shows, and nothing waits.
+  func testANewChatLinkWithChatInFrontOpensItInPlace() {
+    XCTAssertEqual(go(.newChat, up: [.chat]), [.showHomeWindow, .present(.newChat)])
+    XCTAssertEqual(go(.newChat, up: [.chat, .eulogySong]), [.showHomeWindow, .present(.newChat)], "a sheet stays")
+  }
+
+  func testANewChatLinkFromHomeShowsAtOnce() {
+    XCTAssertEqual(go(.newChat, up: []), [.showHomeWindow, .present(.newChat)])
+  }
+
+  func testANewChatLinkWithChatUnderAnotherScreenStillClosesWhatIsInFront() {
+    XCTAssertEqual(
+      go(.newChat, up: [.chat, .timer]),
+      [.showHomeWindow, .close(.timer), .close(.chat), .wait(milliseconds: 700), .present(.newChat)])
+  }
+
   func testTheCallScreenInFrontStaysAndIsPresentedAgain() {
     XCTAssertEqual(go(.call(via: .eleven), up: [.call]), [.showHomeWindow, .present(.call(via: .eleven))])
     // Under another cover it is not in front: it closes and comes back.

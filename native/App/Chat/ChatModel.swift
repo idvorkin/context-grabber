@@ -23,6 +23,10 @@ final class ChatModel: ObservableObject {
   @Published var linkThread: String?
   /// The + (#536): a new, empty thread is on screen, its first Send starts it.
   @Published var newChatOpen = false
+  /// Which new chat is on screen: a fresh one replaces, in place, one whose first message has gone (#1578).
+  @Published private(set) var newChatID = 0
+  /// The open new chat's first message has gone, so it is a thread now and no longer a new chat to keep.
+  private var newChatSent = false
   private var newChatVoice = ChatNewChatVoice()
   /// The last archive from the list, offered back for five seconds (#589); the archive sets it.
   @Published var undoArchive: [ChatSummary] = []
@@ -841,14 +845,17 @@ final class ChatModel: ObservableObject {
   // MARK: Writing
 
   /// The + (#536): an empty thread with the ordinary bar, not a sheet. `voice`: the button beside it (#637), the same
-  /// thread with its mic tapped as it opens.
-  func openNewChat(from source: String, voice: Bool = false) {
+  /// thread with its mic tapped as it opens. `direct` (#1578, story 577): a link, Shortcut or menu, which lands on the
+  /// new chat in one hop: no push sliding over the list, and a new chat already open is kept while nothing has been
+  /// sent from it; one that has is replaced in place by a fresh one.
+  func openNewChat(from source: String, voice: Bool = false, direct: Bool = false) {
     // #1365: what the + found, so a tap that opens nothing says why. `was_open` is a new chat already flagged open.
     let wasOpen = newChatOpen
     log.event(
       "ui",
       [
         "action": "open_new_chat", "from": source, "voice": voice, "was_open": wasOpen, "list": listOnScreen,
+        "direct": direct,
         "thread": openThread ?? "",
       ])
     newChatVoice.open(voice: voice)
@@ -858,6 +865,18 @@ final class ChatModel: ObservableObject {
       try? await Task.sleep(for: .milliseconds(HomeStack.coverSettles + 1500))
       self?.checkNewChatShown(tap: tap, wasOpen: wasOpen, from: source)
     }
+    if direct {
+      // One update, no animation: a Chat coming up shows the new chat at once, and one in front shows it in place.
+      var instant = Transaction()
+      instant.disablesAnimations = true
+      withTransaction(instant) {
+        if wasOpen && newChatSent { newChatID += 1 }
+        newChatOpen = true
+      }
+      newChatSent = false
+      return
+    }
+    newChatSent = false
     guard wasOpen else {
       newChatOpen = true
       return
@@ -899,6 +918,7 @@ final class ChatModel: ObservableObject {
   /// `id` so a new chat's screen can follow its first message to the thread it lands in.
   func send(_ draft: inout InboxDraft, thread: String?, id: String = UUID().uuidString.lowercased()) throws {
     try inbox.add(&draft, id: id, thread: thread)
+    if thread == nil { newChatSent = true }
     if let thread { Task { await load(thread, markSeen: false) } }
   }
 

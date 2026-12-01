@@ -41,7 +41,7 @@ extension AppModel {
   /// Chat on a new empty chat, as its + (or the mic beside it) would: the hook, and the Mac's New Chat (#745).
   func newChat(from source: String, voice: Bool = false) {
     openInbox(from: source)
-    chat.openNewChat(from: source, voice: voice)
+    chat.openNewChat(from: source, voice: voice, direct: true)
   }
 
   /// #745, stories 734-735: whether the Mac's New Chat can open one without closing what is in front.

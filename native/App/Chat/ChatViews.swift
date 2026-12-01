@@ -285,7 +285,7 @@ struct ChatListView: View {
       }
     }
     .navigationDestination(isPresented: $chat.newChatOpen) {
-      ChatThreadView(newChat: chat, voice: voice, logger: logger)
+      ChatThreadView(newChat: chat, voice: voice, logger: logger).id(chat.newChatID)
     }
     .navigationDestination(
       isPresented: Binding(get: { peekKey != nil }, set: { if !$0 { peekKey = nil } })
