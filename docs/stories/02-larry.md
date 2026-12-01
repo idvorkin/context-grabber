@@ -4008,7 +4008,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1712:
 
 - **Summary:** A chat row has no chevron
-- **Status:** implemented; checked on the simulator by the list's screenshot from `ChatThreadPiecesUITests` (rung 2: the chevron is not an accessibility element, so no assertion can see it); phone verification is pending the lead's install
+- **Status:** implemented in [d72df777](https://github.com/idvorkin/context-grabber/commit/d72df777); checked on the simulator by the list's screenshot from `ChatThreadPiecesUITests` (rung 2: the chevron is not an accessibility element, so no assertion can see it); phone verification is pending the lead's install
 - **Issues:** [#1579](https://github.com/idvorkin/context-grabber/issues/1579)
 - **Spec:** [Native chat — Dense on the iPhone](../superpowers/specs/2026-10-25-native-chat-design.md)
 
