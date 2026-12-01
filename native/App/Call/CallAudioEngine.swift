@@ -31,9 +31,10 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   private var playerFormat: AVAudioFormat?
   private var outRate = 24000.0
   private var micListener: (([Float], Double) -> Void)?
-  private var tapInstalled = false
   /// #1574: the format the microphone's tap was armed with, for the route-change log.
   private var tapFormat: MicTapFormat?
+  private var loggedMicRoute: MicRoute?
+  private var outgoingTap: (previousPorts: [[String]], ports: [[String]], fields: [String: Any])?
   private var paused = false
   private var armedAt = 0.0
   private var lastBufferAt = 0.0
@@ -345,8 +346,9 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   }
 
   /// The route as the devices line names it: `iPhone Microphone · Speaker`.
-  static func describeRoute() -> String {
-    let route = AVAudioSession.sharedInstance().currentRoute
+  static func describeRoute(
+    _ route: AVAudioSessionRouteDescription = AVAudioSession.sharedInstance().currentRoute
+  ) -> String {
     let input = route.inputs.map(\.portName).joined(separator: ", ")
     let output = route.outputs.map(\.portName).joined(separator: ", ")
     return "\(input.isEmpty ? "no microphone" : input) · \(output.isEmpty ? "no output" : output)"
@@ -463,25 +465,41 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   /// #1574, story 088: what a route change did to the microphone's format. The tap keeps the format it was armed
   /// with; a headset that takes over mid-call can run the input at another rate. Logged, not acted on, until a call
   /// shows whether a stale tap is what goes quiet.
-  private func tapFormatState() -> [String: Any] {
-    guard let engine, tapInstalled, let tapFormat else { return ["tap_armed": false] }
-    let node = engine.inputNode.outputFormat(forBus: 0)
-    let input = MicTapFormat(rate: node.sampleRate, channels: Int(node.channelCount))
-    return [
-      "tap_armed": true, "tap_rate": tapFormat.rate, "tap_channels": tapFormat.channels,
-      "input_rate": input.rate, "input_channels": input.channels,
-      "input_hw_rate": engine.inputNode.inputFormat(forBus: 0).sampleRate, "session_rate": session.sampleRate,
-      "tap_stale": tapFormat.isStale(against: input),
-    ]
+  private func tapFormatState(sessionRate: Double) -> [String: Any] {
+    var fields: [String: Any] = ["tap_armed": tapFormat != nil, "session_rate": sessionRate]
+    if let tapFormat {
+      fields["tap_rate"] = tapFormat.rate
+      fields["tap_channels"] = tapFormat.channels
+    }
+    if let node = engine?.inputNode {
+      let format = node.outputFormat(forBus: 0)
+      let input = MicTapFormat(rate: format.sampleRate, channels: Int(format.channelCount))
+      fields["input_rate"] = input.rate
+      fields["input_channels"] = input.channels
+      fields["input_hw_rate"] = node.inputFormat(forBus: 0).sampleRate
+      if let stale = tapFormat?.isStale(against: input) { fields["tap_stale"] = stale }
+    }
+    return fields
+  }
+
+  private func removeMicTap(from engine: AVAudioEngine) {
+    guard tapFormat != nil else { return }
+    if let loggedMicRoute {
+      let current = micRoute(session.currentRoute)
+      if current != loggedMicRoute, outgoingTap?.ports != current.ports {
+        outgoingTap = (loggedMicRoute.ports, current.ports, tapFormatState(sessionRate: current.rate))
+      }
+    }
+    engine.inputNode.removeTap(onBus: 0)
+    tapFormat = nil
   }
 
   private func armTap() throws {
     guard let engine else { throw CallAudioError("no audio engine") }
     let input = engine.inputNode
-    if tapInstalled { input.removeTap(onBus: 0) }
+    removeMicTap(from: engine)
     let format = input.outputFormat(forBus: 0)
     guard format.sampleRate > 0, format.channelCount > 0 else {
-      tapInstalled = false
       throw CallAudioError("no microphone input (format \(format))")
     }
     micDeadline = currentMicDeadline()
@@ -503,7 +521,6 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       let samples = Array(UnsafeBufferPointer(start: data[0], count: Int(buffer.frameLength)))
       self.queue.async { self.onTapBuffer(samples, rate: rate) }
     }
-    tapInstalled = true
     tapFormat = MicTapFormat(rate: rate, channels: Int(format.channelCount))
     armedAt = nowMs
     lastBufferAt = 0
@@ -671,7 +688,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       lock.withLock { publishedMicDeadline = micDeadline }
     }
     let mic = CallWatchdog.mic(
-      now: now, armed: tapInstalled && micListener != nil, paused: paused, armedAt: armedAt, lastBufferAt: lastBufferAt,
+      now: now, armed: tapFormat != nil && micListener != nil, paused: paused, armedAt: armedAt, lastBufferAt: lastBufferAt,
       startupDeadlineMs: starting ? micDeadline.ms : CallWatchdog.micStallMs)
     if mic == .stalled {
       if micStalls < CallWatchdog.micStallsBeforeGivingUp {
@@ -759,8 +776,43 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
 
   // MARK: - interruptions and route changes
 
+  private struct MicRoute: Equatable {
+    let ports: [[String]]
+    let rate: Double
+    let channels: Int
+  }
+
+  private static func ports(_ route: AVAudioSessionRouteDescription) -> [[String]] {
+    [route.inputs.map(\.uid), route.outputs.map(\.uid)]
+  }
+
+  private func micRoute(_ route: AVAudioSessionRouteDescription) -> MicRoute {
+    MicRoute(ports: Self.ports(route), rate: session.sampleRate, channels: session.inputNumberOfChannels)
+  }
+
+  private func logRouteChange(reason: String, previousPorts: [[String]]?) {
+    guard loggedMicRoute != nil else { return }
+    let route = session.currentRoute
+    let current = micRoute(route)
+    var fields = tapFormatState(sessionRate: current.rate)
+    fields["action"] = "route_change"
+    fields["reason"] = reason
+    fields["route"] = Self.describeRoute(route)
+    if let outgoingTap {
+      if outgoingTap.ports != current.ports {
+        self.outgoingTap = nil
+      } else if previousPorts == nil || previousPorts == outgoingTap.previousPorts {
+        for (key, value) in outgoingTap.fields { fields["before_rearm_\(key)"] = value }
+        self.outgoingTap = nil
+      }
+    }
+    loggedMicRoute = current
+    log("call_audio", fields)
+  }
+
   private func observe() {
     guard observers.isEmpty else { return }
+    loggedMicRoute = micRoute(session.currentRoute)
     let center = NotificationCenter.default
     observers.append(
       center.addObserver(forName: AVAudioSession.interruptionNotification, object: session, queue: nil) {
@@ -774,11 +826,9 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
         [weak self] note in
         let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt ?? 0
         let reason = AVAudioSession.RouteChangeReason(rawValue: raw).map(Self.name) ?? "\(raw)"
-        self?.queue.async {
-          guard let self else { return }
-          let fields: [String: Any] = ["action": "route_change", "reason": reason, "route": Self.describeRoute()]
-          self.log("call_audio", fields.merging(self.tapFormatState(), uniquingKeysWith: { old, _ in old }))
-        }
+        let previous = note.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription
+        let previousPorts = previous.map(Self.ports)
+        self?.queue.async { self?.logRouteChange(reason: reason, previousPorts: previousPorts) }
       })
     observers.append(
       center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: session, queue: nil) {
@@ -852,13 +902,11 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     if let configObserver { NotificationCenter.default.removeObserver(configObserver) }
     configObserver = nil
     if let engine {
-      if tapInstalled { engine.inputNode.removeTap(onBus: 0) }
+      removeMicTap(from: engine)
       if mixTapInstalled { engine.mainMixerNode.removeTap(onBus: 0) }
       player?.stop()
       engine.stop()
     }
-    tapInstalled = false
-    tapFormat = nil
     mixTapInstalled = false
     engine = nil
     lock.withLock { publishedVoiceProcessing = nil }
@@ -869,6 +917,8 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   private func teardown() {
     watchdog?.cancel()
     watchdog = nil
+    loggedMicRoute = nil
+    outgoingTap = nil
     teardownEngineOnly()
     for o in observers { NotificationCenter.default.removeObserver(o) }
     observers = []

@@ -5,21 +5,24 @@ import XCTest
 
 final class MicTapFormatTests: XCTestCase {
   func testTheSameFormatIsNotStale() {
-    XCTAssertFalse(MicTapFormat(rate: 48000, channels: 1).isStale(against: .init(rate: 48000, channels: 1)))
+    XCTAssertEqual(MicTapFormat(rate: 48000, channels: 1).isStale(against: .init(rate: 48000, channels: 1)), false)
   }
 
   /// The 2026-11-30 call: armed at 48000 Hz on the USB receiver, the AirPods headset then ran at 24000 Hz.
   func testAHeadsetAtAnotherRateIsStale() {
-    XCTAssertTrue(MicTapFormat(rate: 48000, channels: 1).isStale(against: .init(rate: 24000, channels: 1)))
+    XCTAssertEqual(MicTapFormat(rate: 48000, channels: 1).isStale(against: .init(rate: 24000, channels: 1)), true)
   }
 
   func testAnotherChannelCountIsStale() {
-    XCTAssertTrue(MicTapFormat(rate: 48000, channels: 1).isStale(against: .init(rate: 48000, channels: 2)))
+    XCTAssertEqual(MicTapFormat(rate: 48000, channels: 1).isStale(against: .init(rate: 48000, channels: 2)), true)
   }
 
   /// Mid-switch the input can report no format at all; that is not a verdict either way.
   func testAnInputWithNoFormatYetIsNotJudged() {
-    XCTAssertFalse(MicTapFormat(rate: 48000, channels: 1).isStale(against: .init(rate: 0, channels: 0)))
-    XCTAssertFalse(MicTapFormat(rate: 48000, channels: 1).isStale(against: .init(rate: 24000, channels: 0)))
+    let armed = MicTapFormat(rate: 48000, channels: 1)
+    XCTAssertNil(armed.isStale(against: .init(rate: 0, channels: 0)))
+    XCTAssertNil(armed.isStale(against: .init(rate: 0, channels: 1)))
+    XCTAssertNil(armed.isStale(against: .init(rate: 24000, channels: 0)))
+    XCTAssertNil(armed.isStale(against: .init(rate: .infinity, channels: 1)))
   }
 }

@@ -259,17 +259,12 @@ Part of the [user stories](README.md); persona and format are described there.
 - **so that** a dead direction costs a short gap, not a hang-up and a redial
 
 #### Acceptance Criteria:
-- **Scenario:** The microphone stalls mid-call
-- **Given:** a call is live and captions are flowing
-- **When:** a route change kills the microphone tap (plugging and unplugging a USB mic)
-- **Then:** within about two seconds Diagnostics shows *mic stalled … → re-arming (1/3)*, my next sentence is captioned, and no error is on screen
+- **Scenario:** The microphone changes route mid-call
+- **Given:** a call is live with the microphone armed and captions flowing
+- **When:** I unplug a USB mic and AirPods take over as the headset
+- **Then:** the session log shows the armed tap format, the available input and hardware measurements, and the session rate. It reports a match or mismatch when it has a usable input format and preserves the outgoing readings if the tap was already replaced for the switch. If the tap stalls, within about two seconds Diagnostics shows *mic stalled … → re-arming (1/3)*, my next sentence is captioned, and no error is on screen.
 
-- **Scenario:** A route change says what it did to the microphone's format
-- **Given:** a call is live with the microphone armed
-- **When:** the route changes (a USB mic unplugged, AirPods taking over as headset)
-- **Then:** the session log's route change names the format the microphone was armed at, the format the input runs at now and the session's rate, and says when the two disagree, so a call that goes quiet after the switch can be told apart from a mic that was already silent
-
-- **Issues:** [#1574](https://github.com/idvorkin/context-grabber/issues/1574) (2026-11-30, Tony call a4c3f9e91d3f): the USB receiver *S70-RX-C* delivered exact zeros from the start, the heal's restart did not help, and *the microphone is delivering silence* showed at +8 s; when it went away (*oldDeviceUnavailable*) the AirPods took over and audio came back (*audio_back*, speech), but no words were captioned before the hang-up 12 s later. The armed tap still said 48000 Hz while the session ran at 24000 Hz on the headset; whether that mismatch garbled the audio is not settled, so this change logs it (instrument first) rather than guessing a fix
+- **Issues:** [#1574](https://github.com/idvorkin/context-grabber/issues/1574) (2026-11-30): the USB receiver *S70-RX-C* delivered exact zeros from the start, the heal's restart did not help, and *the microphone is delivering silence* showed at +8 s. When it went away (*oldDeviceUnavailable*), AirPods took over and audio came back (*audio_back*, speech), but no words were captioned before the hang-up 12 s later. The armed tap still reported 48000 Hz while the session ran at 24000 Hz on the headset. The new readings can show whether a future switch leaves a tap armed at a different format from its input.
 
 ---
 

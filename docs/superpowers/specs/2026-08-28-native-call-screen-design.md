@@ -1095,6 +1095,11 @@ delivers is separate and unchanged: once per dead burst.
     seconds, and the ending with the final received/played pair.
     *Copy diagnostics* → paste: the same, plus build sha, state, and the
     current roster.
+    For a route change during a phone call, the session log shows the session
+    rate and available input measurements even before the mic arms. It says
+    whether the armed tap's rate and channel count match a usable input
+    format. If a re-arm already happened for the switch, the entry also shows
+    the outgoing tap and input readings from before that re-arm.
 26. **Calling.** Tap **Call Larry**: until the bridge answers, the middle of
     the screen shows a ring pulsing outward around a handset, *Calling
     Larry…*, and the backend's name; the status line reads *calling Larry…*
