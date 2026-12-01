@@ -136,8 +136,8 @@ minutes pass with no newer merge (a batch), it runs `just ota` and posts to Igor
 
 ## Signing
 
-- **Automatic signing, no API key.** `project.yml` sets the team and `CODE_SIGN_STYLE: Automatic`. The only credential is
-  the Apple ID signed into Xcode (Settings, Accounts). Profiles are cached in
+- **Automatic signing.** `project.yml` sets the team and `CODE_SIGN_STYLE: Automatic`. The credential is the Apple ID
+  signed into Xcode (Settings, Accounts), unless an App Store Connect key is set up (below). Profiles are cached in
   `~/Library/Developer/Xcode/UserData/Provisioning Profiles/`; a build whose cached profiles already cover the device
   and the entitlements signs offline.
 - **One signing build at a time** on the Mac, across every app and agent: `~/tmp/agent/locks/xcode-signing.lock`, taken
@@ -147,6 +147,19 @@ minutes pass with no newer merge (a batch), it runs `just ota` and posts to Igor
   nothing built; it holds the display awake during the build. It turns *No Accounts* or *Failed to load credentials*
   into exit 78: stop, tell Igor, never retry. He signs in again at Xcode, Settings, Accounts, and the next signing
   build runs first and alone.
+- **With an App Store Connect key, `ota` and `testflight` sign on a locked Mac.** When `ASC_KEY_ID`,
+  `ASC_ISSUER_ID` and `ASC_KEY_PATH` are set (the environment, else the gitignored `scripts/native/testflight.local`;
+  a pool slot or other worktree falls back to the main checkout's copy, so one file serves every slot; the key file
+  outside the repository), every `xcodebuild` in those two that passes `-allowProvisioningUpdates` also
+  passes the key (`-authenticationKeyPath`, `-authenticationKeyID`, `-authenticationKeyIssuerID`). Provisioning then
+  authenticates with the key and never reads Xcode's Apple ID, the read a locked screen denies, so BugKit's guard
+  (bug-kit story 028) lets it start without waiting. It must be a **team** key (individual keys can't provision). The
+  plans (`--dry-run`) say which credential a build uses; the key's values are never printed. Without the key nothing
+  changes. **Proved 2026-12-01:** with the screen locked, a keyed development export succeeded
+  with a signed .ipa (codesign from the login keychain works locked, so no separate build keychain is needed), and
+  Xcode's account was still there after the unlock. xcodebuild still logs `Failed to load credentials` during a keyed
+  run; BugKit 0.3.21's guard treats that as noise for a keyed build that succeeds. Cable and network installs
+  (`native-run-device`, `deploy`) don't use the key yet.
 
 ## Renewing the profile
 

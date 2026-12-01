@@ -13,7 +13,7 @@ bad() {
 }
 repo=$tmp/repo
 mkdir -p "$repo/scripts/native" "$repo/native" "$tmp/keys"
-cp -f "$here/testflight.sh" "$repo/scripts/native/"
+cp -f "$here/testflight.sh" "$here/asc-key.sh" "$repo/scripts/native/"
 printf 'settings:\n  base:\n    DEVELOPMENT_TEAM: TEAM\n    MARKETING_VERSION: "2.0.0"\n' >"$repo/native/project.yml"
 (
   cd "$repo" || exit 1
@@ -62,6 +62,12 @@ grep -qE "KEYID123|ISSUER456|AuthKey_T" "$out" && bad "the key's ids and path ar
 
 dry -- --export-only
 expect $? "export only: no key needed" 0 ", export only"
+expect 0 "export only, no key: provisioning uses Xcode's Apple ID" 0 "provisioning with Xcode's Apple ID"
+dry ASC_KEY_ID=KEYID123 ASC_ISSUER_ID=ISSUER456 ASC_KEY_PATH="$tmp/keys/AuthKey_T.p8" -- --export-only
+expect $? "export only, with a key: provisioning uses the key" 0 "provisioning with the App Store Connect key"
+grep -qE "KEYID123|ISSUER456|AuthKey_T" "$out" && bad "export only, with a key: never printed" || ok "export only, with a key: never printed"
+dry ASC_KEY_ID=KEYID123 ASC_ISSUER_ID=ISSUER456 ASC_KEY_PATH="$tmp/keys/missing.p8" -- --export-only
+expect $? "export only, unreadable key: falls back to the Apple ID" 0 "provisioning with Xcode's Apple ID"
 dry BUILD_NUMBER=41 -- --export-only
 expect $? "a build number given" 0 "2.0.0 (41)"
 dry -- --export-only --build-number 4x
@@ -76,5 +82,60 @@ expect $? "uncommitted changes, allowed" 0 ", export only"
 mkdir -p "$repo/native/App" && echo x >"$repo/native/App/New.swift"
 dry -- --export-only
 expect $? "an untracked source the build would compile" 65 "native/App/"
+
+# A pool slot or other worktree, with no key in its own checkout and TESTFLIGHT_LOCAL unset, finds the main checkout's.
+printf 'ASC_KEY_ID=SLOTKEY77\nASC_ISSUER_ID=slot-issuer-77\nASC_KEY_PATH=%s\n' "$tmp/keys/AuthKey_T.p8" \
+  >"$repo/scripts/native/testflight.local"
+slot=$tmp/slot
+git -C "$repo" worktree add -q --detach "$slot" || exit 1
+cp -f "$here/testflight.sh" "$here/asc-key.sh" "$slot/scripts/native/"
+(cd "$slot" && env -u ASC_KEY_ID -u ASC_ISSUER_ID -u ASC_KEY_PATH -u BUILD_NUMBER -u TESTFLIGHT_LOCAL \
+  scripts/native/testflight.sh --dry-run --export-only --allow-dirty) >"$out" 2>&1
+expect $? "a worktree uses the main checkout's key" 0 "provisioning with the App Store Connect key"
+grep -qE "SLOTKEY77|slot-issuer-77|AuthKey_T" "$out" && bad "a worktree: the main checkout's key is never printed" ||
+  ok "a worktree: the main checkout's key is never printed"
+
+# A real export-only run with a key, against stand-ins for xcodebuild, BugKit's guard and the logged xcodebuild: the
+# archive and the export each pass all three key flags right after -allowProvisioningUpdates.
+mkdir -p "$tmp/bin" "$tmp/calls" "$repo/native/Build/SourcePackages/checkouts/bug-kit/scripts"
+printf '#!/bin/sh\nexit 0\n' >"$tmp/bin/xcodebuild"
+cp -f "$tmp/bin/xcodebuild" "$repo/native/Build/SourcePackages/checkouts/bug-kit/scripts/signing-guard.sh"
+cat >"$repo/scripts/native/xcodebuild-log.sh" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$@" >>"$CALLS/$1"
+while [ $# -gt 1 ]; do
+  if [ "$1" = -exportPath ]; then
+    app=$(mktemp -d)/Payload/GrabberNative.app && mkdir -p "$app" || exit 1
+    printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>2.0.0</string><key>CFBundleVersion</key><string>2</string><key>GitSha</key><string>abc</string></dict></plist>\n' >"$app/Info.plist"
+    (cd "${app%/Payload/*}" && zip -qr - Payload) >"$2/GrabberNative.ipa"
+    exit
+  fi
+  shift
+done
+STUB
+chmod +x "$tmp/bin/xcodebuild" "$repo/native/Build/SourcePackages/checkouts/bug-kit/scripts/signing-guard.sh" \
+  "$repo/scripts/native/xcodebuild-log.sh"
+(cd "$repo" && env -u BUILD_NUMBER HOME="$tmp" PATH="$tmp/bin:$PATH" CALLS="$tmp/calls" TESTFLIGHT_LOCAL="$tmp/none" \
+  ASC_KEY_ID=KEYID123 ASC_ISSUER_ID=ISSUER456 ASC_KEY_PATH="$tmp/keys/AuthKey_T.p8" \
+  scripts/native/testflight.sh --export-only --allow-dirty) >"$out" 2>&1
+expect $? "export only, with a key: the run finishes" 0 "export only, nothing uploaded"
+want=$(printf '%s\n' -allowProvisioningUpdates -authenticationKeyPath "$tmp/keys/AuthKey_T.p8" \
+  -authenticationKeyID KEYID123 -authenticationKeyIssuerID ISSUER456)
+for call in testflight-archive testflight-export; do
+  [ "$(grep -x -A6 -- -allowProvisioningUpdates "$tmp/calls/$call" 2>/dev/null)" = "$want" ] &&
+    ok "$call carries all three key flags" || bad "$call carries all three key flags"
+done
+grep -qE "KEYID123|ISSUER456|AuthKey_T" "$out" && bad "a real run never prints the key" || ok "a real run never prints the key"
+
+# macOS's own /bin/bash is 3.2, where sourcing a process substitution (`. <(...)`) silently loads nothing: the key
+# loader must read the local file with a plain read loop, and load all three there.
+printf 'ASC_KEY_ID=FAKEID1\nASC_ISSUER_ID="fake-iss-1"\nASC_KEY_PATH=~/fake/AuthKey_X.p8\n' >"$tmp/bash32.local"
+if [ -x /bin/bash ]; then
+  env -u ASC_KEY_ID -u ASC_ISSUER_ID -u ASC_KEY_PATH /bin/bash -c '
+    . "$1"; asc_key_load "$2"
+    [ "$ASC_KEY_ID" = FAKEID1 ] && [ "$ASC_ISSUER_ID" = fake-iss-1 ] && [ "$ASC_KEY_PATH" = "$HOME/fake/AuthKey_X.p8" ]
+  ' bash "$here/asc-key.sh" "$tmp/bash32.local" && ok "/bin/bash (3.2 on macOS) loads all three from the local file" ||
+    bad "/bin/bash (3.2 on macOS) loads all three from the local file"
+fi
 
 [ "$fails" = 0 ] || exit 1

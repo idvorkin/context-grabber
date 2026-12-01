@@ -2277,6 +2277,40 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+### User Story 1900:
+
+- **Summary:** With an App Store Connect key, an over-the-air or TestFlight build signs on a locked Mac
+- **Status:** implemented in [595901d9](https://github.com/idvorkin/context-grabber/commit/595901d9), [569bd5e4](https://github.com/idvorkin/context-grabber/commit/569bd5e4), [92475105](https://github.com/idvorkin/context-grabber/commit/92475105), [6e0d4e51](https://github.com/idvorkin/context-grabber/commit/6e0d4e51), [9d52eacf](https://github.com/idvorkin/context-grabber/commit/9d52eacf); verified on the host rung by `scripts/native/test-ota.sh` (with a key the export passes all three key flags, the plan names the key, and its ids and path are never printed) and `scripts/native/test-testflight.sh` (with a key, from the environment, the ignored local file, or a worktree's main checkout, the plan names the key and never prints it; a real `--export-only` run against stand-in build tools passes all three flags on both the archive and the export). Proved on the real Mac 2026-12-01 (15:04:59Z): with the screen locked, a keyed development export succeeded with a signed .ipa, and the account was still there after the unlock; BugKit 0.3.21 lets the keyed build start locked and ignores the `Failed to load credentials` line xcodebuild logs for it. `scripts/native/test-testflight.sh` also loads the key under macOS's /bin/bash 3.2.
+- **Issues:** Igor, 2026-11-30/12-01: /builds waited all day on a locked Mac; "Let's figure out how to get lock screen signing working"
+
+#### Use Case:
+- **As Igor,** who leaves the Mac locked while agents keep building
+- **I want to** have `just ota` and `just testflight` sign with an App Store Connect key instead of Xcode's Apple ID
+- **so that** new builds reach /builds and TestFlight without me unlocking the Mac
+
+#### Acceptance Criteria:
+- **Scenario:** A key is set up
+- **Given:** `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` in the environment or the ignored local file (in a pool slot or other worktree, the main checkout's copy when the slot has none), the key file readable and outside the repository
+- **When:** `just ota` or `just testflight` runs, locked or not
+- **Then:** every `xcodebuild` that updates provisioning passes the key, the plan says it provisions with the App Store Connect key, the key's ids and path are never printed, and BugKit's guard starts it without waiting for an unlock
+
+### User Story 1902:
+
+- **Summary:** Without a usable App Store Connect key, an over-the-air build provisions with Xcode's Apple ID as before
+- **Status:** implemented in [595901d9](https://github.com/idvorkin/context-grabber/commit/595901d9), [569bd5e4](https://github.com/idvorkin/context-grabber/commit/569bd5e4); verified on the host rung by `scripts/native/test-ota.sh` (no key: the export runs with no key flags and the plan names Xcode's Apple ID) and `scripts/native/test-testflight.sh` (export only, no key or an unreadable key file: the plan names Xcode's Apple ID)
+- **Issues:** Igor, 2026-12-01: lock screen signing (story 1900) must leave a Mac without the key exactly as it was
+
+#### Use Case:
+- **As Igor,** on a Mac that has no App Store Connect key set up, or a broken one
+- **I want** `just ota` and `just testflight --export-only` to build exactly as they did before the key existed
+- **so that** the key is opt-in and a missing or unreadable one never breaks a build
+
+#### Acceptance Criteria:
+- **Scenario:** No key, or an unusable one
+- **Given:** any of `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` is missing, or the key file can't be read or sits inside the repository
+- **When:** `just ota` or `just testflight --export-only` runs
+- **Then:** no key flags are passed, the plan says it provisions with Xcode's Apple ID, and a locked Mac waits for an unlock as today
+
 ### User Story 1901:
 
 - **Summary:** A lane that can't lease a slot stops instead of working in the main checkout
