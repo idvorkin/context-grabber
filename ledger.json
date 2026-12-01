@@ -34,6 +34,13 @@
    "branch": "native/deeplink-direct-1578",
    "at": 1796134745.7415838,
    "until": "2026-12-02T14:19:05Z"
+  },
+  {
+   "id": 1900,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/ota-asc-key",
+   "at": 1796135624.8191,
+   "until": "2026-12-02T14:33:44Z"
   }
  ]
 }
