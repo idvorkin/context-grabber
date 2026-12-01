@@ -3868,7 +3868,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1705:
 
 - **Summary:** A page chat wears a chip in the thread list, as the Cockpit describes it
-- **Status:** implemented in [47e02b37](https://github.com/idvorkin/context-grabber/commit/47e02b37); host-verified by `ChatThreadChipTests` and built on the Mac (rung 1.5); the Cockpit's half is Larry's (fields posted on igor2-88g.1620, cc-lane-1564-fields); phone verification is pending the lead's install
+- **Status:** implemented in [47e02b37](https://github.com/idvorkin/context-grabber/commit/47e02b37), the chip moved under the title in [97b8dd92](https://github.com/idvorkin/context-grabber/commit/97b8dd92); host-verified by `ChatThreadChipTests` and built on the Mac (rung 1.5); the Cockpit's half is Larry's (fields posted on igor2-88g.1620, cc-lane-1564-fields); phone verification is pending the lead's install
 - **Issues:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564)
 - **Spec:** [Native chat — A thread's chip and link](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -3881,7 +3881,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** A thread started from a page
 - **Given:** the Cockpit sends a thread with a chip *Page* and a page symbol
 - **When:** I open the chat list
-- **Then:** the row shows *Page* with the symbol beside the title; a long chip label can truncate to leave room for the title and timestamp; a thread without a valid chip, or any thread from a Cockpit that doesn't send one, looks as before; a symbol the phone doesn't know shows the label alone, and a colour it doesn't know is grey
+- **Then:** the row shows *Page* with the symbol under the title; the chip's label is never cut short (story 1710); a thread without a valid chip, or any thread from a Cockpit that doesn't send one, looks as before; a symbol the phone doesn't know shows the label alone, and a colour it doesn't know is grey
 
 ---
 
@@ -3908,7 +3908,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1707:
 
 - **Summary:** A thread can wear several chips, in the Cockpit's order
-- **Status:** implemented in [5ce92004](https://github.com/idvorkin/context-grabber/commit/5ce92004) and [9e0f5f56](https://github.com/idvorkin/context-grabber/commit/9e0f5f56); host-verified by `ChatThreadPiecesTests` and built on the Mac (rung 1.5); on the simulator by `ChatThreadPiecesUITests` against the fake Cockpit (rung 2); checked against the live Cockpit (cockpit main 35c4c1f): the app's decoder read all 496 rows of GET /chat, and each answer of POST /chat/<key>/action was exercised on a test thread; phone verification is pending the lead's install
+- **Status:** implemented in [5ce92004](https://github.com/idvorkin/context-grabber/commit/5ce92004) and [9e0f5f56](https://github.com/idvorkin/context-grabber/commit/9e0f5f56), the chips moved under the title in [97b8dd92](https://github.com/idvorkin/context-grabber/commit/97b8dd92); host-verified by `ChatThreadPiecesTests` and built on the Mac (rung 1.5); on the simulator by `ChatThreadPiecesUITests` against the fake Cockpit (rung 2); checked against the live Cockpit (cockpit main 35c4c1f): the app's decoder read all 496 rows of GET /chat, and each answer of POST /chat/<key>/action was exercised on a test thread; phone verification is pending the lead's install
 - **Issues:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564)
 - **Spec:** [Native chat — A thread's chip and link](../superpowers/specs/2026-10-25-native-chat-design.md); [server-driven pieces plan, slice 1](../superpowers/plans/2026-11-30-server-driven-pieces-plan.md)
 
@@ -3921,7 +3921,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** A thread with two chips
 - **Given:** the Cockpit sends a thread with the chips *Page* and *ig-mbp-home*
 - **When:** I open the chat list
-- **Then:** the row shows both, in that order, beside the title; at most three are drawn; a malformed chip is left out and the rest shown; a Cockpit that sends only the single chip of before still shows it; when both come, the list wins
+- **Then:** the row shows both, in that order, under the title (story 1710); at most three are drawn; a malformed chip is left out and the rest shown; a Cockpit that sends only the single chip of before still shows it; when both come, the list wins
 
 ---
 

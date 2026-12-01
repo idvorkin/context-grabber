@@ -164,7 +164,7 @@ take it off yet).
 **Which machine started a chat** (Igor, 2026-11-21: *"In chat mode, sometimes the chat gets started by one of the
 machines. Can we get a chip making that clear: the machine name?"*). A chat that one of Igor's computers started, an
 agent or a script there rather than Igor himself, shows a small chip with that machine's name: on its row in the list,
-beside the title, and in the open chat's header. A chat Igor started himself, from the phone, the Cockpit's page or
+under the title, and in the open chat's header. A chat Igor started himself, from the phone, the Cockpit's page or
 Telegram, has no chip. The name is the one the Cockpit gives; the app never works it out from a sender's label. A
 Cockpit that names no machine, as every one does today, changes nothing: no chip anywhere. Whether a chat Larry starts
 counts as a machine's, and with which name, is the Cockpit's call (asked of Larry, 2026-11-21). *Not built yet: it waits
