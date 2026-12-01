@@ -2323,7 +2323,7 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 ### User Story 577:
 
 - **Summary:** A link lands straight on its destination, with no screen in between
-- **Status:** native app only: in progress
+- **Status:** native app only: implemented in [f8f22697b](https://github.com/idvorkin/context-grabber/commit/f8f22697b); verified by `HomeStackTests` (host: a new-chat link with Chat in front opens in place, from home at once, with Chat under another screen it still closes that one) and `LinksDirectUITests` passing on the iPhone 17 simulator (the link through iOS: from Chat the list never left and nothing else showed before *New chat*; from home the list never showed); the phone in the next install
 - **Issues:** [#1578](https://github.com/idvorkin/context-grabber/issues/1578)
 - **Spec:** [Links](../superpowers/specs/2026-10-06-native-links-design.md)
 
