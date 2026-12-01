@@ -1,85 +1,65 @@
-# A new Cockpit ask notifies Igor (proposal)
+# Notify Igor when a new Cockpit ask arrives
 
-Status: proposal, for Igor to pick (Larry's ask f0918b2e158d, from Igor 2026-12-01 05:57). Nothing is built until he
-picks.
+**Proposal for Igor's choice.** Larry relayed the request in ask f0918b2e158d on 2026-12-01 at 05:57. Work starts
+after Igor picks an option.
 
-## Summary
+When Larry files a new open ask in Igor's Cockpit Inbox, Grabber should alert Igor on his iPhone and iPad, even
+when the app is closed or force-quit. Tapping the alert opens that specific ask. Grabber already sends local
+notifications for chat replies and held calls. New asks have no alert today.
 
-When Larry files a decision for Igor (an open ask in his Cockpit Inbox), the phone and the iPad show a notification
-within seconds, even when Grabber isn't running. Tapping it opens Grabber on that ask. Today the app sends no
-notifications at all, so an ask waits until Igor happens to open the Inbox.
+## Options
 
-## Goals and non-goals
-
-- Goal: a new open ask reaches Igor's lock screen fast and reliably, including when the app was closed or swiped
-  away.
-- Goal: a tap opens that ask, not just the app.
-- Goal: no ask text leaves the Cockpit except to Apple's push service on its way to Igor's own devices.
-- Non-goal: notifications for chat replies, builds or bugs (they could ride the same path later).
-- Non-goal: answering the ask from the notification itself (a later step: notification actions).
-
-## The options
-
-**(a) A push from the Cockpit.** When an ask is filed, the Cockpit sends an alert push through Apple's push service
-straight to each of Igor's devices. The app registers for pushes at launch and tells the Cockpit its device
-address.
-
-**(b) Background refresh plus a local notification.** The app asks iOS to wake it now and then, checks the Cockpit
-for new asks, and posts a notification itself.
-
-**(c) An iCloud subscription.** The Cockpit writes a small "new ask" record to the app's iCloud container, and the
-app subscribes to new records, so Apple's iCloud sends the alert. The app already uses iCloud.
-
-| | (a) Cockpit push (recommended) | (b) Background refresh | (c) iCloud subscription |
+| | (a) Cockpit APNs alert | (b) Background refresh and local alert | (c) CloudKit subscription |
 |---|---|---|---|
-| App closed or swiped away | Shown: an alert push is displayed by iOS itself and doesn't need the app to run | Doesn't run: iOS decides when refresh runs, and a swiped-away app gets none until opened again | Shown, like (a) |
-| Delay | Seconds | Unbounded: iOS picks the time, often hours, and may skip days | Seconds to minutes; Apple says it coalesces subscription notifications |
-| Signing and provisioning | Adds the push capability (`aps-environment`). Development builds use Apple's sandbox push server, production builds the live one. Automatic signing renews the profile on the next build | None | iCloud already adds push to the app. Needs a new iCloud container for asks (the only one today is BugKit's report container) |
-| A secret to hold | An Apple push key (.p8) on the Cockpit, which signs each push | None | An iCloud server-to-server key on the Cockpit, which can only write the public database |
-| Cockpit side (Larry) | Store each device's address; on a new ask, send one push per device; drop addresses Apple reports dead | Nothing (the app reads `GET /asks`) | Write a record per new ask to the container's public database |
-| App side | Register at launch, send the address, open the ask on tap | A scheduled refresh task, read the asks, post a local notification | Create the subscription once, open the ask on tap |
-| Privacy | Ask title goes to Igor's devices via Apple's push service | Stays between the app and the Cockpit | The public database is readable by any install of the app, so the record could carry only the ask's id, and the title wouldn't show on the lock screen |
-| Tap opens the ask | Yes: the push carries the ask's id, and the app opens it like `grabbernative://chat?thread=<ask id>` (asks are Cockpit threads) | Yes | Yes, by id only |
-| Risk | Development vs production mismatch: a development build's address only works with the sandbox server, so the Cockpit has to send each address to the server it came from | The feature doesn't work when it matters | Two Apple systems (iCloud and push) to debug, plus a container to set up in both environments |
+| App closed or force-quit | iOS can display a delivered alert without running Grabber, including after a force-quit. | iOS may run a refresh while Grabber is closed. Swiping it away prevents refresh until Igor reopens it. | A visible subscription alert can display without running Grabber. A silent push needs the app to run. |
+| Latency | The Cockpit sends when an ask is filed. Seconds are the target with immediate delivery enabled. APNs and iOS control arrival and display. | iOS picks the refresh time, so there is no delivery deadline. | CloudKit can coalesce changes or omit payload data. There is no per-ask delivery deadline. |
+| Signing and credentials | Add Push Notifications (`aps-environment`) and update provisioning. The Cockpit holds a sandbox `.p8` key for Igor's development builds and a production key if production delivery is included. Each key signs the provider authentication token. An existing dual-environment team key is also supported. | Uses Chat's existing background refresh and notification authorization. | Set up a separate CloudKit container and its schema and confirm push provisioning. The Cockpit's server-to-server key can access the public database. |
+| Cockpit work | Enroll and revoke device tokens. When an ask is filed, send only to Igor's currently approved tokens, using the endpoint and credential for each token's environment. Remove tokens APNs reports invalid. | None. Grabber can read the existing Inbox. | The public-database proposal would write a record per new ask. |
+| App work and tap | Register with APNs, submit the token over the tailnet for Igor's approval, and open the exact ask by ID on tap. | Extend Chat's refresh to detect new asks and post a local alert that opens the exact ask by ID. | Subscribe to records and configure a visible alert. A tap can identify the exact ask only when it has a usable ID. CloudKit cannot promise an alert with an ID for every ask. |
+| Privacy | Apple receives generic alert text and the ask ID for routing. The question is fetched from the Cockpit on the tailnet after a tap. | Fetch over the tailnet and display a generic local alert. | Public records expose ask IDs and filing activity to other installs even with generic alert text. That metadata must stay private. |
 
-Sources (Apple, via sosumi.ai): background refresh runs when "the system decides the best time" and gives the app up
-to 30 seconds (Choosing Background Strategies for Your App). Background pushes are "low priority … the system doesn't
-guarantee their delivery", and "if something force quits or kills the app, the system discards the held
-notification" (Pushing Background Updates to Your App); this is why (a) and (c) must be *alert* pushes, not silent
-ones. Push servers: `api.sandbox.push.apple.com` for development, `api.push.apple.com` for production (Sending
-Notification Requests to APNs). iCloud subscriptions: "the system coalesces notifications, don't rely on them for
-specific changes" (CKQuerySubscription).
+For remote alerts, iOS can present the alert itself. A force-quit prevents automatic background launch. iOS also
+schedules refresh at its discretion. [Remote notification handling](https://sosumi.ai/documentation/uikit/uiapplicationdelegate/application(_:didreceiveremotenotification:fetchcompletionhandler:)) · [Background refresh](https://sosumi.ai/documentation/backgroundtasks/choosing-background-strategies-for-your-app)
 
-## Recommendation: (a), a push from the Cockpit
+APNs is best effort and may retain just one pending alert per app on an offline device. Scheduled Summary and Focus
+can defer visible alerts. [APNs delivery and endpoints](https://sosumi.ai/documentation/usernotifications/sending-notification-requests-to-apns) · [iOS notification settings](https://support.apple.com/guide/iphone/change-notification-settings-iph7c3d96bab/ios)
 
-It's the only option that is both fast and works with the app closed, and the Cockpit already knows the moment an ask
-is filed. (b) fails the one case that matters (Igor isn't in the app). (c) works but adds an iCloud container and
-can't safely carry the ask's title.
+CloudKit can omit data from a subscription push, and the public database is readable by the app's users.
+[Query subscriptions](https://sosumi.ai/documentation/cloudkit/ckquerysubscription) · [Public database](https://sosumi.ai/documentation/cloudkit/ckcontainer/publicclouddatabase)
 
-## What Igor would see (for (a))
+## Recommendation
 
-- The first launch after the update asks once to allow notifications. Saying no leaves everything as today.
-- A new ask shows on the lock screen as "Larry needs a decision" with the ask's question, within seconds, on every
-  device signed in, whether Grabber is open, in the background or closed.
-- Tapping it opens Grabber on that ask's card, ready to answer.
-- Answering the ask on any device (app, web Cockpit, a card on the board) clears the notification from the other
-  devices on their next open; it never re-notifies an ask already answered.
-- If a device can't be reached (off, no network), Apple holds the notification and delivers it later; an ask
-  answered meanwhile may still show once.
+Choose (a). The Cockpit knows when an ask lands and can send an alert that iOS can show after a force-quit.
+Polling depends on an app wakeup. The public CloudKit option exposes private filing activity and cannot reliably
+identify each ask from an alert.
 
-## Acceptance criteria (for (a))
+## What Igor would see with (a)
 
-- Given notifications are allowed and Grabber is swiped away, when Larry files an ask, then within 10 seconds the
-  phone shows its question, and a tap opens that ask.
-- Given a development build and a production build of the app, each receives its own push (no cross-environment
-  failure).
-- Given notifications were declined, when an ask is filed, then nothing is shown and the Inbox still lists it.
-- Given an ask is answered before the push arrives, when Grabber opens, then the ask shows as answered.
+- Igor approves each installation from the Cockpit's operator side after it enrolls over the tailnet. Only Igor
+  can approve or revoke it. An approved device can receive alerts off the tailnet. Revocation or an invalid token
+  stops future sends to that token. A replacement token needs approval.
+- Grabber uses the device's existing app-wide notification permission. iOS prompts during setup only if the
+  permission is undecided. Igor can change a previous denial in Settings.
+  [Notification authorization](https://sosumi.ai/documentation/usernotifications/asking-permission-to-use-notifications)
+- The alert says “Larry needs a decision.” The lock-screen preview contains only generic text even with Show
+  Previews set to Always. If the device is offline, Apple may deliver a pending alert later. Open asks remain in
+  the Inbox even if their alerts never arrive.
+- A tap opens the ask with the ID from the alert. An open ask is ready to answer. An answered ask shows the recorded
+  answer. If the Cockpit is unreachable, Grabber shows a copyable error and lets Igor retry opening the same ask.
 
-## Igor-only steps if he picks (a)
+## Acceptance criteria for (a)
 
-- Create an Apple push (APNs) key in the developer account (Certificates, Identifiers & Profiles → Keys); it is
-  downloaded once, and goes to the Cockpit, never the repo or the thread.
-- Allow notifications on each device after the update.
-</content>
-</invoke>
+- With Grabber force-quit on an online, approved phone, immediate lock-screen alerts enabled, and Focus inactive,
+  target a generic alert within 10 seconds of filing. APNs can still delay or miss delivery.
+- Tapping opens the exact ask when it has a different parent thread, shares a thread with another ask, or has no
+  thread. If the ask was answered before the tap, it opens read-only with its answer. If the Cockpit is unreachable,
+  Retry keeps the same destination.
+- Existing permission needs no new prompt. Denied permission suppresses the alert while the ask stays in the
+  Inbox. Unapproved or revoked installations receive no new sends.
+- An approved development build receives its alert through the APNs sandbox with a sandbox-capable credential.
+  If production delivery ships, verify a production-signed build through production APNs with a
+  production-capable credential as well.
+  [APNs signing keys](https://sosumi.ai/documentation/usernotifications/establishing-a-token-based-connection-to-apns)
+
+If Igor picks (a), he supplies the Cockpit with the sandbox key and, if needed, a separate production key.
+He approves his devices and enables alerts where needed. Keep the private keys on the Cockpit.
