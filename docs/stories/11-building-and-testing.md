@@ -2302,8 +2302,8 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1900:
 
 - **Summary:** With an App Store Connect key, an over-the-air or TestFlight build signs on a locked Mac
-- **Status:** implemented in [595901d9](https://github.com/idvorkin/context-grabber/commit/595901d9), [569bd5e4](https://github.com/idvorkin/context-grabber/commit/569bd5e4), [92475105](https://github.com/idvorkin/context-grabber/commit/92475105), [6e0d4e51](https://github.com/idvorkin/context-grabber/commit/6e0d4e51), [9d52eacf](https://github.com/idvorkin/context-grabber/commit/9d52eacf), [da4a1893](https://github.com/idvorkin/context-grabber/commit/da4a1893); verified on the host rung by `scripts/native/test-ota.sh` (with a key the export passes all three key flags, the plan names the key, and its ids and path are never printed) and `scripts/native/test-testflight.sh` (with a key, from the environment, the ignored local file, or a worktree's main checkout, the plan names the key and never prints it; a real `--export-only` run against stand-in build tools passes all three flags on both the archive and the export, and a real `--archive-only` run passes them on the archive and runs no App Store export; `test-ota.sh` checks ota only ever asks for `--archive-only`). Proved on the real Mac 2026-12-01 (15:04:59Z): with the screen locked, a keyed development export succeeded with a signed .ipa, and the account was still there after the unlock; BugKit 0.3.21 lets the keyed build start locked and ignores the `Failed to load credentials` line xcodebuild logs for it. `scripts/native/test-testflight.sh` also loads the key under macOS's /bin/bash 3.2.
-- **Issues:** Igor, 2026-11-30/12-01: /builds waited all day on a locked Mac; "Let's figure out how to get lock screen signing working". 2026-12-01: the first keyed `just ota` failed in the App Store export (Cloud signing permission error, exit 70), fixed by archiving only
+- **Status:** implemented in [595901d9](https://github.com/idvorkin/context-grabber/commit/595901d9), [569bd5e4](https://github.com/idvorkin/context-grabber/commit/569bd5e4), [92475105](https://github.com/idvorkin/context-grabber/commit/92475105), [6e0d4e51](https://github.com/idvorkin/context-grabber/commit/6e0d4e51), [9d52eacf](https://github.com/idvorkin/context-grabber/commit/9d52eacf), [da4a1893](https://github.com/idvorkin/context-grabber/commit/da4a1893); verified on the host rung by `scripts/native/test-ota.sh` (with a key the export passes all three key flags, the plan names the key, and its ids and path are never printed) and `scripts/native/test-testflight.sh` (with a key, from the environment, the ignored local file, or a worktree's main checkout, the plan names the key and never prints it; a real `--export-only` run against stand-in build tools passes all three flags on both the archive and the export, and a real `--archive-only` run passes them on the archive and runs no App Store export). Proved on the real Mac 2026-12-01 (15:04:59Z): with the screen locked, a keyed development export succeeded with a signed .ipa, and the account was still there after the unlock; BugKit 0.3.21 lets the keyed build start locked and ignores the `Failed to load credentials` line xcodebuild logs for it. `scripts/native/test-testflight.sh` also loads the key under macOS's /bin/bash 3.2.
+- **Issues:** Igor, 2026-11-30/12-01: /builds waited all day on a locked Mac; "Let's figure out how to get lock screen signing working".
 
 #### Use Case:
 - **As Igor,** who leaves the Mac locked while agents keep building
@@ -2316,8 +2316,20 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** `just ota` or `just testflight` runs, locked or not
 - **Then:** every `xcodebuild` that updates provisioning passes the key, the plan says it provisions with the App Store Connect key, the key's ids and path are never printed, and BugKit's guard starts it without waiting for an unlock
 
+### User Story 1904:
+
+- **Summary:** An over-the-air build signs with a Developer-role App Store Connect key, archiving only (story 1900)
+- **Status:** implemented in [da4a1893](https://github.com/idvorkin/context-grabber/commit/da4a1893); verified on the host rung by `scripts/native/test-testflight.sh` (a real `--archive-only` run against stand-in build tools passes all three key flags on the archive and runs no export) and `scripts/native/test-ota.sh` (ota only ever asks testflight for `--archive-only`)
+- **Issues:** Igor, 2026-12-01: the first keyed `just ota` on a locked Mac failed in the App Store export (Cloud signing permission error, No signing certificate iOS Distribution, exit 70)
+
+#### Use Case:
+- **As Igor,** whose App Store Connect key has the Developer role
+- **I want** `just ota` to archive with the key and export development-signed, never making the App Store export
+- **so that** a locked Mac still publishes to /builds without a key that can use cloud distribution signing
+
+#### Acceptance Criteria:
 - **Scenario:** An over-the-air build with a Developer-role key
-- **Given:** the key can provision but not use cloud distribution signing (Developer role)
+- **Given:** a key set up as in story 1900 that can provision but not use cloud distribution signing (Developer role)
 - **When:** `just ota` runs
 - **Then:** it archives only and exports development-signed, never making the App Store export, so it publishes to /builds; `just testflight`'s App Store export still needs a key whose role allows cloud distribution signing
 
