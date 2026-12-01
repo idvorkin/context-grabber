@@ -148,8 +148,9 @@ minutes pass with no newer merge (a batch), it runs `just ota` and posts to Igor
   into exit 78: stop, tell Igor, never retry. He signs in again at Xcode, Settings, Accounts, and the next signing
   build runs first and alone.
 - **With an App Store Connect key, `ota` and `testflight` sign on a locked Mac (pending proof).** When `ASC_KEY_ID`,
-  `ASC_ISSUER_ID` and `ASC_KEY_PATH` are set (the environment, else the gitignored `scripts/native/testflight.local`,
-  the key file outside the repository), every `xcodebuild` in those two that passes `-allowProvisioningUpdates` also
+  `ASC_ISSUER_ID` and `ASC_KEY_PATH` are set (the environment, else the gitignored `scripts/native/testflight.local`;
+  a pool slot or other worktree falls back to the main checkout's copy, so one file serves every slot; the key file
+  outside the repository), every `xcodebuild` in those two that passes `-allowProvisioningUpdates` also
   passes the key (`-authenticationKeyPath`, `-authenticationKeyID`, `-authenticationKeyIssuerID`). Provisioning then
   authenticates with the key and never reads Xcode's Apple ID, the read a locked screen denies, so BugKit's guard
   (bug-kit story 028) lets it start without waiting. It must be a **team** key (individual keys can't provision). The

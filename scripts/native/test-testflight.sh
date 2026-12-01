@@ -83,4 +83,16 @@ mkdir -p "$repo/native/App" && echo x >"$repo/native/App/New.swift"
 dry -- --export-only
 expect $? "an untracked source the build would compile" 65 "native/App/"
 
+# A pool slot or other worktree, with no key in its own checkout and TESTFLIGHT_LOCAL unset, finds the main checkout's.
+printf 'ASC_KEY_ID=SLOTKEY77\nASC_ISSUER_ID=slot-issuer-77\nASC_KEY_PATH=%s\n' "$tmp/keys/AuthKey_T.p8" \
+  >"$repo/scripts/native/testflight.local"
+slot=$tmp/slot
+git -C "$repo" worktree add -q --detach "$slot" || exit 1
+cp -f "$here/testflight.sh" "$here/asc-key.sh" "$slot/scripts/native/"
+(cd "$slot" && env -u ASC_KEY_ID -u ASC_ISSUER_ID -u ASC_KEY_PATH -u BUILD_NUMBER -u TESTFLIGHT_LOCAL \
+  scripts/native/testflight.sh --dry-run --export-only --allow-dirty) >"$out" 2>&1
+expect $? "a worktree uses the main checkout's key" 0 "provisioning with the App Store Connect key"
+grep -qE "SLOTKEY77|slot-issuer-77|AuthKey_T" "$out" && bad "a worktree: the main checkout's key is never printed" ||
+  ok "a worktree: the main checkout's key is never printed"
+
 [ "$fails" = 0 ] || exit 1

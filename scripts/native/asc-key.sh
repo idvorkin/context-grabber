@@ -4,21 +4,28 @@
 # reads the Apple ID from the data-protection keychain, the read a locked screen denies (bug-kit #53); BugKit's
 # signing guard lets such a build start on a locked Mac (bug-kit story 028). Pending proof on a real locked Mac.
 # The key: ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH (the AuthKey_<id>.p8 file, outside the repository) from the
-# environment, else KEY=value lines in the gitignored local file. None of the three is ever printed or committed.
+# environment, else KEY=value lines in the gitignored local file. In a pool slot or other worktree, unless
+# TESTFLIGHT_LOCAL is set, the main checkout's scripts/native/testflight.local fills what is still missing, so one file
+# serves every slot. None of the three is ever printed or committed.
 
 # asc_key_load <local-file>: fills ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH (~ expanded) from the environment, else
-# the file (values only, never evaluated).
+# the file, then (TESTFLIGHT_LOCAL unset) the main checkout's (values only, never evaluated).
 asc_key_load() {
-  local file=$1 k v
-  if [ -f "$file" ]; then
+  local files=("$1") f k v main
+  if [ -z "${TESTFLIGHT_LOCAL+x}" ]; then
+    main=$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
+    [ -z "$main" ] || files+=("$main/scripts/native/testflight.local")
+  fi
+  for f in "${files[@]}"; do
+    [ -f "$f" ] || continue
     while IFS='=' read -r k v || [ -n "$k" ]; do
       v=${v%$'\r'}
       v=${v#\"} v=${v%\"}
       case "$k" in
         ASC_KEY_ID | ASC_ISSUER_ID | ASC_KEY_PATH) [ -n "${!k:-}" ] || printf -v "$k" '%s' "$v" ;;
       esac
-    done <"$file"
-  fi
+    done <"$f"
+  done
   ASC_KEY_PATH=${ASC_KEY_PATH:-}
   ASC_KEY_PATH=${ASC_KEY_PATH/#\~/$HOME}
 }

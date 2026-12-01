@@ -2280,7 +2280,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1900:
 
 - **Summary:** With an App Store Connect key, an over-the-air or TestFlight build signs on a locked Mac
-- **Status:** built on branch native/ota-asc-key. Host coverage: `scripts/native/test-ota.sh` (no key: the export runs as before with no key flags; with a key: all three flags, the plan names the key, its ids and path never printed) and `scripts/native/test-testflight.sh` (the plan names the credential; an unreadable key falls back to the Apple ID). Not yet proven on a real locked Mac: one keyed `just ota` locked, with Igor near the Mac, settles it. Needs the BugKit release with bug-kit story 028.
+- **Status:** implemented in [fa24cbe1](https://github.com/idvorkin/context-grabber/commit/fa24cbe1), [9ea2204c](https://github.com/idvorkin/context-grabber/commit/9ea2204c); verified on the host rung by `scripts/native/test-ota.sh` (with a key the export passes all three key flags, the plan names the key, and its ids and path are never printed) and `scripts/native/test-testflight.sh` (with a key, from the environment, the ignored local file, or a worktree's main checkout, the plan names the key and never prints it). Pending proof: one keyed `just ota` on a real locked Mac, with Igor near it, settles it; it needs the BugKit release with bug-kit story 028.
 - **Issues:** Igor, 2026-11-30/12-01: /builds waited all day on a locked Mac; "Let's figure out how to get lock screen signing working"
 
 #### Use Case:
@@ -2290,14 +2290,26 @@ Part of the [user stories](README.md); persona and format are described there.
 
 #### Acceptance Criteria:
 - **Scenario:** A key is set up
-- **Given:** `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` in the environment or the ignored local file, the key file readable and outside the repository
+- **Given:** `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` in the environment or the ignored local file (in a pool slot or other worktree, the main checkout's copy when the slot has none), the key file readable and outside the repository
 - **When:** `just ota` or `just testflight` runs, locked or not
 - **Then:** every `xcodebuild` that updates provisioning passes the key, the plan says it provisions with the App Store Connect key, the key's ids and path are never printed, and BugKit's guard starts it without waiting for an unlock
 
+### User Story 1902:
+
+- **Summary:** Without a usable App Store Connect key, an over-the-air build provisions with Xcode's Apple ID as before
+- **Status:** implemented in [fa24cbe1](https://github.com/idvorkin/context-grabber/commit/fa24cbe1), [9ea2204c](https://github.com/idvorkin/context-grabber/commit/9ea2204c); verified on the host rung by `scripts/native/test-ota.sh` (no key: the export runs with no key flags and the plan names Xcode's Apple ID) and `scripts/native/test-testflight.sh` (export only, no key or an unreadable key file: the plan names Xcode's Apple ID)
+- **Issues:** Igor, 2026-12-01: lock screen signing (story 1900) must leave a Mac without the key exactly as it was
+
+#### Use Case:
+- **As Igor,** on a Mac that has no App Store Connect key set up, or a broken one
+- **I want** `just ota` and `just testflight --export-only` to build exactly as they did before the key existed
+- **so that** the key is opt-in and a missing or unreadable one never breaks a build
+
+#### Acceptance Criteria:
 - **Scenario:** No key, or an unusable one
-- **Given:** any of the three is missing, or the file can't be read
-- **When:** either runs
-- **Then:** nothing changes from today: no key flags, the plan says it provisions with Xcode's Apple ID, and a locked Mac waits
+- **Given:** any of `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` is missing, or the key file can't be read or sits inside the repository
+- **When:** `just ota` or `just testflight --export-only` runs
+- **Then:** no key flags are passed, the plan says it provisions with Xcode's Apple ID, and a locked Mac waits for an unlock as today
 
 ### User Story 1901:
 
