@@ -688,8 +688,8 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       lock.withLock { publishedMicDeadline = micDeadline }
     }
     let mic = CallWatchdog.mic(
-      now: now, armed: tapFormat != nil && micListener != nil, paused: paused, armedAt: armedAt, lastBufferAt: lastBufferAt,
-      startupDeadlineMs: starting ? micDeadline.ms : CallWatchdog.micStallMs)
+      now: now, armed: tapFormat != nil && micListener != nil, paused: paused, armedAt: armedAt,
+      lastBufferAt: lastBufferAt, startupDeadlineMs: starting ? micDeadline.ms : CallWatchdog.micStallMs)
     if mic == .stalled {
       if micStalls < CallWatchdog.micStallsBeforeGivingUp {
         micStalls += 1
