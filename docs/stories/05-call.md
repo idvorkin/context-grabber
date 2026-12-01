@@ -251,7 +251,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 088:
 
 - **Summary:** Audio that stops mid-call heals itself, in either direction
-- **Status:** implemented in [7db050d](https://github.com/idvorkin/context-grabber/commit/7db050d), [9c50345](https://github.com/idvorkin/context-grabber/commit/9c50345); verified by `callSession.test.ts` and on the phone; native app: [f6092a3](https://github.com/idvorkin/context-grabber/commit/f6092a3), [d782599](https://github.com/idvorkin/context-grabber/commit/d782599) (tap re-armed up to three times, the graph rebuilt on an interruption or a configuration change); verified by `just native-test` (`CallWatchdogTests`); the phone still to be checked by Igor
+- **Status:** implemented in [7db050d](https://github.com/idvorkin/context-grabber/commit/7db050d), [9c50345](https://github.com/idvorkin/context-grabber/commit/9c50345); verified by `callSession.test.ts` and on the phone; native app: [f6092a3](https://github.com/idvorkin/context-grabber/commit/f6092a3), [d782599](https://github.com/idvorkin/context-grabber/commit/d782599) (tap re-armed up to three times, the graph rebuilt on an interruption or a configuration change); verified by `just native-test` (`CallWatchdogTests`); the phone still to be checked by Igor; the route change's tap-format log (#1574) was added in [7af7dad2](https://github.com/idvorkin/context-grabber/commit/7af7dad2). Host `MicTapFormatTests` verified the comparison, and the Mac build passed. The live route log awaits a phone call that changes route.
 
 #### Use Case:
 - **As a** Larry's client whose microphone went quiet after the route settled
@@ -259,10 +259,12 @@ Part of the [user stories](README.md); persona and format are described there.
 - **so that** a dead direction costs a short gap, not a hang-up and a redial
 
 #### Acceptance Criteria:
-- **Scenario:** The microphone stalls mid-call
-- **Given:** a call is live and captions are flowing
-- **When:** a route change kills the microphone tap (plugging and unplugging a USB mic)
-- **Then:** within about two seconds Diagnostics shows *mic stalled … → re-arming (1/3)*, my next sentence is captioned, and no error is on screen
+- **Scenario:** The microphone changes route mid-call
+- **Given:** a call is live with the microphone armed and captions flowing
+- **When:** I unplug a USB mic and AirPods take over as the headset
+- **Then:** the session log captures the [route-change microphone formats](../DEBUGGING.md#call-audio-route-changes) so I can tell whether the tap's format matches its input when the input format is available. If the tap was already replaced for the switch, the log preserves the outgoing readings. If the tap stalls, within about two seconds Diagnostics shows *mic stalled … → re-arming (1/3)*, my next sentence is captioned, and no error is on screen.
+
+- **Issues:** [#1574](https://github.com/idvorkin/context-grabber/issues/1574) (2026-11-30): the USB receiver *S70-RX-C* delivered exact zeros from the start, the heal's restart did not help, and *the microphone is delivering silence* showed at +8 s. When it went away (*oldDeviceUnavailable*), AirPods took over and audio came back (*audio_back*, speech), but no words were captioned before the hang-up 12 s later. The armed tap still reported 48000 Hz while the session ran at 24000 Hz on the headset. The new readings can show whether a future switch leaves a tap armed at a different format from its input.
 
 ---
 

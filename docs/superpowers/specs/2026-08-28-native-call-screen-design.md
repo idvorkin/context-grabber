@@ -1095,6 +1095,9 @@ delivers is separate and unchanged: once per dead burst.
     seconds, and the ending with the final received/played pair.
     *Copy diagnostics* → paste: the same, plus build sha, state, and the
     current roster.
+    The session log records
+    [microphone format diagnostics for each phone audio route change](../../DEBUGGING.md#call-audio-route-changes),
+    including changes while the call is still connecting.
 26. **Calling.** Tap **Call Larry**: until the bridge answers, the middle of
     the screen shows a ring pulsing outward around a handset, *Calling
     Larry…*, and the backend's name; the status line reads *calling Larry…*
