@@ -98,7 +98,7 @@ before.
 
 **A thread's chip and link** (#1564, Igor 2026-11-30: "Page chat seems like I could use a special icon or chip in
 the thread view. Press and hold give me the link"). The Cockpit can hand any thread a small chip, a short label with an
-optional symbol and colour, and a link. The list row shows the chip beside the title, whatever it says: the app has no
+optional symbol and colour, and a link. The list row shows the chip under the title, whatever it says: the app has no
 rule of its own for which threads get one, so a new kind of thread needs only a Cockpit change. A thread started from a
 blog page or an explainer gets *Page* with a page symbol, and its link is that page. Pressing and holding a row with a
 link offers *Open <the link's name>* and *Copy link*, beside the row's other actions; opening it goes to the browser. The

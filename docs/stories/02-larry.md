@@ -3968,7 +3968,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1710:
 
 - **Summary:** On an iPhone the chat list gives its width to the rows, and a thread's chips show whole
-- **Status:** implemented; host lint and tests, and on the simulator by `ChatThreadPiecesUITests.testOnAnIPhoneTheRowsTakeTheWidth` (rung 2); phone verification is pending the lead's install
+- **Status:** implemented in [97b8dd92](https://github.com/idvorkin/context-grabber/commit/97b8dd92) and [0c4d64cf](https://github.com/idvorkin/context-grabber/commit/0c4d64cf); host lint and tests, and on the simulator by `ChatThreadPiecesUITests.testOnAnIPhoneTheRowsTakeTheWidth` (rung 2); phone verification is pending the lead's install
 - **Issues:** [#1576](https://github.com/idvorkin/context-grabber/issues/1576)
 - **Spec:** [Native chat — Dense on the iPhone; A thread's chip and link](../superpowers/specs/2026-10-25-native-chat-design.md)
 

@@ -61,6 +61,7 @@ struct ChatListView: View {
         ChatDecisionsRow(count: decisions.shown.count)
       }
       .accessibilityIdentifier("chat-decisions")
+      .listRowInsets(compactRowInsets)
     }
   }
 
@@ -183,6 +184,7 @@ struct ChatListView: View {
           }
           if let line = selection.emptyLine(chat.threads, inbox: inboxFilter, keeping: openKey) {
             Text(line).foregroundStyle(.secondary).accessibilityIdentifier("chat-select-empty")
+              .listRowInsets(compactRowInsets)
           }
         }
         if selection.showsDone(chat.threads, inbox: inboxFilter) {
@@ -190,6 +192,7 @@ struct ChatListView: View {
             DisclosureGroup("Done (\(done.count))", isExpanded: $doneOpen) {
               ForEach(done) { thread in threadLink(thread) }
             }
+            .listRowInsets(compactRowInsets)
           }
         }
       }
@@ -199,6 +202,7 @@ struct ChatListView: View {
             EarlierSharesView(inbox: inbox, logger: logger)
           }
           .accessibilityIdentifier("chat-earlier-shares")
+          .listRowInsets(compactRowInsets)
         }
       }
       if chat.threads.isEmpty && chat.pendingThreads.isEmpty && chat.listProblem == nil {
@@ -372,6 +376,7 @@ struct ChatListView: View {
       .accessibilityLabel("Open chat")
       .accessibilityIdentifier("chat-tick-open-\(thread.key)")
     }
+    .listRowInsets(compactRowInsets)
   }
 
   /// Story 1138 (#1258): a ticking row's chat, opened as from the list; Back returns to the same ticks.

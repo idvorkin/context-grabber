@@ -78,7 +78,13 @@ final class ChatThreadPiecesUITests: XCTestCase {
     shot("chat-list-density-1576")
     let screen = app.windows.firstMatch.frame.width
     XCTAssertGreaterThanOrEqual(row.frame.width, screen * 0.95, "the row is \(row.frame.width) of \(screen) points")
-    XCTAssertTrue(row.label.contains("ig-mbp-home"), row.label)
+    let title = row.staticTexts["A described page chat"]
+    let chip = row.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "ig-mbp-home"))
+      .matching(identifier: "chat-thread-chip").firstMatch
+    XCTAssertTrue(title.exists && chip.exists, app.debugDescription)
+    XCTAssertGreaterThanOrEqual(chip.frame.minY, title.frame.maxY - 1, "chip \(chip.frame), title \(title.frame)")
+    XCTAssertTrue(row.frame.contains(chip.frame), "chip \(chip.frame), row \(row.frame)")
+    XCTAssertGreaterThanOrEqual(chip.frame.width, 70, "the chip reads whole: \(chip.frame)")
   }
 
   private func shot(_ name: String) {
