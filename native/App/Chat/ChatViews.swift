@@ -129,7 +129,7 @@ struct ChatListView: View {
         }
         .font(.footnote)
       }
-      if widthClass != .compact, let line = selection.reviewLine(chat.threads) {
+      if widthClass != .compact || search.active, let line = selection.reviewLine(chat.threads) {
         HStack {
           Text(line)
           Spacer()
@@ -624,7 +624,7 @@ private struct ThreadRow: View {
           if let at = thread.lastAt {
             if rowWidth == .compact {
               // #1577, story 1711: an iPhone says how long ago in the fewest characters ("4m", "20h"). Worked out when
-              // the row is drawn: the list redraws on every read of the Cockpit, so it stays current.
+              // the row is drawn, so a row whose thread hasn't changed can lag until it is drawn again.
               Text(ChatListTime.compact(at, now: .now)).font(.caption).monospacedDigit()
                 .foregroundStyle(.secondary).fixedSize()
             } else {

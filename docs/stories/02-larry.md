@@ -3988,7 +3988,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1711:
 
 - **Summary:** On an iPhone a chat row's time is compact and *Review* is one small button by the picker
-- **Status:** implemented; host-verified by `ChatListTimeTests`; on the simulator by `ChatThreadPiecesUITests.testOnAnIPhoneTimesAreCompactAndReviewSitsByThePicker` (rung 2); phone verification is pending the lead's install
+- **Status:** implemented in [9e25af90](https://github.com/idvorkin/context-grabber/commit/9e25af90); host-verified by `ChatListTimeTests`; on the simulator by `ChatThreadPiecesUITests.testOnAnIPhoneTimesAreCompactAndReviewSitsByThePicker` (rung 2); phone verification is pending the lead's install
 - **Issues:** [#1577](https://github.com/idvorkin/context-grabber/issues/1577)
 - **Spec:** [Native chat — Dense on the iPhone](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -4001,5 +4001,5 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** The list on an iPhone with chats that look done
 - **Given:** a thread whose last message came 4 minutes ago, and 16 live chats Larry judges done
 - **When:** I open the chat list on my iPhone
-- **Then:** the row's time reads *4m* (*now* under a minute, *20h*, *3d*, then the date from a week on, the year added when it isn't this year); a small *Review* button showing 16 sits on the *All* / *New* picker's line, and a tap on it starts Review as before; there is no separate *16 chats look done* line; on an iPad or the Mac the time reads *4 min. ago* and the Review line is as before
+- **Then:** the row's time reads *4m* (*now* under a minute, *20h*, *3d*, then the date from a week on, the year added when it isn't this year); a small *Review* button showing 16 sits on the *All* / *New* picker's line, and a tap on it starts Review as before; there is no separate *16 chats look done* line, except above the results while I search, where the picker isn't shown; on an iPad or the Mac the time reads *4 min. ago* and the Review line is as before
 
