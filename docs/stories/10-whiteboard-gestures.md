@@ -1422,7 +1422,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 
 - **Summary:** A faint outline shows what my tap will pick, before it picks it
 - **Issues:** [#1386](https://github.com/idvorkin/context-grabber/issues/1386) (Igor, 2026-12-01: keep today's tap, add a faint outline as I touch showing what it will pick)
-- **Status:** in progress
+- **Status:** implemented in [63a6f3e9](https://github.com/idvorkin/context-grabber/commit/63a6f3e9); verified by host tests (`WhiteboardTapPickTests`: the tap's own order and which picks are outlined; `just native-test`), the Mac build (rung 1.5) and on the iPad simulator (rung 2: `WhiteboardGroupTapUITests.testAFingerLandingOnAGroupOutlinesItAndTheTapStillSelectsIt` shows the dashed outline round Larry's group and the tap still selects the whole group). The feel under a real finger is the iPad's to show
 - **Spec:** [Whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md), *What a tap selects*
 
 #### Use Case:
