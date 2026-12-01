@@ -4003,3 +4003,23 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I open the chat list on my iPhone
 - **Then:** the row's time reads *4m* (*now* under a minute, *20h*, *3d*, then the date from a week on, the year added when it isn't this year); a small *Review* button showing 16 sits on the *All* / *New* picker's line, and a tap on it starts Review as before; there is no separate *16 chats look done* line, except above the results while I search, where the picker isn't shown; on an iPad or the Mac the time reads *4 min. ago* and the Review line is as before
 
+---
+
+### User Story 1712:
+
+- **Summary:** A chat row has no chevron
+- **Status:** implemented in [d72df777](https://github.com/idvorkin/context-grabber/commit/d72df777); checked on the simulator by the list's screenshot from `ChatThreadPiecesUITests` (rung 2: the chevron is not an accessibility element, so no assertion can see it); phone verification is pending the lead's install
+- **Issues:** [#1579](https://github.com/idvorkin/context-grabber/issues/1579)
+- **Spec:** [Native chat — Dense on the iPhone](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Igor, scanning the chat list
+- **I want to** rows without the chevron at their end
+- **so that** the width goes to the title and the message instead of telling me what a tap does
+
+#### Acceptance Criteria:
+- **Scenario:** The chat list
+- **Given:** a list of threads
+- **When:** I open the chat list, on an iPhone, an iPad or the Mac
+- **Then:** no row ends in a chevron; a tap on a row still opens its thread, and a long press and the swipes work as before; while ticking in *Select*, a row's arrow that opens the chat without ticking it is still there
+

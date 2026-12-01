@@ -52,7 +52,10 @@ width to the rows: the card around them sits close to the screen's edges and a r
 so a title, its chips and its time fit without squeezing one another. An iPad and the Mac keep their roomier margins. A row's
 time is as short as it can be (*now*, *4m*, *20h*, *3d*, then the date; Igor, #1577: *"Maybe we don't need 'minutes ago'"*),
 and *N chats look done · Review* folds into one small *Review* button with the count, on the *All* / *New* picker's line
-(#1577: *"the archive thing takes up too much space"*); while a search hides the picker, the line shows above the results as before. An iPad and the Mac keep the words and the line of its own.
+(#1577: *"the archive thing takes up too much space"*); while a search hides the picker, the line shows above the results as before. An iPad and the Mac keep the words and the line of its own. A row
+has no chevron at its end, on any device (#1579: *"I don't need the chevron to know that clicking on it takes me into
+it"*): a tap still opens the thread, and the room goes to the title and the message line. The arrow a row shows while
+ticking in *Select*, which opens the chat without ticking it, stays.
 
 **Decision cards** (Igor, 2026-11-14, #878). Larry's asks — the Cockpit's Inbox of decisions — show in Chat: the card at the top of the chat the ask continues, *Decision waiting* on that thread's row, and *Decisions (N)* under Larry's pinned thread with every open ask as a card. A tap on an option answers it; the card's **⋯** snoozes, closes or abandons it. *Decisions* has a search box that finds asks, open or answered, by words anywhere in them, as the Cockpit's Inbox search does (Igor, 2026-11-22, bead context-grabber-4dme). The whole behaviour is its own spec: [Decision cards in Chat](2026-11-14-chat-decision-cards-design.md).
 

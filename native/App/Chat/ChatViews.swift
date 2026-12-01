@@ -425,6 +425,8 @@ struct ChatListView: View {
       .task(id: "\(thread.lastTs) \(inbox.offline)") { if widthClass == .regular { await chat.readRowLinks(thread) } }
     }
     .accessibilityIdentifier("chat-thread-\(thread.key)")
+    // #1579, story 1712: no chevron; a row opening its thread goes without saying, and the width goes to the text.
+    .navigationLinkIndicatorVisibility(.hidden)
     // #1576, story 1710: on an iPhone a row's text starts near the card's edge; nil keeps the system's insets elsewhere.
     .listRowInsets(compactRowInsets)
     // #1564, story 1706: a thread the Cockpit gave a link offers it on a long press.
