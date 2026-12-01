@@ -194,7 +194,8 @@ XCB_ARGS_LOG=$args_log PATH="$tmp/bin:$PATH" OTA_LOCKED=1 OTA_HOST=me@box OTA_DI
 expect $? "ota: with a key: the export runs" 0 "provisioning with the App Store Connect key"
 want=$(printf '%s\n' -allowProvisioningUpdates -authenticationKeyPath "$tmp/keys/AuthKey_FAKE.p8" \
   -authenticationKeyID FAKEKEYID9 -authenticationKeyIssuerID fake-issuer-9)
-grep -qF -- "$want" "$args_log" && ok "ota: with a key: the export carries all three key flags" ||
+[ "$(grep -x -A6 -- -allowProvisioningUpdates "$args_log")" = "$want" ] &&
+  ok "ota: with a key: the export carries all three key flags" ||
   bad "ota: with a key: the export carries all three key flags"
 absent "ota: with a key: its ids and path are never printed" "FAKEKEYID9"
 absent "ota: with a key: the issuer is never printed" "fake-issuer-9"
