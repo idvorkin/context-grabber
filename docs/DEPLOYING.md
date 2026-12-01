@@ -147,7 +147,7 @@ minutes pass with no newer merge (a batch), it runs `just ota` and posts to Igor
   nothing built; it holds the display awake during the build. It turns *No Accounts* or *Failed to load credentials*
   into exit 78: stop, tell Igor, never retry. He signs in again at Xcode, Settings, Accounts, and the next signing
   build runs first and alone.
-- **With an App Store Connect key, `ota` and `testflight` sign on a locked Mac (pending proof).** When `ASC_KEY_ID`,
+- **With an App Store Connect key, `ota` and `testflight` sign on a locked Mac.** When `ASC_KEY_ID`,
   `ASC_ISSUER_ID` and `ASC_KEY_PATH` are set (the environment, else the gitignored `scripts/native/testflight.local`;
   a pool slot or other worktree falls back to the main checkout's copy, so one file serves every slot; the key file
   outside the repository), every `xcodebuild` in those two that passes `-allowProvisioningUpdates` also
@@ -155,8 +155,10 @@ minutes pass with no newer merge (a batch), it runs `just ota` and posts to Igor
   authenticates with the key and never reads Xcode's Apple ID, the read a locked screen denies, so BugKit's guard
   (bug-kit story 028) lets it start without waiting. It must be a **team** key (individual keys can't provision). The
   plans (`--dry-run`) say which credential a build uses; the key's values are never printed. Without the key nothing
-  changes. **Not yet proven on a real locked Mac**: until one keyed `just ota` succeeds locked (with Igor near the Mac in
-  case Xcode drops the account anyway), keep treating a locked Mac as one that waits. Cable and network installs
+  changes. **Proved 2026-12-01:** with the screen locked, a keyed development export succeeded
+  with a signed .ipa (codesign from the login keychain works locked, so no separate build keychain is needed), and
+  Xcode's account was still there after the unlock. xcodebuild still logs `Failed to load credentials` during a keyed
+  run; BugKit 0.3.21's guard treats that as noise for a keyed build that succeeds. Cable and network installs
   (`native-run-device`, `deploy`) don't use the key yet.
 
 ## Renewing the profile

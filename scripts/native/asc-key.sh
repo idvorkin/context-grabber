@@ -2,7 +2,7 @@
 # Sourced by testflight.sh and ota.sh: the App Store Connect API key, and the xcodebuild flags that use it.
 # A build with the flags authenticates to the developer portal with the key instead of Xcode's Apple ID, so it never
 # reads the Apple ID from the data-protection keychain, the read a locked screen denies (bug-kit #53); BugKit's
-# signing guard lets such a build start on a locked Mac (bug-kit story 028). Pending proof on a real locked Mac.
+# signing guard (0.3.21) lets such a build start on a locked Mac (bug-kit story 028); proved on the Mac 2026-12-01.
 # The key: ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH (the AuthKey_<id>.p8 file, outside the repository) from the
 # environment, else KEY=value lines in the gitignored local file. In a pool slot or other worktree, unless
 # TESTFLIGHT_LOCAL is set, the main checkout's scripts/native/testflight.local fills what is still missing, so one file

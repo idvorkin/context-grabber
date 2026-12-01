@@ -127,4 +127,15 @@ for call in testflight-archive testflight-export; do
 done
 grep -qE "KEYID123|ISSUER456|AuthKey_T" "$out" && bad "a real run never prints the key" || ok "a real run never prints the key"
 
+# macOS's own /bin/bash is 3.2, where sourcing a process substitution (`. <(...)`) silently loads nothing: the key
+# loader must read the local file with a plain read loop, and load all three there.
+printf 'ASC_KEY_ID=FAKEID1\nASC_ISSUER_ID="fake-iss-1"\nASC_KEY_PATH=~/fake/AuthKey_X.p8\n' >"$tmp/bash32.local"
+if [ -x /bin/bash ]; then
+  env -u ASC_KEY_ID -u ASC_ISSUER_ID -u ASC_KEY_PATH /bin/bash -c '
+    . "$1"; asc_key_load "$2"
+    [ "$ASC_KEY_ID" = FAKEID1 ] && [ "$ASC_ISSUER_ID" = fake-iss-1 ] && [ "$ASC_KEY_PATH" = "$HOME/fake/AuthKey_X.p8" ]
+  ' bash "$here/asc-key.sh" "$tmp/bash32.local" && ok "/bin/bash (3.2 on macOS) loads all three from the local file" ||
+    bad "/bin/bash (3.2 on macOS) loads all three from the local file"
+fi
+
 [ "$fails" = 0 ] || exit 1
