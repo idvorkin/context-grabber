@@ -99,6 +99,47 @@ final class WhiteboardGroupTapUITests: XCTestCase {
     }
   }
 
+  /// Story 1370 (#1386): as the finger lands on a group's stroke, a faint dashed outline shows round the whole group,
+  /// and the tap still selects exactly that group. The outline normally goes on the lift; the launch hook keeps it
+  /// 3 s so the screenshot can show it.
+  func testAFingerLandingOnAGroupOutlinesItAndTheTapStillSelectsIt() throws {
+    let app = XCUIApplication.forTests(animated: true)
+    app.launchEnvironment["GRABBER_WHITEBOARD_TAP_OUTLINE_LINGER"] = "1"
+    let marks = try keptGroup(app)
+    let kept = try XCTUnwrap(visibleGroup(app, at: marks), "all three circles kept at their ghost positions")
+    let selected = app.selectionLabel
+    XCTAssertFalse(selected.exists, "nothing selected yet")
+    PaperScreen.tap(app, CGPoint(x: kept.minX + 0.003, y: kept.center.y))
+    let screenshot = app.screenshot()
+    let attachment = XCTAttachment(screenshot: screenshot)
+    attachment.name = "the outline round the group the tap picks"
+    attachment.lifetime = .keepAlways
+    add(attachment)
+    XCTAssertTrue(selected.appears(within: 5), "the tap selected ink: \(app.debugDescription)")
+    sleep(3)
+    let settled = PaperScreen(app)
+    let preview = PaperScreen(screenshot)
+    let topLeft = CGPoint(x: kept.minX, y: kept.minY)
+    let topRight = CGPoint(x: kept.maxX, y: kept.minY)
+    let bottomLeft = CGPoint(x: kept.minX, y: kept.maxY)
+    let bottomRight = CGPoint(x: kept.maxX, y: kept.maxY)
+    XCTAssertTrue(
+      preview.hasDashedEdge(comparedWith: settled, from: topLeft, to: topRight, outward: CGVector(dx: 0, dy: -1)),
+      "a dashed top edge spans all three circles")
+    XCTAssertTrue(
+      preview.hasDashedEdge(comparedWith: settled, from: bottomLeft, to: bottomRight, outward: CGVector(dx: 0, dy: 1)),
+      "a dashed bottom edge spans all three circles")
+    XCTAssertTrue(
+      preview.hasDashedEdge(comparedWith: settled, from: topLeft, to: bottomLeft, outward: CGVector(dx: -1, dy: 0)),
+      "a dashed left edge lies outside the first circle")
+    XCTAssertTrue(
+      preview.hasDashedEdge(comparedWith: settled, from: topRight, to: bottomRight, outward: CGVector(dx: 1, dy: 0)),
+      "a dashed right edge lies outside the last circle")
+    XCTAssertTrue(selected.label.hasPrefix("Selected: Group"), "the tap's pick is unchanged: \(selected.label)")
+    XCTAssertEqual(
+      app.buttons["whiteboard-send"].label, "Send to Larry, 4 strokes", "no dot, no stroke for the outline")
+  }
+
   func testAFingerTapOnAGroupsStrokeSelectsItAllAndItDragsAsOne() throws {
     let app = XCUIApplication.forTests(animated: true)
     let marks = try keptGroup(app)

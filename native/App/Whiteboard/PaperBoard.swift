@@ -101,6 +101,8 @@ final class PaperBoardController: PaperHost, ObservableObject, PaperMarkupViewCo
   /// Story 1188: PaperKit's handwriting reflow, for the log (PaperBoard+ReflowWatch.swift).
   let reflowWatch = BoardReflowWatch()
   let selectionDrag = SelectionDragWatch()
+  /// Story 1370: the outline of what a landing finger's tap will pick (PaperBoard+TapOutline.swift).
+  let tapOutline = BoardTapOutline()
   /// A page wide.
   let board = BoardPages()
   var pages = 1
@@ -561,81 +563,61 @@ final class PaperBoardController: PaperHost, ObservableObject, PaperMarkupViewCo
   }
 
   override func fingerTapped(at spot: CGPoint, beganAt: Date) {
-    // Story 968: a tap on PaperKit's menu beside a selection (Delete) is the menu's: no mark, no letting the selection go.
-    if let start = run?.startView, PaperProbe.isSelectionMenu(start) {
+    let onMenu = tapOnSelectionMenu
+    let at = lines.columnPoint(of: view.convert(spot, to: lines))
+    // Story 818: Larry hears every tap, marks showing or not.
+    if !onMenu { model.tapped(at: at, zoom: screenScale) }
+    let pick = tapPick(at: at, onMenu: onMenu)
+    tapOutlineConfirmed(pick, at: at)
+    switch pick {
+    case .menu:
       log.event(
         "whiteboard",
         [
-          "action": "menu_tap", "board": model.board.id, "view": start, "selected": paper.selection.count,
+          "action": "menu_tap", "board": model.board.id, "view": run?.startView ?? "",
+          "selected": paper.selection.count,
           "ghosts": model.ghosts.count,
         ])
-      return
-    }
-    let at = lines.columnPoint(of: view.convert(spot, to: lines))
-    // Story 818: Larry hears every tap, marks showing or not.
-    model.tapped(at: at, zoom: screenScale)
-    let count = model.ghosts.count
-    // Story 855: a margin tap is the outline's; a dot a drawing finger leaves there is taken back.
-    if at.x < BoardMargin.width {
+    case .margin:
       ghostTap = TapDot(at: at, beganAt: beganAt)
       noSelectionUntil = CACurrentMediaTime() + 0.8
-      return
-    }
-    // Story 947: with no marks showing, a tap on a group's stroke selects all of it; with it selected, a tap on its text
-    // opens the words (story 940). Story 1141: one thing of Larry's outside a group, the same way. His controls showing
-    // change nothing (bead context-grabber-9d1), but a tap on one is the control's (story 846): no selection, no words.
-    let onControl = model.overlays.hit(at, tolerance: 4 / max(screenScale, 0.01)) != nil
-    // Story 1196: inside his own selection a tap on a group, a thing of Larry's or a text is the selection's, unless the
-    // selection is that one thing (then a second tap rewords, as below).
-    if count == 0, !onControl, reword.editing == nil, selectionKeptTap(at: at, beganAt: beganAt) { return }
-    if count == 0, !onControl, reword.editing == nil,
-      let group = tappedGroup(at: at) ?? tappedTheirs(at: at)
-    {
-      if group.selected, rewordTapped(at: at) {
-        noSelectionUntil = CACurrentMediaTime() + 0.8
-        ghostTap = TapDot(at: at, beganAt: beganAt, within: PaperProbe.rewordDotSeconds)
-      } else {
-        select(group, tappedAt: at, beganAt: beganAt)
-      }
-      return
-    }
-    // Story 1197: the first tap on a kept text selects it, ready to drag; the second (below) opens its words.
-    if count == 0, !onControl, reword.editing == nil, let text = tappedText(at: at), !text.selected {
-      select(text, tappedAt: at, beganAt: beganAt)
-      return
-    }
-    // Story 940: with no marks to choose, a tap on a selected kept text opens its words (or, with them open, is done).
-    if count == 0, !onControl || reword.editing != nil, rewordTapped(at: at) {
+    case .keepSelection(let kind):
+      selectionKeptTap(at: at, beganAt: beganAt, landedOn: kind.rawValue)
+    case .select(let hit):
+      select(hit, tappedAt: at, beganAt: beganAt)
+    case .openText(let glyphs):
+      openReword(glyphs)
       noSelectionUntil = CACurrentMediaTime() + 0.8
       ghostTap = TapDot(at: at, beganAt: beganAt, within: PaperProbe.rewordDotSeconds)
-      return
-    }
-    // With his controls showing a finger taps too (story 846): no dot, no selection.
-    guard count > 0 || !model.overlays.list.isEmpty else { return }
-    ghostTap = TapDot(at: at, beganAt: beganAt)
-    let selected = paper.selection.count
-    // Story 967 (#1170): a tap on his selection that reaches no mark is his, so PaperKit's menu (Delete) shows.
-    let box = selectionBox
-    let onMark = model.reachesMark(at: at, zoom: screenScale)
-    let onSelection = WhiteboardMarkChoice.onSelection(
-      box, at: at, reach: WhiteboardTurn.tapReach / max(screenScale, 0.01), onMark: onMark)
-    if !onSelection {
+    case .finishText:
+      finishReword(why: "tap_off")
       noSelectionUntil = CACurrentMediaTime() + 0.8
-      if selected > 0 { paper.selection = [] }
+      ghostTap = TapDot(at: at, beganAt: beganAt, within: PaperProbe.rewordDotSeconds)
+    case .paperKit:
+      break
+    case .overlays(let onMark, let onSelection, _):
+      ghostTap = TapDot(at: at, beganAt: beganAt)
+      let count = model.ghosts.count
+      let selected = paper.selection.count
+      let box = selectionBox
+      if !onSelection {
+        noSelectionUntil = CACurrentMediaTime() + 0.8
+        if selected > 0 { paper.selection = [] }
+      }
+      guard count > 0 else { return }
+      model.tap(at: at, zoom: screenScale)
+      log.event(
+        "whiteboard",
+        [
+          "action": "paper_tap", "board": model.board.id, "at": point(at), "ghosts_before": count,
+          "ghosts_after": model.ghosts.count, "chosen": model.chosen != nil, "selected_at_tap": selected,
+          "selection_box": rect(box), "on_selection": onSelection,
+          "touch_mode": name(paper.directTouchMode), "auto_draws": paper.directTouchAutomaticallyDraws,
+          "screen_scale": Double(screenScale),
+        ])
+      // Story 1152: a tap off the marks and his selection gives a finger with no Pencil in use its pen back.
+      fingerTappedWithMarks(onMark: onMark, onSelection: onSelection)
     }
-    guard count > 0 else { return }
-    model.tap(at: at, zoom: screenScale)
-    log.event(
-      "whiteboard",
-      [
-        "action": "paper_tap", "board": model.board.id, "at": point(at), "ghosts_before": count,
-        "ghosts_after": model.ghosts.count, "chosen": model.chosen != nil, "selected_at_tap": selected,
-        "selection_box": rect(box), "on_selection": onSelection,
-        "touch_mode": name(paper.directTouchMode), "auto_draws": paper.directTouchAutomaticallyDraws,
-        "screen_scale": Double(screenScale),
-      ])
-    // Story 1152: a tap off the marks and his selection gives a finger with no Pencil in use its pen back.
-    fingerTappedWithMarks(onMark: onMark, onSelection: onSelection)
   }
 
   override func touchWentDown(_ touch: UITouch) {
@@ -643,6 +625,7 @@ final class PaperBoardController: PaperHost, ObservableObject, PaperMarkupViewCo
     groupTap = nil
     reflowTouched(touch)
     selectionTouchDown(touch)
+    tapOutlineDown(touch)
     // Story 1143: the turns logged as the touch began, so its line says how many came while it was down.
     if touchesDown == 0 { run?.turnsAtStart = model.turnsLogged }
     if touch.type == .pencil {
@@ -676,6 +659,7 @@ final class PaperBoardController: PaperHost, ObservableObject, PaperMarkupViewCo
 
   override func touchEnded(_ touch: UITouch, cancelled: Bool, seconds: Double, travel: CGFloat) {
     roomBandPencilLifted(touch)
+    tapOutlineEnded(touch)
     guard let attempt = marginTry, attempt.touch == ObjectIdentifier(touch) else { return }
     marginTry = nil
     var event: [String: Any] = [
@@ -699,6 +683,7 @@ final class PaperBoardController: PaperHost, ObservableObject, PaperMarkupViewCo
     pathTouch(touch, .moved, draws: touch.type == .pencil || fingersDraw)
     foldEraserMoved(touch)
     selectionTouchMoved(touch)
+    tapOutlineMoved(touch)
     roomBandPencilMoved(touch, at: lines.columnPoint(of: touch.location(in: lines)))
     guard touchTool.erases, touch.type == .pencil || fingersDraw,
       model.questions.board.cards.contains(where: { $0.answered != nil })

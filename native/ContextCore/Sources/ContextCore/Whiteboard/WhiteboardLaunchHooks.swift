@@ -150,11 +150,13 @@ public struct WhiteboardHooks: Equatable, Sendable {
   /// `GRABBER_WHITEBOARD_KEEP_WAY=each|batch`: every keep this launch goes into the markup that way, as the keep
   /// loop's do, so a UI test's own keeps can be counted the same way (bead context-grabber-pbvt).
   public var keepWay: KeepLoop.How?
+  public var tapOutlineLinger: Bool
 
   public init(_ env: [String: String] = [:]) {
     saveFails = env["GRABBER_WHITEBOARD_SAVE_FAILS"] != nil
     unreadableStuck = env["GRABBER_WHITEBOARD_UNREADABLE"] == "stuck"
     ghostSeconds = env["GRABBER_WHITEBOARD_GHOST_SECONDS"].flatMap { Double($0) }
+    tapOutlineLinger = env["GRABBER_WHITEBOARD_TAP_OUTLINE_LINGER"] == "1"
     grid = env["GRABBER_WHITEBOARD_GRID"] == "on"
     newBoardsBare = env["GRABBER_WHITEBOARD_GRID"] == "off"
     say = env["GRABBER_WHITEBOARD_SAY"]

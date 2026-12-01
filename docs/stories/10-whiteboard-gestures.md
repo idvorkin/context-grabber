@@ -1415,3 +1415,23 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **Given:** two lines of my handwriting selected with the lasso
 - **When:** I hold a finger still on one of their words and choose To text
 - **Then:** both lines are read and typed in their place, one undo, as To text does
+
+---
+
+### User Story 1370:
+
+- **Summary:** A faint outline shows what my tap will pick, before it picks it
+- **Issues:** [#1386](https://github.com/idvorkin/context-grabber/issues/1386) (Igor, 2026-12-01: keep today's tap, add a faint outline as I touch showing what it will pick)
+- **Status:** implemented in [63a6f3e9](https://github.com/idvorkin/context-grabber/commit/63a6f3e9), the preview aligned with the tap's own decision in [4b180655](https://github.com/idvorkin/context-grabber/commit/4b180655). Rung 1 covers tap decisions in `WhiteboardTapPickTests`. At rung 2, `WhiteboardGroupTapUITests.testAFingerLandingOnAGroupOutlinesItAndTheTapStillSelectsIt` checks the selected group and stroke count. Its new screenshot assertion checks for dashes around all three circles and awaits an iPad simulator run.
+- **Spec:** [Whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md), *What a tap selects*
+
+#### Use Case:
+- **As someone** tapping things on the board with a finger
+- **I want** a faint outline round what my tap will select the moment my finger lands, with what it selects unchanged
+- **so that** a tap's selection is never a surprise
+
+#### Acceptance Criteria:
+- **Scenario:** A finger lands on a group of Larry's
+- **Given:** a board with a group of Larry's, no marks showing
+- **When:** I put a finger down on one of its strokes
+- **Then:** a faint dashed outline shows round the whole group, and when I lift, the outline goes and the group is selected exactly as before

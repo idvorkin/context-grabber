@@ -5,32 +5,35 @@ import PaperKit
 import UIKit
 
 extension PaperBoardController {
-  /// A group a finger tapped: its name, its strokes' names, and whether it was already the whole selection. `kind` is
-  /// "group", "theirs" for one thing of Larry's outside a group (story 1140, PaperBoard+TheirsTap.swift), or "text" for a kept text
-  /// (story 1197, PaperBoard+TextTap.swift).
   struct TappedGroup {
     var name: String
     var names: Set<String>
-    var selected: Bool
-    var kind = "group"
+    var ids: Set<MarkupOrderedSet.ElementID>
   }
 
-  /// Story 947: the group whose stroke is within a fingertip (22 screen points) of `at`, in board points, on a board he
-  /// can draw on. Nil off every group, and at once on a board with none.
-  func tappedGroup(at: CGPoint) -> TappedGroup? {
-    guard model.editable, !model.strokeMeta.groups.isEmpty, let markup = paper.markup else { return nil }
-    let strokes = opStrokes(markup).strokes
-    guard let hit = model.outline(of: strokes).group(at: at, slop: WhiteboardTurn.tapReach / max(screenScale, 0.01))
-    else { return nil }
-    let names = Set(hit.names)
-    let ids = groupElements(names, in: markup)
+  func tappedInk(at: CGPoint, slop: CGFloat, strokes: [BoardOps.Stroke], in markup: PaperMarkup, moments: Set<Int64>)
+    -> TapPick.InkHit?
+  {
+    guard let hit = model.outline(of: strokes).tap(at: at, slop: slop, moments: moments) else { return nil }
+    let kind: TapPick.InkKind
+    let name: String
+    let names: Set<String>
+    switch hit {
+    case .group(let group, let members):
+      (kind, name, names) = (.group, group, Set(members))
+    case .theirs(let moment, let members):
+      (kind, name, names) = (.theirs, "theirs-\(moment)", Set(members))
+    }
+    let ids = groupElements(names, in: markup, strokes: strokes)
     guard !ids.isEmpty else { return nil }
-    return TappedGroup(name: hit.group, names: names, selected: ids == paper.selection)
+    return .init(kind: kind, target: TappedGroup(name: name, names: names, ids: ids), selected: ids == paper.selection)
   }
 
   /// The markup's elements for these strokes' names, found again each time: PaperKit's ids change as the ink does.
-  func groupElements(_ names: Set<String>, in markup: PaperMarkup) -> Set<MarkupOrderedSet.ElementID> {
-    let strokes = opStrokes(markup).strokes
+  func groupElements(_ names: Set<String>, in markup: PaperMarkup, strokes: [BoardOps.Stroke]? = nil)
+    -> Set<MarkupOrderedSet.ElementID>
+  {
+    let strokes = strokes ?? opStrokes(markup).strokes
     let elements = markup.subelements.strokes
     return Set(
       strokes.indices.filter { strokes[$0].ids.contains(where: names.contains) }
@@ -40,10 +43,10 @@ extension PaperBoardController {
   /// The group selected, as a lasso round it would select it. PaperKit makes its own selection for the same tap after
   /// the lift, which goes back to the group (`reselectGroupTap`); a finger that draws leaves a dot, taken back as a
   /// ghost tap's is. A beat later the log says whether it held.
-  func select(_ group: TappedGroup, tappedAt at: CGPoint, beganAt: Date) {
-    guard let markup = paper.markup else { return }
+  func select(_ hit: TapPick.InkHit, tappedAt at: CGPoint, beganAt: Date) {
+    let group = hit.target
     let now = CACurrentMediaTime()
-    let isGroup = group.kind == "group"
+    let isGroup = hit.kind == .group
     let hold = isGroup ? PaperProbe.groupTapSeconds : 1.0
     let until = now + hold
     groupTap = (group.names, until)
@@ -52,13 +55,13 @@ extension PaperBoardController {
         at: at, beganAt: beganAt, time: now, within: isGroup ? hold : PaperProbe.tapDotSeconds,
         selection: (until, isGroup))
     }
-    let ids = groupElements(group.names, in: markup)
+    let ids = group.ids
     paper.selection = ids
     // As PaperKit's own selection callback would: Larry hears what is selected, and To text shows beside it.
     model.selectionChanged(Set(ids.map(Self.key)))
     showToText()
     let event: [String: Any] = [
-      "action": "group_tap", "board": model.board.id, "at": point(at), "group": group.name, "kind": group.kind,
+      "action": "group_tap", "board": model.board.id, "at": point(at), "group": group.name, "kind": hit.kind.rawValue,
       "strokes": ids.count, "controls": model.overlays.list.count,
       "touch_mode": name(paper.directTouchMode), "fingers_draw": fingersDraw, "selected": paper.selection.count,
     ]
@@ -72,7 +75,7 @@ extension PaperBoardController {
       self.log.event(
         "whiteboard",
         [
-          "action": "group_tap_held", "board": self.model.board.id, "group": group.name, "kind": group.kind,
+          "action": "group_tap_held", "board": self.model.board.id, "group": group.name, "kind": hit.kind.rawValue,
           "held": held,
           "selected": self.paper.selection.count, "strokes": wanted.count, "touched_since": !ours,
         ])
