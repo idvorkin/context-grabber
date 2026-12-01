@@ -1,60 +1,11 @@
 {
  "reservations": [
   {
-   "id": 1370,
-   "journey": "10-whiteboard-boards.md",
-   "branch": "native/tap-outline-1386",
-   "at": 1796133649.852107,
-   "until": "2026-12-02T14:00:49Z"
-  },
-  {
-   "id": 1711,
-   "journey": "02-larry.md",
-   "branch": "native/chat-row-width-1576",
-   "at": 1796134713.128464,
-   "until": "2026-12-02T14:18:33Z"
-  },
-  {
-   "id": 1712,
-   "journey": "02-larry.md",
-   "branch": "native/chat-row-width-1576",
-   "at": 1796134713.128464,
-   "until": "2026-12-02T14:18:33Z"
-  },
-  {
-   "id": 577,
-   "journey": "07-widgets-and-links.md",
-   "branch": "native/deeplink-direct-1578",
-   "at": 1796134745.7415838,
-   "until": "2026-12-02T14:19:05Z"
-  },
-  {
-   "id": 1900,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/ota-asc-key",
-   "at": 1796135624.8191,
-   "until": "2026-12-02T14:33:44Z"
-  },
-  {
-   "id": 578,
-   "journey": "07-widgets-and-links.md",
-   "branch": "native/deeplink-direct-1578",
-   "at": 1796137514.894978,
-   "until": "2026-12-02T15:05:14Z"
-  },
-  {
-   "id": 1902,
+   "id": 1904,
    "journey": "11-building-and-testing.md",
    "branch": "?",
-   "at": 1796137626.146498,
-   "until": "2026-12-02T15:07:06Z"
-  },
-  {
-   "id": 1903,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/build-number-1585",
-   "at": 1796141528.6714082,
-   "until": "2026-12-02T16:12:08Z"
+   "at": 1796143812.620533,
+   "until": "2026-12-02T16:50:12Z"
   }
  ]
 }
