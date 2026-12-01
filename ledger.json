@@ -27,6 +27,13 @@
    "branch": "native/chat-row-width-1576",
    "at": 1796134713.128464,
    "until": "2026-12-02T14:18:33Z"
+  },
+  {
+   "id": 577,
+   "journey": "07-widgets-and-links.md",
+   "branch": "native/deeplink-direct-1578",
+   "at": 1796134745.7415838,
+   "until": "2026-12-02T14:19:05Z"
   }
  ]
 }
