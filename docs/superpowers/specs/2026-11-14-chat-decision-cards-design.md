@@ -36,7 +36,9 @@ chat's own bead), the thread carries the ask's card at its top and its row in th
 
 **The card.** The ask's question as its heading, Larry's context under it (the first few lines; a tap shows the rest),
 and one button per option: its label, and its detail in smaller type under it. The option Larry named as the default
-is marked *Default*; with no default, the one he recommends is marked *Recommended*. Under the options, when the ask has
+is marked *Default*; with no default, the one he recommends is marked *Recommended*. Every option button, *Other…*
+included, is a rectangle with gently rounded corners, the same whatever its height: an option that runs to several
+lines keeps its words and its mark clear of the corners, never a pill whose round ends cut into them (#1575). Under the options, when the ask has
 an expiry: *Expires in 5 h*, or *Expired 2 d ago* in orange. An expired ask is still open and still answerable: nothing
 happens by itself when it expires, as on the Cockpit. A **⋯** menu on the card holds the other ways to finish it.
 

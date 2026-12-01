@@ -18,9 +18,11 @@ final class ChatDecisionUITests: XCTestCase {
     ProcessInfo.processInfo.environment["GRABBER_FAKE_COCKPIT"].flatMap { $0.isEmpty ? nil : $0 }
   }
 
-  private func fakeCockpit(other: Bool = false, long: Bool = false, link: Bool = false) throws -> String {
+  private func fakeCockpit(
+    other: Bool = false, long: Bool = false, link: Bool = false, wordy: Bool = false
+  ) throws -> String {
     guard let cockpit else { throw XCTSkip("needs the fake Cockpit: run scripts/native/test-chat-ui.sh") }
-    try post(cockpit, "/fake/asks", ["open": true, "other": other, "long": long, "link": link])
+    try post(cockpit, "/fake/asks", ["open": true, "other": other, "long": long, "link": link, "wordy": wordy])
     return cockpit
   }
 
@@ -148,6 +150,37 @@ final class ChatDecisionUITests: XCTestCase {
     XCTAssertTrue(app.navigationBars["Decisions"].exists, "still on Decisions: \(app.debugDescription)")
     let closed = try answers(cockpit).filter { $0["path"] as? String == "/close" }
     XCTAssertEqual(closed.count, 1, "abandoned once: \(closed)")
+  }
+
+  /// Story 830 (#1575): a card whose options run to several lines, the first one marked *Default*, on *Decisions*. Its
+  /// option buttons are taller than a line, still answer, and the screenshot kept on the run shows their corners: the
+  /// same gentle rounded rectangle as a one-line option's, never a pill whose round ends cut into the words or the mark.
+  func testALongOptionKeepsItsCornersClearOfItsWords() throws {
+    let cockpit = try fakeCockpit(wordy: true)
+    let app = launch(cockpit, ["GRABBER_INBOX": "open"])
+
+    let decisions = app.buttons["chat-decisions"]
+    XCTAssertTrue(decisions.appears(within: 20), app.debugDescription)
+    decisions.tap()
+    let long = app.buttons["decision-option-yes"]
+    XCTAssertTrue(long.appears(within: 10), app.debugDescription)
+    let short = app.buttons["decision-option-tacos"]
+    XCTAssertTrue(short.appears(within: 10), app.debugDescription)
+    XCTAssertGreaterThan(long.frame.height, short.frame.height * 2, "the option runs to several lines")
+    let shot = XCTAttachment(screenshot: app.screenshot())
+    shot.name = "decision-long-options"
+    shot.lifetime = .keepAlways
+    add(shot)
+
+    long.tap()
+    let card = app.otherElements["decision-card-igor2-88g.879"]
+    XCTAssertTrue(card.waitForNonExistence(timeout: 10), app.debugDescription)
+    let label = "Renew for the whole year at the old price, with the classes and the pool both included"
+    let acted = try answers(cockpit).filter { $0["path"] as? String == "/act" }
+    XCTAssertEqual(acted.map { $0["response"] as? String }, ["DECISION: \(label)"], "answered once: \(acted)")
+    let line = app.staticTexts.matching(identifier: "decision-line")
+      .matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+    XCTAssertTrue(line.appears(within: 5), "its line names the option: \(app.debugDescription)")
   }
 
   /// Story 1128: *Other…* in the card's chat opens a field with the mic beside Send; Igor's words answer the ask as the

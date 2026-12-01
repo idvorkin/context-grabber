@@ -138,6 +138,8 @@ struct ChatDecisionCard: View {
               .multilineTextAlignment(.leading)
             }
             .buttonStyle(.bordered)
+            // #1575: .bordered draws a capsule by default (iOS 26+), whose round ends cut into a several-line option.
+            .buttonBorderShape(ChatDecisionOptionShape.shape)
             .disabled(state.sending)
             .accessibilityIdentifier("decision-option-\(option.key)")
           }
