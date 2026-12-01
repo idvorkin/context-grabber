@@ -1147,7 +1147,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1903:
 
 - **Summary:** Every build says the same build number and commit as the builds page
-- **Status:** implemented in this PR; verified on the host rung (`scripts/native/test-stamp-build-number.sh`) and the Mac build
+- **Status:** implemented in [957df483](https://github.com/idvorkin/context-grabber/commit/957df483), [05cca812](https://github.com/idvorkin/context-grabber/commit/05cca812); verified on the host rung (`scripts/native/test-stamp-build-number.sh`) and the Mac build
 - **Issues:** [#1585](https://github.com/idvorkin/context-grabber/issues/1585)
 
 #### Use Case:
