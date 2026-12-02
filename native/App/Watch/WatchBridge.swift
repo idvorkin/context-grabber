@@ -5,6 +5,7 @@
 
 #if os(iOS) && !targetEnvironment(macCatalyst)
 
+  import Combine
   import ContextCore
   import Foundation
   import WatchConnectivity
@@ -17,6 +18,10 @@
     private let database: AppDatabase
     private var activationFailed = false
     private var replyFailed = false
+    /// The decisions count, pushed to the watch face whenever it changes (story 1757).
+    private var glanceWatch: AnyCancellable?
+    /// The last count read here, kept to push once the session activates.
+    private var glance: WatchGlance?
 
     init(chat: ChatModel, log: SessionLog, database: AppDatabase) {
       self.chat = chat
@@ -26,6 +31,37 @@
       guard WCSession.isSupported() else { return }
       WCSession.default.delegate = self
       WCSession.default.activate()
+      // The list starts empty before the first read: that empty list is no count.
+      glanceWatch = chat.decisions.$asks.dropFirst().map(\.count).removeDuplicates()
+        .sink { [weak self] count in
+          self?.glance = WatchGlance(decisions: count, countedAt: Date())
+          self?.pushGlance()
+        }
+    }
+
+    /// The count to the watch: as complication data while a Grabber complication is on the active face (Apple
+    /// allows 50 a day, and it wakes the watch app), else as plain user info, delivered when the watch app next runs.
+    private func pushGlance() {
+      let session = WCSession.default
+      guard let glance, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
+        let info = try? glance.userInfo()
+      else { return }
+      let complication = session.isComplicationEnabled && session.remainingComplicationUserInfoTransfers > 0
+      // Only the newest count matters: a queued older one is dropped.
+      for transfer in session.outstandingUserInfoTransfers where WatchGlance.from(userInfo: transfer.userInfo) != nil {
+        transfer.cancel()
+      }
+      if complication {
+        session.transferCurrentComplicationUserInfo(info)
+      } else {
+        session.transferUserInfo(info)
+      }
+      log.event(
+        "watch",
+        [
+          "action": "glance_pushed", "decisions": glance.decisions, "complication": complication,
+          "left": session.remainingComplicationUserInfoTransfers,
+        ])
     }
 
     /// What one request came to; `failure` is the log's content-free reason for a `.failed` reply.
@@ -329,6 +365,7 @@
         var fields: [String: Any] = ["state": state.rawValue, "paired": paired, "installed": installed]
         if state == .activated && systemError == nil {
           self.activationFailed = false
+          self.pushGlance()
           fields["action"] = "activated"
           self.log.event("watch", fields)
         } else if !self.activationFailed {

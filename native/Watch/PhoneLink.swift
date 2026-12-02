@@ -6,6 +6,7 @@ import Foundation
 import Observation
 import WatchConnectivity
 import WatchRelayKit
+import WidgetKit
 import os
 
 @MainActor
@@ -124,6 +125,27 @@ final class PhoneLink: NSObject {
     let read = decisions.startList()
     let routed = await send(.asks)
     decisions.landList(read, routed)
+    // The face's count follows the watch's own read (story 1757).
+    if case .asks(let rows) = routed.reply { keep(WatchGlance(decisions: rows.count, countedAt: Date())) }
+  }
+
+  /// A count for the complications, kept unless a newer one is; the face redraws only when it changed.
+  func keep(_ glance: WatchGlance) {
+    guard WatchGlance.keep(glance, in: UserDefaults(suiteName: WatchGlance.appGroup)) else { return }
+    WidgetCenter.shared.reloadTimelines(ofKind: "watch-decisions")
+    log.info("glance decisions \(glance.decisions)")
+  }
+
+  /// A tapped complication: its screen, directly (stories 1755, 1756).
+  func open(_ link: WatchLink) {
+    switch link {
+    case .decisions:
+      path = [.decisions]
+      Task { await loadAsks() }
+    case .newChat:
+      path = []
+      composingChat = true
+    }
   }
 
   /// An ask's screen opened, from the list or a tapped alert: read afresh every time (stories 1722, 1733, 1734).
@@ -272,6 +294,12 @@ extension PhoneLink: WCSessionDelegate {
   nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
     guard session.isReachable else { return }
     Task { @MainActor in self.catchUp() }
+  }
+
+  /// The iPhone's push when its decisions changed (story 1757), as complication user info or plain user info.
+  nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+    guard let glance = WatchGlance.from(userInfo: userInfo) else { return }
+    Task { @MainActor in self.keep(glance) }
   }
 }
 

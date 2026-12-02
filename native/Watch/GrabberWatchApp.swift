@@ -13,7 +13,21 @@ struct GrabberWatchApp: App {
 
   var body: some Scene {
     WindowGroup {
-      @Bindable var phone = delegate.phone
+      #if DEBUG
+        // Launch hook: the complications' faces, for a simulator screenshot (a face can't be edited from the CLI).
+        if ProcessInfo.processInfo.environment["GRABBER_WATCH_GALLERY"] == "1" {
+          ComplicationGallery()
+        } else {
+          chats
+        }
+      #else
+        chats
+      #endif
+    }
+  }
+
+  @ViewBuilder private var chats: some View {
+    @Bindable var phone = delegate.phone
       NavigationStack(path: $phone.path) {
         ThreadsView(
           threads: phone.threads, problem: phone.problem, updatedAt: phone.updatedAt, loading: phone.loading,
@@ -59,6 +73,10 @@ struct GrabberWatchApp: App {
         await phone.refresh()
         await phone.loadAsks()
       }
+      // A tapped complication: Decisions, or the new-chat input, with no screen between (stories 1755, 1756).
+      .onOpenURL { url in
+        if let link = WatchLink(url) { phone.open(link) }
+      }
       // A tapped alert's ask, straight on top of the chats with no screen between (story 1722).
       .onChange(of: phone.linkedAsk, initial: true) { _, id in
         guard let id else { return }
@@ -66,7 +84,6 @@ struct GrabberWatchApp: App {
         phone.linkedAsk = nil
         Task { await phone.openAsk(id) }
       }
-    }
   }
 }
 

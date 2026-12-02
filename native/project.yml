@@ -147,9 +147,17 @@ targets:
     deploymentTarget: "11.0"
     sources:
       - Watch
+      - WatchShared
+    # The complications share the count through the App Group (stories 1755–1757).
+    entitlements:
+      path: Watch/GrabberWatch.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.idvorkin.grabbernative
     dependencies:
       - package: ContextCore
         product: WatchRelayKit
+      - target: GrabberWatchWidgets
     postBuildScripts:
       # Story 1903: the same build number as the phone app, or iOS refuses to install the pair.
       - name: Stamp the build number
@@ -159,12 +167,47 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.idvorkin.grabbernative.watchkitapp
+        # The complications' links (grabberwatch://decisions, grabberwatch://new-chat; stories 1755, 1756).
+        INFOPLIST_FILE: Watch/Info.plist
         # The phone's Grabber artwork as the watch's single-size icon (bead context-grabber-yzxr).
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Grabber
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: com.idvorkin.grabbernative
         INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: NO
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+  # The watch's complications (stories 1755–1757): the decisions waiting and New chat, from the count the watch app
+  # keeps in the App Group. Embedded in GrabberWatch.
+  GrabberWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    deploymentTarget: "11.0"
+    sources:
+      - WatchWidgets
+      - WatchShared
+    entitlements:
+      path: WatchWidgets/GrabberWatchWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.idvorkin.grabbernative
+    dependencies:
+      - package: ContextCore
+        product: WatchRelayKit
+    postBuildScripts:
+      # Story 1903: the same build number as the watch app and the phone app.
+      - name: Stamp the build number
+        script: '"$SRCROOT/../scripts/native/stamp-build-number.sh" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"'
+        basedOnDependencyAnalysis: false
+        showEnvVars: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.idvorkin.grabbernative.watchkitapp.widgets
+        INFOPLIST_FILE: WatchWidgets/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Grabber
         TARGETED_DEVICE_FAMILY: "4"
         SKIP_INSTALL: YES
         CODE_SIGN_STYLE: Automatic
