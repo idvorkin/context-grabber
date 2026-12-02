@@ -4096,3 +4096,111 @@ Part of the [user stories](README.md); persona and format are described there. T
   card. When the keyboard goes away, the card returns to my saved fold with any expanded context and unsent
   *Other…* answer intact. Typing in *Other…* or using a hardware keyboard with the onscreen keyboard hidden leaves
   an open card open. If the pinned card goes away while I type, the microphone row returns.
+
+### User Story 1717:
+
+- **Summary:** Grabber arrives on the Apple Watch and opens on the chats
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, with Grabber on my iPhone and an Apple Watch paired
+- **I want to** open Grabber on my wrist and see my chats with Larry, newest first
+- **so that** I can follow a conversation without taking out the phone
+
+#### Acceptance Criteria:
+- **Scenario:** Opening Grabber on the watch
+- **Given:** Grabber installed on my iPhone from /builds, and my watch paired, with the iPhone nearby
+- **When:** I open Grabber on the watch
+- **Then:** Grabber is there without a separate install, with the same build number as the iPhone; its first screen lists the same threads, in the same order, as the iPhone's chat list, each with its title, who spoke last and how long ago, unread ones marked; pulling down refreshes it
+
+### User Story 1718:
+
+- **Summary:** A thread's last messages on the wrist
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, on my Apple Watch
+- **I want to** open a thread and read its last messages
+- **so that** I know where the conversation stands
+
+#### Acceptance Criteria:
+- **Scenario:** Opening a thread
+- **Given:** the Chats list on the watch
+- **When:** I tap a thread
+- **Then:** its last messages (about ten) show oldest at the top and newest at the bottom, scrolled to the newest, each saying who wrote it, long ones wrapped, with *Reply* below
+
+### User Story 1719:
+
+- **Summary:** Replying to Larry by voice from the wrist
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, reading a thread on my Apple Watch
+- **I want to** reply by speaking, or with a quick reply
+- **so that** I can answer Larry without the phone
+
+#### Acceptance Criteria:
+- **Scenario:** Dictating a reply
+- **Given:** a thread open on the watch, with the iPhone nearby
+- **When:** I tap *Reply*, speak, and tap Done
+- **Then:** my reply shows in the thread at once, marked as sending, then as sent; it appears on the iPhone and in the Cockpit as my message, as if typed on the iPhone; scribble and a few quick replies (Yes, No, Later, Thanks) work the same; if it can't go yet, it waits and goes later, and is never lost
+
+### User Story 1720:
+
+- **Summary:** Answering a decision with one tap on the wrist
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, with decisions waiting in my Inbox
+- **I want to** see the open asks on my watch and answer one with one tap
+- **so that** Larry isn't left waiting for me to reach the phone
+
+#### Acceptance Criteria:
+- **Scenario:** Answering an ask
+- **Given:** the watch's Decisions screen listing open asks
+- **When:** I open one and tap an option
+- **Then:** the ask shows its question, its context shortened, and one button per option with the recommended one first and marked; one tap answers it exactly as tapping that option on the iPhone would, and it leaves the list on the watch, the iPhone and the Cockpit; an answer that can't go yet waits and goes later
+
+### User Story 1721:
+
+- **Summary:** The watch says when it can't reach the iPhone
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — When the iPhone isn't reachable](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, with my iPhone out of reach
+- **I want to** still see my last chats on the watch and be told why nothing updates
+- **so that** I'm not misled by a stale screen
+
+#### Acceptance Criteria:
+- **Scenario:** The iPhone out of reach
+- **Given:** the watch showed my chats earlier, and now my iPhone is out of Bluetooth and Wi-Fi reach
+- **When:** I open Grabber on the watch
+- **Then:** it shows the last list and messages it had, with a line saying "Can't reach your iPhone" and when it last updated; a reply or answer made now says it couldn't send and is kept to retry; once the iPhone is back, it refreshes
+
+### User Story 1722:
+
+- **Summary:** A decision notification opens that ask on the wrist
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, wearing my Apple Watch while my iPhone is put away
+- **I want to** tap a "New decision" notification on the watch and land on that ask
+- **so that** I can answer it right there
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping a mirrored notification
+- **Given:** a "New decision" alert mirrored from my iPhone to my watch
+- **When:** I tap it on the watch
+- **Then:** Grabber opens on the watch directly on that ask, with its options, with no other screen first
