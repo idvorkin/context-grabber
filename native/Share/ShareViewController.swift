@@ -56,6 +56,7 @@ final class ShareViewController: UIViewController {
   /// The host taking the card away, however it does: SwiftUI's onDisappear is not proven to fire then.
   override func viewDidDisappear(_ animated: Bool) {
     super.viewDidDisappear(animated)
+    shared.discardFile()
     reports?.log.flush()
   }
 
@@ -81,6 +82,7 @@ final class ShareViewController: UIViewController {
   }
 
   private func close(cancelled: Bool) {
+    shared.discardFile()
     if cancelled {
       extensionContext?.cancelRequest(withError: NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError))
     } else {
@@ -89,7 +91,8 @@ final class ShareViewController: UIViewController {
   }
 }
 
-/// What the share sheet handed over, read once: a web link first, then an image, then text, then any file (#1605).
+/// What the share sheet handed over, read once: a web link first, then an image, then text, then any file (#1605). A
+/// text file, one offered with its file URL, is a file; a picture file is a picture.
 @MainActor
 final class Shared: ObservableObject {
   @Published private(set) var url: URL?
@@ -100,10 +103,12 @@ final class Shared: ObservableObject {
   @Published private(set) var problem: String?
   /// A file of any type (#1605, story 1745), copied into the card's own temporary folder as it was read, so it is never
   /// held in memory; the Inbox copies it from there.
-  @Published private(set) var file: (url: URL, name: String, bytes: Int)?
+  @Published private(set) var file: StagedFile?
+  typealias StagedFile = (url: URL, name: String, bytes: Int)
   /// What the share offered and what failed, carried by a copied problem (Codex on #387).
   private(set) var problemState = ""
   @Published private(set) var loaded = false
+  private var discarded = false
   private(set) var imageExtension = "jpg"
   /// The types the other app offered, for the log (#673): it settles what a share really hands over.
   private var offeredTypes = ""
@@ -132,24 +137,34 @@ final class Shared: ObservableObject {
       return
     }
     // Any text, as the share sheet's rule offers it: plain, or marked up (RTF, HTML) and turned plain (Codex on #387).
-    if let p = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.text.identifier) }) {
+    if let p = providers.first(where: { $0.holds(.text) && !$0.holds(.fileURL) }) {
       let (found, state) = await Self.text(p)
       guard let found, !found.isEmpty else { return fail("The shared text could not be read.", state: state, offered) }
       text = found
       return
     }
     // Any file (#1605): what is left once no link, image or text was offered.
-    if let p = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.data.identifier) }) {
-      let type =
-        p.registeredTypeIdentifiers.compactMap(UTType.init).first { $0.conforms(to: .data) } ?? .data
+    if let p = providers.first(where: { Self.fileType($0) != nil || $0.holds(.fileURL) }) {
+      let type = Self.fileType(p)
       switch await Self.stage(p, type: type) {
-      case .success(let staged): file = staged
+      case .success(let staged):
+        file = staged
+        if discarded { discardFile() }
       case .failure(let problem):
-        fail(problem.localizedDescription, state: "type: \(type.identifier); \(Self.describe(problem))", offered)
+        let state = "type: \((type ?? .fileURL).identifier); \(Self.describe(problem))"
+        fail(problem.localizedDescription, state: state, offered)
       }
       return
     }
     fail("Grabber Native takes a link, some text, one image or one file.", state: "nothing it reads", offered)
+  }
+
+  /// The card's own copy of a shared file goes when the card does: the Inbox has its own by then, or it was cancelled.
+  func discardFile() {
+    discarded = true
+    guard let file else { return }
+    try? FileManager.default.removeItem(at: file.url.deletingLastPathComponent())
+    self.file = nil
   }
 
   private func fail(_ message: String, state: String, _ offered: String) {
@@ -185,33 +200,50 @@ final class Shared: ObservableObject {
   }
 
   /// A shared file copied, not read, into this card's temporary folder: the provider's file lives only inside its
-  /// handler. The size is judged first, so a file over the Cockpit's cap is never copied.
-  private static func stage(_ provider: NSItemProvider, type: UTType) async -> Result<
-    (url: URL, name: String, bytes: Int), ChatFile.Problem
-  > {
+  /// handler. Without a type of its own, the file its file URL points to.
+  private static func stage(_ provider: NSItemProvider, type: UTType?) async -> Result<StagedFile, ChatFile.Problem> {
     await withCheckedContinuation { done in
-      _ = provider.loadFileRepresentation(forTypeIdentifier: type.identifier) { url, error in
-        guard let url else {
-          let name = provider.suggestedName ?? "the file"
-          return done.resume(
-            returning: .failure(
-              .unreadable(name: name, reason: error?.localizedDescription ?? "no file was handed over")))
-        }
-        let name = url.lastPathComponent
-        do {
-          let bytes = try ChatFile.checkSize(url)
-          let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-          try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-          let staged = folder.appendingPathComponent(name)
-          try FileManager.default.copyItem(at: url, to: staged)
-          done.resume(returning: .success((staged, name, bytes)))
-        } catch let problem as ChatFile.Problem {
-          done.resume(returning: .failure(problem))
-        } catch {
-          done.resume(returning: .failure(.unreadable(name: name, reason: error.localizedDescription)))
-        }
+      let finish: @Sendable (URL?, Error?) -> Void = { url, error in
+        done.resume(returning: copy(url, named: provider.suggestedName, error: error))
+      }
+      if let type {
+        _ = provider.loadFileRepresentation(forTypeIdentifier: type.identifier, completionHandler: finish)
+      } else {
+        _ = provider.loadObject(ofClass: URL.self, completionHandler: finish)
       }
     }
+  }
+
+  /// The size is judged first, so a file over the Cockpit's cap is never copied.
+  private nonisolated static func copy(
+    _ url: URL?, named suggested: String?, error: Error?
+  ) -> Result<StagedFile, ChatFile.Problem> {
+    guard let url, url.isFileURL else {
+      let reason = error?.localizedDescription ?? "no file was handed over"
+      return .failure(.unreadable(name: suggested ?? "the file", reason: reason))
+    }
+    let scoped = url.startAccessingSecurityScopedResource()
+    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+    let name = url.lastPathComponent
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    do {
+      let bytes = try ChatFile.checkSize(url)
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      let staged = folder.appendingPathComponent(name)
+      try FileManager.default.copyItem(at: url, to: staged)
+      return .success((staged, name, bytes))
+    } catch let problem as ChatFile.Problem {
+      return .failure(problem)
+    } catch {
+      try? FileManager.default.removeItem(at: folder)
+      return .failure(.unreadable(name: name, reason: error.localizedDescription))
+    }
+  }
+
+  /// The file's own type: the first offered that is data and not an address (public.url and public.file-url are data too).
+  private static func fileType(_ provider: NSItemProvider) -> UTType? {
+    provider.registeredTypeIdentifiers.compactMap { UTType($0) }
+      .first { $0.conforms(to: .data) && !$0.conforms(to: .url) }
   }
 
   /// The copyable state of a file problem: its case and sizes, from the log's fields.

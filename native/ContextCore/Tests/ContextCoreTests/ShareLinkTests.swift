@@ -31,6 +31,10 @@ final class ShareLinkTests: XCTestCase {
 
     /// public.url, and public.file-url under it.
     static func url(_ value: Any) -> Offered { Offered(forms: [.url], value: value) }
+    /// A text file as Files hands it over: its own type, plain or marked up, beside its file URL.
+    static func textFile(plain: Bool, _ value: Any) -> Offered {
+      Offered(forms: plain ? [.url, .fileURL, .plainText, .text] : [.url, .fileURL, .text], value: value)
+    }
     /// public.plain-text, under public.text.
     static func words(_ value: String) -> Offered { Offered(forms: [.plainText, .text], value: value) }
     /// public.html or public.rtf: text, but not plain.
@@ -60,6 +64,22 @@ final class ShareLinkTests: XCTestCase {
   func testOnlyAFileIsNoLink() async {
     let found = await ShareLink.find(in: [file])
     XCTAssertNil(found)
+  }
+
+  /// #1605: the words in a text file are never read for a link, so a big one is not held in memory.
+  func testATextFileIsNeverReadForALink() async throws {
+    let target = URL(fileURLWithPath: "/tmp/link.txt")
+    for plain in [true, false] {
+      let alone = await ShareLink.find(in: [Offered.textFile(plain: plain, target)]) { _ in
+        XCTFail("a file was read")
+        return "https://example.com"
+      }
+      XCTAssertNil(alone)
+    }
+    let words = await ShareLink.find(in: [Offered.textFile(plain: true, page)])
+    XCTAssertEqual(words?.absoluteString, page, "a web link the file's provider offers as a URL still wins")
+    let behind = await ShareLink.find(in: [.textFile(plain: true, target), Offered.words(page)])
+    XCTAssertEqual(behind?.absoluteString, page)
   }
 
   func testALinkHandedOverAsWordsOrBytesIsStillALink() async {
@@ -127,14 +147,14 @@ final class ShareLinkTests: XCTestCase {
       let link = try XCTUnwrap(URL(string: page))
       let cases: [(NSItemProvider, Set<ShareLink.Form>, String)] = [
         (provider(link as NSURL, .url), [.url], "url"),
-        (provider(URL(fileURLWithPath: "/tmp/page.pdf") as NSURL, .fileURL), [.url], "file url"),
+        (provider(URL(fileURLWithPath: "/tmp/page.pdf") as NSURL, .fileURL), [.url, .fileURL], "file url"),
         (provider("words" as NSString, .plainText), [.plainText, .text], "plain text"),
         (provider(Data("x".utf8) as NSData, .html), [.text], "html"),
         (provider(Data("x".utf8) as NSData, .rtf), [.text], "rtf"),
         (provider(Data([0xFF, 0xD8]) as NSData, .jpeg), [], "jpeg"),
       ]
       for (provider, forms, name) in cases {
-        for form in [ShareLink.Form.url, .plainText, .text] {
+        for form in [ShareLink.Form.url, .plainText, .text, .fileURL] {
           XCTAssertEqual(provider.holds(form), forms.contains(form), "\(name) holds \(form)")
         }
       }

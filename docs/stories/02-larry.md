@@ -4614,7 +4614,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1745:
 
 - **Summary:** Share a file of any type to Grabber Native and it waits in my Inbox under its own name
-- **Status:** native app only: implemented in [15e20915c](https://github.com/idvorkin/context-grabber/commit/15e20915c); verified by `ChatFileTests` (host: copied in under its own name and sent with its name, too big / empty / unreadable judged before reading, a failed copy keeps no item) and the simulator build (rung 2 build); sharing from Files on the phone still for Igor
+- **Status:** native app only: implemented in [15e20915c](https://github.com/idvorkin/context-grabber/commit/15e20915c); verified by `ChatFileTests` (host: copied in under its own name and sent with its name, a failed copy keeps no item) and `ShareLinkTests` (host: a text file is never read for a link), and the simulator build (rung 2 build); sharing from Files on the phone still for Igor
 - **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
 - **Spec:** [Share into Grabber Native, and Larry's inbox — Sharing a file](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
 
@@ -4625,15 +4625,10 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 #### Acceptance Criteria:
 - **Scenario:** Sharing a file from Files
-- **Given:** a PDF, an audio file or a zip in Files
+- **Given:** a PDF, an audio file, a zip or a text file such as a CSV in Files
 - **When:** I share it to *Grabber Native*, add a message and tap *Start a chat*
 - **Then:** the card showed the file's name and size with a document icon, it closes at once, and the Inbox has one
-  file item under that name with my message; a share that also offers a link, an image or text keeps that instead
-- **Scenario:** A file too big for the Cockpit
-- **Given:** a file over 100 MB
-- **When:** I share it to *Grabber Native*
-- **Then:** the card says its size and the 100 MB cap, selectable with *Copy*, *Start a chat* stays disabled, and
-  nothing is kept
+  file item under that name with my message; a share that also offers a link, an image or text that is not a file keeps that instead
 
 ---
 
@@ -4653,5 +4648,45 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Sending a file the Cockpit does not recognise
 - **Given:** a shared `.m4a` or `.zip` waiting in the Inbox
 - **When:** the app sends it
-- **Then:** it is uploaded with its original name beside the bytes, and the chat message carries it; a Cockpit that
-  refuses the type answers *The Cockpit can't take …* and the file stays on the phone with *Send again*
+- **Then:** it is uploaded with its original name beside the bytes, and the chat message carries it
+
+---
+
+### User Story 1747:
+
+- **Summary:** A file too big for the Cockpit is refused on the share card
+- **Status:** native app only: implemented in [15e20915c](https://github.com/idvorkin/context-grabber/commit/15e20915c); verified by `ChatFileTests` (host: too big, empty or unreadable judged before reading) and the simulator build (rung 2 build); the card on the phone still for Igor
+- **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
+- **Spec:** [Share into Grabber Native, and Larry's inbox — Sharing a file](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
+
+#### Use Case:
+- **As** Larry's client sharing a big file
+- **I want to** be told on the card that it is over the cap
+- **so that** I don't wait for a file that can never arrive
+
+#### Acceptance Criteria:
+- **Scenario:** A file too big for the Cockpit
+- **Given:** a file over 100 MB that is not a picture
+- **When:** I share it to *Grabber Native*
+- **Then:** the card says its size and the 100 MB cap, selectable with *Copy*, *Start a chat* stays disabled, and
+  nothing is kept
+
+---
+
+### User Story 1748:
+
+- **Summary:** A shared file the Cockpit refuses stays on the phone
+- **Status:** native app only: implemented in [15e20915c](https://github.com/idvorkin/context-grabber/commit/15e20915c), on the refusal of stories 487–488; verified by `ChatFileTests` (host: a refused document keeps its bytes and can go again)
+- **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
+- **Spec:** [Share into Grabber Native, and Larry's inbox — Sharing a file](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
+
+#### Use Case:
+- **As** Larry's client who shared a file of a type the Cockpit does not take
+- **I want** the file kept with the reason
+- **so that** I can send it again once the Cockpit takes it
+
+#### Acceptance Criteria:
+- **Scenario:** The Cockpit refuses the file's type
+- **Given:** a shared file waiting in the Inbox and a Cockpit that does not take its type
+- **When:** the app sends it
+- **Then:** it reads *The Cockpit can't take …* with the reason, and the file stays on the phone with *Send again*

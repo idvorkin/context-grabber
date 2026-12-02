@@ -34,9 +34,12 @@ and *Add to Inbox*. *Add to Inbox* closes the card at once; *Cancel* closes it w
 aeroplane mode and while Grabber Native is not running. Any text the sheet offers is taken, marked-up text (RTF,
 HTML) kept as plain text; a share the card cannot read says why, selectable and with *Copy*.
 
-**Sharing a file** (#1605, stories 1745–1746). The card also takes one file of any type: a PDF, an audio note, a
+**Sharing a file** (#1605, stories 1745–1748). The card also takes one file of any type: a PDF, an audio note, a
 zip, a spreadsheet, a video from Files or any app that shares a file. A link, an image or text the sheet offers still
-wins, in that order; the file is taken only when none of them is there. The card shows the file's name and size with a
+wins, in that order; the file is taken only when none of them is there. A text file shared as a file (a CSV, a log,
+JSON, RTF, HTML) is a file, not text: it keeps its name and is never read for a link. A picture file stays a picture,
+shown on the card and made smaller if needed like any other. Closing the card, by *Start a chat* or *Cancel*, leaves
+no copy behind but the Inbox's. The card shows the file's name and size with a
 document icon, and *Start a chat* keeps it in the Inbox as it was, under its own name, without the card holding the
 whole file in memory. A file over 100 MB (the Cockpit's cap) is refused on the card before it is kept, saying its size
 and the cap; a file that cannot be read says why; both are selectable with *Copy*. The file goes to Larry the way a
@@ -137,6 +140,8 @@ Acceptance criteria:
 - Sharing a PDF, an audio file and a zip from Files each shows its name and size on the card and puts one file item
   in the Inbox under its own name; a link, image or text in the same share still wins. A file over 100 MB is refused
   on the card with its size and the cap, copyable, and nothing is kept.
+- Sharing a CSV or another text file from Files puts a file item under its own name in the Inbox, whatever its
+  encoding; text shared as text (Notes, a selection) still goes as text.
 - A shared file reaches Larry under its original name, whatever its type; a type the Cockpit refuses stays on the
   phone with *Send again*.
 - Phase 2: an item the Cockpit refuses reads *Larry's inbox refused it* with the reason, copyable, and is not sent

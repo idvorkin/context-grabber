@@ -10,11 +10,12 @@ import Foundation
 
 public enum ShareLink {
   /// The three forms `find` reads an attachment in: a URL (a file URL is one too), plain words, or any text, which
-  /// includes marked-up text such as RTF and HTML.
-  public enum Form: Sendable { case url, plainText, text }
+  /// includes marked-up text such as RTF and HTML. And a file URL, which says the attachment is a file.
+  public enum Form: Sendable { case url, plainText, text, fileURL }
 
   /// The first web link any attachment holds: as a URL, then as plain words, then as marked-up text whose words are
   /// the link. Nothing shared ahead of it hides it. With no web link, the first other address that is not a file.
+  /// A file's words are never read (#1605): a text file is a file, however big.
   /// `markedUp` turns an attachment's RTF or HTML into its words: that takes UIKit's text system, so the card brings it.
   public static func find<A: ShareAttachment>(
     in attachments: [A], markedUp: (A) async -> String? = { _ in nil }
@@ -25,11 +26,12 @@ public enum ShareLink {
       if isWeb(found) { return found }
       if other == nil, !found.isFileURL { other = found }
     }
-    for attachment in attachments where attachment.holds(.plainText) {
+    for attachment in attachments where attachment.holds(.plainText) && !attachment.holds(.fileURL) {
       guard let item = await attachment.item(.plainText), let found = url(from: item), isWeb(found) else { continue }
       return found
     }
-    for attachment in attachments where attachment.holds(.text) && !attachment.holds(.plainText) {
+    for attachment in attachments
+    where attachment.holds(.text) && !attachment.holds(.plainText) && !attachment.holds(.fileURL) {
       if let words = await markedUp(attachment), let found = fromText(words) { return found }
     }
     return other
@@ -74,6 +76,7 @@ public protocol ShareAttachment {
       case .url: .url
       case .plainText: .plainText
       case .text: .text
+      case .fileURL: .fileURL
       }
     }
   }

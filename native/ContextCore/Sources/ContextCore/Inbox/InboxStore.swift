@@ -201,9 +201,9 @@ public struct InboxStore: Sendable {
     let name = "\(item.id).file"
     let target = directory.appendingPathComponent(name)
     try? FileManager.default.removeItem(at: target)
-    try FileManager.default.copyItem(at: source, to: target)
     item.attachedFile = name
     do {
+      try FileManager.default.copyItem(at: source, to: target)
       try write(item)
     } catch {
       try? FileManager.default.removeItem(at: target)
