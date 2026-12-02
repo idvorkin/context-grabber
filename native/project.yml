@@ -288,6 +288,9 @@ targets:
       - BoardLab
     dependencies:
       - package: ContextCore
+      # Bead context-grabber-psmw: the lab compiles the app's sources, the watch bridge (#1599) among them.
+      - package: ContextCore
+        product: WatchRelayKit
       - package: ThinkACard
         product: ThinkACardCore
       - package: ThinkACard
