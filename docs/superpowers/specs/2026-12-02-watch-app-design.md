@@ -5,9 +5,9 @@ watch app? If not it should. I'm guessing it's mostly the chat interface." Then:
 
 ## Summary
 
-A Grabber app on Igor's Apple Watch that does two things: carry on a chat with Larry, and answer the decisions Larry
-puts in the Inbox. It comes with the iPhone app, so installing Grabber on the phone puts it on the watch too. It reaches
-the Cockpit one of two ways: through the nearby iPhone in the first release, or straight to the Cockpit
+A Grabber app on Igor's Apple Watch that starts with the Chats list. Later slices let him carry on a chat with Larry
+and answer the decisions Larry puts in the Inbox. It comes with the iPhone app, so installing Grabber on the phone puts it on the
+watch too. It reaches the Cockpit one of two ways: through the nearby iPhone in the first release, or straight to the Cockpit
 once Igor has an endpoint the watch can reach without the phone (Igor, 2026-12-02: "Can we design it so it either relays
 or goes direct? I think I'll end up with an endpoint going direct soon."). Igor sets up nothing on the watch: the iPhone
 hands it whatever it needs.
@@ -29,10 +29,10 @@ hands it whatever it needs.
 ## What Igor sees
 
 **Chats (the first screen).** The watch shows all threads the Cockpit lists in the iPhone's *All* view. Live threads
-are pinned first (Larry's above a skill's), then newest first. Finished and archived threads are under *Done*, in
-the iPhone's order. Each row shows its title, who spoke last and how long ago. A thread with no messages shows its
-title, and unread threads are marked. Pull down from the top of Chats and release to refresh, even when the list is
-empty.
+are pinned first (Larry's above a skill's), then newest first. Finished and archived threads are in the iPhone's order
+under *Done*, which starts collapsed and shows the number of rows. Each row shows its title, who spoke last and how
+long ago. A thread with no messages shows its title, and unread threads are marked. Pull down from the top of Chats
+and release to refresh, even when the list is empty.
 
 **A thread.** Its last messages (about ten), oldest at the top and newest at the bottom, scrolled to the newest. Each
 says who wrote it. Long messages wrap; links show as text. Below them: *Reply*.

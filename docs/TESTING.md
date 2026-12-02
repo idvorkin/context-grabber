@@ -2,15 +2,15 @@
 
 The rule: every question is answered on the cheapest rung that can answer it, and a change is not "done" until the
 rung that can see it has seen it. Say which rung you used. The rungs are ordered by cost, and the split follows the
-code: `native/ContextCore` is platform-free and runs on the host; only what genuinely needs the app, HealthKit, GPS,
-an audio session, a widget or the voice bridge goes higher. (The React Native app this replaced, and its jest and
+code: `native/ContextCore` is platform-free and runs on the host; what needs the app or a device capability goes
+higher. (The React Native app this replaced, and its jest and
 Maestro rungs, were removed 2026-10-17; [design spec](superpowers/specs/2026-10-04-swift-native-app-design.md).)
 
 | Rung | What runs | Command | Time | Answers |
 |---|---|---|---|---|
-| 0 Lint | swift-format's lint over the Swift files the branch touched, then SwiftLint over the tree (no force unwrap, cast or try, no implicitly unwrapped optional, unless a `swiftlint:disable:next` line gives the reason) | `just native-lint-touched` (`just native-format` fixes the layout) | ~2 s | the layout (`native/.swift-format`) of what changed; a new `!` or `try!` |
+| 0 Lint | swift-format's lint over touched Swift files on the ladder's map, then SwiftLint over its configured paths (no force unwrap, cast or try, no implicitly unwrapped optional, unless a `swiftlint:disable:next` line gives the reason) | `just native-lint-touched` (`just native-format` fixes the layout) | ~2 s | the layout (`native/.swift-format`) of what changed; a new `!` or `try!` |
 | 1L Linux | off the Mac, the first rung: `ContextCore`'s XCTest under Linux Swift; the package and its tests cross-built for macOS, iOS and the simulator; the app's own sources (App and Shared, the widgets, the share extension, the UI tests) compiled for iOS against the real BugKit and ThinkACard pins; the [portable script checks](#off-the-mac-just-test-linux) | `just test-linux` | tests ~10 s once built; ~4 min with the cross-builds | the package's portable logic and script checks, plus type, concurrency and API errors in the app code it compiles. No app is linked, signed or launched, and Catalyst-only code isn't compiled |
-| 1 Host | `ContextCore` XCTest (`native/ContextCore`, the platform-free package), then the script checks, one line each in [The host rung's script checks](#the-host-rungs-script-checks). `just board-test [Class]` builds and runs the board's bundle alone, a few seconds an edit (Mac only). `just native-test`, or `just test`, is rungs 0 and 1 with swift-format over the whole tree: what the gate runs | `just native-test-host` | ~25 s once built | everything pure: what a log line can carry, log retention; each ported module's logic |
+| 1 Host | `ContextCore` XCTest (`native/ContextCore`, the platform-free package), then the script checks, one line each in [The host rung's script checks](#the-host-rungs-script-checks). `just board-test [Class]` builds and runs the board's bundle alone, a few seconds an edit (Mac only). `just native-test`, or `just test`, lints its configured Swift paths and runs rung 1: what the gate runs | `just native-test-host` | ~25 s once built | everything pure: what a log line can carry, log retention; each ported module's logic |
 | 1.5 Mac | the Catalyst build, ad hoc; once open, driven by the same launch hooks (`open --env`), judged from the session log in its sandbox folder; `GRABBER_BUG=<note>` saves a report whose picture is the screen. It reaches Igor's real Cockpit unless named, so a test launch must name the stand-in or nowhere (`https://no-address.invalid`) on every route: `COCKPIT=` sets all three, and a hook-driven `open --env` launch sets `GRABBER_CHAT_URL`, `GRABBER_COCKPIT_URL` and `GRABBER_USAGE_URL` itself. Naming only the chat address leaves the page and the usage strip on the real Cockpit. A launch named anywhere but the real Cockpit has its own outbox (`Inbox-test`, beside `Inbox`), so what it leaves waiting stays among test launches | `just native-build-mac`; `just native-run-mac` opens it, `COCKPIT=<url>` to name a Cockpit | ~5 min | code under `#if targetEnvironment(macCatalyst)`, which the host cannot compile; with `native-run-mac`, it opens and every screen comes up. What a mouse can draw, what iCloud does and the keys (Enter sends, #683) on a Mac still take a person: `MacKeysUITests` presses them but waits for a signed run, as the ad hoc test runner refuses to load it |
 | 2 Simulator | the build with its UI tests; the UI test classes the change touches; `just native-test-sim`'s smoke, the app driven by launch hooks and judged from its session log; the areas' whole suites (`scripts/native/test-chat-ui.sh`, `test-whiteboard-ui.sh`) | `just test-ladder` for the build, the touched classes and then the smoke's touched sections on the same build and boot (story 755; `LADDER_SMOKE=0` leaves the smoke out), `--full` for the suites; `just native-test-sim` for the smoke alone | build ~5 min; a class ~30 s a test; smoke ~1 min; the whiteboard's suite ~18 min on one boot (an estimate from the 7 Nov per-class times, until the Mac times it; ~28 min with two boots before) | a real view, gesture or system service: it installs and launches, the log's first line names the build, a report is stored with its screenshot, no `error` event; the timer's and breathing's cues and Live Activity events, the card's deal and count |
 | 3 Phone | Grabber Native on the iPhone | `just native-run-device`, then `just pull-logs` | minutes + a person | the shake, and everything the phone-only rows below list |
@@ -70,11 +70,11 @@ it before every push. In order, it:
    the board-ops harness and replays the Judge batch to an SVG (#943);
 2. cross-builds the package and its tests for arm64 macOS, iOS and the iOS simulator with a Darwin Swift SDK (xtool's):
    compiled, never run;
-3. compiles the app's own sources for iOS with that SDK: App and Shared, the widgets, the share extension and the UI
+3. runs an iOS compile with that SDK for App and Shared, the widgets, the share extension and the UI
    tests, each Xcode target as a SwiftPM target in a generated package that takes the BugKit and ThinkACard pins from
    `native/project.yml`. Fetching those packages needs the network; without it, or without the SDK, the step says it
    was skipped. Nothing is linked into an app, signed or launched, and code under
-   `#if targetEnvironment(macCatalyst)` isn't compiled (the Mac rung does);
+   `#if targetEnvironment(macCatalyst)` isn't compiled (the Mac rung does). The watchOS app build runs on the Mac;
 4. runs the host rung's portable script checks (each described in the host list above): the ladder's map
    (`test-ladder-map.sh`), the breath clips and the UI timing digest, the ladder report (`test-ladder-report.sh`), the
    smoke on a locked Mac (`test-smoke-lock.sh`), the Linux import check (`test-linux-imports.sh`), the build lanes
@@ -120,9 +120,21 @@ same tests pass on Linux, but only the Mac's run says the app is right. Left out
 | A UI test | Simulator | that class: `just test-ladder` |
 | What PaperKit or PencilKit does that the whiteboard relies on, an Xcode or iOS update | Simulator | `just native-test-contracts` (below) |
 | Chat or whiteboard on screen | Simulator | `just test-ladder` for the area's classes, `--full` for its suite |
+| Watch Chats, the phone relay and watch installation | Host, simulator or paired devices | [Apple Watch verification](#apple-watch-verification) |
 | The timer, breathing, Places, the mirror, the card, the Cockpit, the daily strip, the eulogy or the links on screen | Simulator | `just test-ladder` for the feature's own classes (the map below) |
 | Any other screen on screen (a call, an iPad's windows, the home screen itself) | Simulator | the feature's own rows below, or `just test-ladder --all`; the ladder has no map for it and says so |
 | HealthKit, GPS, the audio session, widgets, Live Activities, Shortcuts, the voice bridge, the OLED | Phone | the phone-only rows below, then `just pull-logs` |
+
+### Apple Watch verification
+
+- **Host.** `just test` runs `WatchRelayKitTests` for the relay envelope, row metadata and order, and routing with
+  scripted transports. The package's Linux rung also runs those tests.
+- **Simulator.** On the Mac, check the Chats layout in its fixture previews and launch `GrabberWatch` on a watchOS
+  simulator in a build lane to check the screen and its no-iPhone state. The iOS simulator build and a device archive
+  from `just testflight --archive-only` can establish embedding and a matching build number.
+- **Paired devices.** Use an iPhone and Apple Watch to check the relay with an isolated Cockpit, including pull to
+  refresh, failure and reconnect, and to verify installation from `/builds`. The current build lanes cannot exercise
+  a paired iOS and watchOS simulator run (bead `context-grabber-16dt`).
 
 ## Climbing: `just test-ladder`
 
@@ -1013,8 +1025,8 @@ get it.
 The cable install stays the everyday path. `just testflight` is the lane beside it, for a build that has to reach the
 phone or the iPad without the cable ([spec](superpowers/specs/2026-11-20-testflight-lane-design.md), stories
 1011–1013, #1012). From a clean checkout of the commit to ship, it archives the app in Release with the same build
-stamps as the device build (the commit, the branch, BugKit's commit), signs the app, the widgets and the share
-extension for App Store distribution, and uploads the package with an App Store Connect API key. The version is the
+stamps as the device build (the commit, the branch, BugKit's commit), signs the package for App Store distribution,
+and uploads it with an App Store Connect API key. The version is the
 project's (2.0.0); the build number is `git rev-list --count HEAD`, so it grows with main and points back to its
 commit (`--build-number <n>` or `BUILD_NUMBER` overrides it; App Store Connect refuses a number it has seen). Uncommitted
 changes stop it before building (`--allow-dirty` overrides, and the BugKit commit then says `-dirty`). It takes the

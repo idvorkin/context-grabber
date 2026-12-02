@@ -24,7 +24,7 @@ protocol WatchTransport: Sendable {
 ```
 
 - `RelayTransport` (watch target): WatchConnectivity `sendMessage` to the phone; `.unavailable(.notSent)` when the session
-    isn't activated or the phone isn't reachable, `.unavailable(.noReply)` when a sent message times out after 12 seconds, and
+  isn't activated or the phone isn't reachable, `.unavailable(.noReply)` when a sent message times out after 12 seconds, and
   `.unavailable(.phoneOffCockpit)` when the phone answers a read but can't reach the Cockpit. Ships in slice 1.
 - `DirectTransport` (watch target): HTTPS to the configured endpoint with the configured key, mapping the same
   `WatchRequest`/`WatchReply` onto it. Slice 1 ships a stub answering `.unavailable(.notSent)` ("not configured"); it's
@@ -38,46 +38,43 @@ protocol WatchTransport: Sendable {
 - `WatchRoute` (WatchRelayKit, host-tested): the selection. In slice 5 the direct config is a URL and key synced by
   the phone in the WatchConnectivity application context. Slice 1 uses the relay alone in the app. An application result
   (`.failed`, or an answer's outcome such as `alreadyAnswered`) ends the attempt.
-  - With both paths configured, reads and replies try direct first and fall back on any `.unavailable`. A reply keeps
-    the same ID on both paths and on *Retry*.
-  - With both paths configured, an answer starts on the path that served the last read (direct before the first
+  - With both paths configured, reads try direct first and fall back on any `.unavailable`. Slice 3 adds replies that
+    follow the same path order and keep the same ID on both paths and on *Retry*.
+  - Slice 4 tracks the path that served the last read for use when sending an answer. With both paths configured,
+    an answer starts on that path (direct before the first
     successful read) and falls back only on `.notSent`.
   - On `.noReply` for an answer, `WatchRoute` returns `unconfirmed`, and the screen reads the ask by ID. If direct
     still returns a gateway error and the iPhone serves that read, Igor's next tap starts through the iPhone.
-  - The router retains which path served the last read. When no path can serve a read, it maps the attempted paths
-    and their reasons to a reachability state for the screen's "Can't reach…" line. The phone's reachability change
-    triggers a refresh. Direct reads are tried at the next load or refresh.
-- Every request logs `{path, kind, ok}` on the wrist, never content.
+  - When no path can serve a read, the router maps the attempted paths and their reasons to the screen's
+    "Can't reach…" line. When the phone becomes reachable, the watch refreshes and uses the latest request's result.
+- [Watch relay diagnostics](../../DEBUGGING.md#the-session-log)
 
 ## Shape
 
-- **WatchRelayKit** (a target of its own in the `ContextCore` package, on ChatWireKit; `.watchOS(.v11)` added to the
-  package platforms): `WatchRelay.swift`, `WatchRoute.swift` and the watch's reply outbox. Not in ChatWireKit itself,
-  which the wasm builds compile (Larry's VM), so the watch's code never changes them; it is Linux-portable, so its
-  tests run on the Linux rung too. It holds `WatchRequest` / `WatchReply` Codable enums (threads, thread messages, reply, asks, one ask by ID, answer),
-  the trimmed `WatchThread` / `WatchMessage` / `WatchAsk` payloads built from `ChatSummary`/`ChatMessage`/`ChatAsk`,
-  and their encode/decode to the `[String: Any]` dictionaries WatchConnectivity carries. Both transports keep the
-  thread order from `ChatWire.summaries` within live and Done rows and the Cockpit's order for asks. The Chats payload
-  carries row metadata. The shared ask payload puts
-  `recommendationKey`'s option first and carries both marks, since `ChatAsk.marked` gives only one. Host-tested.
-- **Phone**: `App/Watch/WatchBridge.swift`, a `WCSessionDelegate` that answers `WatchRequest`s from `ChatModel` and
-  `ChatDecisionsModel` (`run(.answer(option), on:, from: "watch")`), activated at launch. A Chats request uses the
-  result of its own list read, independent of iPhone banner timing and Decisions. Replies go through the same outbox. A reply carries
+- **WatchRelayKit** is a Linux-portable SwiftPM target in the `ContextCore` package, which now supports watchOS 11.
+  It depends on ChatWireKit and stays outside the wasm builds. In slice 1, `WatchRelay.swift` carries Chats requests
+  and replies in a JSON `Data` body under the WatchConnectivity dictionary's `body` key, with dates in Unix seconds.
+  It projects `ChatSummary` into row metadata and preserves the list order. `WatchRoute.swift` selects the transport.
+  Later slices add message and ask payloads. The shared ask payload puts `recommendationKey`'s option first and carries
+  both marks, since `ChatAsk.marked` gives only one.
+- **Phone** uses `App/Watch/WatchBridge.swift`, a `WCSessionDelegate` activated at launch. A Chats request uses the
+  result of its own `ChatModel` list read, independent of iPhone banner timing and Decisions.
+  In slice 3, replies go through the phone's existing outbox. A reply carries
   a lowercase UUID the watch makes once and reuses on *Retry*; it becomes the `InboxItem` id, already the Cockpit's
   idempotency key. The bridge adds an id the store holds only once (`InboxStore.add` would overwrite it) and reports
-  that item's delivery instead. An answer returns `run`'s outcome (`done`, `alreadyAnswered`, `changed`, `refused`) and
+  that item's delivery instead. In slice 4 the bridge calls `ChatDecisionsModel.run(.answer(option), on:, from: "watch")`.
+  An answer returns `run`'s outcome (`done`, `alreadyAnswered`, `changed`, `refused`) and
   is never queued; it carries the `updated_at` the watch showed, so a newer ask comes back as `changed`. A tapped alert's
   ask is read by ID, as the phone's ask screen does.
-- **Watch**: a new `GrabberWatch` target (watchOS app, `com.idvorkin.grabbernative.watchkitapp`, WKCompanionAppBundleIdentifier
-  `com.idvorkin.grabbernative`), embedded under `Watch/` in the iOS app, its sources under `native/Watch/`:
-  `GrabberWatchApp`, `PhoneLink` (WCSession client with timeouts), `ThreadsView`, `ThreadView`, `AsksView`/`AskView`.
-  The watch keeps the last successful Chats rows and update time together in a device-local protected cache and holds
-  unsent replies in memory only. Thin views,
-  `#Preview`s on fixtures.
-- **Build number**: the stamp-build-number phase covers the watch target, so its CFBundleVersion matches the phone's
+- **Watch** uses the `GrabberWatch` target (`com.idvorkin.grabbernative.watchkitapp`, `WKCompanionAppBundleIdentifier`
+  `com.idvorkin.grabbernative`), embedded under `Watch/` in the iOS app. Slice 1 adds `GrabberWatchApp`, `PhoneLink`
+  and `ThreadsView` under `native/Watch/`, with fixture previews for Chats. The watch keeps the last successful Chats
+  rows and update time together in a device-local protected cache. Later slices add `ThreadView`, in-memory storage
+  for unsent replies and `AsksView`/`AskView`.
+- **Build number** matches the phone's because the stamp-build-number phase covers the watch target
   (an embedded watch app with a different CFBundleVersion fails to install).
-- **OTA**: `just ota`'s archive carries the watch app; the keyed development export provisions its App ID. A Developer
-  key that can't register it is reported, not worked around.
+- **OTA** uses the archive that embeds the watch app. The keyed development export needs a key that can provision its
+  App ID. [Deployment and signing](../../DEPLOYING.md#over-the-air-just-ota)
 
 ## Slices (one PR each)
 
@@ -91,7 +88,5 @@ protocol WatchTransport: Sendable {
 
 ## Verification
 
-Host tests for `WatchRelay` (round trips, trimming, ordering, both marks, a repeated reply id) and for `WatchRoute` against scripted transports
-(which results fall back for a read, a reply and an answer; the answer's first path; the line when neither works). The watchOS simulator, paired with an iPhone simulator,
-in a build lane: the list arrives from the fake Cockpit through the phone. On Igor's wrist after the OTA: everything that
-needs a real pairing, dictation and a notification.
+The later slices add host cases for reply IDs, ask option marks and routing answers after an uncertain delivery.
+The testing guide owns the checks for each rung. [Apple Watch verification](../../TESTING.md#apple-watch-verification)

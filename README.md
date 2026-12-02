@@ -9,6 +9,7 @@ coach — and exports it as JSON, so the coach has the context it needs. Why it 
 The app is **Grabber Native**, written in Swift and SwiftUI under [`native/`](native/). The original React Native
 app was retired and its code removed on 2026-10-17
 ([design spec](docs/superpowers/specs/2026-10-04-swift-native-app-design.md)).
+The Apple Watch companion opens on Chats. [Watch Chats](docs/stories/02-larry.md#user-story-1717)
 
 ## What it grabs
 
@@ -21,7 +22,7 @@ Grab the week and share the JSON with the iOS share sheet: paste it into Claude,
 ## Layout
 
 - `native/ContextCore/` — the platform-free SwiftPM package (the logic, with host tests)
-- `native/App/` — the SwiftUI app; `native/Widgets/` — the widgets and Live Activities
+- `native/App/` — the SwiftUI app; `native/Widgets/` — the widgets and Live Activities; `native/Watch/` — the Apple Watch app
 - `native/project.yml` — the XcodeGen spec; the `.xcodeproj` is generated, never committed
 - `docs/` — the stories, the design specs, [testing](docs/TESTING.md) and [debugging](docs/DEBUGGING.md)
 

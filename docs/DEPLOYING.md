@@ -91,7 +91,7 @@ iPad to install over the air, from anywhere:
    makes the App Store export, which needs a distribution certificate /builds doesn't.
 3. Exports the archive development-signed (method `debugging`, automatic signing, the team from `project.yml`) to
    `native/Build/Export/<stamp>-dev`, again under the lock and the guard (`native/Build/logs/ota-export.log`).
-4. Checks that every profile in the package (the app, the widgets, the share extension) can be read and lists the
+4. Checks that every embedded profile can be read and lists the
    iPad in `scripts/native/ipad-udid.local`, and says when the profiles expire. A failed check stops publication
    (exit 78).
 5. Publishes the fully transferred package as `developer@c-5004:gits/igor2/cockpit-data/builds/grabber-<sha>.ipa`
