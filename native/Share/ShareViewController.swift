@@ -1,5 +1,5 @@
-//  #305, story 038: Grabber Native in any app's share sheet. A small card previews what is shared (a link, text or
-//  one image), takes an optional message (#673), and *Start a chat* (chat, spec 2026-10-25) writes it to the Inbox in the App Group and closes at once.
+//  #305, story 038: Grabber Native in any app's share sheet. A small card previews what is shared (a link, text,
+//  one image, or one file of any type since #1605, stories 1745–1746), takes an optional message (#673), and *Start a chat* (chat, spec 2026-10-25) writes it to the Inbox in the App Group and closes at once.
 //  The app sends it to Larry later (story 039). The one question asked of the network here is which recent chats to
 //  offer beside *New chat* (#587, stories 495–499), and nothing waits for its answer. A link that started a chat in the
 //  last eight hours has that chat recommended, first in the list (#794, story 559): the app wrote which chat beside the
@@ -68,7 +68,11 @@ final class ShareViewController: UIViewController {
     item.thread = thread
     item.offered = ShareThreads.offered(recent.read, recommended: recent.recommended)
     do {
-      try store.add(item, image: shared.image, imageExtension: shared.imageExtension)
+      if let staged = shared.file {
+        try store.add(item, copying: staged.url)
+      } else {
+        try store.add(item, image: shared.image, imageExtension: shared.imageExtension)
+      }
     } catch {
       return "The Inbox could not be written: \(error.localizedDescription)"
     }
@@ -85,7 +89,7 @@ final class ShareViewController: UIViewController {
   }
 }
 
-/// What the share sheet handed over, read once: a web link first, then an image, then text.
+/// What the share sheet handed over, read once: a web link first, then an image, then text, then any file (#1605).
 @MainActor
 final class Shared: ObservableObject {
   @Published private(set) var url: URL?
@@ -94,6 +98,9 @@ final class Shared: ObservableObject {
   /// The image's preview, decoded once.
   @Published private(set) var preview: CGImage?
   @Published private(set) var problem: String?
+  /// A file of any type (#1605, story 1745), copied into the card's own temporary folder as it was read, so it is never
+  /// held in memory; the Inbox copies it from there.
+  @Published private(set) var file: (url: URL, name: String, bytes: Int)?
   /// What the share offered and what failed, carried by a copied problem (Codex on #387).
   private(set) var problemState = ""
   @Published private(set) var loaded = false
@@ -131,7 +138,18 @@ final class Shared: ObservableObject {
       text = found
       return
     }
-    fail("Grabber Native takes a link, some text or one image.", state: "nothing it reads", offered)
+    // Any file (#1605): what is left once no link, image or text was offered.
+    if let p = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.data.identifier) }) {
+      let type =
+        p.registeredTypeIdentifiers.compactMap(UTType.init).first { $0.conforms(to: .data) } ?? .data
+      switch await Self.stage(p, type: type) {
+      case .success(let staged): file = staged
+      case .failure(let problem):
+        fail(problem.localizedDescription, state: "type: \(type.identifier); \(Self.describe(problem))", offered)
+      }
+      return
+    }
+    fail("Grabber Native takes a link, some text, one image or one file.", state: "nothing it reads", offered)
   }
 
   private func fail(_ message: String, state: String, _ offered: String) {
@@ -147,6 +165,8 @@ final class Shared: ObservableObject {
       item = InboxItem(kind: .link, sharedAt: now, url: url.absoluteString, text: text, note: note)
     } else if image != nil {
       item = InboxItem(kind: .image, sharedAt: now, note: note)
+    } else if let file {
+      item = InboxItem(kind: .file, sharedAt: now, note: note, fileName: file.name)
     } else if let text {
       item = InboxItem(kind: .text, sharedAt: now, text: text, note: note)
     } else {
@@ -162,6 +182,41 @@ final class Shared: ObservableObject {
         done.resume(returning: (data, error.map { "\($0)" }))
       }
     }
+  }
+
+  /// A shared file copied, not read, into this card's temporary folder: the provider's file lives only inside its
+  /// handler. The size is judged first, so a file over the Cockpit's cap is never copied.
+  private static func stage(_ provider: NSItemProvider, type: UTType) async -> Result<
+    (url: URL, name: String, bytes: Int), ChatFile.Problem
+  > {
+    await withCheckedContinuation { done in
+      _ = provider.loadFileRepresentation(forTypeIdentifier: type.identifier) { url, error in
+        guard let url else {
+          let name = provider.suggestedName ?? "the file"
+          return done.resume(
+            returning: .failure(
+              .unreadable(name: name, reason: error?.localizedDescription ?? "no file was handed over")))
+        }
+        let name = url.lastPathComponent
+        do {
+          let bytes = try ChatFile.checkSize(url)
+          let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+          try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+          let staged = folder.appendingPathComponent(name)
+          try FileManager.default.copyItem(at: url, to: staged)
+          done.resume(returning: .success((staged, name, bytes)))
+        } catch let problem as ChatFile.Problem {
+          done.resume(returning: .failure(problem))
+        } catch {
+          done.resume(returning: .failure(.unreadable(name: name, reason: error.localizedDescription)))
+        }
+      }
+    }
+  }
+
+  /// The copyable state of a file problem: its case and sizes, from the log's fields.
+  private static func describe(_ problem: ChatFile.Problem) -> String {
+    problem.logFields.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" }.joined(separator: "; ")
   }
 
   /// Plain text as it is; RTF and HTML through NSAttributedString; any other text type as UTF-8. The state says
@@ -324,6 +379,15 @@ struct ShareCard: View {
       Image(decorative: picture, scale: 1).resizable().scaledToFit().frame(maxHeight: 220)
     } else if let text = shared.text {
       Text(text).lineLimit(4)
+    } else if let file = shared.file {
+      Label {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(file.name).lineLimit(2)
+          Text(ChatFile.size(file.bytes)).font(.caption).foregroundStyle(.secondary)
+        }
+      } icon: {
+        Image(systemName: "doc")
+      }
     } else if shared.problem == nil {
       Text("Nothing to share.").foregroundStyle(.secondary)
     }

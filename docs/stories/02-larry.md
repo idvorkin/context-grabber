@@ -4608,3 +4608,50 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I tap *Refresh* below its messages
 - **Then:** its last messages show as the Cockpit now has them. If the read fails, the messages stay, and the reason and
   when they last updated show without scrolling. An older read finishing afterward changes nothing.
+
+---
+
+### User Story 1745:
+
+- **Summary:** Share a file of any type to Grabber Native and it waits in my Inbox under its own name
+- **Status:** native app only: in progress on branch `native/share-any-file-1605`
+- **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
+- **Spec:** [Share into Grabber Native, and Larry's inbox — Sharing a file](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
+
+#### Use Case:
+- **As** Larry's client who gets PDFs, voice memos, spreadsheets and zips from other people and apps
+- **I want to** share one file of any type from the share sheet to Grabber Native, with a message
+- **so that** Larry sees the file itself, not just my description of it
+
+#### Acceptance Criteria:
+- **Scenario:** Sharing a file from Files
+- **Given:** a PDF, an audio file or a zip in Files
+- **When:** I share it to *Grabber Native*, add a message and tap *Start a chat*
+- **Then:** the card showed the file's name and size with a document icon, it closes at once, and the Inbox has one
+  file item under that name with my message; a share that also offers a link, an image or text keeps that instead
+- **Scenario:** A file too big for the Cockpit
+- **Given:** a file over 100 MB
+- **When:** I share it to *Grabber Native*
+- **Then:** the card says its size and the 100 MB cap, selectable with *Copy*, *Start a chat* stays disabled, and
+  nothing is kept
+
+---
+
+### User Story 1746:
+
+- **Summary:** A shared file reaches Larry under its name, whatever its type
+- **Status:** native app only: in progress on branch `native/share-any-file-1605`
+- **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
+- **Spec:** [Share into Grabber Native, and Larry's inbox — Sharing a file](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
+
+#### Use Case:
+- **As** Larry's client who shared a file the Cockpit has no preview for
+- **I want** the file to go to Larry with its original name
+- **so that** he can keep it as a download and knows what it is
+
+#### Acceptance Criteria:
+- **Scenario:** Sending a file the Cockpit does not recognise
+- **Given:** a shared `.m4a` or `.zip` waiting in the Inbox
+- **When:** the app sends it
+- **Then:** it is uploaded with its original name beside the bytes, and the chat message carries it; a Cockpit that
+  refuses the type answers *The Cockpit can't take …* and the file stays on the phone with *Send again*

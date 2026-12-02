@@ -192,6 +192,26 @@ public struct InboxStore: Sendable {
     return item
   }
 
+  /// #1605, story 1745: a shared file copied in beside its item, never read whole into memory (a share extension has
+  /// little of it). Same layout as `add(_:file:)`, so the sender reads it the same way.
+  @discardableResult
+  public func add(_ item: InboxItem, copying source: URL) throws -> InboxItem {
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    var item = item
+    let name = "\(item.id).file"
+    let target = directory.appendingPathComponent(name)
+    try? FileManager.default.removeItem(at: target)
+    try FileManager.default.copyItem(at: source, to: target)
+    item.attachedFile = name
+    do {
+      try write(item)
+    } catch {
+      try? FileManager.default.removeItem(at: target)
+      throw error
+    }
+    return item
+  }
+
   /// Newest first. An item that does not decode is skipped and named in `unreadable`.
   public func items() -> (items: [InboxItem], unreadable: [String]) {
     let files =
