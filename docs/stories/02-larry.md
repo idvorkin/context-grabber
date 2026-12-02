@@ -4102,7 +4102,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Summary:** Grabber on the Apple Watch opens on the chats
 - **Status:** built in 6f985495d and 532b1eb8f; the Chats screen verified on the watchOS simulator; the full live and Done lists from the iPhone need a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
-- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599), bead context-grabber-yzxr (no icon on the watch)
 
 #### Use Case:
 - **As** Igor, with Grabber on my iPhone and an Apple Watch paired
@@ -4116,6 +4116,11 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Then:** its first screen lists all Cockpit threads from the iPhone's *All* view in the same order, pinned first,
   then newest first, with finished and archived threads under *Done*. Rows show the title, the last speaker and time
   when a message exists, and an unread mark when applicable.
+
+- **Scenario:** Finding Grabber on the watch
+- **Given:** Grabber installed on my iPhone and on my paired watch
+- **When:** I look at the watch's app grid or app list
+- **Then:** Grabber shows the same icon as on my iPhone, never a blank circle
 
 ### User Story 1718:
 

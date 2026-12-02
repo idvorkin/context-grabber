@@ -28,6 +28,8 @@ hands it whatever it needs.
 
 ## What Igor sees
 
+**On the watch's home screen.** Grabber has the same icon as on the iPhone, on the app grid and in the app list.
+
 **Chats (the first screen).** The watch shows all threads the Cockpit lists in the iPhone's *All* view. Live threads
 are pinned first (Larry's above a skill's), then newest first. Finished and archived threads are in the iPhone's order
 under *Done*, which starts collapsed and shows the number of rows. Each row shows its title, who spoke last and how
@@ -119,6 +121,7 @@ and to fall back to the iPhone when it isn't.
 ## Acceptance criteria
 
 - Installing Grabber on the iPhone from /builds puts Grabber on the paired watch, with the same build number.
+- Grabber on the watch shows the iPhone's Grabber icon, never a blank one.
 - The watch's Chats list matches the iPhone's threads and order within a few seconds of opening.
 - A thread shows its last messages with the newest at the bottom.
 - A dictated reply appears in the thread on the iPhone and the Cockpit, from Igor, as if typed on the iPhone.
