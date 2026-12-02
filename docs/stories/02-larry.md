@@ -4120,7 +4120,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1718:
 
 - **Summary:** A thread's last messages on the wrist
-- **Status:** built in 62421c18b, all but *Reply*, which waits for story 1719; host-tested (WatchMessagesTests) and previewed; reading a real thread through the iPhone needs a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Status:** built in 62421c18b, its *Reply* in 637fbbaf3 (story 1719); host-tested (WatchMessagesTests) and previewed; reading a real thread through the iPhone needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 

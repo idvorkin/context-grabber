@@ -5,8 +5,8 @@ watch app? If not it should. I'm guessing it's mostly the chat interface." Then:
 
 ## Summary
 
-A Grabber app on Igor's Apple Watch that starts with the Chats list. Later slices let him carry on a chat with Larry
-and answer the decisions Larry puts in the Inbox. It comes with the iPhone app, so installing Grabber on the phone puts it on the
+A Grabber app on Igor's Apple Watch that opens on the Chats list and lets him carry on a chat with Larry. A later
+slice lets him answer the decisions Larry puts in the Inbox. It comes with the iPhone app, so installing Grabber on the phone puts it on the
 watch too. It reaches the Cockpit one of two ways: through the nearby iPhone in the first release, or straight to the Cockpit
 once Igor has an endpoint the watch can reach without the phone (Igor, 2026-12-02: "Can we design it so it either relays
 or goes direct? I think I'll end up with an endpoint going direct soon."). Igor sets up nothing on the watch: the iPhone

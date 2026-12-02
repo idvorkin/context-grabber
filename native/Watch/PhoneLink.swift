@@ -1,6 +1,6 @@
 //  #1599, stories 1717, 1721 and 1737: the watch's link to the Cockpit. Every request goes through `WatchRoute`,
-//  using the phone in slice 1; the last good answer is kept so the wrist still shows what it had and says why.
-//  Each request logs its path, never content.
+//  using the phone until a direct endpoint exists; the last good answer is kept so the wrist still shows what it
+//  had and says why. Each request logs its path, never content.
 
 import Foundation
 import Observation
