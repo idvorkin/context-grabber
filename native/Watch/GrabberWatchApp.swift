@@ -28,62 +28,75 @@ struct GrabberWatchApp: App {
 
   @ViewBuilder private var chats: some View {
     @Bindable var phone = delegate.phone
-      NavigationStack(path: $phone.path) {
-        ThreadsView(
-          threads: phone.threads, problem: phone.problem, updatedAt: phone.updatedAt, loading: phone.loading,
-          refresh: {
-            await phone.refresh()
-            await phone.loadAsks()
-          }, asksCount: phone.decisions.loaded ? phone.decisions.asks.count : nil,
-          newChat: phone.newChat,
-          startChat: { await phone.startChat($0) },
-          retryNewChat: { await phone.retryNewChat() },
-          composing: $phone.composingChat
-        )
-        .navigationDestination(for: WatchScreen.self) { screen in
-          switch screen {
-          case .thread(let thread):
-            ThreadView(
-              title: thread.title, state: phone.thread[thread.key] ?? WatchThreadView(),
-              pending: phone.pending(in: thread.key),
-              refresh: { await phone.open(thread.key) },
-              reply: { await phone.reply($0, to: thread.key) },
-              retry: { await phone.retry($0) }
-            )
-            .task { await phone.open(thread.key) }
-          case .decisions:
-            AsksView(
-              asks: phone.decisions.asks, loaded: phone.decisions.loaded, problem: phone.decisions.problem
-            ) { await phone.loadAsks() }
-            .task { await phone.loadAsks() }
-          case .ask(let id):
-            AskView(
-              screen: phone.decisions.screen(id),
-              answer: { ask, option in await phone.answer(ask, with: option) },
-              retry: { await phone.loadAsk(id) },
-              decisions: { phone.path = [.decisions] }
-            )
-            .task(id: id) { await phone.openAsk(id) }
-          }
+    NavigationStack(path: $phone.path) {
+      ThreadsView(
+        threads: phone.threads, problem: phone.problem, updatedAt: phone.updatedAt, loading: phone.loading,
+        refresh: {
+          await phone.refresh()
+          await phone.loadAsks()
+        }, asksCount: phone.decisions.loaded ? phone.decisions.asks.count : nil,
+        newChat: phone.newChat,
+        openNewChat: { phone.openNewChat() },
+        retryNewChat: { await phone.retryNewChat() }
+      )
+      .navigationDestination(for: WatchScreen.self) { screen in
+        switch screen {
+        case .thread(let thread):
+          ThreadView(
+            title: thread.title, state: phone.thread[thread.key] ?? WatchThreadView(),
+            pending: phone.pending(in: thread.key),
+            refresh: { await phone.open(thread.key) },
+            openReply: { phone.composing = .reply(thread: thread.key) },
+            retry: { await phone.retry($0) }
+          )
+          .task { await phone.open(thread.key) }
+        case .decisions:
+          AsksView(
+            asks: phone.decisions.asks, loaded: phone.decisions.loaded, problem: phone.decisions.problem
+          ) { await phone.loadAsks() }
+          .task { await phone.loadAsks() }
+        case .ask(let id):
+          AskView(
+            screen: phone.decisions.screen(id),
+            answer: { ask, option in await phone.answer(ask, with: option) },
+            retry: { await phone.loadAsk(id) },
+            decisions: { phone.path = [.decisions] }
+          )
+          .task(id: id) { await phone.openAsk(id) }
         }
       }
-      // Opening the app refreshes even when the session never activates (no paired phone), so the screen says why
-      // it's empty instead of looking like there are no chats (story 1721).
-      .task {
-        await phone.refresh()
-        await phone.loadAsks()
+    }
+    .sheet(item: $phone.composing) { input in
+      switch input {
+      case .newChat:
+        ReplySheet(prompt: "New chat with Larry") { text in
+          phone.composing = nil
+          Task { await phone.startChat(text) }
+        }
+      case .reply(let thread):
+        ReplySheet { text in
+          phone.composing = nil
+          Task { await phone.reply(text, to: thread) }
+        }
       }
-      // A tapped complication: Decisions, or the new-chat input, with no screen between (stories 1755, 1756).
-      .onOpenURL { url in
-        if let link = WatchLink(url) { phone.open(link) }
-      }
-      // A tapped alert's ask, straight on top of the chats with no screen between (story 1722).
-      .onChange(of: phone.linkedAsk, initial: true) { _, id in
-        guard let id else { return }
-        phone.path = [.ask(id)]
-        phone.linkedAsk = nil
-        Task { await phone.openAsk(id) }
-      }
+    }
+    // Opening the app refreshes even when the session never activates (no paired phone), so the screen says why
+    // it's empty instead of looking like there are no chats (story 1721).
+    .task {
+      await phone.refresh()
+      await phone.loadAsks()
+    }
+    // A tapped complication: Decisions, or the new-chat input, with no screen between (stories 1755, 1756).
+    .onOpenURL { url in
+      if let link = WatchLink(url) { phone.open(link) }
+    }
+    // A tapped alert's ask, straight on top of the chats with no screen between (story 1722).
+    .onChange(of: phone.linkedAsk, initial: true) { _, id in
+      guard let id else { return }
+      phone.land(on: [.ask(id)])
+      phone.linkedAsk = nil
+      Task { await phone.openAsk(id) }
+    }
   }
 }
 

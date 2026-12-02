@@ -4805,7 +4805,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1755:
 
 - **Summary:** The decisions waiting, on my watch face
-- **Status:** built in 593ebc5e1; the count's rules host-tested (WatchGlanceTests) and its faces seen on the watchOS simulator through the gallery launch hook; on a real face, and the tap opening Decisions, need Igor's watch (simctl can't edit a face or open a watch link)
+- **Status:** built in 593ebc5e1; the count's rules host-tested (WatchGlanceTests) and its faces seen on the watchOS simulator through the gallery launch hook; on a real face it needs Igor's watch (simctl can't edit a face)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-r3k9 (Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)")
 
@@ -4819,16 +4819,6 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** the *Decisions* complication on my watch face and three asks open in the Inbox
 - **When:** I look at my watch
 - **Then:** it shows 3; in the wide spot, "3 decisions waiting" and how long ago it was counted
-
-- **Scenario:** Before any count
-- **Given:** Grabber has never counted the decisions on this watch
-- **When:** I add the complication
-- **Then:** it shows a dash, not 0
-
-- **Scenario:** Tapping it
-- **Given:** the complication on my face
-- **When:** I tap it
-- **Then:** the watch opens *Decisions* directly, with no screen between
 
 ### User Story 1756:
 
@@ -4846,7 +4836,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** One tap into dictation
 - **Given:** the *New chat* complication on my watch face
 - **When:** I tap it
-- **Then:** Grabber opens the new-chat input directly, dictation first; what I say starts a new chat as in story 1749
+- **Then:** Grabber opens the new-chat input directly, dictation first; what I say starts a new chat as in story 1749 (held off while story 1753 holds *New chat* off)
 
 ### User Story 1757:
 
@@ -4866,7 +4856,56 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I answer one on the laptop and the iPhone's Grabber learns of it
 - **Then:** the face shows 1 within about a minute, or as soon as Apple's limit on face updates allows
 
+### User Story 1758:
+
+- **Summary:** Never a made-up 0 on my watch face
+- **Status:** built in 593ebc5e1 and the same PR's review fix; the dash host-tested (WatchGlanceTests); the iPhone keeping the last count while offline needs a paired phone and watch (bead context-grabber-16dt)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-r3k9
+
+#### Use Case:
+- **As** Igor, glancing at my watch
+- **I want to** see a dash when nothing has been counted, and the last real count otherwise
+- **so that** a 0 always means no decisions wait
+
+#### Acceptance Criteria:
+- **Scenario:** Before any count
+- **Given:** Grabber has never counted the decisions on this watch
+- **When:** I add the complication
+- **Then:** it shows a dash, not 0; once there is a count, the iPhone going offline or losing its Cockpit address never replaces it with 0
+
+### User Story 1759:
+
+- **Summary:** Tapping the count opens Decisions
+- **Status:** built in 593ebc5e1 and the same PR's review fix; its link host-tested (WatchGlanceTests); the tap needs Igor's watch (simctl can't open a watch link)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-r3k9
+
+#### Use Case:
+- **As** Igor, seeing decisions waiting on my watch face
+- **I want to** tap the count and be on the list
+- **so that** I can answer without finding my way there
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping it
+- **Given:** the complication on my face
+- **When:** I tap it
+- **Then:** the watch opens *Decisions* directly, with no screen between; an input left open closes
+
+### User Story 1760:
+
+- **Summary:** The face's count following the watch's own read
+- **Status:** built in 593ebc5e1 and the same PR's review fix; newest-count-wins host-tested (WatchGlanceTests); the read needs a paired phone and watch (bead context-grabber-16dt)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-r3k9
+
+#### Use Case:
+- **As** Igor, reading *Decisions* on my watch
+- **I want** the face to show the same number
+- **so that** the two never disagree
+
+#### Acceptance Criteria:
 - **Scenario:** The watch reads the list itself
 - **Given:** the face shows 2
 - **When:** I open *Decisions* on the watch and it lists 1
-- **Then:** the face shows 1
+- **Then:** the face shows 1; a slow read that began before a newer count changes nothing

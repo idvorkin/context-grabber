@@ -11,6 +11,14 @@ enum WatchScreen: Hashable {
   case ask(String)
 }
 
+/// What the open input is for.
+enum WatchCompose: Hashable, Identifiable {
+  case newChat
+  case reply(thread: String)
+
+  var id: Self { self }
+}
+
 /// The open asks by title, in the Cockpit's order.
 struct AsksView: View {
   let asks: [WatchAsk]

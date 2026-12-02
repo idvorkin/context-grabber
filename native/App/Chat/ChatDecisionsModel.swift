@@ -35,6 +35,9 @@ final class ChatDecisionsModel: ObservableObject {
   private let inbox: InboxModel
   let cockpit: String
   private var readFailing = false
+  /// When `asks` was counted: its read's start, or the verb here that took one away. Nil while `asks` is no count:
+  /// before a first read, offline or with no address (story 1758).
+  private(set) var countedAt: Date?
   /// Counts the verbs that changed the asks here; a read that began before one is dropped, so it can't bring back an
   /// ask the verb has just taken away (#911 review).
   private var changes = 0
@@ -93,11 +96,13 @@ final class ChatDecisionsModel: ObservableObject {
   /// until one succeeds.
   func read(reason: String, timeout: TimeInterval? = nil) async -> Read {
     guard reachable else {
+      countedAt = nil
       asks = []
       readProblem = nil
       return .away
     }
     let began = changes
+    let startedAt = Date()
     do {
       var request = try ChatDecisions.listRequest(cockpit: cockpit)
       if let timeout { request.timeoutInterval = timeout }
@@ -111,6 +116,7 @@ final class ChatDecisionsModel: ObservableObject {
         if said == nil && (status == 0 || CockpitDown.isDown(status: status)) { return .away }
         return .failed(why, code: status == 200 ? "unreadable" : "http_\(status)")
       }
+      countedAt = startedAt
       asks = read
       readProblem = nil
       readFailing = false
@@ -246,6 +252,7 @@ final class ChatDecisionsModel: ObservableObject {
   private func leave(_ ask: ChatAsk, line: String?, from place: String) {
     changes += 1
     cards[ask.id] = line.map { Card(line: $0, thread: ask.chat) }
+    if countedAt != nil { countedAt = Date() }
     asks.removeAll { $0.id == ask.id }
     if place == "list" { finished.append((ask.id, ask.title)) }
   }

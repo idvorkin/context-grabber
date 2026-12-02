@@ -96,9 +96,11 @@ The watch can't copy text, so an error it shows can be copied from Grabber on th
 - *Decisions* shows how many decisions are waiting: a number in the round and corner spots, "3 decisions" in a line
   of text, and in the wide spot the number with "decisions waiting" and how long ago it was counted. With none
   waiting it shows 0 (a check mark in the round spot). Before Grabber has ever counted, it shows a dash, never a
-  made-up 0. Tapping it opens *Decisions* on the watch, directly.
+  made-up 0; while the iPhone is offline or has no Cockpit address, the last count stays. Tapping it opens
+  *Decisions* on the watch, directly, closing any open input.
 - *New chat* shows a compose mark (and "New chat" in a line of text). Tapping it opens the new-chat input directly,
-  dictation first, with no screen between; what Igor says then starts a chat as *A new chat* above.
+  dictation first, with no screen between; what Igor says then starts a chat as *A new chat* above. While an earlier
+  chat is starting or couldn't send, the tap opens Chats, which shows that chat and its *Retry*.
 
 The count stays current without Igor opening anything: whenever the iPhone's Grabber learns the decisions changed
 (an ask arrives, one is answered on the phone, the laptop or the watch), it tells the watch, and the face updates
@@ -178,4 +180,4 @@ and to fall back to the iPhone when it isn't.
 
 ## Stories
 
-[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749) and [1755–1757](../../stories/02-larry.md#user-story-1755) in *Feeding Larry*.
+[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749) and [1755–1760](../../stories/02-larry.md#user-story-1755) in *Feeding Larry*.

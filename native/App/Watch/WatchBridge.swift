@@ -22,6 +22,8 @@
     private var glanceWatch: AnyCancellable?
     /// The last count read here, kept to push once the session activates.
     private var glance: WatchGlance?
+    private var watchInstalled = false
+    private var complicationOnFace = false
 
     init(chat: ChatModel, log: SessionLog, database: AppDatabase) {
       self.chat = chat
@@ -31,10 +33,14 @@
       guard WCSession.isSupported() else { return }
       WCSession.default.delegate = self
       WCSession.default.activate()
-      // The list starts empty before the first read: that empty list is no count.
-      glanceWatch = chat.decisions.$asks.dropFirst().map(\.count).removeDuplicates()
-        .sink { [weak self] count in
-          self?.glance = WatchGlance(decisions: count, countedAt: Date())
+      // An empty list before a first read, offline or with no address is no count (story 1758).
+      glanceWatch = chat.decisions.$asks
+        .compactMap { asks in
+          chat.decisions.countedAt.map { WatchGlance(decisions: asks.count, countedAt: $0) }
+        }
+        .removeDuplicates { $0.decisions == $1.decisions }
+        .sink { [weak self] glance in
+          self?.glance = glance
           self?.pushGlance()
         }
     }
@@ -62,6 +68,14 @@
           "action": "glance_pushed", "decisions": glance.decisions, "complication": complication,
           "left": session.remainingComplicationUserInfoTransfers,
         ])
+    }
+
+    /// Push only when the watch app or a complication has just become reachable: other changes don't spend the day's 50.
+    private func watchStateChanged(installed: Bool, complication: Bool) {
+      let gained = (installed && !watchInstalled) || (complication && !complicationOnFace)
+      watchInstalled = installed
+      complicationOnFace = complication
+      if gained { pushGlance() }
     }
 
     /// What one request came to; `failure` is the log's content-free reason for a `.failed` reply.
@@ -359,13 +373,16 @@
     ) {
       let paired = session.isPaired
       let installed = session.isWatchAppInstalled
+      let complication = session.isComplicationEnabled
       let systemError = error.map { ($0 as NSError).domain }
       let code = error.map { ($0 as NSError).code }
       Task { @MainActor in
         var fields: [String: Any] = ["state": state.rawValue, "paired": paired, "installed": installed]
         if state == .activated && systemError == nil {
           self.activationFailed = false
-          self.pushGlance()
+          self.watchInstalled = false
+          self.complicationOnFace = false
+          self.watchStateChanged(installed: installed, complication: complication)
           fields["action"] = "activated"
           self.log.event("watch", fields)
         } else if !self.activationFailed {
@@ -376,6 +393,13 @@
           self.log.event("error", fields)
         }
       }
+    }
+
+    nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
+      guard session.activationState == .activated else { return }
+      let installed = session.isWatchAppInstalled
+      let complication = session.isComplicationEnabled
+      Task { @MainActor in self.watchStateChanged(installed: installed, complication: complication) }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
