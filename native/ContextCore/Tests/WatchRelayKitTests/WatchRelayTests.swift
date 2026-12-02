@@ -50,7 +50,7 @@ final class WatchRelayTests: XCTestCase {
     XCTAssertEqual(try WatchRelay.reply(from: WatchRelay.message(reply)), reply)
     let failed = WatchReply.failed(reason: "The Cockpit didn't answer")
     XCTAssertEqual(try WatchRelay.reply(from: WatchRelay.message(failed)), failed)
-    let away = WatchReply.unavailable(reason: "Can't reach your iPhone")
+    let away = WatchReply.unavailable(WatchUnavailable(.phoneOffCockpit, "offline"))
     XCTAssertEqual(try WatchRelay.reply(from: WatchRelay.message(away)), away)
   }
 

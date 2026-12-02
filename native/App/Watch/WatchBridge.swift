@@ -27,8 +27,15 @@
     func answer(_ request: WatchRequest) async -> WatchReply {
       switch request {
       case .threads:
+        // Off the Cockpit, the watch keeps its own last list and says "Can't reach the Cockpit" (story 1738). The
+        // list's banner waits for a second failure in a row on a loaded list, so the first one still answers with
+        // the rows last read.
+        guard !chat.inbox.offline else { return .unavailable(WatchUnavailable(.phoneOffCockpit, "offline")) }
         await chat.refreshList(reason: "watch")
-        if chat.threads.isEmpty, let problem = chat.listProblem { return .failed(reason: problem) }
+        if let problem = chat.listProblem {
+          if problem == ChatCockpit.noAddress { return .failed(reason: problem) }
+          return .unavailable(WatchUnavailable(.phoneOffCockpit, "list read failed"))
+        }
         return .threads(WatchRelay.threads(chat.threads))
       }
     }

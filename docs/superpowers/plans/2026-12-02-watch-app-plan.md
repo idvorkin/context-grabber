@@ -35,7 +35,7 @@ protocol WatchTransport: Sendable {
   - a timeout or dropped connection after sending, a 502/503/504, or anything that isn't a valid Cockpit reply:
     `.unavailable(.noReply)`;
   - a valid Cockpit reply, refusals included: the application result.
-- `WatchRoute` (ChatWireKit, host-tested): the selection. The direct config is a URL and key synced by the phone in
+- `WatchRoute` (WatchRelayKit, host-tested): the selection. The direct config is a URL and key synced by the phone in
   the WatchConnectivity application context. Without it, `WatchRoute` uses the relay alone. An application result
   (`.failed`, or an answer's outcome such as `alreadyAnswered`) ends the attempt.
   - With both paths configured, reads and replies try direct first and fall back on any `.unavailable`. A reply keeps
@@ -51,8 +51,10 @@ protocol WatchTransport: Sendable {
 
 ## Shape
 
-- **ChatWireKit** (`ContextCore` package, already platform-light): add `.watchOS(.v11)` to the package platforms, and
-  `Chat/WatchRelay.swift` and `Chat/WatchRoute.swift`, both listed in `Package.swift`'s `chatWireSources`: `WatchRequest` / `WatchReply` Codable enums (threads, thread messages, reply, asks, one ask by ID, answer),
+- **WatchRelayKit** (a target of its own in the `ContextCore` package, on ChatWireKit; `.watchOS(.v11)` added to the
+  package platforms): `WatchRelay.swift`, `WatchRoute.swift` and the watch's reply outbox. Not in ChatWireKit itself,
+  which the wasm builds compile (Larry's VM), so the watch's code never changes them; it is Linux-portable, so its
+  tests run on the Linux rung too. It holds `WatchRequest` / `WatchReply` Codable enums (threads, thread messages, reply, asks, one ask by ID, answer),
   the trimmed `WatchThread` / `WatchMessage` / `WatchAsk` payloads built from `ChatSummary`/`ChatMessage`/`ChatAsk`,
   and their encode/decode to the `[String: Any]` dictionaries WatchConnectivity carries. Both transports keep the
   thread order from `ChatWire.summaries` and the Cockpit's order for asks. The shared ask payload puts

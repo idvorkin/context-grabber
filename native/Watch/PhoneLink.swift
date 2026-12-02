@@ -33,26 +33,30 @@ final class PhoneLink: NSObject {
   func refresh() async {
     loading = true
     defer { loading = false }
-    switch await send(.threads) {
+    let routed = await send(.threads)
+    switch routed.reply {
     case .threads(let rows):
       threads = rows
       updatedAt = Date()
       problem = nil
       UserDefaults.standard.set(try? JSONEncoder().encode(rows), forKey: Self.threadsKey)
       UserDefaults.standard.set(updatedAt, forKey: Self.updatedKey)
-    case .failed(let reason), .unavailable(let reason):
+    case .failed(let reason):
       problem = reason
+    case .unavailable:
+      problem = routed.line
     }
   }
 
   /// One request, by whichever way answers; never throws.
-  private func send(_ request: WatchRequest) async -> WatchReply {
+  private func send(_ request: WatchRequest) async -> WatchRouted {
     let route = WatchRoute(relay: RelayTransport(), direct: direct.map { DirectTransport(config: $0) })
     let routed = await route.send(request)
     let ok: Bool = { if case .threads = routed.reply { return true } else { return false } }()
     let tried = routed.tried.map(\.rawValue).joined(separator: ",")
-    log.info("request \(request.kind, privacy: .public) path \(routed.path.rawValue, privacy: .public) tried \(tried, privacy: .public) ok \(ok)")
-    return routed.reply
+    let missed = routed.misses.map { "\($0.key.rawValue)=\($0.value.kind.rawValue)" }.sorted().joined(separator: ",")
+    log.info("request \(request.kind, privacy: .public) path \(routed.path.rawValue, privacy: .public) tried \(tried, privacy: .public) missed \(missed, privacy: .public) ok \(ok)")
+    return routed
   }
 
   fileprivate func adopt(_ context: [String: Any]) {

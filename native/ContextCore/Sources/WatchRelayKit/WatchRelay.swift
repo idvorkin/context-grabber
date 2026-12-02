@@ -5,6 +5,27 @@
 import ChatWireKit
 import Foundation
 
+/// Why a way gave no Cockpit answer (plan 2026-12-02-watch-app-plan.md).
+public struct WatchUnavailable: Codable, Equatable, Sendable {
+  public enum Kind: String, Codable, Sendable {
+    /// Never left the watch: the phone out of reach, the session not active, no endpoint, the key rejected.
+    case notSent
+    /// Sent, but nothing certain came back: a timeout, a dropped connection, a gateway error.
+    case noReply
+    /// The phone answered, but it can't reach the Cockpit itself.
+    case phoneOffCockpit
+  }
+
+  public let kind: Kind
+  /// For the log and a copyable error; never content.
+  public let detail: String
+
+  public init(_ kind: Kind, _ detail: String) {
+    self.kind = kind
+    self.detail = detail
+  }
+}
+
 /// A request from the watch.
 public enum WatchRequest: Codable, Equatable, Sendable {
   /// The chat threads the phone lists, newest first (story 1717).
@@ -24,13 +45,10 @@ public enum WatchReply: Codable, Equatable, Sendable {
   /// The far end was reached and said no (the Cockpit's own error, an ask already answered); `reason` is said on the
   /// wrist. Never a reason to try the other way.
   case failed(reason: String)
-  /// This way couldn't be reached at all (no phone, no endpoint, a timeout): the other way may still work.
-  case unavailable(reason: String)
+  /// This way couldn't get a Cockpit answer (no phone, no endpoint, no reply, the phone off the Cockpit): the other
+  /// way may still work (plan: *one transport, two ways*).
+  case unavailable(WatchUnavailable)
 
-  var isUnavailable: Bool {
-    if case .unavailable = self { return true }
-    return false
-  }
 }
 
 /// One row of the watch's Chats list: only what the wrist shows.

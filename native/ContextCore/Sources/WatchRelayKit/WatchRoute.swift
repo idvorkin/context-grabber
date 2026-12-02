@@ -29,17 +29,30 @@ public struct WatchDirectConfig: Codable, Equatable, Sendable {
   public static let contextKey = "direct"
 }
 
-/// What a routed request came to: the reply, and the way that gave it (or was tried last, when none could be reached).
+/// What a routed request came to: the reply, the way that gave it, and, when no way gave a Cockpit answer, the line
+/// the screen shows (spec *Neither way*).
 public struct WatchRouted: Equatable, Sendable {
   public let reply: WatchReply
   public let path: WatchPath
-  /// Every way tried, in order, for the log.
+  /// Every way tried, in order, with what it said when it gave no Cockpit answer; for the log and the line.
   public let tried: [WatchPath]
+  public let misses: [WatchPath: WatchUnavailable]
+
+  public static let noPhone = "Can't reach your iPhone"
+  public static let noCockpitNoPhone = "Can't reach the Cockpit or your iPhone"
+  public static let noCockpit = "Can't reach the Cockpit"
+
+  /// Nil when a way answered. The iPhone reached but off the Cockpit says so; otherwise which ways were out of reach.
+  public var line: String? {
+    guard case .unavailable = reply else { return nil }
+    if misses[.relay]?.kind == .phoneOffCockpit { return Self.noCockpit }
+    return tried.contains(.direct) ? Self.noCockpitNoPhone : Self.noPhone
+  }
 }
 
-/// The selection: direct first when it's configured, falling back to the relay when direct can't be reached, and to
-/// direct when the relay can't; with no direct endpoint, the relay alone. Only `.unavailable` falls back: an answer
-/// the far end gave, `.failed` included, is final.
+/// The selection for reads and replies: direct first when it's configured, then the relay; with no direct endpoint,
+/// the relay alone. Any `.unavailable` tries the next way; a Cockpit answer, `.failed` included, ends it. (Answers
+/// have their own rule, slice 4.)
 public struct WatchRoute: Sendable {
   public let relay: any WatchTransport
   public let direct: (any WatchTransport)?
@@ -53,15 +66,19 @@ public struct WatchRoute: Sendable {
 
   public func send(_ request: WatchRequest) async -> WatchRouted {
     var tried: [WatchPath] = []
-    var last = WatchReply.unavailable(reason: "No way to the Cockpit")
+    var misses: [WatchPath: WatchUnavailable] = [:]
+    var last = WatchReply.unavailable(WatchUnavailable(.notSent, "no way to the Cockpit"))
     var lastPath = WatchPath.relay
     for way in order {
       tried.append(way.path)
       let reply = await way.send(request)
       last = reply
       lastPath = way.path
-      if !reply.isUnavailable { return WatchRouted(reply: reply, path: way.path, tried: tried) }
+      guard case .unavailable(let why) = reply else {
+        return WatchRouted(reply: reply, path: way.path, tried: tried, misses: misses)
+      }
+      misses[way.path] = why
     }
-    return WatchRouted(reply: last, path: lastPath, tried: tried)
+    return WatchRouted(reply: last, path: lastPath, tried: tried, misses: misses)
   }
 }

@@ -45,7 +45,7 @@ final class WatchRouteTests: XCTestCase {
     let calls = Calls()
     let route = WatchRoute(
       relay: Fake(path: .relay, reply: list, calls: calls),
-      direct: Fake(path: .direct, reply: .unavailable(reason: "timed out"), calls: calls))
+      direct: Fake(path: .direct, reply: .unavailable(WatchUnavailable(.noReply, "timed out")), calls: calls))
     let routed = await route.send(.threads)
     XCTAssertEqual(routed.reply, list)
     XCTAssertEqual(routed.path, .relay)
@@ -55,7 +55,7 @@ final class WatchRouteTests: XCTestCase {
   func testWithTheIPhoneAwayADirectEndpointStillServes() async {
     let calls = Calls()
     let route = WatchRoute(
-      relay: Fake(path: .relay, reply: .unavailable(reason: "Can't reach your iPhone"), calls: calls),
+      relay: Fake(path: .relay, reply: .unavailable(WatchUnavailable(.notSent, "not reachable")), calls: calls),
       direct: Fake(path: .direct, reply: list, calls: calls))
     let routed = await route.send(.threads)
     XCTAssertEqual(routed.reply, list)
@@ -77,12 +77,36 @@ final class WatchRouteTests: XCTestCase {
   func testWhenNeitherWayCanBeReachedTheLastWayTriedAndItsReasonAreReported() async {
     let calls = Calls()
     let route = WatchRoute(
-      relay: Fake(path: .relay, reply: .unavailable(reason: "Can't reach your iPhone"), calls: calls),
-      direct: Fake(path: .direct, reply: .unavailable(reason: "Can't reach the Cockpit"), calls: calls))
+      relay: Fake(path: .relay, reply: .unavailable(WatchUnavailable(.notSent, "not reachable")), calls: calls),
+      direct: Fake(path: .direct, reply: .unavailable(WatchUnavailable(.noReply, "HTTP 503")), calls: calls))
     let routed = await route.send(.threads)
-    XCTAssertEqual(routed.reply, .unavailable(reason: "Can't reach your iPhone"))
+    XCTAssertEqual(routed.reply, .unavailable(WatchUnavailable(.notSent, "not reachable")))
     XCTAssertEqual(routed.path, .relay)
     XCTAssertEqual(routed.tried, [.direct, .relay])
+    XCTAssertEqual(routed.line, WatchRouted.noCockpitNoPhone)
+  }
+
+  func testWithNoDirectEndpointAndNoIPhoneTheLineNamesTheIPhone() async {
+    let route = WatchRoute(
+      relay: Fake(path: .relay, reply: .unavailable(WatchUnavailable(.notSent, "not reachable")), calls: Calls()),
+      direct: nil)
+    let routed = await route.send(.threads)
+    XCTAssertEqual(routed.line, WatchRouted.noPhone)
+  }
+
+  func testAnIPhoneThatCantReachTheCockpitIsNamedAsSuch() async {
+    let calls = Calls()
+    let off = WatchReply.unavailable(WatchUnavailable(.phoneOffCockpit, "offline"))
+    let route = WatchRoute(
+      relay: Fake(path: .relay, reply: off, calls: calls),
+      direct: Fake(path: .direct, reply: .unavailable(WatchUnavailable(.noReply, "HTTP 502")), calls: calls))
+    let routed = await route.send(.threads)
+    XCTAssertEqual(routed.line, WatchRouted.noCockpit)
+  }
+
+  func testAWayThatAnsweredLeavesNoLine() async {
+    let routed = await WatchRoute(relay: Fake(path: .relay, reply: list, calls: Calls()), direct: nil).send(.threads)
+    XCTAssertNil(routed.line)
   }
 
   func testTheDirectConfigTravelsAsJSON() throws {
