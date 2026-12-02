@@ -4696,7 +4696,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1749:
 
 - **Summary:** Starting a new chat with Larry from the wrist
-- **Status:** not implemented
+- **Status:** built in 32c0d2b9d; the states host-tested (WatchNewChatTests); *New chat* on Chats seen on the watchOS simulator; dictation, the phone starting the thread and the thread opening need a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006)
 
