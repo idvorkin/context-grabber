@@ -66,7 +66,8 @@ protocol WatchTransport: Sendable {
   In slice 3, replies go through the phone's existing outbox. A reply carries
   a lowercase UUID the watch makes once and reuses on *Retry*; it becomes the `InboxItem` id, already the Cockpit's
   idempotency key. The bridge adds an id the store holds only once (`InboxStore.add` would overwrite it) and reports
-  that item's delivery instead. In slice 4 the bridge calls `ChatDecisionsModel.run(.answer(option), on:, from: "watch")`.
+  that item's delivery instead. It also keeps the last 200 ids it took, across launches: a taken id the store has since
+  dropped is never added again. It is sent if its thread lists it, else it was deleted on the iPhone. In slice 4 the bridge calls `ChatDecisionsModel.run(.answer(option), on:, from: "watch")`.
   An answer returns `run`'s outcome (`done`, `alreadyAnswered`, `changed`, `refused`) and
   is never queued; it carries the `updated_at` the watch showed, so a newer ask comes back as `changed`. A tapped alert's
   ask is read by ID, as the phone's ask screen does.

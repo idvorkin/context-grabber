@@ -9,9 +9,9 @@ final class WatchOutboxTests: XCTestCase {
     var box = WatchOutbox()
     let reply = try XCTUnwrap(box.add("  On my way ", to: "t", id: "a"))
     XCTAssertEqual(reply.text, "On my way")
-    XCTAssertEqual(box.pending(in: "t", readAt: nil).map(\.label), ["Sending…"])
+    XCTAssertEqual(box.pending(in: "t").map(\.label), ["Sending…"])
     box.apply(.delivery(id: "a", .sent), to: "a")
-    XCTAssertEqual(box.pending(in: "t", readAt: nil).map(\.label), ["Sent"])
+    XCTAssertEqual(box.pending(in: "t").map(\.label), ["Sent"])
   }
 
   func testABlankReplyIsNotMade() {
@@ -26,14 +26,59 @@ final class WatchOutboxTests: XCTestCase {
     XCTAssertEqual(reply.id, reply.id.lowercased())
   }
 
-  func testASentReplyGivesWayToAThreadReadThatLandedAfterIt() throws {
+  private func message(_ id: String) -> WatchMessage {
+    WatchMessage(id: id, speaker: "You", fromIgor: true, text: "Yes", at: nil)
+  }
+
+  func testASentReplyGivesWayOnlyToAReadThatBeganAfterItOrListsIt() {
     var box = WatchOutbox()
     _ = box.add("Yes", to: "t", id: "a")
-    let sent = Date(timeIntervalSince1970: 100)
-    box.apply(.delivery(id: "a", .sent), to: "a", at: sent)
-    XCTAssertEqual(box.pending(in: "t", readAt: Date(timeIntervalSince1970: 90)).count, 1)
-    XCTAssertEqual(box.pending(in: "t", readAt: Date(timeIntervalSince1970: 110)).count, 0)
-    XCTAssertEqual(box.pending(in: "other", readAt: nil).count, 0)
+    box.apply(.delivery(id: "a", .sent), to: "a", at: Date(timeIntervalSince1970: 100))
+    box.landed([message("z")], in: "t", startedAt: Date(timeIntervalSince1970: 90))
+    XCTAssertEqual(box.pending(in: "t").map(\.id), ["a"])
+    box.landed([], in: "other", startedAt: Date(timeIntervalSince1970: 110))
+    XCTAssertEqual(box.pending(in: "t").map(\.id), ["a"])
+    var listed = box
+    listed.landed([message("a")], in: "t", startedAt: Date(timeIntervalSince1970: 90))
+    XCTAssertEqual(listed.pending(in: "t"), [])
+    box.landed([message("z")], in: "t", startedAt: Date(timeIntervalSince1970: 110))
+    XCTAssertEqual(box.pending(in: "t"), [])
+  }
+
+  func testACouldntSendReplyThatGotThroughShowsOnce() {
+    var box = WatchOutbox()
+    _ = box.add("Yes", to: "t", id: "a")
+    box.apply(.unavailable(.noReply), to: "a")
+    box.landed([message("z")], in: "t", startedAt: Date())
+    XCTAssertEqual(box.pending(in: "t").map(\.label), ["Couldn't send"])
+    box.landed([message("a")], in: "t", startedAt: Date())
+    XCTAssertEqual(box.pending(in: "t"), [])
+  }
+
+  func testAWaitingReplyStaysWaitingWhenACheckGetsNoResult() {
+    for miss in [WatchReply.unavailable(.notSent), .failed(reason: "garbled"), .threads([])] {
+      var box = WatchOutbox()
+      _ = box.add("Later", to: "t", id: "a")
+      box.apply(.delivery(id: "a", .waiting), to: "a")
+      box.apply(miss, to: "a")
+      XCTAssertEqual(box.waiting(in: "t").map(\.id), ["a"])
+      box.apply(.delivery(id: "a", .refused(reason: "Deleted on the iPhone")), to: "a")
+      XCTAssertEqual(box.replies.first?.label, "Not sent: Deleted on the iPhone")
+    }
+  }
+
+  func testALateAnswerNeverUndoesSent() {
+    for late in [
+      WatchReply.unavailable(.noReply), .failed(reason: "garbled"), .threads([]), .delivery(id: "a", .waiting),
+      .delivery(id: "a", .refused(reason: "no")),
+    ] {
+      var box = WatchOutbox()
+      _ = box.add("Yes", to: "t", id: "a")
+      box.apply(.delivery(id: "a", .waiting), to: "a")
+      box.apply(.delivery(id: "a", .sent), to: "a")
+      box.apply(late, to: "a")
+      XCTAssertEqual(box.replies.first?.label, "Sent")
+    }
   }
 
   func testAReplyTheIPhoneHoldsWaitsAndIsAskedAboutAgain() {
@@ -41,7 +86,7 @@ final class WatchOutboxTests: XCTestCase {
     _ = box.add("Later", to: "t", id: "a")
     box.apply(.delivery(id: "a", .waiting), to: "a")
     XCTAssertEqual(box.waiting(in: "t").map(\.id), ["a"])
-    XCTAssertEqual(box.pending(in: "t", readAt: Date()).map(\.label), ["Waiting on your iPhone"])
+    XCTAssertEqual(box.pending(in: "t").map(\.label), ["Waiting on your iPhone"])
   }
 
   func testOutOfReachItSaysCouldntSendAndRetryKeepsTheId() throws {
@@ -57,12 +102,12 @@ final class WatchOutboxTests: XCTestCase {
     XCTAssertNil(box.retry("a"), "only a reply that couldn't send is retried")
   }
 
-  func testACockpitNoIsShownAndNotRetried() {
+  func testAFailureOnTheWaySaysCouldntSendWithRetry() {
     var box = WatchOutbox()
     _ = box.add("Yes", to: "t", id: "a")
-    box.apply(.failed(reason: "unknown thread"), to: "a")
-    XCTAssertEqual(box.replies.first?.label, "Not sent: unknown thread")
-    XCTAssertFalse(box.replies.first?.canRetry ?? true)
+    box.apply(.failed(reason: "The disk is full"), to: "a")
+    XCTAssertEqual(box.replies.first?.state, .couldntSend(reason: "The disk is full"))
+    XCTAssertEqual(box.retry("a")?.id, "a")
   }
 
   func testARefusedReplySaysWhyAndIsNotRetried() {

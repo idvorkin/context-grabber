@@ -4278,6 +4278,8 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** a thread open on the watch, no direct endpoint (or one that doesn't answer), and the iPhone nearby and unable to reach the Cockpit
 - **When:** I send a reply
 - **Then:** it shows as waiting on the iPhone, and goes by itself once the iPhone reaches the Cockpit
+- **And:** while it waits, opening its thread with the iPhone out of reach still shows it as waiting
+- **And:** if I delete it on the iPhone before it goes, it is never sent, and the watch says "Not sent: Deleted on the iPhone" when the thread next opens with the Cockpit in reach
 
 ### User Story 1727:
 

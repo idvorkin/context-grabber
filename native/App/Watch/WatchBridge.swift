@@ -14,12 +14,14 @@
   final class WatchBridge: NSObject {
     private let chat: ChatModel
     private let log: SessionLog
+    private let database: AppDatabase
     private var activationFailed = false
     private var replyFailed = false
 
-    init(chat: ChatModel, log: SessionLog) {
+    init(chat: ChatModel, log: SessionLog, database: AppDatabase) {
       self.chat = chat
       self.log = log
+      self.database = database
       super.init()
       guard WCSession.isSupported() else { return }
       WCSession.default.delegate = self
@@ -51,13 +53,14 @@
     private static let deliveryWait: Duration = .seconds(8)
 
     /// A wrist reply into the phone's outbox under the watch's id, so it goes like a reply typed on the phone
-    /// (story 1719). An id the outbox already holds is never added again: its delivery is the answer, so *Retry* and
+    /// (story 1719). An id taken before is never added again: where that reply is now is the answer, so *Retry* and
     /// asking after a waiting reply post nothing twice (stories 1726, 1728).
     private func reply(_ text: String, to thread: String, id: String) async -> Answer {
       guard let store = chat.inbox.store else {
         return Answer(reply: .failed(reason: "This build has no App Group, so no Inbox"), failure: "no_app_group")
       }
       if let held = store.item(id) { return Answer(reply: .delivery(id: id, Self.delivery(held.delivery))) }
+      if taken.contains(id) { return await gone(id, from: thread) }
       var draft = InboxDraft()
       draft.text = text
       do {
@@ -65,14 +68,40 @@
       } catch {
         return Answer(reply: .failed(reason: error.localizedDescription), failure: "inbox_add")
       }
+      recordTaken(id)
       let until = ContinuousClock.now + Self.deliveryWait
       while ContinuousClock.now < until {
-        if let item = store.item(id), item.delivery != .waiting {
-          return Answer(reply: .delivery(id: id, Self.delivery(item.delivery)))
-        }
+        guard let item = store.item(id) else { return await gone(id, from: thread) }
+        if item.delivery != .waiting { return Answer(reply: .delivery(id: id, Self.delivery(item.delivery))) }
         try? await Task.sleep(for: .milliseconds(400))
       }
-      return Answer(reply: .delivery(id: id, store.item(id).map { Self.delivery($0.delivery) } ?? .waiting))
+      guard let item = store.item(id) else { return await gone(id, from: thread) }
+      return Answer(reply: .delivery(id: id, Self.delivery(item.delivery)))
+    }
+
+    /// A reply taken before that the outbox no longer holds: delivered when its thread lists it, else deleted here.
+    private func gone(_ id: String, from thread: String) async -> Answer {
+      let sent = Answer(reply: .delivery(id: id, .sent))
+      if chat.messages[thread]?.contains(where: { $0.id == id }) == true { return sent }
+      switch await read(thread) {
+      case .unread(let answer): return answer
+      case .messages(let messages):
+        if messages.contains(where: { $0.id == id }) { return sent }
+        return Answer(reply: .delivery(id: id, .refused(reason: "Deleted on the iPhone")))
+      }
+    }
+
+    /// The last replies taken from the watch, kept across launches: the outbox drops an item once the Cockpit lists
+    /// it or Igor deletes it, and its id must not be added again.
+    private static let takenKey = "watch_reply_ids"
+    private static let takenLimit = 200
+
+    private var taken: [String] {
+      (database.setting(Self.takenKey) ?? "").split(separator: "\n").map(String.init)
+    }
+
+    private func recordTaken(_ id: String) {
+      database.setSetting(Self.takenKey, (taken + [id]).suffix(Self.takenLimit).joined(separator: "\n"))
     }
 
     private static func delivery(_ delivery: InboxItem.Delivery) -> WatchDelivery {
@@ -87,30 +116,44 @@
     /// what it marks seen stay as they are (story 1718). The Cockpit down or away is the phone off the Cockpit
     /// (story 1738); another refusal is its answer.
     private func thread(_ key: String) async -> Answer {
-      guard chat.cockpit != ChatCockpit.nowhere else {
-        return Answer(reply: .failed(reason: ChatCockpit.noAddress), failure: "no_address")
+      switch await read(key) {
+      case .messages(let messages): Answer(reply: .messages(key: key, WatchRelay.lastMessages(messages)))
+      case .unread(let answer): answer
       }
-      guard !chat.inbox.offline else { return .offCockpit }
+    }
+
+    private enum ThreadRead {
+      case messages([ChatMessage])
+      case unread(Answer)
+    }
+
+    private func read(_ key: String) async -> ThreadRead {
+      guard chat.cockpit != ChatCockpit.nowhere else {
+        return .unread(Answer(reply: .failed(reason: ChatCockpit.noAddress), failure: "no_address"))
+      }
+      guard !chat.inbox.offline else { return .unread(.offCockpit) }
       var poll = ChatThreadPoll()
       do {
         var request = try poll.request(key, cockpit: chat.cockpit, opening: true)
         request.timeoutInterval = WatchRelay.cockpitTimeout
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        if CockpitDown.isDown(status: status) || status == 0 { return .offCockpit }
+        if CockpitDown.isDown(status: status) || status == 0 { return .unread(.offCockpit) }
         if status != 200 {
-          return Answer(
-            reply: .failed(reason: "Couldn't read this chat from the Cockpit: HTTP \(status)"),
-            failure: "http_\(status)")
+          return .unread(
+            Answer(
+              reply: .failed(reason: "Couldn't read this chat from the Cockpit: HTTP \(status)"),
+              failure: "http_\(status)"))
         }
         _ = poll.apply(status: status, etag: nil, body: data)
         guard let messages = poll.messages else {
-          return Answer(
-            reply: .failed(reason: "Couldn't read the Cockpit's answer for this chat"), failure: "unreadable")
+          return .unread(
+            Answer(
+              reply: .failed(reason: "Couldn't read the Cockpit's answer for this chat"), failure: "unreadable"))
         }
-        return Answer(reply: .messages(key: key, WatchRelay.lastMessages(messages)))
+        return .messages(messages)
       } catch {
-        return .offCockpit
+        return .unread(.offCockpit)
       }
     }
 

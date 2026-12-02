@@ -10,7 +10,7 @@ public struct WatchOutgoing: Equatable, Sendable, Identifiable {
     case sent
     /// On the phone, waiting for the Cockpit.
     case waiting
-    /// Neither way reached; *Retry* sends it again under the same id.
+    /// No delivery result came back; *Retry* sends it again under the same id.
     case couldntSend(reason: String)
     case refused(reason: String)
   }
@@ -19,7 +19,7 @@ public struct WatchOutgoing: Equatable, Sendable, Identifiable {
   public let thread: String
   public let text: String
   public var state: State
-  /// When it was sent, so a thread read that lands afterwards takes its place.
+  /// When it was sent, so a thread read that begins afterwards takes its place.
   public var sentAt: Date?
 
   public init(id: String, thread: String, text: String, state: State, sentAt: Date? = nil) {
@@ -83,22 +83,36 @@ public struct WatchOutbox: Equatable, Sendable {
     switch reply {
     case .delivery(_, .sent):
       replies[at].state = .sent
-      replies[at].sentAt = now
-    case .delivery(_, .waiting): replies[at].state = .waiting
-    case .delivery(_, .refused(let reason)): replies[at].state = .refused(reason: reason)
-    case .unavailable: replies[at].state = .couldntSend(reason: line ?? "Can't reach your iPhone")
-    case .failed(let reason): replies[at].state = .refused(reason: reason)
-    case .threads, .messages: replies[at].state = .couldntSend(reason: "The iPhone answered the wrong question")
+      replies[at].sentAt = replies[at].sentAt ?? now
+    case .delivery(_, .waiting): settle(at, .waiting, from: [.sending, .waiting])
+    case .delivery(_, .refused(let reason)): settle(at, .refused(reason: reason), from: [.sending, .waiting])
+    case .unavailable: settle(at, .couldntSend(reason: line ?? "Can't reach your iPhone"), from: [.sending])
+    case .failed(let reason): settle(at, .couldntSend(reason: reason), from: [.sending])
+    case .threads, .messages:
+      settle(at, .couldntSend(reason: "The iPhone answered the wrong question"), from: [.sending])
     }
   }
 
-  /// A thread's replies still to show: a sent one goes once a thread read that landed after it shows it.
-  public func pending(in thread: String, readAt: Date?) -> [WatchOutgoing] {
-    replies.filter { reply in
+  /// A late or lost answer never undoes what the iPhone already said.
+  private mutating func settle(_ at: Int, _ state: WatchOutgoing.State, from open: [WatchOutgoing.State]) {
+    if open.contains(replies[at].state) { replies[at].state = state }
+  }
+
+  /// A thread read that began at `startedAt` is shown: the replies it lists go, and so do those already sent by then,
+  /// which newer messages have pushed out of it.
+  public mutating func landed(_ messages: [WatchMessage], in thread: String, startedAt: Date) {
+    let ids = Set(messages.map(\.id))
+    replies.removeAll { reply in
       guard reply.thread == thread else { return false }
-      guard reply.state == .sent, let sentAt = reply.sentAt, let readAt else { return true }
-      return readAt < sentAt
+      if ids.contains(reply.id) { return true }
+      guard reply.state == .sent, let sentAt = reply.sentAt else { return false }
+      return sentAt <= startedAt
     }
+  }
+
+  /// A thread's replies still to show under its messages.
+  public func pending(in thread: String) -> [WatchOutgoing] {
+    replies.filter { $0.thread == thread }
   }
 
   /// Waiting replies, asked about again when their thread refreshes (story 1726).

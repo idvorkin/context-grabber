@@ -70,6 +70,14 @@ final class PhoneLink: NSObject {
 
   /// Read one thread's last messages; the last good copy stays when it can't (stories 1718, 1738).
   func open(_ key: String) async {
+    await read(key)
+    // A reply waiting on the iPhone is asked after again; the same id posts nothing twice (story 1726).
+    for waiting in outbox.waiting(in: key) { await deliver(waiting) }
+  }
+
+  /// Only a thread's latest read changes it.
+  private func read(_ key: String) async {
+    let startedAt = Date()
     let id = openIDs[key, default: 0] + 1
     openIDs[key] = id
     thread[key, default: WatchThreadView()].loading = true
@@ -79,6 +87,7 @@ final class PhoneLink: NSObject {
     switch routed.reply {
     case .messages(_, let rows):
       view = WatchThreadView(messages: rows, updatedAt: Date())
+      outbox.landed(rows, in: key, startedAt: startedAt)
     case .failed(let reason):
       view.problem = reason
     case .unavailable:
@@ -89,8 +98,6 @@ final class PhoneLink: NSObject {
     view.loading = false
     thread[key] = view
     if case .messages = routed.reply { saveThreads() }
-    // A reply waiting on the iPhone is asked after again; the same id posts nothing twice (story 1726).
-    for waiting in outbox.waiting(in: key) { await deliver(waiting) }
   }
 
   private func saveThreads() {
@@ -99,7 +106,7 @@ final class PhoneLink: NSObject {
   }
 
   /// A thread's replies still to show under its messages.
-  func pending(in key: String) -> [WatchOutgoing] { outbox.pending(in: key, readAt: thread[key]?.updatedAt) }
+  func pending(in key: String) -> [WatchOutgoing] { outbox.pending(in: key) }
 
   /// Send a reply: it shows at once as sending (story 1719).
   func reply(_ text: String, to key: String) async {
@@ -116,16 +123,7 @@ final class PhoneLink: NSObject {
   private func deliver(_ reply: WatchOutgoing) async {
     let routed = await send(.reply(thread: reply.thread, id: reply.id, text: reply.text))
     outbox.apply(routed, to: reply.id)
-    if case .delivery(_, .sent) = routed.reply { await reread(reply.thread) }
-  }
-
-  /// After a sent reply, the thread read again so the reply shows as a message (it leaves the pending rows once a
-  /// read lands after it).
-  private func reread(_ key: String) async {
-    let routed = await send(.thread(key: key))
-    guard case .messages(_, let rows) = routed.reply else { return }
-    thread[key] = WatchThreadView(messages: rows, updatedAt: Date())
-    saveThreads()
+    if case .delivery(_, .sent) = routed.reply { await read(reply.thread) }
   }
 
   private static func cachedThreads() -> [String: WatchThreadView] {

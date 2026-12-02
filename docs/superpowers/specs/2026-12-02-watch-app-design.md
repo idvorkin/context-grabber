@@ -43,7 +43,8 @@ the messages last updated stay in sight above them.
 **Replying.** *Reply* opens the watch's own input: dictation first, then scribble and a few quick replies ("Yes",
 "No", "Later", "Thanks"). When he's done, the reply appears in the thread at once, marked as sending, then as sent once
 the Cockpit has it. When the reply went through the iPhone and it can't reach the Cockpit, the reply waits on the iPhone and goes
-by itself when it can, as the iPhone's own messages do.
+by itself when it can, as the iPhone's own messages do. If Igor deletes it on the iPhone first, it is never sent, and
+the watch says "Not sent: Deleted on the iPhone" the next time the thread opens with the Cockpit in reach.
 
 **Decisions.** A second screen lists the open asks by title, in the Cockpit's order, as on the iPhone. Opening one shows
 its question and its context, shortened, and one button per option. The recommended option comes first, marked
