@@ -224,12 +224,19 @@ final class AppModel: ObservableObject {
     // Chat: a reply's notification opens its thread (set before the launch finishes, for a tap that launches us).
     chatNotifications.open = { [weak self] thread in self?.open(route: .chat(thread: thread), from: "notification") }
     chatNotifications.onScreen = { [weak self] in self?.chat.openThread }
+    // Story 1714: a "New decision" alert's tap opens that ask's card, as its link does.
+    chatNotifications.openAsk = { [weak self] id in self?.open(route: .ask(id: id), from: "notification") }
+    chatNotifications.askOnScreen = { [weak self] in self?.chat.askOnScreen }
     // #582, story 829: a held call's notification brings the call screen forward.
     chatNotifications.openCall = { [weak self] in
       guard let self, !self.callOpen else { return }
       self.openCall(from: "notification")
     }
     UNUserNotificationCenter.current().delegate = chatNotifications
+    // Story 1715: enroll this install for "New decision" alerts (a quiet retry at the next launch if it can't).
+    AskPushRegistrar.shared.cockpit = chat.cockpit
+    AskPushRegistrar.shared.log = log
+    AskPushRegistrar.shared.start()
     tracker.onPoints = { [weak self] points in self?.liveContext.observe(points) }
     tracker.onStart = { [weak self] reason in if reason != "launch" { self?.liveContext.restart(reason: reason) } }
     inbox.didSend = { [weak self] in Task { await self?.chat.refreshList(reason: "sent") } }
@@ -489,6 +496,7 @@ final class AppModel: ObservableObject {
     case .supermix: openWorkoutSupermix(from: source)
     case .chat(let thread): openInbox(from: source, thread: thread)
     case .newChat: newChat(from: source)
+    case .ask(let id): openAsk(id, from: source)
     case .whiteboard(let board):
       whiteboardLink = board
       openWhiteboard(from: source)

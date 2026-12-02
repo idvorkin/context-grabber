@@ -58,6 +58,9 @@ targets:
     entitlements:
       path: GrabberNative.entitlements
       properties:
+        # Story 1715: the Cockpit's "New decision" alerts. Development is Apple's sandbox, as Igor's own builds are; a
+        # TestFlight or App Store export rewrites it to production.
+        aps-environment: development
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
         # Health wakes the app for new heart rate (context-grabber-jimz); without it background delivery fails.

@@ -1,6 +1,7 @@
 # Notify Igor when a new Cockpit ask arrives
 
-**Proposal for Igor's choice.** Larry relayed the request in ask f0918b2e158d on 2026-12-01. Build after Igor picks.
+Larry relayed the request in ask f0918b2e158d on 2026-12-01. Igor picked (a): the rules are under
+[Decision](#decision-a-with-these-rules-igor-2026-12-01), and the options before it are kept as the reasoning.
 
 Alert Igor on his iPhone and iPad when any new open ask lands in his Cockpit Inbox, including a keyring pairing
 approval. Tapping opens that ask's card. Grabber already requests notification permission and uses background
@@ -25,7 +26,7 @@ can also defer display. [APNs delivery](https://sosumi.ai/documentation/usernoti
 - Igor approves each installation after it enrolls over the tailnet. It can receive alerts off the tailnet. A
   verified replacement token inherits that installation's approval. Revoked installations receive no new sends.
 - Reuse app-wide permission and prompt only if undecided. When alerts are enabled, a newly filed open ask can show
-  “A decision is waiting” even after a force-quit. Previews stay generic. With alerts denied or missed, open asks
+  its alert even after a force-quit (its wording is in the Decision). With alerts denied or missed, open asks
   still appear in the Inbox.
   [Notification authorization](https://sosumi.ai/documentation/usernotifications/asking-permission-to-use-notifications)
 - An existing Inbox link (`larry://inbox/<key>`) opens a chat by key. The alert uses the ask's own ID to open its
@@ -36,3 +37,29 @@ can also defer display. [APNs delivery](https://sosumi.ai/documentation/usernoti
   production-signed build with the matching APNs endpoint and credential. Apple also supports existing
   dual-environment team keys. Igor keeps the keys on the Cockpit.
   [APNs signing keys](https://sosumi.ai/documentation/usernotifications/establishing-a-token-based-connection-to-apns)
+
+## Decision: (a), with these rules (Igor, 2026-12-01)
+
+Igor picked (a), relayed by Larry on 2026-12-01: the Cockpit sends an alert push whenever a new open ask lands. What
+he sees and what is sent:
+
+- **The alert says only "New decision".** No ask title and nothing else from the ask, because titles can hold private
+  or work text and the alert passes through Apple. The Cockpit has a setting that adds the title as the alert's
+  body. It is off by default, and only Igor turns it on.
+- **One alert per ask.** It fires when an open ask is filed or promoted onto the Inbox. It never fires for an ask
+  that is answered, closed, abandoned or snoozed, and never again when an ask is edited.
+- **A tap lands on that ask's card, directly.** The app opens straight onto the card, with no thread list, Decisions
+  list or home screen first, whether the app was closed or already open. The card reads the ask fresh from the
+  Cockpit. An ask that is no longer open says so, with its recorded answer when the Cockpit has one, and offers
+  *Decisions*. With the Cockpit unreachable, a copyable error offers *Retry* for the same ask.
+- **An alert while Grabber is open** shows as a banner, unless that ask's card is already on screen.
+- **Each phone or iPad enrolls once.** On launch the app tells the Cockpit its push address, its install and whether
+  it is a development or a store build. A new install waits for Igor's approval in the Inbox before it gets alerts,
+  and a changed push address for an approved install keeps its approval. While it waits, Decisions and an ask's card
+  say "Waiting for you to approve this phone in the Inbox"; once approved, nothing shows. A revoked install stops
+  enrolling until it is reinstalled. With alerts turned off in iOS Settings,
+  nothing shows, and open asks are still in the Inbox.
+- **Development builds use Apple's sandbox.** Igor's own builds, from the cable and from /builds, are development
+  builds. A TestFlight or App Store build uses production.
+- **The push key never enters a repository.** The key that signs the Cockpit's pushes stays with the Cockpit, in its
+  keyring.

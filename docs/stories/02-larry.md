@@ -4023,3 +4023,53 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I open the chat list, on an iPhone, an iPad or the Mac
 - **Then:** no row ends in a chevron; a tap on a row still opens its thread, and a long press and the swipes work as before; while ticking in *Select*, a row's arrow that opens the chat without ticking it is still there
 
+### User Story 1713:
+
+- **Summary:** A new decision alerts me on my phone, with nothing private in the alert
+- **Status:** implemented in [94459cf7](https://github.com/idvorkin/context-grabber/commit/94459cf7): Grabber's half, showing the alert as a banner unless that ask's card is on screen; the Cockpit's half is Larry's (live on cockpit e63a3b7e9ef4); reading the alert's payload host-verified by `AskPushTests`; phone verification is pending the lead's install
+- **Spec:** [Ask notifications — Decision](../superpowers/specs/2026-12-01-ask-notifications-design.md)
+
+#### Use Case:
+- **As** Igor, away from the Cockpit
+- **I want to** an alert when a new decision lands in my Inbox
+- **so that** I answer it while it matters, without opening the app to look
+
+#### Acceptance Criteria:
+- **Scenario:** A new open ask
+- **Given:** this phone is enrolled and approved, and alerts are allowed for Grabber
+- **When:** Larry files a new open ask, or promotes one onto my Inbox
+- **Then:** one alert shows, reading "New decision" and nothing more (not the ask's title, unless I have turned that on in the Cockpit), even when Grabber is closed; an answered, closed or snoozed ask, or an edit, sends nothing; with Grabber open the alert shows as a banner unless that ask's card is already on screen
+
+### User Story 1714:
+
+- **Summary:** Tapping the alert lands on that decision's card, directly
+- **Status:** implemented in [94459cf7](https://github.com/idvorkin/context-grabber/commit/94459cf7); payload, link and routing host-verified by `AskPushTests`; the simulator checks are `AskAlertUITests` (rung 2); phone verification is pending the lead's install
+- **Spec:** [Ask notifications — Decision](../superpowers/specs/2026-12-01-ask-notifications-design.md)
+
+#### Use Case:
+- **As** Igor, tapping a "New decision" alert
+- **I want to** the app to open straight onto that decision's card
+- **so that** I answer it in one step, not after the thread list or the Decisions list (never a multi-hop)
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping the alert, or opening its link
+- **Given:** an alert for an open ask, or the link `grabbernative://ask?id=<ask id>`
+- **When:** I tap it, with Grabber closed or already open on any screen
+- **Then:** the first screen I see is that ask's card, read fresh from the Cockpit, answerable there; no other screen shows first; an ask no longer open says so and offers *Decisions*; with the Cockpit unreachable a copyable error offers *Retry* for the same ask
+
+### User Story 1715:
+
+- **Summary:** Each phone and iPad enrolls for alerts once, and I approve it
+- **Status:** implemented in [94459cf7](https://github.com/idvorkin/context-grabber/commit/94459cf7) and [6979b408](https://github.com/idvorkin/context-grabber/commit/6979b408); enrollment, environment and the Cockpit's answer host-verified by `AskPushTests`; phone verification is pending the lead's install
+- **Spec:** [Ask notifications — Decision](../superpowers/specs/2026-12-01-ask-notifications-design.md)
+
+#### Use Case:
+- **As** Igor, owning several devices
+- **I want to** each install of Grabber to tell the Cockpit where to send alerts, and to approve a new one myself
+- **so that** alerts reach only my devices, and a reinstall or a new push address doesn't silently stop them
+
+#### Acceptance Criteria:
+- **Scenario:** Launching Grabber
+- **Given:** a phone or iPad running Grabber, the Cockpit reachable
+- **When:** the app launches, or iOS gives it a new push address
+- **Then:** the app tells the Cockpit its install, its push address and whether it is a development (sandbox) or store (production) build; a new install waits for my approval in the Inbox; a known, approved install keeps its approval with a new address; the Cockpit unreachable means it tries again next launch, with no error on screen; while the install waits, Decisions and an ask's card say "Waiting for you to approve this phone in the Inbox" (once approved, nothing shows); a revoked install stops enrolling until it is reinstalled

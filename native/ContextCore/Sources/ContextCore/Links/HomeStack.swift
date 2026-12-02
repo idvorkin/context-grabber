@@ -135,6 +135,8 @@ public enum HomeStack {
       if screen == .call { return [.showHomeWindow, .present(route)] }
       // #1578, story 577: no multi-hop. Chat opens a new chat where it is, rather than closing and opening again.
       if route == .newChat { return [.showHomeWindow, .present(route)] }
+      // Story 1714: an alert's ask opens its card in place too.
+      if case .ask = route { return [.showHomeWindow, .present(route)] }
       if !route.starts { return [.showHomeWindow] }
     }
     // What a link closes: the screens a route names. A sheet over home stays up.
