@@ -1,53 +1,25 @@
 {
  "reservations": [
   {
-   "id": 579,
-   "journey": "07-widgets-and-links.md",
-   "branch": "native/home-plus-1604",
-   "at": 1796249218.4553149,
-   "until": "2026-12-03T22:06:58Z"
+   "id": 1755,
+   "journey": "02-larry.md",
+   "branch": "native/watch-complications",
+   "at": 1796252849.380276,
+   "until": "2026-12-03T23:07:29Z"
   },
   {
-   "id": 1749,
+   "id": 1756,
    "journey": "02-larry.md",
-   "branch": "native/watch-newchat",
-   "at": 1796250324.549508,
-   "until": "2026-12-03T22:25:24Z"
+   "branch": "native/watch-complications",
+   "at": 1796252849.380276,
+   "until": "2026-12-03T23:07:29Z"
   },
   {
-   "id": 1750,
+   "id": 1757,
    "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796251281.0567439,
-   "until": "2026-12-03T22:41:21Z"
-  },
-  {
-   "id": 1751,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796251281.0567439,
-   "until": "2026-12-03T22:41:21Z"
-  },
-  {
-   "id": 1752,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796251281.0567439,
-   "until": "2026-12-03T22:41:21Z"
-  },
-  {
-   "id": 1753,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796251281.0567439,
-   "until": "2026-12-03T22:41:21Z"
-  },
-  {
-   "id": 1754,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796251281.0567439,
-   "until": "2026-12-03T22:41:21Z"
+   "branch": "native/watch-complications",
+   "at": 1796252849.380276,
+   "until": "2026-12-03T23:07:29Z"
   }
  ]
 }
