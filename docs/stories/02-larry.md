@@ -4120,7 +4120,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1718:
 
 - **Summary:** A thread's last messages on the wrist
-- **Status:** built in 62421c18b, all but *Reply*, which waits for story 1719; host-tested (WatchMessagesTests) and previewed; reading a real thread through the iPhone needs a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Status:** built in 62421c18b, its *Reply* in 637fbbaf3 (story 1719); host-tested (WatchMessagesTests) and previewed; reading a real thread through the iPhone needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4138,7 +4138,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1719:
 
 - **Summary:** Replying to Larry by voice from the wrist
-- **Status:** specced; not built yet
+- **Status:** built in 637fbbaf3; the states host-tested (WatchOutboxTests) and previewed; dictation and the reply reaching the Cockpit needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4246,7 +4246,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1725:
 
 - **Summary:** Replying without speaking from the wrist
-- **Status:** specced; not built yet
+- **Status:** built in 637fbbaf3; the quick replies and scribble previewed; sending one needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4264,7 +4264,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1726:
 
 - **Summary:** A wrist reply waits on the iPhone while the Cockpit is away
-- **Status:** specced; not built yet
+- **Status:** built in 637fbbaf3; waiting host-tested (WatchOutboxTests); the iPhone holding it off the Cockpit needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4278,11 +4278,13 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** a thread open on the watch, no direct endpoint (or one that doesn't answer), and the iPhone nearby and unable to reach the Cockpit
 - **When:** I send a reply
 - **Then:** it shows as waiting on the iPhone, and goes by itself once the iPhone reaches the Cockpit
+- **And:** while it waits, opening its thread with the iPhone out of reach still shows it as waiting
+- **And:** if I delete it on the iPhone before it goes, it is never sent, and the watch says "Not sent: Deleted on the iPhone" when the thread next opens with the Cockpit in reach
 
 ### User Story 1727:
 
 - **Summary:** A reply made out of reach says it couldn't send
-- **Status:** specced; not built yet
+- **Status:** built in 637fbbaf3; "Couldn't send" with Retry host-tested (WatchOutboxTests) and previewed; out of reach for real needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4300,7 +4302,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1728:
 
 - **Summary:** Retrying a wrist reply posts it once
-- **Status:** specced; not built yet
+- **Status:** built in 637fbbaf3; Retry keeps the id (WatchOutboxTests) and the phone never adds an id it holds; posting once for real needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 

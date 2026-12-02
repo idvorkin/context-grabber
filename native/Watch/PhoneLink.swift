@@ -1,6 +1,6 @@
 //  #1599, stories 1717, 1721 and 1737: the watch's link to the Cockpit. Every request goes through `WatchRoute`,
-//  using the phone in slice 1; the last good answer is kept so the wrist still shows what it had and says why.
-//  Each request logs its path, never content.
+//  using the phone until a direct endpoint exists; the last good answer is kept so the wrist still shows what it
+//  had and says why. Each request logs its path, never content.
 
 import Foundation
 import Observation
@@ -32,6 +32,8 @@ final class PhoneLink: NSObject {
   var path: [WatchThread] = []
   private var openIDs: [String: Int] = [:]
   private static let threadsCache = URL.cachesDirectory.appending(path: "watch-threads.json")
+  /// The replies made here, in memory only (stories 1719, 1725–1728).
+  private(set) var outbox = WatchOutbox()
   private let log = Logger(subsystem: "com.idvorkin.grabbernative.watchkitapp", category: "route")
 
   override init() {
@@ -61,13 +63,21 @@ final class PhoneLink: NSObject {
       problem = reason
     case .unavailable:
       problem = routed.line
-    case .messages:
+    case .messages, .delivery:
       problem = "The iPhone answered the wrong question"
     }
   }
 
   /// Read one thread's last messages; the last good copy stays when it can't (stories 1718, 1738).
   func open(_ key: String) async {
+    await read(key)
+    // A reply waiting on the iPhone is asked after again; the same id posts nothing twice (story 1726).
+    for waiting in outbox.waiting(in: key) { await deliver(waiting) }
+  }
+
+  /// Only a thread's latest read changes it.
+  private func read(_ key: String) async {
+    let startedAt = Date()
     let id = openIDs[key, default: 0] + 1
     openIDs[key] = id
     thread[key, default: WatchThreadView()].loading = true
@@ -77,18 +87,43 @@ final class PhoneLink: NSObject {
     switch routed.reply {
     case .messages(_, let rows):
       view = WatchThreadView(messages: rows, updatedAt: Date())
+      outbox.landed(rows, in: key, startedAt: startedAt)
     case .failed(let reason):
       view.problem = reason
     case .unavailable:
       view.problem = routed.line
-    case .threads:
+    case .threads, .delivery:
       view.problem = "The iPhone answered the wrong question"
     }
     view.loading = false
     thread[key] = view
-    if case .messages = routed.reply, let data = try? JSONEncoder().encode(thread) {
-      try? data.write(to: Self.threadsCache, options: [.atomic, .completeFileProtection])
-    }
+    if case .messages = routed.reply { saveThreads() }
+  }
+
+  private func saveThreads() {
+    guard let data = try? JSONEncoder().encode(thread) else { return }
+    try? data.write(to: Self.threadsCache, options: [.atomic, .completeFileProtection])
+  }
+
+  /// A thread's replies still to show under its messages.
+  func pending(in key: String) -> [WatchOutgoing] { outbox.pending(in: key) }
+
+  /// Send a reply: it shows at once as sending (story 1719).
+  func reply(_ text: String, to key: String) async {
+    guard let reply = outbox.add(text, to: key) else { return }
+    await deliver(reply)
+  }
+
+  /// *Retry* on a reply that couldn't send, under its same id (story 1728).
+  func retry(_ id: String) async {
+    guard let reply = outbox.retry(id) else { return }
+    await deliver(reply)
+  }
+
+  private func deliver(_ reply: WatchOutgoing) async {
+    let routed = await send(.reply(thread: reply.thread, id: reply.id, text: reply.text))
+    outbox.apply(routed, to: reply.id)
+    if case .delivery(_, .sent) = routed.reply { await read(reply.thread) }
   }
 
   private static func cachedThreads() -> [String: WatchThreadView] {
@@ -109,7 +144,7 @@ final class PhoneLink: NSObject {
     let ok: Bool = {
       switch routed.reply {
       case .failed, .unavailable: false
-      case .threads, .messages: true
+      case .threads, .messages, .delivery: true
       }
     }()
     let tried = routed.tried.map(\.rawValue).joined(separator: ",")

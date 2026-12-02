@@ -7,7 +7,11 @@ import WatchRelayKit
 struct ThreadView: View {
   let title: String
   let state: WatchThreadView
+  var pending: [WatchOutgoing] = []
   let refresh: () async -> Void
+  var reply: (String) async -> Void = { _ in }
+  var retry: (String) async -> Void = { _ in }
+  @State private var replying = false
 
   var body: some View {
     ScrollViewReader { scroller in
@@ -18,6 +22,12 @@ struct ThreadView: View {
         ForEach(state.messages) { message in
           MessageRow(message: message).id(message.id)
         }
+        ForEach(pending) { outgoing in
+          OutgoingRow(reply: outgoing, retry: { await retry(outgoing.id) }).id(outgoing.id)
+        }
+        Button("Reply", systemImage: "mic.fill") { replying = true }
+          .accessibilityIdentifier("watch-reply")
+          .id("reply")
         // watchOS doesn't offer pull to refresh on a list, so the thread has a button.
         Button("Refresh", systemImage: "arrow.clockwise") { Task { await refresh() } }
           .disabled(state.loading)
@@ -37,11 +47,57 @@ struct ThreadView: View {
           .accessibilityIdentifier("watch-thread-problem")
         }
       }
-      .onChange(of: state.messages.last?.id, initial: true) { _, last in
-        if let last { scroller.scrollTo(last, anchor: .bottom) }
+      .onChange(of: state.messages.count + pending.count, initial: true) { _, _ in
+        scroller.scrollTo("reply", anchor: .bottom)
       }
     }
     .navigationTitle(title)
+    .sheet(isPresented: $replying) {
+      ReplySheet { text in
+        replying = false
+        Task { await reply(text) }
+      }
+    }
+  }
+}
+
+/// The reply input: the watch's own dictation and scribble first, then the quick replies (stories 1719, 1725).
+struct ReplySheet: View {
+  let send: (String) -> Void
+
+  var body: some View {
+    List {
+      TextFieldLink(prompt: Text("Reply to Larry")) {
+        Label("Speak or scribble", systemImage: "mic.fill")
+      } onSubmit: { text in
+        send(text)
+      }
+      .accessibilityIdentifier("watch-reply-input")
+      ForEach(WatchOutbox.quickReplies, id: \.self) { quick in
+        Button(quick) { send(quick) }.accessibilityIdentifier("watch-quick-\(quick)")
+      }
+    }
+  }
+}
+
+/// A reply made here, until the thread shows it: sending, sent, waiting on the iPhone, or couldn't send with *Retry*.
+struct OutgoingRow: View {
+  let reply: WatchOutgoing
+  let retry: () async -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text("You").font(.caption2.weight(.semibold)).foregroundStyle(.blue)
+      Text(reply.text).font(.footnote).fixedSize(horizontal: false, vertical: true)
+      Text(reply.label).font(.caption2).foregroundStyle(reply.canRetry ? .orange : .secondary)
+      if case .couldntSend(let reason) = reply.state {
+        Text(reason).font(.caption2).foregroundStyle(.secondary)
+      }
+      if reply.canRetry {
+        Button("Retry") { Task { await retry() } }.accessibilityIdentifier("watch-retry-\(reply.id)")
+      }
+    }
+    .accessibilityIdentifier("watch-outgoing-\(reply.id)")
   }
 }
 
@@ -82,6 +138,23 @@ struct MessageRow: View {
         title: "Grabber watch app", state: WatchThreadView(messages: WatchPreviewFixtures.messages, updatedAt: Date()),
         refresh: {})
     }
+  }
+
+  #Preview("Replies on their way") {
+    NavigationStack {
+      ThreadView(
+        title: "Grabber watch app", state: WatchThreadView(messages: WatchPreviewFixtures.messages, updatedAt: Date()),
+        pending: [
+          WatchOutgoing(id: "a", thread: "t", text: "On my way", state: .sending),
+          WatchOutgoing(id: "b", thread: "t", text: "Later", state: .waiting),
+          WatchOutgoing(id: "c", thread: "t", text: "Thanks", state: .couldntSend(reason: "Can't reach your iPhone")),
+        ],
+        refresh: {})
+    }
+  }
+
+  #Preview("Reply input") {
+    ReplySheet { _ in }
   }
 
   #Preview("iPhone out of reach") {

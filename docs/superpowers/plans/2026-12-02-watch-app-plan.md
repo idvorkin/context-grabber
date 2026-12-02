@@ -66,7 +66,9 @@ protocol WatchTransport: Sendable {
   In slice 3, replies go through the phone's existing outbox. A reply carries
   a lowercase UUID the watch makes once and reuses on *Retry*; it becomes the `InboxItem` id, already the Cockpit's
   idempotency key. The bridge adds an id the store holds only once (`InboxStore.add` would overwrite it) and reports
-  that item's delivery instead. In slice 4 the bridge calls `ChatDecisionsModel.run(.answer(option), on:, from: "watch")`.
+  that item's delivery instead. After adding one it waits up to 8 seconds for the sender, then answers `waiting`; the
+  watch asks again, under the same id, when that thread opens or refreshes. It also keeps the last 200 ids it took, across launches: a taken id the store has since
+  dropped is never added again. It is sent if its thread lists it, else it was deleted on the iPhone. In slice 4 the bridge calls `ChatDecisionsModel.run(.answer(option), on:, from: "watch")`.
   An answer returns `run`'s outcome (`done`, `alreadyAnswered`, `changed`, `refused`) and
   is never queued; it carries the `updated_at` the watch showed, so a newer ask comes back as `changed`. A tapped alert's
   ask is read by ID, as the phone's ask screen does.
@@ -74,8 +76,8 @@ protocol WatchTransport: Sendable {
   `com.idvorkin.grabbernative`), embedded under `Watch/` in the iOS app. Slice 1 adds `GrabberWatchApp`, `PhoneLink`
   and `ThreadsView` under `native/Watch/`, with fixture previews for Chats. The watch keeps the last successful Chats
   rows and update time together in a device-local protected cache. Slice 2 adds `ThreadView` and keeps each thread's last
-  copy the same way; only a thread's latest read changes it. Later slices add in-memory storage for unsent replies
-  and `AsksView`/`AskView`.
+  copy the same way; only a thread's latest read changes it. Slice 3 adds `ReplySheet` and `WatchOutbox` (WatchRelayKit,
+  host-tested), the in-memory replies and their states. Slice 4 adds `AsksView`/`AskView`.
 - **Build number** matches the phone's because the stamp-build-number phase covers the watch target
   (an embedded watch app with a different CFBundleVersion fails to install).
 - **OTA** uses the archive that embeds the watch app. The keyed development export needs a key that can provision its
@@ -93,5 +95,5 @@ protocol WatchTransport: Sendable {
 
 ## Verification
 
-The later slices add host cases for reply IDs, ask option marks and routing answers after an uncertain delivery.
+Slice 4 adds host cases for ask option marks and routing answers after an uncertain delivery.
 The testing guide owns the checks for each rung. [Apple Watch verification](../../TESTING.md#apple-watch-verification)
