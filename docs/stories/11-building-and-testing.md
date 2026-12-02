@@ -1139,7 +1139,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** Shipping a clean commit
 - **Given:** a clean checkout and the App Store Connect key set up in the environment or the ignored local file
 - **When:** Igor runs `just testflight`
-- **Then:** the app is archived in its release build with the commit stamped in, signed with its widgets and share extension for App Store distribution, and uploaded, with version 2.0.0 and the commit count as its build number
+- **Then:** the app is archived in its release build with the commit stamped in, signed as a package for App Store distribution, and uploaded, with version 2.0.0 and the commit count as its build number
 - **And:** the lane ends by naming the version, the build number and the commit, and installed from TestFlight the build names that commit in its session log's first line
 
 ---
@@ -1496,7 +1496,7 @@ Part of the [user stories](README.md); persona and format are described there.
 #### Acceptance Criteria:
 - **Scenario:** A profile without the iPad
 - **Given:** the iPad's id in the gitignored local file
-- **When:** the exported package's profiles (the app, the widgets, the share extension) are checked
+- **When:** the exported package's embedded profiles are checked
 - **Then:** an unreadable profile or one that doesn't list the iPad stops the run before the copy. The command shows the ID only in masked form and prints readable profiles' expiry dates. A missing ID stops the run, and a second ota while one runs stops at once (exit 75)
 
 ---

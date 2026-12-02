@@ -1,0 +1,115 @@
+//  #1599, stories 1717 and 1721: the watch's first screen, the phone's live and Done threads. With the phone out
+//  of reach it keeps the last list and says so, with when it last updated.
+
+import SwiftUI
+import WatchRelayKit
+
+struct ThreadsView: View {
+  let threads: [WatchThread]
+  let problem: String?
+  let updatedAt: Date?
+  let loading: Bool
+  let refresh: () async -> Void
+  @State private var doneOpen = false
+
+  var body: some View {
+    ScrollView {
+      LazyVStack(alignment: .leading, spacing: 8) {
+        if loading {
+          ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Refreshing chats")
+        }
+        if let problem {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(problem).font(.footnote).foregroundStyle(.orange)
+            if let updatedAt {
+              Text("Updated \(updatedAt, style: .relative) ago").font(.caption2).foregroundStyle(.secondary)
+            }
+          }
+          .accessibilityIdentifier("watch-problem")
+        }
+        if threads.isEmpty && problem == nil && !loading {
+          Text("No chats yet").foregroundStyle(.secondary)
+        }
+        ForEach(threads.filter { !$0.done }) { thread in
+          ThreadRow(thread: thread)
+        }
+        let done = threads.filter(\.done)
+        if !done.isEmpty {
+          Button {
+            doneOpen.toggle()
+          } label: {
+            Label("Done (\(done.count))", systemImage: doneOpen ? "chevron.down" : "chevron.right")
+          }
+          .accessibilityValue(doneOpen ? "Expanded" : "Collapsed")
+          if doneOpen {
+            ForEach(done) { thread in
+              ThreadRow(thread: thread)
+            }
+          }
+        }
+      }
+      .padding(.horizontal)
+    }
+    .navigationTitle("Chats")
+    .scrollBounceBehavior(.always)
+    .onScrollPhaseChange { oldPhase, newPhase, context in
+      let geometry = context.geometry
+      guard oldPhase == .interacting, newPhase == .idle || newPhase == .decelerating,
+        geometry.contentOffset.y + geometry.contentInsets.top < -24, !loading
+      else { return }
+      Task { await refresh() }
+    }
+  }
+}
+
+struct ThreadRow: View {
+  let thread: WatchThread
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      HStack(spacing: 4) {
+        if thread.unread {
+          Circle().fill(.blue).frame(width: 6, height: 6).accessibilityLabel("Unread")
+        }
+        Text(thread.title).font(.headline).lineLimit(1)
+      }
+      if let speaker = thread.speaker {
+        Text(speaker).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+      }
+      if let lastAt = thread.lastAt {
+        Text(lastAt, style: .relative).font(.caption2).foregroundStyle(.tertiary)
+      }
+    }
+    .padding(8)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(.regularMaterial, in: .rect(cornerRadius: 12))
+    .accessibilityIdentifier("watch-thread-\(thread.key)")
+  }
+}
+
+#if DEBUG
+  enum WatchPreviewFixtures {
+    static let threads: [WatchThread] = [
+      WatchThread(
+        key: "igor2-88g.1", title: "Tuesday's plan", speaker: "Larry", lastAt: Date(timeIntervalSinceNow: -240),
+        unread: true, done: false),
+      WatchThread(
+        key: "igor2-88g.2", title: "Grabber watch app", speaker: "You", lastAt: Date(timeIntervalSinceNow: -3600),
+        unread: false, done: true),
+    ]
+  }
+
+  #Preview("Chats") {
+    NavigationStack {
+      ThreadsView(threads: WatchPreviewFixtures.threads, problem: nil, updatedAt: Date(), loading: false, refresh: {})
+    }
+  }
+
+  #Preview("iPhone out of reach") {
+    NavigationStack {
+      ThreadsView(
+        threads: WatchPreviewFixtures.threads, problem: "Can't reach your iPhone",
+        updatedAt: Date(timeIntervalSinceNow: -900), loading: false, refresh: {})
+    }
+  }
+#endif

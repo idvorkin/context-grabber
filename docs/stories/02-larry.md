@@ -4100,7 +4100,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1717:
 
 - **Summary:** Grabber on the Apple Watch opens on the chats
-- **Status:** specced; not built yet
+- **Status:** built in 6f985495d and 532b1eb8f; the Chats screen verified on the watchOS simulator; the full live and Done lists from the iPhone need a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4113,7 +4113,9 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Opening Grabber on the watch
 - **Given:** Grabber on my iPhone and my paired watch, with the iPhone nearby and able to reach the Cockpit
 - **When:** I open Grabber on the watch
-- **Then:** its first screen lists the same threads, in the same order, as the iPhone's chat list (pinned first, then newest first), each with its title, who spoke last and how long ago, unread ones marked
+- **Then:** its first screen lists all Cockpit threads from the iPhone's *All* view in the same order, pinned first,
+  then newest first, with finished and archived threads under *Done*. Rows show the title, the last speaker and time
+  when a message exists, and an unread mark when applicable.
 
 ### User Story 1718:
 
@@ -4208,7 +4210,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1723:
 
 - **Summary:** Installing Grabber on the iPhone puts it on the watch
-- **Status:** specced; not built yet
+- **Status:** built in 6f985495d; the watch app is embedded in the iOS build with the iPhone's build number (simulator build, and a keyed archive at build 4310); installing from /builds needs Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4226,7 +4228,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1724:
 
 - **Summary:** Pulling down refreshes the watch's chats
-- **Status:** specced; not built yet
+- **Status:** built in 6f985495d; the watchOS pull gesture and refresh against the iPhone need a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4237,8 +4239,8 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 #### Acceptance Criteria:
 - **Scenario:** Pulling to refresh
-- **Given:** the Chats list on the watch, with the iPhone and the Cockpit reachable, and a new message in a thread
-- **When:** I pull the list down
+- **Given:** the Chats list on the watch, with the iPhone and the Cockpit reachable, and a new message available
+- **When:** I pull down from the top and release, including when the list is empty
 - **Then:** the list matches the iPhone's chat list as it is now
 
 ### User Story 1725:
@@ -4424,7 +4426,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1735:
 
 - **Summary:** The watch refreshes when the iPhone is back
-- **Status:** specced; not built yet
+- **Status:** built in 6f985495d; reconnect overlapping an earlier refresh needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4437,7 +4439,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** The iPhone comes back
 - **Given:** Grabber open on the watch, saying it can't reach the iPhone, and the Cockpit reachable from the iPhone
 - **When:** the iPhone comes back in reach
-- **Then:** the line goes away and the lists refresh
+- **Then:** the line goes away and the lists refresh. An older request finishing afterward leaves the new result in place.
 
 ### User Story 1736:
 
@@ -4479,7 +4481,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1738:
 
 - **Summary:** The watch says so when neither way works
-- **Status:** specced; not built yet
+- **Status:** built in 6f985495d and 532b1eb8f; the three lines host-tested (WatchRouteTests), and "Can't reach your iPhone" seen on the watchOS simulator with no iPhone; first-failure and offline relaunch behavior need a paired check (bead context-grabber-16dt)
 - **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4491,8 +4493,10 @@ Part of the [user stories](README.md); persona and format are described there. T
 #### Acceptance Criteria:
 - **Scenario:** Neither way works
 - **Given:** no way to the Cockpit, with chats loaded earlier
-- **When:** I open Grabber on the watch
-- **Then:** it shows the last list it had, when it last updated, and a line: "Can't reach your iPhone" with no direct endpoint, "Can't reach the Cockpit or your iPhone" when the endpoint failed too, or "Can't reach the Cockpit" when the iPhone was reached but can't reach it
+- **When:** I open Grabber on the watch or the next refresh fails
+- **Then:** it shows the last list saved locally on this watch, the time of the last successful refresh, and a line:
+  "Can't reach your iPhone" with no direct endpoint, "Can't reach the Cockpit or your iPhone" when the endpoint failed
+  too, or "Can't reach the Cockpit" when the iPhone was reached but can't reach it.
 
 ### User Story 1739:
 

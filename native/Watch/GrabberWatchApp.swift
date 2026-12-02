@@ -1,0 +1,22 @@
+//  #1599 (spec 2026-12-02-watch-app-design.md): Grabber on the Apple Watch. It opens on the chats (story 1717); every
+//  read goes through PhoneLink's route, the phone or a direct endpoint.
+
+import SwiftUI
+
+@main
+struct GrabberWatchApp: App {
+  @State private var phone = PhoneLink()
+
+  var body: some Scene {
+    WindowGroup {
+      NavigationStack {
+        ThreadsView(
+          threads: phone.threads, problem: phone.problem, updatedAt: phone.updatedAt, loading: phone.loading,
+          refresh: { await phone.refresh() })
+      }
+      // Opening the app refreshes even when the session never activates (no paired phone), so the screen says why
+      // it's empty instead of looking like there are no chats (story 1721).
+      .task { await phone.refresh() }
+    }
+  }
+}

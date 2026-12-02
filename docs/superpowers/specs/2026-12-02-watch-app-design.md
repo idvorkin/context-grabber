@@ -5,9 +5,9 @@ watch app? If not it should. I'm guessing it's mostly the chat interface." Then:
 
 ## Summary
 
-A Grabber app on Igor's Apple Watch that does two things: carry on a chat with Larry, and answer the decisions Larry
-puts in the Inbox. It comes with the iPhone app, so installing Grabber on the phone puts it on the watch too. It reaches
-the Cockpit one of two ways: through the nearby iPhone in the first release, or straight to the Cockpit
+A Grabber app on Igor's Apple Watch that starts with the Chats list. Later slices let him carry on a chat with Larry
+and answer the decisions Larry puts in the Inbox. It comes with the iPhone app, so installing Grabber on the phone puts it on the
+watch too. It reaches the Cockpit one of two ways: through the nearby iPhone in the first release, or straight to the Cockpit
 once Igor has an endpoint the watch can reach without the phone (Igor, 2026-12-02: "Can we design it so it either relays
 or goes direct? I think I'll end up with an endpoint going direct soon."). Igor sets up nothing on the watch: the iPhone
 hands it whatever it needs.
@@ -28,9 +28,11 @@ hands it whatever it needs.
 
 ## What Igor sees
 
-**Chats (the first screen).** The threads, each with its title, who spoke last and how long ago. They're the same
-threads, in the same order, as the iPhone's chat list: pinned first (Larry's above a skill's), then newest first. An unread
-thread is marked. Pull down to refresh.
+**Chats (the first screen).** The watch shows all threads the Cockpit lists in the iPhone's *All* view. Live threads
+are pinned first (Larry's above a skill's), then newest first. Finished and archived threads are in the iPhone's order
+under *Done*, which starts collapsed and shows the number of rows. Each row shows its title, who spoke last and how
+long ago. A thread with no messages shows its title, and unread threads are marked. Pull down from the top of Chats
+and release to refresh, even when the list is empty.
 
 **A thread.** Its last messages (about ten), oldest at the top and newest at the bottom, scrolled to the newest. Each
 says who wrote it. Long messages wrap; links show as text. Below them: *Reply*.
@@ -83,7 +85,8 @@ answers, whichever way they went.
   wasn't delivered. If the answer may have gone through, the watch checks the ask as described under *Decisions*.
 
 **Neither way.** With no way to the Cockpit, the screens keep the last list and messages they showed, with when they last
-updated and one of these lines:
+updated and one of these lines. The watch keeps the last Chats list on that watch alone, outside backups. The first failed
+refresh shows the line and keeps the time of the last successful refresh.
 
 - "Can't reach your iPhone": there is no direct endpoint, and the iPhone is out of reach.
 - "Can't reach the Cockpit or your iPhone": the endpoint failed, and the iPhone is out of reach.

@@ -29,8 +29,8 @@ iPad) from anywhere, installed and updated by the TestFlight app, with no cable 
 ## What Igor does
 
 - `just testflight` on the Mac, from a clean checkout of the commit to ship. It archives the app in its release
-  build with the commit stamped in, signs the app, its widgets and its share extension for App Store distribution,
-  and uploads it. It ends by naming the version, the build number and the commit.
+  build with the commit stamped in, signs the package for App Store distribution, and uploads it. It ends by naming
+  the version, the build number and the commit.
 - A few minutes later (Apple's processing takes 5–30 minutes) the build appears in the TestFlight app on the phone,
   where Igor installs it.
 - `just testflight --export-only` does everything but the upload and says where the signed package is: a check that
