@@ -28,12 +28,18 @@ final class PhoneLink: NSObject {
   /// Each opened thread's last messages and when they landed, kept on disk so a thread opens on what it showed before
   /// (story 1718); its problem when the last read didn't land.
   private(set) var thread: [String: WatchThreadView] = PhoneLink.cachedThreads()
-  /// The screens open over Chats; its last thread is the one showing.
-  var path: [WatchThread] = []
+  /// The screens open over Chats; the last is the one showing.
+  var path: [WatchScreen] = []
   private var openIDs: [String: Int] = [:]
   private static let threadsCache = URL.cachesDirectory.appending(path: "watch-threads.json")
   /// The replies made here, in memory only (stories 1719, 1725–1728).
   private(set) var outbox = WatchOutbox()
+  /// The way that last served a read; nil until one has.
+  private var lastRead: WatchPath?
+  /// The open asks and each ask screen opened (stories 1720, 1722, 1729–1734, 1741).
+  private(set) var decisions = WatchAskBook()
+  /// The ask a tapped "New decision" alert names, opened on top of the chats (story 1722).
+  var linkedAsk: String?
   private let log = Logger(subsystem: "com.idvorkin.grabbernative.watchkitapp", category: "route")
 
   override init() {
@@ -63,7 +69,7 @@ final class PhoneLink: NSObject {
       problem = reason
     case .unavailable:
       problem = routed.line
-    case .messages, .delivery:
+    case .messages, .delivery, .asks, .ask, .answered:
       problem = "The iPhone answered the wrong question"
     }
   }
@@ -92,7 +98,7 @@ final class PhoneLink: NSObject {
       view.problem = reason
     case .unavailable:
       view.problem = routed.line
-    case .threads, .delivery:
+    case .threads, .delivery, .asks, .ask, .answered:
       view.problem = "The iPhone answered the wrong question"
     }
     view.loading = false
@@ -103,6 +109,35 @@ final class PhoneLink: NSObject {
   private func saveThreads() {
     guard let data = try? JSONEncoder().encode(thread) else { return }
     try? data.write(to: Self.threadsCache, options: [.atomic, .completeFileProtection])
+  }
+
+  // MARK: Decisions
+
+  func loadAsks() async {
+    let read = decisions.startList()
+    let routed = await send(.asks)
+    decisions.landList(read, routed)
+  }
+
+  /// An ask's screen opened, from the list or a tapped alert: read afresh every time (stories 1722, 1733, 1734).
+  func openAsk(_ id: String) async {
+    decisions.visit(id)
+    await loadAsk(id)
+  }
+
+  /// One ask read by id; what the last tap came to stays over whatever the read finds (story 1741).
+  func loadAsk(_ id: String) async {
+    let read = decisions.startRead(id)
+    let routed = await send(.ask(id: id))
+    decisions.landRead(id, read, routed)
+  }
+
+  /// One tap answers; nothing waits to be sent later (spec *Decisions*).
+  func answer(_ ask: WatchAsk, with option: WatchOption) async {
+    guard decisions.startAnswer(ask.id) else { return }
+    let routed = await send(.answer(ask: ask.id, option: option.key, updatedAt: ask.updatedAt))
+    if decisions.landAnswer(ask.id, with: option, routed) { await loadAsk(ask.id) }
+    await loadAsks()
   }
 
   /// A thread's replies still to show under its messages.
@@ -134,19 +169,34 @@ final class PhoneLink: NSObject {
   /// The iPhone is back: the list and the thread showing catch up by themselves (story 1735).
   private func catchUp() {
     Task { await refresh() }
-    if let key = path.last?.key { Task { await open(key) } }
+    switch path.last {
+    case .thread(let shown): Task { await open(shown.key) }
+    case .decisions: Task { await loadAsks() }
+    case .ask(let id): Task { await loadAsk(id) }
+    case nil: Task { await loadAsks() }
+    }
   }
 
   /// One request, by whichever way answers; never throws.
   private func send(_ request: WatchRequest) async -> WatchRouted {
     let route = WatchRoute(relay: RelayTransport(), direct: nil)
-    let routed = await route.send(request)
+    let routed: WatchRouted
+    if case .answer = request {
+      routed = await route.answer(request, lastRead: lastRead)
+    } else {
+      routed = await route.send(request)
+    }
     let ok: Bool = {
       switch routed.reply {
       case .failed, .unavailable: false
-      case .threads, .messages, .delivery: true
+      case .threads, .messages, .delivery, .asks, .ask, .answered: true
       }
     }()
+    // The way that last served a read is where an answer starts (plan: an answer's own rule).
+    switch routed.reply {
+    case .threads, .messages, .asks, .ask: lastRead = routed.path
+    default: break
+    }
     let tried = routed.tried.map(\.rawValue).joined(separator: ",")
     let missed = routed.misses.map { "\($0.key.rawValue)=\($0.value.rawValue)" }.sorted().joined(separator: ",")
     log.info(

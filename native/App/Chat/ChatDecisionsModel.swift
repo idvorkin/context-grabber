@@ -40,7 +40,7 @@ final class ChatDecisionsModel: ObservableObject {
   private var changes = 0
   /// The Cockpit wrote Igor's row into this thread: read it again, so the message is there as the card leaves.
   var readThread: (String) async -> Void = { _ in }
-  private let transport: ChatDecisions.Transport = { request in
+  static let transport: ChatDecisions.Transport = { request in
     let (data, response) = try await URLSession.shared.data(for: request)
     return (data, (response as? HTTPURLResponse)?.statusCode)
   }
@@ -74,35 +74,55 @@ final class ChatDecisionsModel: ObservableObject {
   /// What a thread's card gave way to, if it gave way to a line.
   func line(on key: String) -> String? { cards.values.first { $0.thread == key && $0.line != nil }?.line }
 
-  /// Offline or with no address nothing is read and nothing shows; a failed read keeps what was shown, logged once
-  /// until one succeeds. True when the asks are as the Cockpit has just answered.
+  /// What a read of the open asks came to.
+  enum Read: Equatable {
+    case fresh
+    /// Cancelled, or a verb here changed the asks meanwhile: nothing was taken from it.
+    case dropped
+    /// The Cockpit down, or no way to it.
+    case away
+    /// The Cockpit answered, but not with its asks: why, and the log's content-free word for it.
+    case failed(String, code: String)
+  }
+
+  /// True when the asks are as the Cockpit has just answered.
   @discardableResult
-  func refresh(reason: String) async -> Bool {
+  func refresh(reason: String) async -> Bool { await read(reason: reason) == .fresh }
+
+  /// Offline or with no address nothing is read and nothing shows; a failed read keeps what was shown, logged once
+  /// until one succeeds.
+  func read(reason: String, timeout: TimeInterval? = nil) async -> Read {
     guard reachable else {
       asks = []
       readProblem = nil
-      return false
+      return .away
     }
     let began = changes
     do {
-      let (data, response) = try await URLSession.shared.data(for: try ChatDecisions.listRequest(cockpit: cockpit))
-      guard began == changes else { return false }
+      var request = try ChatDecisions.listRequest(cockpit: cockpit)
+      if let timeout { request.timeoutInterval = timeout }
+      let (data, response) = try await URLSession.shared.data(for: request)
+      guard began == changes else { return .dropped }
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200, let read = ChatDecisions.asks(data) else {
         let said = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
-        readFailed(said.map { "\($0) (HTTP \(status))" } ?? "HTTP \(status)", reason: reason)
-        return false
+        let why = said.map { "\($0) (HTTP \(status))" } ?? "HTTP \(status)"
+        readFailed(why, reason: reason)
+        if said == nil && (status == 0 || CockpitDown.isDown(status: status)) { return .away }
+        return .failed(why, code: status == 200 ? "unreadable" : "http_\(status)")
       }
       asks = read
       readProblem = nil
       readFailing = false
-      return true
+      return .fresh
     } catch is CancellationError {
+      return .dropped
     } catch let error as URLError where error.code == .cancelled {
+      return .dropped
     } catch {
       readFailed(error.localizedDescription, reason: reason)
+      return .away
     }
-    return false
   }
 
   private func readFailed(_ why: String, reason: String) {
@@ -155,9 +175,13 @@ final class ChatDecisionsModel: ObservableObject {
     cards = cards.filter { $0.value.sending }
   }
 
-  /// One verb on one card, and what it came to. A second tap while it goes does nothing, and comes to nil.
+  /// One verb on one card, and what it came to. A second tap while it goes does nothing, and comes to nil. The asks
+  /// are read again after it without holding its outcome back.
   @discardableResult
-  func run(_ verb: ChatDecisions.Verb, on ask: ChatAsk, from place: String) async -> ChatDecisions.Outcome? {
+  func run(
+    _ verb: ChatDecisions.Verb, on ask: ChatAsk, from place: String,
+    transport: ChatDecisions.Transport = ChatDecisionsModel.transport
+  ) async -> ChatDecisions.Outcome? {
     guard !card(ask.id).sending else { return nil }
     cards[ask.id] = Card(sending: true, thread: ask.chat)
     let outcome: ChatDecisions.Outcome =
@@ -200,12 +224,12 @@ final class ChatDecisionsModel: ObservableObject {
       }
     case .alreadyAnswered:
       leave(ask, line: ChatDecisions.alreadyAnswered, from: place)
-      await refresh(reason: "already_answered")
+      Task { await refresh(reason: "already_answered") }
     case .changed(let fresh):
       changes += 1
       if let fresh, let i = asks.firstIndex(where: { $0.id == ask.id }) { asks[i] = fresh }
       cards[ask.id] = Card(note: ChatDecisions.changed, thread: ask.chat)
-      await refresh(reason: "changed")
+      Task { await refresh(reason: "changed") }
     case .refused(let why):
       cards[ask.id] = Card(
         problem: .grabber(

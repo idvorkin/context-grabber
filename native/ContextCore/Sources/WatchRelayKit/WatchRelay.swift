@@ -24,6 +24,12 @@ public enum WatchRequest: Codable, Equatable, Sendable {
   /// A reply to a thread (story 1719). `id` is made once on the watch and sent again on *Retry*, so the phone posts
   /// it once (story 1728); asking again is also how a waiting reply's progress is read (story 1726).
   case reply(thread: String, id: String, text: String)
+  /// The open asks, in the Cockpit's order (story 1729).
+  case asks
+  /// One ask by id, for a tapped alert or after an unconfirmed answer (stories 1722, 1741).
+  case ask(id: String)
+  /// One tap's answer, with the version the watch showed (stories 1720, 1732).
+  case answer(ask: String, option: String, updatedAt: String)
 
   /// What kind of request, for the log (never its content).
   public var kind: String {
@@ -31,6 +37,9 @@ public enum WatchRequest: Codable, Equatable, Sendable {
     case .threads: "threads"
     case .thread: "thread"
     case .reply: "reply"
+    case .asks: "asks"
+    case .ask: "ask"
+    case .answer: "answer"
     }
   }
 }
@@ -42,6 +51,9 @@ public enum WatchReply: Codable, Equatable, Sendable {
   case messages(key: String, [WatchMessage])
   /// Where a reply is (story 1719).
   case delivery(id: String, WatchDelivery)
+  case asks([WatchAsk])
+  case ask(id: String, WatchAskState)
+  case answered(ask: String, WatchAnswer)
   /// The far end was reached and said no (the Cockpit's own error, an ask already answered); `reason` is said on the
   /// wrist. Never a reason to try the other way.
   case failed(reason: String)

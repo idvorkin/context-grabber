@@ -290,6 +290,23 @@ final class ChatDecisionsTests: XCTestCase {
     guard case .refused = failed else { return XCTFail("\(failed)") }
   }
 
+  func testOnlyTheCockpitsOwnReplySettlesAnAnswer() {
+    func settles(_ status: Int?, _ body: String = "") -> Bool {
+      ChatDecisions.settles(status: status, body: Data(body.utf8))
+    }
+    XCTAssertTrue(settles(502, #"{"ok": false, "error": "bd: database is locked"}"#))
+    XCTAssertTrue(settles(404))
+    XCTAssertTrue(settles(200, #"{"ok": true}"#))
+    XCTAssertFalse(settles(502, "<html>Bad Gateway</html>"))
+    XCTAssertFalse(settles(504))
+    XCTAssertFalse(settles(408))
+    XCTAssertFalse(settles(200, "<html>"))
+    XCTAssertFalse(settles(nil))
+    XCTAssertTrue(ChatDecisions.neverSent(URLError(.cannotConnectToHost)))
+    XCTAssertFalse(ChatDecisions.neverSent(URLError(.timedOut)))
+    XCTAssertFalse(ChatDecisions.neverSent(URLError(.networkConnectionLost)))
+  }
+
   // MARK: The card's lines
 
   func testTheExpiryReadsInWholeUnits() throws {
