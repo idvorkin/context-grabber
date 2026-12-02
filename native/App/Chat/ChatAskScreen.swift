@@ -28,6 +28,7 @@ struct ChatAskScreen: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 14) {
+        AskPushWaitingNote()
         if let ask {
           ChatDecisionFoldable(decisions: decisions, ask: ask, place: "alert", voice: voice, logger: logger)
           NavigationLink {
@@ -70,6 +71,7 @@ struct ChatAskScreen: View {
     VStack(alignment: .leading, spacing: 10) {
       Label("This decision isn't open any more.", systemImage: "checkmark.circle")
         .font(.headline)
+        .accessibilityIdentifier("ask-not-open")
       if let line = decisions.card(id).line { ChatDecisionLine(text: line) }
       NavigationLink {
         ChatDecisionsView(chat: chat, voice: voice, logger: logger)
@@ -78,7 +80,6 @@ struct ChatAskScreen: View {
       }
       .accessibilityIdentifier("ask-decisions")
     }
-    .accessibilityIdentifier("ask-not-open")
   }
 
   private func load(reason: String) async {
@@ -87,5 +88,19 @@ struct ChatAskScreen: View {
     chat.logAction(
       "ask_screen",
       ["ask": id, "found": ask != nil, "problem": decisions.readProblem != nil, "reason": reason])
+  }
+}
+
+/// Story 1715: while this install waits for Igor's approval, Decisions and an ask's card say so.
+struct AskPushWaitingNote: View {
+  @ObservedObject var registrar = AskPushRegistrar.shared
+
+  var body: some View {
+    if let note = registrar.waitingNote {
+      Label(note, systemImage: "bell.badge")
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .accessibilityIdentifier("push-waiting")
+    }
   }
 }

@@ -4072,4 +4072,4 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Launching Grabber
 - **Given:** a phone or iPad running Grabber, the Cockpit reachable
 - **When:** the app launches, or iOS gives it a new push address
-- **Then:** the app tells the Cockpit its install, its push address and whether it is a development (sandbox) or store (production) build; a new install waits for my approval in the Inbox; a known, approved install keeps its approval with a new address; the Cockpit unreachable means it tries again next launch, with no error on screen
+- **Then:** the app tells the Cockpit its install, its push address and whether it is a development (sandbox) or store (production) build; a new install waits for my approval in the Inbox; a known, approved install keeps its approval with a new address; the Cockpit unreachable means it tries again next launch, with no error on screen; while the install waits, Decisions and an ask's card say "Waiting for you to approve this iphone in the Inbox" (once approved, nothing shows); a revoked install stops enrolling until it is reinstalled

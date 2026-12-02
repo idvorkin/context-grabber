@@ -54,7 +54,9 @@ he sees and what is sent:
 - **An alert while Grabber is open** shows as a banner, unless that ask's card is already on screen.
 - **Each phone or iPad enrolls once.** On launch the app tells the Cockpit its push address, its install and whether
   it is a development or a store build. A new install waits for Igor's approval in the Inbox before it gets alerts,
-  and a changed push address for an approved install keeps its approval. With alerts turned off in iOS Settings,
+  and a changed push address for an approved install keeps its approval. While it waits, Decisions and an ask's card
+  say "Waiting for you to approve this phone in the Inbox"; once approved, nothing shows. A revoked install stops
+  enrolling until it is reinstalled. With alerts turned off in iOS Settings,
   nothing shows, and open asks are still in the Inbox.
 - **Development builds use Apple's sandbox.** Igor's own builds, from the cable and from /builds, are development
   builds. A TestFlight or App Store build uses production.

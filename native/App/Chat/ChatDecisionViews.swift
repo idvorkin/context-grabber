@@ -260,6 +260,7 @@ struct ChatDecisionsView: View {
     // A scroll view, not a List: a List row holding a link takes every tap on its buttons for the link.
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 14) {
+        AskPushWaitingNote()
         if search.active {
           ChatAskSearchResults(chat: chat, search: search, voice: voice, logger: logger)
         } else {

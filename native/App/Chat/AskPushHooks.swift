@@ -8,8 +8,18 @@ import ContextCore
 import UIKit
 
 @MainActor
-final class AskPushRegistrar {
+final class AskPushRegistrar: ObservableObject {
   static let shared = AskPushRegistrar()
+
+  /// What the Cockpit last said about this install (story 1715): `pending` until Igor approves it in the Inbox,
+  /// `approved`, or `revoked`, after which the app stops enrolling. Kept across launches.
+  @Published private(set) var status: String? = UserDefaults.standard.string(forKey: statusKey)
+  private static let statusKey = "push_status"
+
+  /// The line Decisions and an ask's card show while this install waits; nil otherwise.
+  var waitingNote: String? {
+    status == "pending" ? "Waiting for you to approve this \(UIDevice.current.model.lowercased()) in the Inbox" : nil
+  }
 
   /// Where to enroll and what to log; set by AppModel before the launch finishes.
   var cockpit: String = ""
@@ -29,6 +39,11 @@ final class AskPushRegistrar {
   /// Asks iOS for this install's APNs token. Neither this nor the token prompts: alerts follow the app's notification
   /// permission, which Chat already asks for.
   func start() {
+    // Story 1715: a revoked install stops enrolling; a reinstall is a new install and asks again.
+    if status == "revoked" {
+      log?.event("push", ["action": "register_skipped", "status": "revoked"])
+      return
+    }
     #if !targetEnvironment(macCatalyst)
       UIApplication.shared.registerForRemoteNotifications()
       log?.event("push", ["action": "register_asked"])
@@ -56,13 +71,14 @@ final class AskPushRegistrar {
     do {
       let request = try AskPush.registerRequest(registration, cockpit: cockpit)
       let (data, response) = try await URLSession.shared.data(for: request)
-      let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-      log?.event(
-        "push",
-        [
-          "action": "enrolled", "http": status, "status": AskPush.registrationStatus(data) ?? "",
-          "env": registration.env,
-        ])
+      let http = (response as? HTTPURLResponse)?.statusCode ?? 0
+      let answer = http == 200 ? AskPush.registrationStatus(data) : nil
+      log?.event("push", ["action": "enrolled", "http": http, "status": answer ?? "", "env": registration.env])
+      // A non-200 or an unreadable answer changes nothing: the next launch tries again.
+      if let answer {
+        status = answer
+        UserDefaults.standard.set(answer, forKey: Self.statusKey)
+      }
     } catch {
       // Story 1715: no error on screen; the next launch tries again.
       log?.event("push", ["action": "enroll_failed", "error": String(describing: error)])
