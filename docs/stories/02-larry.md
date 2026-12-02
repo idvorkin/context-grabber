@@ -4614,7 +4614,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1745:
 
 - **Summary:** Share a file of any type to Grabber Native and it waits in my Inbox under its own name
-- **Status:** native app only: in progress on branch `native/share-any-file-1605`
+- **Status:** native app only: implemented in [15e20915c](https://github.com/idvorkin/context-grabber/commit/15e20915c); verified by `ChatFileTests` (host: copied in under its own name and sent with its name, too big / empty / unreadable judged before reading, a failed copy keeps no item) and the simulator build (rung 2 build); sharing from Files on the phone still for Igor
 - **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
 - **Spec:** [Share into Grabber Native, and Larry's inbox — Sharing a file](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
 
@@ -4640,7 +4640,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1746:
 
 - **Summary:** A shared file reaches Larry under its name, whatever its type
-- **Status:** native app only: in progress on branch `native/share-any-file-1605`
+- **Status:** native app only: implemented in [15e20915c](https://github.com/idvorkin/context-grabber/commit/15e20915c); verified by `ChatFileTests` (host: the upload carries `X-Attachment-Name`, any name percent-encoded); the Cockpit keeping unknown types is Larry's side of the contract
 - **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
 - **Spec:** [Share into Grabber Native, and Larry's inbox — Sharing a file](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
 
