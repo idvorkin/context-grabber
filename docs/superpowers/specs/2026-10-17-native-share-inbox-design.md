@@ -32,7 +32,7 @@ first piece of a conversation with Larry inside the app.
 what is being shared (the link's title and address, the first lines of the text, or the image), an optional note,
 and *Add to Inbox*. *Add to Inbox* closes the card at once; *Cancel* closes it with nothing kept. Sharing works in
 aeroplane mode and while Grabber Native is not running. Any text the sheet offers is taken, marked-up text (RTF,
-HTML) kept as plain text; a share the card cannot read says why, selectable and with *Copy*.
+HTML) kept as plain text, unless it is a file (below); a share the card cannot read says why, selectable and with *Copy*.
 
 **Sharing a file** (#1605, stories 1745–1748). The card also takes one file of any type: a PDF, an audio note, a
 zip, a spreadsheet, a video from Files or any app that shares a file. A link, an image or text the sheet offers still

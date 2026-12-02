@@ -18,7 +18,7 @@ public struct InboxItem: Codable, Equatable, Sendable, Identifiable {
   public var note: String?
   /// The image's file name beside the item, as shared (HEIC stays HEIC until it is sent).
   public var imageFile: String?
-  /// A document (#633): its name as picked, and its bytes beside the item.
+  /// A document (#633, #1605): its name as picked or shared, and its bytes beside the item.
   public var fileName: String?
   public var attachedFile: String?
   /// #809: waiting, sent or refused, one at a time (`InboxDelivery.swift`).

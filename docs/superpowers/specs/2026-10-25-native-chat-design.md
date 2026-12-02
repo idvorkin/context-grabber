@@ -31,7 +31,8 @@ updates by itself; while it is not, the phone checks now and then and notifies I
   (Igor, 2026-11-24, #1443), below.
 - A voice conversation inside a thread (the Call screen is that). Speaking a message is in (#448): it becomes text
   Igor reads before he sends.
-- Sharing a file in from another app (#633). A file reaches a thread through the paperclip; the share card takes no files.
+- The share card's own handling of a file from another app (#1605): see *Sharing a file* in the
+  [share spec](2026-10-17-native-share-inbox-design.md).
 
 ## What Igor sees
 
@@ -662,7 +663,7 @@ on the phone and once it has gone.
 
 - However the other app hands the link over, it is found: as a link, as a link's plain words, as marked-up text (RTF,
   HTML) whose words are the link, or behind another attachment that is not a web link, such as a file, an email address
-  or another text. Text that is nothing but a link is a link.
+  or another text. Text that is nothing but a link is a link. The words inside a shared file are never read for one (#1605).
 - Text with a link somewhere inside it stays text and goes word for word, the link where it was.
 - A web link beats anything else shared with it, a picture included. An address that is not a web link, such as an
   email address, is the shared link only when no web link came with it. A picture or text shared with no web link has
@@ -1042,7 +1043,8 @@ it still doesn't take is refused and kept, as above:
 
 - The Cockpit's attachments accept PDFs and other documents, not only pictures, under the same limit as pictures (100 MB since 2026-11-24) and the same
   rule that it names what it stores; a message can name one, Larry is told where it is, and asking for it returns it.
-  The file's own name reaches Larry in the message's words. The Cockpit's web page shows such an attachment as something
+  The file's own name reaches Larry in the message's words, and since #1605 goes beside the uploaded bytes too, from the
+  paperclip and the share card alike, so the Cockpit can keep a type it does not recognise as a download. The Cockpit's web page shows such an attachment as something
   to open, not as a broken picture.
 
 Showing a delivered file in the phone's thread, as a row that opens it, followed that change (see *A delivered file in

@@ -1,5 +1,5 @@
 //  #305, story 038: Grabber Native in any app's share sheet. A small card previews what is shared (a link, text,
-//  one image, or one file of any type since #1605, stories 1745–1746), takes an optional message (#673), and *Start a chat* (chat, spec 2026-10-25) writes it to the Inbox in the App Group and closes at once.
+//  one image, or one file of any type since #1605, stories 1745–1748), takes an optional message (#673), and *Start a chat* (chat, spec 2026-10-25) writes it to the Inbox in the App Group and closes at once.
 //  The app sends it to Larry later (story 039). The one question asked of the network here is which recent chats to
 //  offer beside *New chat* (#587, stories 495–499), and nothing waits for its answer. A link that started a chat in the
 //  last eight hours has that chat recommended, first in the list (#794, story 559): the app wrote which chat beside the
