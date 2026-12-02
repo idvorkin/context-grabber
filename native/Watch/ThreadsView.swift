@@ -31,7 +31,7 @@ struct ThreadsView: View {
           Text("No chats yet").foregroundStyle(.secondary)
         }
         ForEach(threads.filter { !$0.done }) { thread in
-          ThreadRow(thread: thread)
+          NavigationLink(value: thread) { ThreadRow(thread: thread) }
         }
         let done = threads.filter(\.done)
         if !done.isEmpty {
@@ -43,7 +43,7 @@ struct ThreadsView: View {
           .accessibilityValue(doneOpen ? "Expanded" : "Collapsed")
           if doneOpen {
             ForEach(done) { thread in
-              ThreadRow(thread: thread)
+              NavigationLink(value: thread) { ThreadRow(thread: thread) }
             }
           }
         }

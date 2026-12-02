@@ -4120,7 +4120,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1718:
 
 - **Summary:** A thread's last messages on the wrist
-- **Status:** specced; not built yet
+- **Status:** built in 62421c18b, all but *Reply*, which waits for story 1719; host-tested (WatchMessagesTests) and previewed; reading a real thread through the iPhone needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4439,7 +4439,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** The iPhone comes back
 - **Given:** Grabber open on the watch, saying it can't reach the iPhone, and the Cockpit reachable from the iPhone
 - **When:** the iPhone comes back in reach
-- **Then:** the line goes away and the lists refresh. An older request finishing afterward leaves the new result in place.
+- **Then:** the line goes away and the lists, and the thread on screen, refresh. An older request finishing afterward leaves the new result in place.
 
 ### User Story 1736:
 
@@ -4587,3 +4587,22 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** a thread open on the watch, a direct endpoint that posts a reply but is never heard back from, and my iPhone nearby and reaching the Cockpit
 - **When:** I send a reply
 - **Then:** the message is in the thread exactly once, and the watch marks it sent
+
+### User Story 1744:
+
+- **Summary:** Refreshing a thread on the wrist
+- **Status:** built with story 1718 (62421c18b); the problem line staying in sight and the latest read winning need a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, reading a thread on my Apple Watch
+- **I want to** read it again with a tap
+- **so that** I see what was said since I opened it
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping *Refresh*
+- **Given:** a thread open on the watch
+- **When:** I tap *Refresh* below its messages
+- **Then:** its last messages show as the Cockpit now has them. If the read fails, the messages stay, and the reason and
+  when they last updated show without scrolling. An older read finishing afterward changes nothing.

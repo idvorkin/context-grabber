@@ -326,9 +326,9 @@ final class ChatModel: ObservableObject {
 
   // MARK: The list
 
-  func readWatchThreads() async -> [ChatSummary]? {
+  func readWatchThreads(timeout: TimeInterval) async -> [ChatSummary]? {
     guard !inbox.offline, cockpit != ChatCockpit.nowhere else { return nil }
-    return try? await readList().rows
+    return try? await readList(timeout: timeout).rows
   }
 
   func refreshList(reason: String) async {
@@ -388,17 +388,19 @@ final class ChatModel: ObservableObject {
 
   /// The Cockpit's list with this phone's archive changes over it, nil when it could not be read. The caller publishes
   /// it with no await in between.
-  private func readList() async throws -> (rows: [ChatSummary]?, status: Int) {
+  private func readList(timeout: TimeInterval? = nil) async throws -> (rows: [ChatSummary]?, status: Int) {
     let epoch = archiver.epoch
     let poll = listPoll
     let held = listRows
-    let (data, response) = try await URLSession.shared.data(for: try poll.request(cockpit: cockpit))
+    var request = try poll.request(cockpit: cockpit)
+    if let timeout { request.timeoutInterval = timeout }
+    let (data, response) = try await URLSession.shared.data(for: request)
     let http = response as? HTTPURLResponse
     let status = http?.statusCode ?? 0
     // A 304 is the list held, unchanged: the rows last read, with this phone's archive changes over them.
     if status == 304, poll.etag != nil, let held {
       if listPoll == poll { listPoll.answered(status: 304, etag: http?.value(forHTTPHeaderField: "ETag")) }
-      if !archiver.isCurrent(epoch) { return try await readList() }
+      if !archiver.isCurrent(epoch) { return try await readList(timeout: timeout) }
       return (archiver.overlaid(held), 200)
     }
     guard status == 200, let rows = ChatWire.summaries(data) else {
@@ -408,7 +410,7 @@ final class ChatModel: ObservableObject {
     listPoll.answered(status: 200, etag: http?.value(forHTTPHeaderField: "ETag"))
     listRows = rows
     // Started before an archive change or its answer, it would put the thread back where it was: read again.
-    if !archiver.isCurrent(epoch) { return try await readList() }
+    if !archiver.isCurrent(epoch) { return try await readList(timeout: timeout) }
     return (archiver.overlaid(rows), status)
   }
 

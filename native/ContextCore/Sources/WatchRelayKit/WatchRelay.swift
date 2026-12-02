@@ -19,11 +19,14 @@ public enum WatchUnavailable: String, Codable, Sendable {
 public enum WatchRequest: Codable, Equatable, Sendable {
   /// The chat threads the phone lists (story 1717).
   case threads
+  /// A thread's last messages (story 1718).
+  case thread(key: String)
 
   /// What kind of request, for the log (never its content).
   public var kind: String {
     switch self {
     case .threads: "threads"
+    case .thread: "thread"
     }
   }
 }
@@ -31,6 +34,8 @@ public enum WatchRequest: Codable, Equatable, Sendable {
 /// The answer, the same whichever way it came.
 public enum WatchReply: Codable, Equatable, Sendable {
   case threads([WatchThread])
+  /// A thread's last messages, oldest first (story 1718).
+  case messages(key: String, [WatchMessage])
   /// The far end was reached and said no (the Cockpit's own error, an ask already answered); `reason` is said on the
   /// wrist. Never a reason to try the other way.
   case failed(reason: String)
@@ -40,7 +45,7 @@ public enum WatchReply: Codable, Equatable, Sendable {
 }
 
 /// One row of the watch's Chats list: only what the wrist shows.
-public struct WatchThread: Codable, Equatable, Sendable, Identifiable {
+public struct WatchThread: Codable, Hashable, Sendable, Identifiable {
   public let key: String
   public let title: String
   /// Who spoke last: "Larry", "You", or a skill's or voice's name.
@@ -66,7 +71,59 @@ public struct WatchThread: Codable, Equatable, Sendable, Identifiable {
   }
 }
 
+/// One message as the wrist shows it: who wrote it, its text (wrapped, links as text), when.
+public struct WatchMessage: Codable, Equatable, Sendable, Identifiable {
+  public let id: String
+  public let speaker: String
+  public let fromIgor: Bool
+  public let text: String
+  public let at: Date?
+
+  /// Long enough to read on the wrist; the rest waits for the iPhone.
+  public static let textLimit = 600
+
+  public init(id: String, speaker: String, fromIgor: Bool, text: String, at: Date?) {
+    self.id = id
+    self.speaker = speaker
+    self.fromIgor = fromIgor
+    self.text = text
+    self.at = at
+  }
+
+  public init(_ message: ChatMessage) {
+    let attached = message.text.isEmpty && !message.attachments.isEmpty ? "📎 Attachment" : message.text
+    self.init(
+      id: message.id, speaker: ChatSpeaker.of(message).label, fromIgor: message.fromIgor,
+      text: WatchRelay.clip(attached, to: Self.textLimit), at: message.at)
+  }
+}
+
 public enum WatchRelay {
+  /// How many of a thread's messages the wrist shows (spec: about ten).
+  public static let messageLimit = 10
+
+  /// How long the watch waits for the iPhone's answer, in seconds.
+  public static let replyTimeout: TimeInterval = 12
+
+  /// How long the iPhone waits for the Cockpit on the watch's behalf: under `replyTimeout`, so its answer still arrives.
+  public static let cockpitTimeout: TimeInterval = 9
+
+  /// How far back from the limit `clip` looks for a word's end.
+  private static let clipSlack = 60
+
+  /// A thread's last messages, oldest first, without the system rows (moved, opened) the phone shows as dividers.
+  public static func lastMessages(_ messages: [ChatMessage], limit: Int = messageLimit) -> [WatchMessage] {
+    messages.filter { !$0.isSystem && !ChatSpeaker.isOpener($0) }.suffix(limit).map(WatchMessage.init)
+  }
+
+  /// Cut at a word near `limit`, or at `limit` itself when no word ends near it, keeping line breaks.
+  public static func clip(_ text: String, to limit: Int) -> String {
+    guard text.count > limit else { return text }
+    let head = text.prefix(limit)
+    let cut = head.suffix(clipSlack).lastIndex(where: { $0 == " " || $0 == "\n" }).map { head[..<$0] } ?? head
+    return cut.trimmingCharacters(in: .whitespacesAndNewlines) + "…"
+  }
+
   /// The one key a WatchConnectivity message carries its JSON body under.
   private static let bodyKey = "body"
 

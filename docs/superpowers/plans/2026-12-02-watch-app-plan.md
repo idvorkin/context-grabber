@@ -1,6 +1,6 @@
 # Plan: Grabber watch app (#1599)
 
-Spec: [2026-12-02-watch-app-design.md](../specs/2026-12-02-watch-app-design.md). Stories 1717–1743.
+Spec: [2026-12-02-watch-app-design.md](../specs/2026-12-02-watch-app-design.md). Stories 1717–1744.
 
 ## Decision: one transport, two ways — relay first, direct when it exists
 
@@ -46,7 +46,8 @@ protocol WatchTransport: Sendable {
   - On `.noReply` for an answer, `WatchRoute` returns `unconfirmed`, and the screen reads the ask by ID. If direct
     still returns a gateway error and the iPhone serves that read, Igor's next tap starts through the iPhone.
   - When no path can serve a read, the router maps the attempted paths and their reasons to the screen's
-    "Can't reach…" line. When the phone becomes reachable, the watch refreshes and uses the latest request's result.
+    "Can't reach…" line. When the phone becomes reachable, the watch refreshes the list and the thread
+    on screen and uses each one's latest request's result.
 - [Watch relay diagnostics](../../DEBUGGING.md#the-session-log)
 
 ## Shape
@@ -55,10 +56,13 @@ protocol WatchTransport: Sendable {
   It depends on ChatWireKit and stays outside the wasm builds. In slice 1, `WatchRelay.swift` carries Chats requests
   and replies in a JSON `Data` body under the WatchConnectivity dictionary's `body` key, with dates in Unix seconds.
   It projects `ChatSummary` into row metadata and preserves the list order. `WatchRoute.swift` selects the transport.
-  Later slices add message and ask payloads. The shared ask payload puts `recommendationKey`'s option first and carries
-  both marks, since `ChatAsk.marked` gives only one.
+  Slice 2 adds the thread request and `WatchMessage`: the speaker from `ChatSpeaker`, the last ten messages without
+  system rows and openers, each clipped at a word near 600 characters. Slice 4 adds ask payloads. The shared ask
+  payload puts `recommendationKey`'s option first and carries both marks, since `ChatAsk.marked` gives only one.
 - **Phone** uses `App/Watch/WatchBridge.swift`, a `WCSessionDelegate` activated at launch. A Chats request uses the
   result of its own `ChatModel` list read, independent of iPhone banner timing and Decisions.
+  In slice 2 a thread request reads that thread whole through its own `ChatThreadPoll`, leaving the phone's open thread,
+  polls and seen marks alone. Both reads give up after 9 seconds, inside the watch's 12.
   In slice 3, replies go through the phone's existing outbox. A reply carries
   a lowercase UUID the watch makes once and reuses on *Retry*; it becomes the `InboxItem` id, already the Cockpit's
   idempotency key. The bridge adds an id the store holds only once (`InboxStore.add` would overwrite it) and reports
@@ -69,8 +73,9 @@ protocol WatchTransport: Sendable {
 - **Watch** uses the `GrabberWatch` target (`com.idvorkin.grabbernative.watchkitapp`, `WKCompanionAppBundleIdentifier`
   `com.idvorkin.grabbernative`), embedded under `Watch/` in the iOS app. Slice 1 adds `GrabberWatchApp`, `PhoneLink`
   and `ThreadsView` under `native/Watch/`, with fixture previews for Chats. The watch keeps the last successful Chats
-  rows and update time together in a device-local protected cache. Later slices add `ThreadView`, in-memory storage
-  for unsent replies and `AsksView`/`AskView`.
+  rows and update time together in a device-local protected cache. Slice 2 adds `ThreadView` and keeps each thread's last
+  copy the same way; only a thread's latest read changes it. Later slices add in-memory storage for unsent replies
+  and `AsksView`/`AskView`.
 - **Build number** matches the phone's because the stamp-build-number phase covers the watch target
   (an embedded watch app with a different CFBundleVersion fails to install).
 - **OTA** uses the archive that embeds the watch app. The keyed development export needs a key that can provision its
@@ -80,7 +85,7 @@ protocol WatchTransport: Sendable {
 
 1. The target builds, embeds and installs; the transport protocol, the relay, the direct stub and the selection with its
    fallback (host-tested); the Chats list (stories 1717, 1723, 1724, 1735, 1738).
-2. A thread's last messages (1718).
+2. A thread's last messages (1718, 1744).
 3. Reply by dictation or quick reply, retry included (1719, 1725–1728).
 4. Decisions with one-tap options, and a notification tap opening the ask (1720, 1722, 1729–1734, 1736, 1741).
 5. When Igor's direct endpoint exists: `DirectTransport` for real, and the phone syncing its address and key (1721, 1737,

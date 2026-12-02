@@ -1,6 +1,7 @@
-//  #1599, story 1717 (plan 2026-12-02-watch-app-plan.md): the phone's side of the watch app's relay. The watch can't
-//  reach the tailnet-only Cockpit, so it asks here and this answers from the phone's own chat model, which already holds
-//  the address, the outbox and the decision rules. Not on the Mac: WatchConnectivity has no session there.
+//  #1599, stories 1717 and 1718 (plan 2026-12-02-watch-app-plan.md): the phone's side of the watch app's relay. The
+//  watch can't reach the tailnet-only Cockpit, so it asks here and this answers using the phone's chat model, which
+//  already holds the address, the outbox and the decision rules; a thread is read on its own. Not on the Mac:
+//  WatchConnectivity has no session there.
 
 #if os(iOS) && !targetEnvironment(macCatalyst)
 
@@ -25,20 +26,61 @@
       WCSession.default.activate()
     }
 
+    /// What one request came to; `failure` is the log's content-free reason for a `.failed` reply.
+    private struct Answer {
+      let reply: WatchReply
+      var failure: String?
+
+      static let offCockpit = Answer(reply: .unavailable(.phoneOffCockpit))
+    }
+
     /// The answer to one request from the watch.
-    func answer(_ request: WatchRequest) async -> WatchReply {
+    private func answer(_ request: WatchRequest) async -> Answer {
       switch request {
       case .threads:
-        guard let rows = await chat.readWatchThreads() else { return .unavailable(.phoneOffCockpit) }
-        return .threads(WatchRelay.threads(rows))
+        guard let rows = await chat.readWatchThreads(timeout: WatchRelay.cockpitTimeout) else { return .offCockpit }
+        return Answer(reply: .threads(WatchRelay.threads(rows)))
+      case .thread(let key):
+        return await thread(key)
       }
     }
 
-    private func logReply(_ request: WatchRequest?, answer: WatchReply, encoded: Bool) {
+    /// A thread's last messages, read whole from the Cockpit on their own: the phone's open thread, its polls and
+    /// what it marks seen stay as they are (story 1718). The Cockpit down or away is the phone off the Cockpit
+    /// (story 1738); another refusal is its answer.
+    private func thread(_ key: String) async -> Answer {
+      guard chat.cockpit != ChatCockpit.nowhere else {
+        return Answer(reply: .failed(reason: ChatCockpit.noAddress), failure: "no_address")
+      }
+      guard !chat.inbox.offline else { return .offCockpit }
+      var poll = ChatThreadPoll()
+      do {
+        var request = try poll.request(key, cockpit: chat.cockpit, opening: true)
+        request.timeoutInterval = WatchRelay.cockpitTimeout
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if CockpitDown.isDown(status: status) || status == 0 { return .offCockpit }
+        if status != 200 {
+          return Answer(
+            reply: .failed(reason: "Couldn't read this chat from the Cockpit: HTTP \(status)"),
+            failure: "http_\(status)")
+        }
+        _ = poll.apply(status: status, etag: nil, body: data)
+        guard let messages = poll.messages else {
+          return Answer(
+            reply: .failed(reason: "Couldn't read the Cockpit's answer for this chat"), failure: "unreadable")
+        }
+        return Answer(reply: .messages(key: key, WatchRelay.lastMessages(messages)))
+      } catch {
+        return .offCockpit
+      }
+    }
+
+    private func logReply(_ request: WatchRequest?, answer: Answer, encoded: Bool) {
       let reason: String?
-      switch answer {
-      case .threads: reason = encoded ? nil : "encoding"
-      case .failed: reason = "garbled_request"
+      switch answer.reply {
+      case .threads, .messages: reason = encoded ? nil : "encoding"
+      case .failed: reason = answer.failure
       case .unavailable(let unavailable): reason = unavailable.rawValue
       }
       var fields: [String: Any] = ["request": request?.kind ?? "garbled", "ok": reason == nil]
@@ -93,13 +135,14 @@
       let request = try? WatchRelay.request(from: message)
       let reply = UncheckedReply(send: replyHandler)
       Task { @MainActor in
-        let answer: WatchReply
+        let answer: Answer
         if let request {
           answer = await self.answer(request)
         } else {
-          answer = .failed(reason: "The iPhone didn't understand the watch")
+          answer = Answer(
+            reply: .failed(reason: "The iPhone didn't understand the watch"), failure: "garbled_request")
         }
-        let message = try? WatchRelay.message(answer)
+        let message = try? WatchRelay.message(answer.reply)
         self.logReply(request, answer: answer, encoded: message != nil)
         reply.send(message ?? [:])
       }
