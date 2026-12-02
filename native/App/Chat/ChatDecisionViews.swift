@@ -7,34 +7,26 @@ import SwiftUI
 
 /// The top of a thread: its ask's card, or the line the card gave way to; nothing for a thread with neither.
 struct ChatDecisionSlot: View {
-  @ObservedObject var decisions: ChatDecisionsModel
-  let key: String
+  let decisions: ChatDecisionsModel
+  let ask: ChatAsk?
+  let line: String?
   let voice: ChatVoiceModel
   let logger: BugLogger
   /// Story 1603: the card's cap under its heading, from the thread's height.
   var bodyCap: CGFloat?
-  /// Story 1716 (#1595): the thread's field has the keyboard, so the card shows as its folded line for now. Its own
-  /// fold is unchanged; `release` puts the keyboard away, and the card opens again.
-  var compact = false
-  var release: () -> Void = {}
+  let dismissKeyboard: (() -> Void)?
 
   var body: some View {
-    if let ask = decisions.ask(on: key) {
-      Group {
-        if compact, !decisions.folds.isFolded(ask.id) {
-          ChatDecisionFoldedLine(ask: ask, open: release)
-            .accessibilityValue("Folded while typing")
-        } else {
-          ChatDecisionFoldable(
-            decisions: decisions, ask: ask, place: "thread", voice: voice, logger: logger, bodyCap: bodyCap
-          )
-        }
-      }
+    if let ask {
+      ChatDecisionFoldable(
+        decisions: decisions, ask: ask, place: "thread", voice: voice, logger: logger, bodyCap: bodyCap,
+        dismissKeyboard: dismissKeyboard
+      )
       .id(ask.id)
       .padding(.horizontal, 12)
       .padding(.vertical, 6)
       .background(Color(.systemGroupedBackground))
-    } else if let line = decisions.line(on: key) {
+    } else if let line {
       ChatDecisionLine(text: line)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
@@ -306,7 +298,8 @@ struct ChatDecisionsView: View {
     }
     ForEach(decisions.shown) { ask in
       VStack(alignment: .leading, spacing: 4) {
-        ChatDecisionFoldable(decisions: decisions, ask: ask, place: "list", voice: voice, logger: logger)
+        ChatDecisionFoldable(
+          decisions: decisions, ask: ask, place: "list", voice: voice, logger: logger, dismissKeyboard: nil)
         NavigationLink {
           ChatThreadView(chat: chat, voice: voice, key: ask.chatToOpen, title: ask.title, logger: logger)
             .onAppear { decisions.openedChat(ask) }

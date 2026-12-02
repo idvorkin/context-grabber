@@ -43,7 +43,8 @@ struct ChatAskScreen: View {
       VStack(alignment: .leading, spacing: 14) {
         AskPushWaitingNote()
         if let ask {
-          ChatDecisionFoldable(decisions: decisions, ask: ask, place: "alert", voice: voice, logger: logger)
+          ChatDecisionFoldable(
+            decisions: decisions, ask: ask, place: "alert", voice: voice, logger: logger, dismissKeyboard: nil)
           NavigationLink {
             ChatThreadView(chat: chat, voice: voice, key: ask.chatToOpen, title: ask.title, logger: logger)
               .onAppear { decisions.openedChat(ask) }

@@ -19,10 +19,12 @@ final class ChatDecisionUITests: XCTestCase {
   }
 
   private func fakeCockpit(
-    other: Bool = false, long: Bool = false, link: Bool = false, wordy: Bool = false
+    other: Bool = false, long: Bool = false, link: Bool = false, wordy: Bool = false, threadLink: Bool = false
   ) throws -> String {
     guard let cockpit else { throw XCTSkip("needs the fake Cockpit: run scripts/native/test-chat-ui.sh") }
-    try post(cockpit, "/fake/asks", ["open": true, "other": other, "long": long, "link": link, "wordy": wordy])
+    try post(
+      cockpit, "/fake/asks",
+      ["open": true, "other": other, "long": long, "link": link, "wordy": wordy, "thread_link": threadLink])
     return cockpit
   }
 
@@ -204,6 +206,13 @@ final class ChatDecisionUITests: XCTestCase {
     let field = otherWords(app)
     field.tap()
     field.typeText("Pho on Thursday")
+    XCTAssertTrue(card.exists, "the decision stays open while typing in Other…")
+    app.descendants(matching: .any)["chat-compose"].tap()
+    let line = app.buttons["decision-folded-igor2-88g.881"]
+    XCTAssertTrue(line.appears(within: 5), "switching to the message field folds the card")
+    line.tap()
+    XCTAssertTrue(card.appears(within: 5), "the compact heading restores the open card")
+    XCTAssertEqual(otherWords(app).value as? String, "Pho on Thursday", "the unsent answer survives the fold")
     XCTAssertTrue(send.isEnabled)
     send.tap()
 
@@ -310,10 +319,10 @@ final class ChatDecisionUITests: XCTestCase {
   }
 
   /// Story 1716 (#1595): tapping into the message field of an ask's thread folds the pinned card to its line, so the
-  /// screen's title is drawn once with nothing over it, the links strip hides nothing, and the microphone row steps
+  /// screen's title is drawn once with nothing over it, the links sit under the card, and the microphone row steps
   /// aside; a tap on the line puts the keyboard away and the card opens again, its own fold unchanged.
   func testTypingInAnAsksThreadFoldsTheCardAndHidesTheMicRow() throws {
-    let cockpit = try fakeCockpit(long: true)
+    let cockpit = try fakeCockpit(long: true, threadLink: true)
     let app = launch(cockpit, ["GRABBER_LINK": "grabbernative://chat?thread=igor2-88g.878"])
     let card = app.otherElements["decision-card-igor2-88g.881"]
     XCTAssertTrue(card.appears(within: 20), app.debugDescription)
@@ -321,6 +330,9 @@ final class ChatDecisionUITests: XCTestCase {
     XCTAssertTrue(picker.exists, "the microphone row shows with the keyboard down: \(app.debugDescription)")
     let compose = app.descendants(matching: .any)["chat-compose"]
     XCTAssertTrue(compose.exists, app.debugDescription)
+    let links = app.otherElements["chat-links"]
+    let chip = links.buttons["chat-link-chip"]
+    XCTAssertTrue(chip.appears(within: 5), "the pinned strip shows Larry's link: \(app.debugDescription)")
 
     compose.tap()
     let line = app.buttons["decision-folded-igor2-88g.881"]
@@ -332,11 +344,9 @@ final class ChatDecisionUITests: XCTestCase {
     XCTAssertGreaterThanOrEqual(
       line.frame.minY, bar.frame.maxY - 1, "the card's line sits under the title, not on it: \(line.frame) \(bar.frame)"
     )
-    let links = app.otherElements["chat-links"]
-    if links.exists {
-      XCTAssertGreaterThanOrEqual(links.frame.minY, line.frame.maxY - 1, "the links sit under the card's line")
-    }
-    XCTAssertGreaterThan(compose.frame.minY, line.frame.maxY, "the message bar is under the card's line")
+    XCTAssertTrue(chip.isHittable, "Larry's link remains reachable while typing")
+    XCTAssertGreaterThanOrEqual(links.frame.minY, line.frame.maxY - 1, "the links sit under the card's line")
+    XCTAssertGreaterThanOrEqual(compose.frame.minY, links.frame.maxY, "the message bar is under the links")
 
     line.tap()
     XCTAssertTrue(card.appears(within: 5), "a tap on the line opens the card again: \(app.debugDescription)")
@@ -344,6 +354,18 @@ final class ChatDecisionUITests: XCTestCase {
     wait(for: [expectation(for: down, evaluatedWith: app)], timeout: 5)
     XCTAssertTrue(picker.appears(within: 5), "the microphone row is back with the keyboard down")
     XCTAssertTrue(card.buttons["decision-fold"].exists, "the card's own fold is unchanged: open")
+
+    card.buttons["decision-fold"].tap()
+    XCTAssertTrue(line.appears(within: 5), "the card is now manually folded")
+    compose.tap()
+    XCTAssertTrue(app.keyboards.firstMatch.appears(within: 5), "the already-folded card can still share the screen")
+    XCTAssertTrue(picker.waitForNonExistence(timeout: 5), "the picker steps aside with an already-folded card")
+    line.tap()
+    XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the heading puts the keyboard away")
+    XCTAssertTrue(line.exists, "the saved fold remains")
+    XCTAssertFalse(card.exists, "dismissing the keyboard leaves a manually folded card closed")
+    line.tap()
+    XCTAssertTrue(card.appears(within: 5), "a tap with the keyboard down opens the saved fold")
     XCTAssertTrue(try answers(cockpit).isEmpty, "typing and folding sent nothing")
   }
 

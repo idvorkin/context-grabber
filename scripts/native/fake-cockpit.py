@@ -56,6 +56,7 @@ parent's chat), igor2-88g.879 on no chat (thread null), and igor2-88g.880 on a c
 refused (502, as bd failing); with "other": true too, igor2-88g.879 also has Larry's own option keyed "other", labelled "Something else" (stories 1129, 1130);
 with "long": true too, igor2-88g.881's context runs to 80 lines, longer than any screen (story 1603);
 with "link": true too, igor2-88g.879's context starts with a web address, its pick page (story 1703);
+with "thread_link": true too, the chat igor2-88g.878 has a link in Larry's message (story 1716);
 with "wordy": true too, igor2-88g.879's options run to several lines each, the first one its Default (#1575);
 {"open": false} removes them and their chats, so no other test sees an extra row. POST /act
 answers one (409 already closed, or changed with the fresh ask when base_updated_at is stale), POST /close closes or
@@ -303,7 +304,7 @@ def ask(aid, title, options, default="", expires_in=None, thread=None):
             "seconds_left": expires_in, "expired": bool(expires_in is not None and expires_in < 0), "thread": thread}
 
 
-def open_asks(on, other=False, board=None, long=False, link=False, wordy=False):
+def open_asks(on, other=False, board=None, long=False, link=False, wordy=False, thread_link=False):
     ASKS.clear()
     ANSWERED.clear()
     del ANSWERS[:]
@@ -340,8 +341,11 @@ def open_asks(on, other=False, board=None, long=False, link=False, wordy=False):
     ANSWERED["igor2-88g.882"] = {"id": "igor2-88g.882", "title": "Renew the passport?", "thread": None,
                                  "context": "Expires in March; the photo booth is downtown.", "options": [],
                                  "answer": "Go to the downtown agency", "created_at": at, "updated_at": at}
+    lunch_message = "Where should we eat on Friday?"
+    if thread_link:
+        lunch_message += " https://example.com/lunch"
     THREADS["igor2-88g.878"] = {"title": "Lunch on Friday", "seen": "", "messages": [
-        row("igor2-88g.878", "larry", "Where should we eat on Friday?")]}
+        row("igor2-88g.878", "larry", lunch_message)]}
     THREADS["igor2-88g.880"] = {"title": "The review", "seen": "", "messages": [
         row("igor2-88g.880", "larry", "Can the review move?")]}
 
@@ -976,7 +980,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/fake/asks":
             with LOCK:
                 open_asks(bool(data.get("open")), other=bool(data.get("other")), board=data.get("board"),
-                          long=bool(data.get("long")), link=bool(data.get("link")), wordy=bool(data.get("wordy")))
+                          long=bool(data.get("long")), link=bool(data.get("link")), wordy=bool(data.get("wordy")),
+                          thread_link=bool(data.get("thread_link")))
             return self._json(200, {"ok": True, "asks": len(ASKS)})
         if path in ("/act", "/close", "/snooze"):
             self._report({"body": data, "origin": self.headers.get("Origin")})

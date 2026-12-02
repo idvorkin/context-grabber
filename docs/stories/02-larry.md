@@ -4092,6 +4092,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I tap into the message field and the keyboard comes up
 - **Then:** the card shows as its one-line folded heading; the screen's title is drawn once, with nothing over it; the
   links strip has its own background, with no conversation text showing through; no *Microphone* row shows between the
-  card and the keyboard; a tap on the folded line puts the keyboard away and the card opens again; when the keyboard
-  goes away by itself the card opens again; a card I had folded myself stays folded; typing in the card's own *Other…*
-  field leaves the card open
+  card and the keyboard while idle. A tap on the folded line puts the keyboard away even if I had already folded the
+  card. When the keyboard goes away, the card returns to my saved fold with any expanded context and unsent
+  *Other…* answer intact. Typing in *Other…* or using a hardware keyboard with the onscreen keyboard hidden leaves
+  an open card open. If the pinned card goes away while I type, the microphone row returns.

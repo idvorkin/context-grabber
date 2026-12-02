@@ -15,12 +15,14 @@ struct ChatDecisionFoldable: View {
   let logger: BugLogger
   /// Story 1603: in its thread, how tall the opened card may grow under its heading before it scrolls.
   var bodyCap: CGFloat?
+  let dismissKeyboard: (() -> Void)?
   @State private var draft = ChatDecisionCard.Draft()
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      if decisions.folds.isFolded(ask.id) {
-        ChatDecisionFoldedLine(ask: ask) { fold(false) }
+      if dismissKeyboard != nil || decisions.folds.isFolded(ask.id) {
+        ChatDecisionFoldedLine(
+          ask: ask, dismissesKeyboard: dismissKeyboard != nil, action: dismissKeyboard ?? { fold(false) })
       } else {
         ChatDecisionCard(
           decisions: decisions, ask: ask, place: place, voice: voice, logger: logger, draft: $draft,
@@ -44,10 +46,11 @@ struct ChatDecisionFoldable: View {
 /// The folded card: its question on one line, a tap away from the whole card.
 struct ChatDecisionFoldedLine: View {
   let ask: ChatAsk
-  let open: () -> Void
+  let dismissesKeyboard: Bool
+  let action: () -> Void
 
   var body: some View {
-    Button(action: open) {
+    Button(action: action) {
       HStack(alignment: .firstTextBaseline, spacing: 8) {
         Image(systemName: "questionmark.bubble").foregroundStyle(.orange)
         Text(ask.title).font(.headline).foregroundStyle(.primary).lineLimit(1).truncationMode(.tail)
@@ -61,8 +64,8 @@ struct ChatDecisionFoldedLine: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel(ask.title)
-    .accessibilityValue("Folded")
-    .accessibilityHint("Opens the decision")
+    .accessibilityValue(dismissesKeyboard ? "Folded while typing" : "Folded")
+    .accessibilityHint(dismissesKeyboard ? "Dismisses the keyboard" : "Opens the decision")
     .accessibilityIdentifier("decision-folded-\(ask.id)")
   }
 }
