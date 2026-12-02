@@ -4805,7 +4805,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1755:
 
 - **Summary:** The decisions waiting, on my watch face
-- **Status:** not implemented
+- **Status:** built in 593ebc5e1; the count's rules host-tested (WatchGlanceTests) and its faces seen on the watchOS simulator through the gallery launch hook; on a real face, and the tap opening Decisions, need Igor's watch (simctl can't edit a face or open a watch link)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-r3k9 (Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)")
 
@@ -4833,7 +4833,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1756:
 
 - **Summary:** Starting a chat from my watch face in one tap
-- **Status:** not implemented
+- **Status:** built in 593ebc5e1; its link host-tested (WatchGlanceTests) and its faces seen on the watchOS simulator through the gallery launch hook; the tap opening dictation needs Igor's watch
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-r3k9
 
@@ -4851,7 +4851,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1757:
 
 - **Summary:** The face's count keeping up with the iPhone
-- **Status:** not implemented
+- **Status:** built in 593ebc5e1; newest-count-wins host-tested (WatchGlanceTests); the iPhone's push needs a paired phone and watch (transferCurrentComplicationUserInfo doesn't run on simulators; bead context-grabber-16dt)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-r3k9
 
