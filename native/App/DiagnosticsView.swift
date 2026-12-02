@@ -80,6 +80,26 @@ struct DiagnosticsView: View {
       .contentMargins(.bottom, 64, for: .scrollContent)  // the last line scrolls clear of the mini player
       .listSectionSpacing(.compact)
       .environment(\.defaultMinListRowHeight, 30)  // lets the daily strip be slimmer than a list row
+      // #1604, story 579: a + that starts a new chat straight from home, as Chat's own + does. The Mac has New Chat.
+      .overlay(alignment: .bottomTrailing) {
+        if !ProcessInfo.processInfo.isMacCatalystApp {
+          Button {
+            model.newChat(from: "home_plus")
+          } label: {
+            Image(systemName: "plus")
+              .font(.title2.weight(.semibold))
+              .foregroundStyle(.white)
+              .frame(width: 52, height: 52)
+              .background(Circle().fill(Color.accentColor))
+              .shadow(radius: 3, y: 1)
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("New chat")
+          .accessibilityIdentifier("home-new-chat")
+          .padding(.trailing, 20)
+          .padding(.bottom, 8)
+        }
+      }
       .overlay(alignment: .bottomLeading) {
         if !model.showEulogySong {
           EulogyMiniPlayer(song: model.eulogySong) { model.showEulogySongSheet(from: "mini") }

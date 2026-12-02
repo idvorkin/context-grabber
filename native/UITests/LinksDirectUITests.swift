@@ -102,6 +102,20 @@ final class LinksDirectUITests: XCTestCase {
     XCTAssertFalse(seen.contains("chat list"), "the chat list never showed on the way: \(seen)")
   }
 
+  /// Story 579 (#1604): the home screen's + lands on the new chat with the keyboard up, the list never on the way.
+  func testHomePlusStartsANewChatNeverShowingTheList() throws {
+    let app = XCUIApplication.forTests()
+    app.launch()
+    let plus = app.buttons["home-new-chat"]
+    XCTAssertTrue(plus.appears(within: 15), app.debugDescription)
+    plus.tap()
+    let seen = watchUntilNewChat(app)
+    shot(app, "new-chat-from-home-plus")
+    XCTAssertEqual(seen.last, "new chat", "the new chat came up: \(seen)")
+    XCTAssertFalse(seen.contains("chat list"), "the chat list never showed on the way: \(seen)")
+    XCTAssertTrue(app.keyboards.firstMatch.appears(within: 5), "the keyboard is up: \(app.debugDescription)")
+  }
+
   func testStartAChatFromAThreadOpenedFromTheListLandsInOneHop() throws {
     let app = launch(cockpit: try cockpit())
     openWarm("grabbernative://chat")
