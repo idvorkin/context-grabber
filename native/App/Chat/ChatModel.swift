@@ -21,6 +21,8 @@ final class ChatModel: ObservableObject {
   @Published private(set) var openThread: String?
   /// A thread a link asked for (a notification's tap): pushed over the list when it opens.
   @Published var linkThread: String?
+  /// Story 1714: the ask whose card a "New decision" alert or its link opened, shown first, with nothing before it.
+  @Published var linkAsk: String?
   /// The + (#536): a new, empty thread is on screen, its first Send starts it.
   @Published var newChatOpen = false
   /// Which new chat is on screen: a fresh one replaces, in place, one whose first message has gone (#1578).
@@ -848,6 +850,16 @@ final class ChatModel: ObservableObject {
   /// thread with its mic tapped as it opens. `direct` (#1578, story 577): a link, Shortcut or menu, which lands on the
   /// new chat in one hop: no push sliding over the list, and a new chat already open is kept while nothing has been
   /// sent from it; one that has is replaced in place by a fresh one.
+  /// Story 1714: an ask's card, straight away: one update with no animation, so a Chat coming up shows the card at
+  /// once and one already in front shows it in place (never a multi-hop).
+  func openAsk(_ id: String, from source: String) {
+    log.event(
+      "ui", ["action": "open_ask", "ask": id, "from": source, "list": listOnScreen, "thread": openThread ?? ""])
+    var instant = Transaction()
+    instant.disablesAnimations = true
+    withTransaction(instant) { linkAsk = id }
+  }
+
   func openNewChat(from source: String, voice: Bool = false, direct: Bool = false) {
     // #1365: what the + found, so a tap that opens nothing says why. `was_open` is a new chat already flagged open.
     let wasOpen = newChatOpen
@@ -1041,6 +1053,9 @@ final class ChatNotificationDelegate: NSObject, UNUserNotificationCenterDelegate
   /// #582, story 829: a held call's notification opens the call screen.
   var openCall: (@MainActor () -> Void)?
   var onScreen: (@MainActor () -> String?)?
+  /// Story 1714: a "New decision" alert's tap opens that ask's card; one arriving shows unless that card is on screen.
+  var openAsk: (@MainActor (String) -> Void)?
+  var askOnScreen: (@MainActor () -> String?)?
 
   // The completion-handler forms, not the async ones: returning from an async one calls UIKit's completion off the main
   // thread, which raises "Call must be made on main thread" and kills the app on a tapped notification (#610).
@@ -1050,7 +1065,9 @@ final class ChatNotificationDelegate: NSObject, UNUserNotificationCenterDelegate
   ) {
     let thread = response.notification.request.content.userInfo["thread"] as? String
     let call = response.notification.request.content.userInfo["call"] != nil
+    let ask = AskPush.askID(from: response.notification.request.content.userInfo)
     Task { @MainActor in
+      if let ask { openAsk?(ask) }
       if let thread { open?(thread) }
       if call { openCall?() }
       completion()
@@ -1064,8 +1081,10 @@ final class ChatNotificationDelegate: NSObject, UNUserNotificationCenterDelegate
     let thread = notification.request.content.userInfo["thread"] as? String
     // A held call's notice with the app in front: the mic is already starting, so it never shows.
     let call = notification.request.content.userInfo["call"] != nil
+    let ask = AskPush.askID(from: notification.request.content.userInfo)
     Task { @MainActor in
-      completion(call || (thread != nil && thread == onScreen?()) ? [] : [.banner, .list, .sound])
+      let askShown = ask != nil && ask == askOnScreen?()
+      completion(call || askShown || (thread != nil && thread == onScreen?()) ? [] : [.banner, .list, .sound])
     }
   }
 }

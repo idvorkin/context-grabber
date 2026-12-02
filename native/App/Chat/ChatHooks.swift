@@ -44,6 +44,12 @@ extension AppModel {
     chat.openNewChat(from: source, voice: voice, direct: true)
   }
 
+  /// Story 1714: one ask's card, with Chat brought up under it (never the list first).
+  func openAsk(_ id: String, from source: String) {
+    openInbox(from: source)
+    chat.openAsk(id, from: source)
+  }
+
   /// #745, stories 734-735: whether the Mac's New Chat can open one without closing what is in front.
   var newChatLive: Bool {
     MacGoMenu.newChatLive(

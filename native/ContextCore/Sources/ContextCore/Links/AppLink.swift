@@ -26,6 +26,8 @@ public enum AppRoute: Equatable, Sendable {
   /// A new, empty chat with Larry, the keyboard up, as the chat list's + opens (story 576; the large widget's
   /// *Start a chat*, story 574, #1563).
   case newChat
+  /// One Cockpit ask's card, straight away with nothing before it (story 1714): a "New decision" alert's tap.
+  case ask(id: String)
   /// The boards, or one board as it is now (a chat picture's *Jump to board*, #603).
   case whiteboard(board: String?)
 
@@ -41,7 +43,7 @@ public enum AppRoute: Equatable, Sendable {
     case .call: return "call"
     case .card: return "card"
     case .supermix: return "supermix"
-    case .chat, .newChat: return "chat"
+    case .chat, .newChat, .ask: return "chat"
     case .whiteboard: return "whiteboard"
     }
   }
@@ -55,6 +57,7 @@ public enum AppRoute: Equatable, Sendable {
     case .card(let think): return think
     case .chat(let thread): return thread != nil
     case .newChat: return true
+    case .ask: return true
     case .whiteboard(let board): return board != nil
     default: return false
     }
@@ -198,10 +201,23 @@ public enum AppLink {
       route = .card(think: true)
     case "supermix":
       route = .supermix
+    case "ask":
+      // Story 1714: `grabbernative://ask?id=<ask id>`, the alert's own form of `chat?ask=`.
+      guard let id = take("id").flatMap(AskPush.validID) else {
+        return Parsed(route: .chat(thread: nil), understood: false)
+      }
+      route = .ask(id: id)
     case "chat", "inbox":
       let thread = take("thread").flatMap { $0.isEmpty ? nil : $0 }
-      // Story 576: `?new=1` opens a new chat; a thread named as well wins, since it says where to go.
-      if autostart(key: "new") == true, thread == nil {
+      let ask = take("ask")
+      // Story 1714: `?ask=<id>` opens that ask's card; story 576: `?new=1` opens a new chat; a thread named as well
+      // wins, since it says where to go.
+      if let ask, thread == nil, let id = AskPush.validID(ask) {
+        route = .ask(id: id)
+      } else if ask != nil, thread == nil {
+        understood = false
+        route = .chat(thread: nil)
+      } else if autostart(key: "new") == true, thread == nil {
         route = .newChat
       } else {
         route = .chat(thread: thread)
@@ -240,6 +256,8 @@ public enum AppLink {
       if let thread { items.append(("thread", ChatWire.encode(thread))) }
     case .newChat:
       items.append(("new", "1"))
+    case .ask(let id):
+      items.append(("ask", ChatWire.encode(id)))
     case .whiteboard(let board):
       if let board { items.append(("board", ChatWire.encode(board))) }
     default:

@@ -320,6 +320,14 @@ struct ChatListView: View {
         ChatThreadView(chat: chat, voice: voice, key: key, title: chat.title(of: key), logger: logger)
       }
     }
+    // Story 1714: a "New decision" alert's ask, its card first.
+    .navigationDestination(
+      isPresented: Binding(get: { chat.linkAsk != nil }, set: { if !$0 { chat.linkAsk = nil } })
+    ) {
+      if let id = chat.linkAsk {
+        ChatAskScreen(chat: chat, id: id, voice: voice, logger: logger)
+      }
+    }
     // Story 744: a wide row's Inbox chip opens its thread here too.
     .environment(
       \.openURL,

@@ -6,6 +6,8 @@ import SwiftUI
 
 @main
 struct GrabberApp: App {
+  /// Story 1715: only for the APNs token, which iOS hands nowhere else.
+  @UIApplicationDelegateAdaptor(GrabberAppDelegate.self) private var appDelegate
   @StateObject private var model: AppModel
   @Environment(\.scenePhase) private var scenePhase
 
