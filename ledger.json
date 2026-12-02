@@ -1,25 +1,11 @@
 {
  "reservations": [
   {
-   "id": 1713,
+   "id": 1716,
    "journey": "02-larry.md",
-   "branch": "native/ask-push-notifications",
-   "at": 1796180982.22722,
-   "until": "2026-12-03T03:09:42Z"
-  },
-  {
-   "id": 1714,
-   "journey": "02-larry.md",
-   "branch": "native/ask-push-notifications",
-   "at": 1796180982.22722,
-   "until": "2026-12-03T03:09:42Z"
-  },
-  {
-   "id": 1715,
-   "journey": "02-larry.md",
-   "branch": "native/ask-push-notifications",
-   "at": 1796180982.22722,
-   "until": "2026-12-03T03:09:42Z"
+   "branch": "native/ask-sheet-layout-1595",
+   "at": 1796220621.4455209,
+   "until": "2026-12-03T14:10:21Z"
   }
  ]
 }
