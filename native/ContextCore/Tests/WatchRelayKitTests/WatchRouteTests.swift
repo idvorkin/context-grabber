@@ -1,5 +1,5 @@
 // #1599, stories 1721 and 1737: the watch picks a way to the Cockpit and falls back on its own. The oracle is the spec's
-// *Falling back* rule: direct first when configured, the other way only when one can't be reached, never on an answer.
+// *Falling back* rule for reads and the three reachability lines in story 1738.
 
 import WatchRelayKit
 import XCTest
@@ -45,7 +45,7 @@ final class WatchRouteTests: XCTestCase {
     let calls = Calls()
     let route = WatchRoute(
       relay: Fake(path: .relay, reply: list, calls: calls),
-      direct: Fake(path: .direct, reply: .unavailable(WatchUnavailable(.noReply, "timed out")), calls: calls))
+      direct: Fake(path: .direct, reply: .unavailable(.noReply), calls: calls))
     let routed = await route.send(.threads)
     XCTAssertEqual(routed.reply, list)
     XCTAssertEqual(routed.path, .relay)
@@ -55,7 +55,7 @@ final class WatchRouteTests: XCTestCase {
   func testWithTheIPhoneAwayADirectEndpointStillServes() async {
     let calls = Calls()
     let route = WatchRoute(
-      relay: Fake(path: .relay, reply: .unavailable(WatchUnavailable(.notSent, "not reachable")), calls: calls),
+      relay: Fake(path: .relay, reply: .unavailable(.notSent), calls: calls),
       direct: Fake(path: .direct, reply: list, calls: calls))
     let routed = await route.send(.threads)
     XCTAssertEqual(routed.reply, list)
@@ -77,41 +77,35 @@ final class WatchRouteTests: XCTestCase {
   func testWhenNeitherWayCanBeReachedTheLastWayTriedAndItsReasonAreReported() async {
     let calls = Calls()
     let route = WatchRoute(
-      relay: Fake(path: .relay, reply: .unavailable(WatchUnavailable(.notSent, "not reachable")), calls: calls),
-      direct: Fake(path: .direct, reply: .unavailable(WatchUnavailable(.noReply, "HTTP 503")), calls: calls))
+      relay: Fake(path: .relay, reply: .unavailable(.notSent), calls: calls),
+      direct: Fake(path: .direct, reply: .unavailable(.noReply), calls: calls))
     let routed = await route.send(.threads)
-    XCTAssertEqual(routed.reply, .unavailable(WatchUnavailable(.notSent, "not reachable")))
+    XCTAssertEqual(routed.reply, .unavailable(.notSent))
     XCTAssertEqual(routed.path, .relay)
     XCTAssertEqual(routed.tried, [.direct, .relay])
-    XCTAssertEqual(routed.line, WatchRouted.noCockpitNoPhone)
+    XCTAssertEqual(routed.line, "Can't reach the Cockpit or your iPhone")
   }
 
   func testWithNoDirectEndpointAndNoIPhoneTheLineNamesTheIPhone() async {
     let route = WatchRoute(
-      relay: Fake(path: .relay, reply: .unavailable(WatchUnavailable(.notSent, "not reachable")), calls: Calls()),
+      relay: Fake(path: .relay, reply: .unavailable(.notSent), calls: Calls()),
       direct: nil)
     let routed = await route.send(.threads)
-    XCTAssertEqual(routed.line, WatchRouted.noPhone)
+    XCTAssertEqual(routed.line, "Can't reach your iPhone")
   }
 
   func testAnIPhoneThatCantReachTheCockpitIsNamedAsSuch() async {
     let calls = Calls()
-    let off = WatchReply.unavailable(WatchUnavailable(.phoneOffCockpit, "offline"))
-    let route = WatchRoute(
-      relay: Fake(path: .relay, reply: off, calls: calls),
-      direct: Fake(path: .direct, reply: .unavailable(WatchUnavailable(.noReply, "HTTP 502")), calls: calls))
-    let routed = await route.send(.threads)
-    XCTAssertEqual(routed.line, WatchRouted.noCockpit)
+    let relay = Fake(path: .relay, reply: .unavailable(.phoneOffCockpit), calls: calls)
+    let direct = Fake(path: .direct, reply: .unavailable(.noReply), calls: calls)
+    for transport in [nil, direct] {
+      let routed = await WatchRoute(relay: relay, direct: transport).send(.threads)
+      XCTAssertEqual(routed.line, "Can't reach the Cockpit")
+    }
   }
 
   func testAWayThatAnsweredLeavesNoLine() async {
     let routed = await WatchRoute(relay: Fake(path: .relay, reply: list, calls: Calls()), direct: nil).send(.threads)
     XCTAssertNil(routed.line)
-  }
-
-  func testTheDirectConfigTravelsAsJSON() throws {
-    let config = WatchDirectConfig(url: URL(string: "https://cockpit.example/watch")!, key: "k")
-    let back = try JSONDecoder().decode(WatchDirectConfig.self, from: JSONEncoder().encode(config))
-    XCTAssertEqual(back, config)
   }
 }

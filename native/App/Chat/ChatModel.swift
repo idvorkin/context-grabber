@@ -326,6 +326,11 @@ final class ChatModel: ObservableObject {
 
   // MARK: The list
 
+  func readWatchThreads() async -> [ChatSummary]? {
+    guard !inbox.offline, cockpit != ChatCockpit.nowhere else { return nil }
+    return try? await readList().rows
+  }
+
   func refreshList(reason: String) async {
     inbox.reload()
     showWaitingActions()
@@ -385,12 +390,14 @@ final class ChatModel: ObservableObject {
   /// it with no await in between.
   private func readList() async throws -> (rows: [ChatSummary]?, status: Int) {
     let epoch = archiver.epoch
-    let (data, response) = try await URLSession.shared.data(for: try listPoll.request(cockpit: cockpit))
+    let poll = listPoll
+    let held = listRows
+    let (data, response) = try await URLSession.shared.data(for: try poll.request(cockpit: cockpit))
     let http = response as? HTTPURLResponse
     let status = http?.statusCode ?? 0
     // A 304 is the list held, unchanged: the rows last read, with this phone's archive changes over them.
-    if status == 304, let held = listRows {
-      listPoll.answered(status: 304, etag: http?.value(forHTTPHeaderField: "ETag"))
+    if status == 304, poll.etag != nil, let held {
+      if listPoll == poll { listPoll.answered(status: 304, etag: http?.value(forHTTPHeaderField: "ETag")) }
       if !archiver.isCurrent(epoch) { return try await readList() }
       return (archiver.overlaid(held), 200)
     }

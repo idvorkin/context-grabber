@@ -13,6 +13,8 @@
   final class WatchBridge: NSObject {
     private let chat: ChatModel
     private let log: SessionLog
+    private var activationFailed = false
+    private var replyFailed = false
 
     init(chat: ChatModel, log: SessionLog) {
       self.chat = chat
@@ -27,16 +29,29 @@
     func answer(_ request: WatchRequest) async -> WatchReply {
       switch request {
       case .threads:
-        // Off the Cockpit, the watch keeps its own last list and says "Can't reach the Cockpit" (story 1738). The
-        // list's banner waits for a second failure in a row on a loaded list, so the first one still answers with
-        // the rows last read.
-        guard !chat.inbox.offline else { return .unavailable(WatchUnavailable(.phoneOffCockpit, "offline")) }
-        await chat.refreshList(reason: "watch")
-        if let problem = chat.listProblem {
-          if problem == ChatCockpit.noAddress { return .failed(reason: problem) }
-          return .unavailable(WatchUnavailable(.phoneOffCockpit, "list read failed"))
-        }
-        return .threads(WatchRelay.threads(chat.threads))
+        guard let rows = await chat.readWatchThreads() else { return .unavailable(.phoneOffCockpit) }
+        return .threads(WatchRelay.threads(rows))
+      }
+    }
+
+    private func logReply(_ request: WatchRequest?, answer: WatchReply, encoded: Bool) {
+      let reason: String?
+      switch answer {
+      case .threads: reason = encoded ? nil : "encoding"
+      case .failed: reason = "garbled_request"
+      case .unavailable(let unavailable): reason = unavailable.rawValue
+      }
+      var fields: [String: Any] = ["request": request?.kind ?? "garbled", "ok": reason == nil]
+      if let reason {
+        guard !replyFailed else { return }
+        replyFailed = true
+        fields["where"] = "watch_reply"
+        fields["reason"] = reason
+        log.event("error", fields)
+      } else {
+        replyFailed = false
+        fields["action"] = "answered"
+        log.event("watch", fields)
       }
     }
   }
@@ -45,11 +60,24 @@
     nonisolated func session(
       _ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?
     ) {
-      let fields: [String: Any] = [
-        "action": "activated", "state": state.rawValue, "paired": session.isPaired,
-        "installed": session.isWatchAppInstalled, "error": error.map { "\($0)" } ?? "",
-      ]
-      Task { @MainActor in self.log.event("watch", fields) }
+      let paired = session.isPaired
+      let installed = session.isWatchAppInstalled
+      let systemError = error.map { ($0 as NSError).domain }
+      let code = error.map { ($0 as NSError).code }
+      Task { @MainActor in
+        var fields: [String: Any] = ["state": state.rawValue, "paired": paired, "installed": installed]
+        if state == .activated && systemError == nil {
+          self.activationFailed = false
+          fields["action"] = "activated"
+          self.log.event("watch", fields)
+        } else if !self.activationFailed {
+          self.activationFailed = true
+          fields["where"] = "watch_activation"
+          fields["domain"] = systemError
+          fields["code"] = code
+          self.log.event("error", fields)
+        }
+      }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
@@ -71,13 +99,9 @@
         } else {
           answer = .failed(reason: "The iPhone didn't understand the watch")
         }
-        self.log.event(
-          "watch",
-          [
-            "action": "answered", "request": request?.kind ?? "garbled",
-            "ok": { if case .threads = answer { return true } else { return false } }(),
-          ])
-        reply.send((try? WatchRelay.message(answer)) ?? [:])
+        let message = try? WatchRelay.message(answer)
+        self.logReply(request, answer: answer, encoded: message != nil)
+        reply.send(message ?? [:])
       }
     }
   }

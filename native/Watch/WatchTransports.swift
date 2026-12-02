@@ -8,15 +8,14 @@ import WatchRelayKit
 import os
 
 /// Through the iPhone: one `sendMessage` with a reply. Out of reach is `.notSent`; sent with nothing back within
-/// `timeout` (or a send error after it left) is `.noReply`, so the route can try direct.
+/// 12 seconds (or a send error after it left) is `.noReply`.
 struct RelayTransport: WatchTransport {
   let path = WatchPath.relay
-  var timeout: Duration = .seconds(12)
 
   func send(_ request: WatchRequest) async -> WatchReply {
     let session = WCSession.default
     guard session.activationState == .activated, session.isReachable else {
-      return .unavailable(WatchUnavailable(.notSent, "the iPhone isn't reachable"))
+      return .unavailable(.notSent)
     }
     guard let message = try? WatchRelay.message(request) else { return .failed(reason: "Couldn't ask the iPhone") }
     let once = Once()
@@ -34,11 +33,11 @@ struct RelayTransport: WatchTransport {
             WCError.notReachable.rawValue, WCError.deviceNotPaired.rawValue, WCError.watchAppNotInstalled.rawValue,
             WCError.companionAppNotInstalled.rawValue, WCError.sessionNotActivated.rawValue,
           ]
-          finish(.unavailable(WatchUnavailable(unsent.contains(code) ? .notSent : .noReply, "WCError \(code)")))
+          finish(.unavailable(unsent.contains(code) ? .notSent : .noReply))
         })
       Task {
-        try? await Task.sleep(for: timeout)
-        finish(.unavailable(WatchUnavailable(.noReply, "no answer in \(timeout)")))
+        try? await Task.sleep(for: .seconds(12))
+        finish(.unavailable(.noReply))
       }
     }
   }
@@ -59,9 +58,8 @@ private final class Once: Sendable {
 /// configured, so the route goes on to the relay.
 struct DirectTransport: WatchTransport {
   let path = WatchPath.direct
-  let config: WatchDirectConfig
 
   func send(_ request: WatchRequest) async -> WatchReply {
-    .unavailable(WatchUnavailable(.notSent, "no direct Cockpit endpoint yet"))
+    .unavailable(.notSent)
   }
 }

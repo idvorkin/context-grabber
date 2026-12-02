@@ -1,4 +1,4 @@
-//  #1599, stories 1717 and 1721: the watch's first screen, the phone's chat threads newest first. With the phone out
+//  #1599, stories 1717 and 1721: the watch's first screen, the phone's live and Done threads. With the phone out
 //  of reach it keeps the last list and says so, with when it last updated.
 
 import SwiftUI
@@ -10,11 +10,15 @@ struct ThreadsView: View {
   let updatedAt: Date?
   let loading: Bool
   let refresh: () async -> Void
+  @State private var doneOpen = false
 
   var body: some View {
-    List {
-      if let problem {
-        Section {
+    ScrollView {
+      LazyVStack(alignment: .leading, spacing: 8) {
+        if loading {
+          ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Refreshing chats")
+        }
+        if let problem {
           VStack(alignment: .leading, spacing: 2) {
             Text(problem).font(.footnote).foregroundStyle(.orange)
             if let updatedAt {
@@ -23,16 +27,38 @@ struct ThreadsView: View {
           }
           .accessibilityIdentifier("watch-problem")
         }
+        if threads.isEmpty && problem == nil && !loading {
+          Text("No chats yet").foregroundStyle(.secondary)
+        }
+        ForEach(threads.filter { !$0.done }) { thread in
+          ThreadRow(thread: thread)
+        }
+        let done = threads.filter(\.done)
+        if !done.isEmpty {
+          Button {
+            doneOpen.toggle()
+          } label: {
+            Label("Done (\(done.count))", systemImage: doneOpen ? "chevron.down" : "chevron.right")
+          }
+          .accessibilityValue(doneOpen ? "Expanded" : "Collapsed")
+          if doneOpen {
+            ForEach(done) { thread in
+              ThreadRow(thread: thread)
+            }
+          }
+        }
       }
-      if threads.isEmpty && problem == nil {
-        Text(loading ? "Loading…" : "No chats yet").foregroundStyle(.secondary)
-      }
-      ForEach(threads) { thread in
-        ThreadRow(thread: thread)
-      }
+      .padding(.horizontal)
     }
     .navigationTitle("Chats")
-    .refreshable { await refresh() }
+    .scrollBounceBehavior(.always)
+    .onScrollPhaseChange { oldPhase, newPhase, context in
+      let geometry = context.geometry
+      guard oldPhase == .interacting, newPhase == .idle || newPhase == .decelerating,
+        geometry.contentOffset.y + geometry.contentInsets.top < -24, !loading
+      else { return }
+      Task { await refresh() }
+    }
   }
 }
 
@@ -47,11 +73,16 @@ struct ThreadRow: View {
         }
         Text(thread.title).font(.headline).lineLimit(1)
       }
-      Text("\(thread.speaker): \(thread.lastText)").font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+      if let speaker = thread.speaker {
+        Text(speaker).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+      }
       if let lastAt = thread.lastAt {
         Text(lastAt, style: .relative).font(.caption2).foregroundStyle(.tertiary)
       }
     }
+    .padding(8)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(.regularMaterial, in: .rect(cornerRadius: 12))
     .accessibilityIdentifier("watch-thread-\(thread.key)")
   }
 }
@@ -60,12 +91,11 @@ struct ThreadRow: View {
   enum WatchPreviewFixtures {
     static let threads: [WatchThread] = [
       WatchThread(
-        key: "igor2-88g.1", title: "Tuesday's plan", speaker: "Larry",
-        lastText: "Here's the plan for Tuesday: gym at 7, then the board review.", lastAt: Date(timeIntervalSinceNow: -240),
-        unread: true),
+        key: "igor2-88g.1", title: "Tuesday's plan", speaker: "Larry", lastAt: Date(timeIntervalSinceNow: -240),
+        unread: true, done: false),
       WatchThread(
-        key: "igor2-88g.2", title: "Grabber watch app", speaker: "You", lastText: "Yeah build it.",
-        lastAt: Date(timeIntervalSinceNow: -3600), unread: false),
+        key: "igor2-88g.2", title: "Grabber watch app", speaker: "You", lastAt: Date(timeIntervalSinceNow: -3600),
+        unread: false, done: true),
     ]
   }
 

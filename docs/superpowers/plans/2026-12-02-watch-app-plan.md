@@ -24,7 +24,7 @@ protocol WatchTransport: Sendable {
 ```
 
 - `RelayTransport` (watch target): WatchConnectivity `sendMessage` to the phone; `.unavailable(.notSent)` when the session
-  isn't activated or the phone isn't reachable, `.unavailable(.noReply)` when a sent message times out, and
+    isn't activated or the phone isn't reachable, `.unavailable(.noReply)` when a sent message times out after 12 seconds, and
   `.unavailable(.phoneOffCockpit)` when the phone answers a read but can't reach the Cockpit. Ships in slice 1.
 - `DirectTransport` (watch target): HTTPS to the configured endpoint with the configured key, mapping the same
   `WatchRequest`/`WatchReply` onto it. Slice 1 ships a stub answering `.unavailable(.notSent)` ("not configured"); it's
@@ -35,8 +35,8 @@ protocol WatchTransport: Sendable {
   - a timeout or dropped connection after sending, a 502/503/504, or anything that isn't a valid Cockpit reply:
     `.unavailable(.noReply)`;
   - a valid Cockpit reply, refusals included: the application result.
-- `WatchRoute` (WatchRelayKit, host-tested): the selection. The direct config is a URL and key synced by the phone in
-  the WatchConnectivity application context. Without it, `WatchRoute` uses the relay alone. An application result
+- `WatchRoute` (WatchRelayKit, host-tested): the selection. In slice 5 the direct config is a URL and key synced by
+  the phone in the WatchConnectivity application context. Slice 1 uses the relay alone in the app. An application result
   (`.failed`, or an answer's outcome such as `alreadyAnswered`) ends the attempt.
   - With both paths configured, reads and replies try direct first and fall back on any `.unavailable`. A reply keeps
     the same ID on both paths and on *Retry*.
@@ -57,10 +57,12 @@ protocol WatchTransport: Sendable {
   tests run on the Linux rung too. It holds `WatchRequest` / `WatchReply` Codable enums (threads, thread messages, reply, asks, one ask by ID, answer),
   the trimmed `WatchThread` / `WatchMessage` / `WatchAsk` payloads built from `ChatSummary`/`ChatMessage`/`ChatAsk`,
   and their encode/decode to the `[String: Any]` dictionaries WatchConnectivity carries. Both transports keep the
-  thread order from `ChatWire.summaries` and the Cockpit's order for asks. The shared ask payload puts
+  thread order from `ChatWire.summaries` within live and Done rows and the Cockpit's order for asks. The Chats payload
+  carries row metadata. The shared ask payload puts
   `recommendationKey`'s option first and carries both marks, since `ChatAsk.marked` gives only one. Host-tested.
 - **Phone**: `App/Watch/WatchBridge.swift`, a `WCSessionDelegate` that answers `WatchRequest`s from `ChatModel` and
-  `ChatDecisionsModel` (`run(.answer(option), on:, from: "watch")`), activated at launch. Replies go through the same outbox. A reply carries
+  `ChatDecisionsModel` (`run(.answer(option), on:, from: "watch")`), activated at launch. A Chats request uses the
+  result of its own list read, independent of iPhone banner timing and Decisions. Replies go through the same outbox. A reply carries
   a lowercase UUID the watch makes once and reuses on *Retry*; it becomes the `InboxItem` id, already the Cockpit's
   idempotency key. The bridge adds an id the store holds only once (`InboxStore.add` would overwrite it) and reports
   that item's delivery instead. An answer returns `run`'s outcome (`done`, `alreadyAnswered`, `changed`, `refused`) and
@@ -69,7 +71,8 @@ protocol WatchTransport: Sendable {
 - **Watch**: a new `GrabberWatch` target (watchOS app, `com.idvorkin.grabbernative.watchkitapp`, WKCompanionAppBundleIdentifier
   `com.idvorkin.grabbernative`), embedded under `Watch/` in the iOS app, its sources under `native/Watch/`:
   `GrabberWatchApp`, `PhoneLink` (WCSession client with timeouts), `ThreadsView`, `ThreadView`, `AsksView`/`AskView`.
-  The watch keeps the last successful reads from either transport and holds unsent replies in memory only. Thin views,
+  The watch keeps the last successful Chats rows and update time together in a device-local protected cache and holds
+  unsent replies in memory only. Thin views,
   `#Preview`s on fixtures.
 - **Build number**: the stamp-build-number phase covers the watch target, so its CFBundleVersion matches the phone's
   (an embedded watch app with a different CFBundleVersion fails to install).

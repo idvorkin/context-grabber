@@ -1,28 +1,28 @@
 // #1599, stories 1717 and 1721: the watch's requests and the phone's answers survive the WatchConnectivity trip, and
-// the Chats list is the phone's own list, in its order, without archived threads, with rows a wrist can show.
+// the Chats list is the phone's own list, with rows a wrist can show.
 
 import ChatWireKit
+import Foundation
 import WatchRelayKit
 import XCTest
 
 final class WatchRelayTests: XCTestCase {
   private func summary(
-    _ key: String, archived: Bool = false, unread: Int = 0, text: String = "hi", who: String = "larry"
+    _ key: String, count: Int = 1, done: Bool = false, archived: Bool = false, unread: Int = 0, who: String = "larry"
   )
     -> ChatSummary
   {
     ChatSummary(
-      key: key, title: "T \(key)", lastTs: "2026-12-02T10:00:00Z", lastWho: who, lastText: text, unread: unread,
-      archived: archived)
+      key: key, title: "T \(key)", count: count, lastTs: "2026-12-02T10:00:00Z", lastWho: who,
+      lastText: "Private message", unread: unread, done: done, archived: archived)
   }
 
-  func testTheListKeepsThePhonesOrderAndLeavesOutArchivedThreads() {
-    let rows = WatchRelay.threads([summary("b"), summary("x", archived: true), summary("a")])
-    XCTAssertEqual(rows.map(\.key), ["b", "a"])
-  }
-
-  func testTheListIsCappedAtItsLimit() {
-    XCTAssertEqual(WatchRelay.threads((0..<50).map { summary("k\($0)") }, limit: 30).count, 30)
+  func testTheListKeepsAllPhoneThreadsInOrderIncludingDone() {
+    let live = (1...35).map { summary("live-\($0)") }
+    let rows = WatchRelay.threads(
+      [summary("done", done: true)] + live + [summary("archived", done: true, archived: true)])
+    XCTAssertEqual(rows.map(\.key), ["done"] + (1...35).map { "live-\($0)" } + ["archived"])
+    XCTAssertEqual(rows.filter(\.done).map(\.key), ["done", "archived"])
   }
 
   func testARowSaysWhoSpokeLastAndWhetherItIsUnread() {
@@ -34,24 +34,52 @@ final class WatchRelayTests: XCTestCase {
     XCTAssertEqual(larry.lastAt, ISO8601DateFormatter().date(from: "2026-12-02T10:00:00Z"))
   }
 
-  func testALongLastMessageIsCutAtAWordOnOneLine() {
-    let long = "first line\n" + String(repeating: "word ", count: 60)
-    let row = WatchThread(summary("a", text: long))
-    XCTAssertLessThanOrEqual(row.lastText.count, WatchThread.textLimit)
-    XCTAssertTrue(row.lastText.hasSuffix("…"))
-    XCTAssertFalse(row.lastText.contains("\n"))
-    XCTAssertTrue(row.lastText.hasPrefix("first line word"))
-    XCTAssertEqual(WatchRelay.trim("short", to: 10), "short")
+  func testAnEmptyThreadShowsNoLastSpeakerOrTime() {
+    let row = WatchThread(summary("empty", count: 0, who: ""))
+    XCTAssertEqual(row.title, "T empty")
+    XCTAssertNil(row.speaker)
+    XCTAssertNil(row.lastAt)
   }
 
-  func testARequestAndAReplyRoundTripThroughAWatchConnectivityMessage() throws {
-    XCTAssertEqual(try WatchRelay.request(from: WatchRelay.message(.threads)), .threads)
-    let reply = WatchReply.threads([WatchThread(summary("a"))])
-    XCTAssertEqual(try WatchRelay.reply(from: WatchRelay.message(reply)), reply)
-    let failed = WatchReply.failed(reason: "The Cockpit didn't answer")
-    XCTAssertEqual(try WatchRelay.reply(from: WatchRelay.message(failed)), failed)
-    let away = WatchReply.unavailable(WatchUnavailable(.phoneOffCockpit, "offline"))
-    XCTAssertEqual(try WatchRelay.reply(from: WatchRelay.message(away)), away)
+  func testThreadsRequestUsesTheWatchConnectivityBody() throws {
+    let json = #"{"threads":{}}"#
+    XCTAssertEqual(try WatchRelay.request(from: ["body": Data(json.utf8)]), .threads)
+    try assertBody(WatchRelay.message(WatchRequest.threads), equals: json)
+  }
+
+  func testThreadsReplyCarriesOnlyRowMetadataAndUsesUnixSeconds() throws {
+    let json = """
+      {"threads":{"_0":[{"key":"a","title":"T a","speaker":"Larry","lastAt":1796205600,"unread":true,"done":false}]}}
+      """
+    let row = WatchThread(
+      key: "a", title: "T a", speaker: "Larry", lastAt: Date(timeIntervalSince1970: 1_796_205_600), unread: true,
+      done: false)
+    XCTAssertEqual(try WatchRelay.reply(from: ["body": Data(json.utf8)]), .threads([row]))
+    let projected = WatchThread(summary("a", unread: 1))
+    try assertBody(WatchRelay.message(.threads([projected])), equals: json)
+  }
+
+  func testFailureRepliesUseTheWireReasons() throws {
+    let cases: [(WatchReply, String)] = [
+      (.failed(reason: "Already answered"), #"{"failed":{"reason":"Already answered"}}"#),
+      (.unavailable(.notSent), #"{"unavailable":{"_0":"notSent"}}"#),
+      (.unavailable(.noReply), #"{"unavailable":{"_0":"noReply"}}"#),
+      (.unavailable(.phoneOffCockpit), #"{"unavailable":{"_0":"phoneOffCockpit"}}"#),
+    ]
+    for (reply, json) in cases {
+      XCTAssertEqual(try WatchRelay.reply(from: ["body": Data(json.utf8)]), reply)
+      try assertBody(WatchRelay.message(reply), equals: json)
+    }
+  }
+
+  private func assertBody(
+    _ message: [String: Any], equals json: String, file: StaticString = #filePath, line: UInt = #line
+  ) throws {
+    XCTAssertEqual(Array(message.keys), ["body"], file: file, line: line)
+    let data = try XCTUnwrap(message["body"] as? Data, file: file, line: line)
+    let actual = try JSONSerialization.jsonObject(with: data) as? NSDictionary
+    let expected = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? NSDictionary)
+    XCTAssertEqual(actual, expected, file: file, line: line)
   }
 
   func testAMessageWithoutABodyIsAnError() {
