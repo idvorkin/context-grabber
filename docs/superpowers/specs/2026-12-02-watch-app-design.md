@@ -37,7 +37,7 @@ says who wrote it. Long messages wrap; links show as text. Below them: *Reply*.
 
 **Replying.** *Reply* opens the watch's own input: dictation first, then scribble and a few quick replies ("Yes",
 "No", "Later", "Thanks"). When he's done, the reply appears in the thread at once, marked as sending, then as sent once
-the Cockpit has it. When the iPhone has the reply but can't reach the Cockpit, the reply waits on the iPhone and goes
+the Cockpit has it. When the reply went through the iPhone and it can't reach the Cockpit, the reply waits on the iPhone and goes
 by itself when it can, as the iPhone's own messages do.
 
 **Decisions.** A second screen lists the open asks by title, in the Cockpit's order, as on the iPhone. Opening one shows
@@ -48,8 +48,11 @@ and stays in its place. One tap answers the ask with that option, and the ask th
 An answer never waits and is never retried by itself, as on the iPhone:
 
 - *It couldn't go, or was refused:* the watch says why, the ask stays, and Igor taps again.
+- *It may have got through:* when the watch sent the answer but heard nothing certain back, it says "Couldn't confirm
+  your answer", sends nothing more, and reads the ask again: still open, it shows its options for a fresh tap; no longer
+  open, it shows its recorded answer. If that read fails too, the ask stays, and Igor can tap again.
 - *Already answered or closed:* the watch says "Already answered elsewhere", and the ask leaves the list. This also
-  shows when his own earlier tap got through but the watch never heard back.
+  shows when Igor taps again and the unconfirmed tap had got through.
 - *Changed since it loaded:* the watch says "This decision changed since it loaded — look again" and shows the ask as
   it now is, for a fresh tap.
 
@@ -58,8 +61,8 @@ The watch can't copy text, so an error it shows can be copied from Grabber on th
 **Notifications.** When the iPhone gets a "New decision" alert and Igor isn't using it, the watch shows the alert, as
 iOS mirrors it. Tapping it opens that ask on the watch, directly, with no other screen first.
 An ask that is no longer open says so, shows its recorded answer when the Cockpit has one, and offers *Decisions*. When
-the ask can't be read (the iPhone or the Cockpit can't be reached), the watch says which and offers *Retry* for the same
-ask.
+the ask can't be read either way, the watch shows the same "Can't reach…" line as *Neither way* below and offers *Retry*
+for the same ask.
 
 ## How the watch reaches the Cockpit
 
@@ -71,18 +74,29 @@ internet, the iPhone passes its address and key to the watch, and from then on t
 on its own Wi-Fi or cellular, with the iPhone at home. Nothing changes on screen: the same chats, messages, replies and
 answers, whichever way they went.
 
-**Falling back.** The watch uses the direct endpoint when it has one and the endpoint answers; if it doesn't answer, the
-same request goes through the iPhone. With no direct endpoint, or the iPhone out of reach, it uses whichever way is
-left. Igor never picks a way.
+**Falling back.** The watch tries the direct endpoint first when it has one. If it can't connect, hears nothing back, gets
+something that isn't the Cockpit's reply (a gateway error, a sign-in page), or has its key rejected, the same request
+goes through the iPhone. A reply from the Cockpit, even a refusal, is final. Igor never picks a way.
 
-**Neither way.** With no way to the Cockpit, the screens keep the last list and messages they showed, with a line
-saying "Can't reach your iPhone" (or the endpoint, when that was tried last) and when they last updated. When a way is
-back, the lists refresh.
+- *Reading and replying* always fall back. A reply is posted once, even when the first way had already delivered it.
+- *An answer* starts on the way that last loaded anything, and falls back to the other only when it clearly
+  wasn't delivered: the watch couldn't connect, or its key was rejected.
 
-A reply made then is marked "Couldn't send" in its thread, with *Retry*. It goes only when Igor taps *Retry*, and it
-stays there as long as Grabber stays running on the watch. If the iPhone did get the reply but the watch never heard
-back, *Retry* doesn't post it twice. An answer made then isn't kept: the watch says it couldn't send, and Igor taps the
-option again.
+**Neither way.** With no way to the Cockpit, the screens keep the last list and messages they showed, with when they last
+updated and one of these lines:
+
+- "Can't reach your iPhone": there is no direct endpoint, and the iPhone is out of reach.
+- "Can't reach the Cockpit or your iPhone": the endpoint failed, and the iPhone is out of reach.
+- "Can't reach the Cockpit": the iPhone was reached, but it can't reach the Cockpit (and the endpoint, if any, failed).
+
+When the iPhone comes back in reach, the lists refresh by themselves. The endpoint is tried again when Igor opens the
+app, opens a screen or pulls to refresh; the watch doesn't keep checking in the background.
+
+A reply that neither way took is marked "Couldn't send" in its thread, with *Retry*. Only the iPhone holds a waiting
+reply; the direct endpoint doesn't. A "Couldn't send" reply goes again only when Igor taps *Retry*, and it stays there as long as Grabber
+stays running on the watch. If either way had delivered the reply but the watch never heard back, *Retry* doesn't post
+it twice. An answer that couldn't be delivered isn't kept: the watch says it couldn't send, and Igor taps the option
+again.
 
 ## Rationale: the iPhone first, direct when it exists
 
@@ -99,15 +113,15 @@ and to fall back to the iPhone when it isn't.
 - A thread shows its last messages with the newest at the bottom.
 - A dictated reply appears in the thread on the iPhone and the Cockpit, from Igor, as if typed on the iPhone.
 - An ask answered on the watch is answered on the iPhone and in the Cockpit, and leaves both lists.
-- With the iPhone out of reach and no direct endpoint, the watch shows its last list and says it can't reach the
-  iPhone. A reply made then shows "Couldn't send" with *Retry*, and an answer made then says it couldn't send.
+- With neither way to the Cockpit, the watch shows its last list and the line naming what it can't reach. A reply made then shows "Couldn't send" with *Retry*, and an answer made then says it couldn't send.
 - With a direct endpoint set up, the watch works with the iPhone out of reach, and looks the same as through the iPhone.
-- When one way doesn't answer, the watch uses the other without Igor doing anything.
-- Retrying a reply that had already reached the iPhone posts it once.
+- When the direct endpoint can't serve a request, the watch uses the iPhone without Igor doing anything.
+- A reply is posted once, even when it falls back or is retried after one way had already delivered it.
+- An answer that may have got through never goes the other way by itself; the watch reads the ask again.
 - An answer that is refused, already given elsewhere, or for a changed ask says so; none is sent later by itself.
 - Tapping a mirrored "New decision" notification opens that ask on the watch, with no other screen first.
 - Tapping one for an ask no longer open shows its recorded answer and *Decisions*; one that can't be read offers *Retry*.
 
 ## Stories
 
-[1717–1737](../../stories/02-larry.md#user-story-1717) in *Feeding Larry*.
+[1717–1743](../../stories/02-larry.md#user-story-1717) in *Feeding Larry*.
