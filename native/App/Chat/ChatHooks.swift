@@ -38,7 +38,8 @@ extension AppModel {
   /// #536: Chat with its + already tapped, a new thread on screen; #637: `voice`, the button beside it.
   func runChatNewHook(voice: Bool) { newChat(from: "hook", voice: voice) }
 
-  /// Chat on a new empty chat, as its + (or the mic beside it) would: the hook, and the Mac's New Chat (#745).
+  /// Chat on a new empty chat, as its + (or the mic beside it) would: the hook, the Mac's New Chat
+  /// (#745), and the home screen's + (#1604).
   func newChat(from source: String, voice: Bool = false) {
     openInbox(from: source)
     chat.openNewChat(from: source, voice: voice, direct: true)
