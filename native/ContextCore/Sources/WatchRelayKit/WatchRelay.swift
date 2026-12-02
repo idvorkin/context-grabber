@@ -21,12 +21,16 @@ public enum WatchRequest: Codable, Equatable, Sendable {
   case threads
   /// A thread's last messages (story 1718).
   case thread(key: String)
+  /// A reply to a thread (story 1719). `id` is made once on the watch and sent again on *Retry*, so the phone posts
+  /// it once (story 1728); asking again is also how a waiting reply's progress is read (story 1726).
+  case reply(thread: String, id: String, text: String)
 
   /// What kind of request, for the log (never its content).
   public var kind: String {
     switch self {
     case .threads: "threads"
     case .thread: "thread"
+    case .reply: "reply"
     }
   }
 }
@@ -36,6 +40,8 @@ public enum WatchReply: Codable, Equatable, Sendable {
   case threads([WatchThread])
   /// A thread's last messages, oldest first (story 1718).
   case messages(key: String, [WatchMessage])
+  /// Where a reply is (story 1719).
+  case delivery(id: String, WatchDelivery)
   /// The far end was reached and said no (the Cockpit's own error, an ask already answered); `reason` is said on the
   /// wrist. Never a reason to try the other way.
   case failed(reason: String)
@@ -69,6 +75,16 @@ public struct WatchThread: Codable, Hashable, Sendable, Identifiable {
       key: summary.key, title: summary.title, speaker: summary.count > 0 ? summary.lastSpeaker : nil,
       lastAt: summary.count > 0 ? summary.lastAt : nil, unread: summary.unread > 0, done: summary.done)
   }
+}
+
+/// Where a reply is on the phone.
+public enum WatchDelivery: Codable, Equatable, Sendable {
+  /// The Cockpit has it.
+  case sent
+  /// The phone has it and sends it by itself once it reaches the Cockpit (story 1726).
+  case waiting
+  /// The Cockpit said the reply itself is wrong.
+  case refused(reason: String)
 }
 
 /// One message as the wrist shows it: who wrote it, its text (wrapped, links as text), when.

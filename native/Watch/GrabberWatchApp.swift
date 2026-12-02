@@ -18,7 +18,10 @@ struct GrabberWatchApp: App {
         .navigationDestination(for: WatchThread.self) { thread in
           ThreadView(
             title: thread.title, state: phone.thread[thread.key] ?? WatchThreadView(),
-            refresh: { await phone.open(thread.key) }
+            pending: phone.pending(in: thread.key),
+            refresh: { await phone.open(thread.key) },
+            reply: { await phone.reply($0, to: thread.key) },
+            retry: { await phone.retry($0) }
           )
           .task { await phone.open(thread.key) }
         }

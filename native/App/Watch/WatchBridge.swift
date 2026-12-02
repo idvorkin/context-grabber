@@ -42,6 +42,44 @@
         return Answer(reply: .threads(WatchRelay.threads(rows)))
       case .thread(let key):
         return await thread(key)
+      case .reply(let thread, let id, let text):
+        return await reply(text, to: thread, id: id)
+      }
+    }
+
+    /// How long a reply waits for the phone's sender before it answers "waiting" (story 1726).
+    private static let deliveryWait: Duration = .seconds(8)
+
+    /// A wrist reply into the phone's outbox under the watch's id, so it goes like a reply typed on the phone
+    /// (story 1719). An id the outbox already holds is never added again: its delivery is the answer, so *Retry* and
+    /// asking after a waiting reply post nothing twice (stories 1726, 1728).
+    private func reply(_ text: String, to thread: String, id: String) async -> Answer {
+      guard let store = chat.inbox.store else {
+        return Answer(reply: .failed(reason: "This build has no App Group, so no Inbox"), failure: "no_app_group")
+      }
+      if let held = store.item(id) { return Answer(reply: .delivery(id: id, Self.delivery(held.delivery))) }
+      var draft = InboxDraft()
+      draft.text = text
+      do {
+        try chat.send(&draft, thread: thread, id: id)
+      } catch {
+        return Answer(reply: .failed(reason: error.localizedDescription), failure: "inbox_add")
+      }
+      let until = ContinuousClock.now + Self.deliveryWait
+      while ContinuousClock.now < until {
+        if let item = store.item(id), item.delivery != .waiting {
+          return Answer(reply: .delivery(id: id, Self.delivery(item.delivery)))
+        }
+        try? await Task.sleep(for: .milliseconds(400))
+      }
+      return Answer(reply: .delivery(id: id, store.item(id).map { Self.delivery($0.delivery) } ?? .waiting))
+    }
+
+    private static func delivery(_ delivery: InboxItem.Delivery) -> WatchDelivery {
+      switch delivery {
+      case .waiting: .waiting
+      case .sent: .sent
+      case .refused(let reason): .refused(reason: reason)
       }
     }
 
@@ -79,7 +117,7 @@
     private func logReply(_ request: WatchRequest?, answer: Answer, encoded: Bool) {
       let reason: String?
       switch answer.reply {
-      case .threads, .messages: reason = encoded ? nil : "encoding"
+      case .threads, .messages, .delivery: reason = encoded ? nil : "encoding"
       case .failed: reason = answer.failure
       case .unavailable(let unavailable): reason = unavailable.rawValue
       }
