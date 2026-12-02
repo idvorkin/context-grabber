@@ -18,7 +18,7 @@ public struct InboxItem: Codable, Equatable, Sendable, Identifiable {
   public var note: String?
   /// The image's file name beside the item, as shared (HEIC stays HEIC until it is sent).
   public var imageFile: String?
-  /// A document (#633): its name as picked, and its bytes beside the item.
+  /// A document (#633, #1605): its name as picked or shared, and its bytes beside the item.
   public var fileName: String?
   public var attachedFile: String?
   /// #809: waiting, sent or refused, one at a time (`InboxDelivery.swift`).
@@ -189,6 +189,26 @@ public struct InboxStore: Sendable {
       item.attachedFile = name
     }
     try write(item)
+    return item
+  }
+
+  /// #1605, story 1745: a shared file copied in beside its item, never read whole into memory (a share extension has
+  /// little of it). Same layout as `add(_:file:)`, so the sender reads it the same way.
+  @discardableResult
+  public func add(_ item: InboxItem, copying source: URL) throws -> InboxItem {
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    var item = item
+    let name = "\(item.id).file"
+    let target = directory.appendingPathComponent(name)
+    try? FileManager.default.removeItem(at: target)
+    item.attachedFile = name
+    do {
+      try FileManager.default.copyItem(at: source, to: target)
+      try write(item)
+    } catch {
+      try? FileManager.default.removeItem(at: target)
+      throw error
+    }
     return item
   }
 

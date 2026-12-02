@@ -287,6 +287,60 @@ final class ChatFileTests: XCTestCase {
     XCTAssertEqual(body["attachments"] as? [String], ["2026-11-03/0123456789abcdef.pdf"])
   }
 
+  // MARK: - #1605, stories 1745–1746: a shared file of any type
+
+  func testASharedFileIsCopiedInUnderItsOwnNameAndSentAsAFile() async throws {
+    let audio = try file("Voice memo #3.m4a", Data(repeating: 7, count: 4096))
+    XCTAssertEqual(try ChatFile.checkSize(audio), 4096)
+    let item = InboxItem(kind: .file, sharedAt: 1, note: "listen", fileName: audio.lastPathComponent)
+    let kept = try store.add(item, copying: audio)
+    XCTAssertEqual(kept.attachedFile, "\(item.id).file")
+    XCTAssertEqual(store.file(of: kept), Data(repeating: 7, count: 4096))
+    XCTAssertEqual(store.items().items.map(\.id), [item.id])
+
+    let seen = Paths()
+    let sender = InboxSender(store: store, cockpit: cockpit) { request in
+      await seen.add(request)
+      if request.url?.path == "/attachments" {
+        return ChatTests.answer(request, 200, #"{"ok": true, "ref": "2026-12-02/0123456789abcdef.m4a"}"#)
+      }
+      return ChatTests.answer(request, 200, #"{"ok": true, "thread": "igor2-88g.9"}"#)
+    }
+    let report = await sender.sendWaiting { _, _ in }
+    XCTAssertEqual(report.sent, [item.id])
+    let requests = await seen.all
+    let upload = try XCTUnwrap(requests.first)
+    XCTAssertEqual(upload.value(forHTTPHeaderField: "X-Attachment-Name"), "Voice%20memo%20%233.m4a")
+    XCTAssertEqual(upload.httpBody?.count, 4096)
+  }
+
+  func testTheNameHeaderEncodesAnyNameAndKeepsUnreservedCharacters() {
+    XCTAssertEqual(ChatSend.attachmentName("a-b_c.d~e.zip"), "a-b_c.d~e.zip")
+    XCTAssertEqual(ChatSend.attachmentName("Résumé 2026/1.pdf"), "R%C3%A9sum%C3%A9%202026%2F1.pdf")
+    XCTAssertEqual(ChatSend.attachmentName("x\r\nEvil: 1"), "x%0D%0AEvil%3A%201")
+  }
+
+  func testASharedFileTooBigOrEmptyIsRefusedBeforeItIsRead() throws {
+    let big = try file("big.zip", Data(repeating: 1, count: 11))
+    XCTAssertThrowsError(try ChatFile.checkSize(big, maxBytes: 10)) {
+      XCTAssertEqual($0 as? ChatFile.Problem, .tooBig(name: "big.zip", bytes: 11, limit: 10))
+    }
+    let empty = try file("empty.csv", Data())
+    XCTAssertThrowsError(try ChatFile.checkSize(empty)) {
+      XCTAssertEqual($0 as? ChatFile.Problem, .empty(name: "empty.csv"))
+    }
+    XCTAssertThrowsError(try ChatFile.checkSize(dir.appendingPathComponent("gone.bin"))) {
+      guard case .unreadable(let name, _)? = $0 as? ChatFile.Problem else { return XCTFail("\($0)") }
+      XCTAssertEqual(name, "gone.bin")
+    }
+  }
+
+  func testACopyThatFailsLeavesNoItem() {
+    let item = InboxItem(kind: .file, sharedAt: 1, fileName: "gone.bin")
+    XCTAssertThrowsError(try store.add(item, copying: dir.appendingPathComponent("gone.bin")))
+    XCTAssertTrue(store.items().items.isEmpty)
+  }
+
   private actor Paths {
     var all: [URLRequest] = []
     func add(_ request: URLRequest) { all.append(request) }

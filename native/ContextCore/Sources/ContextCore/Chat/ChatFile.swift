@@ -86,11 +86,31 @@ public struct ChatFile: Equatable, Sendable {
     return .file(ChatFile(name: name, data: data))
   }
 
+  /// A shared file's size (#1605, story 1745), judged without reading it, so the share card never holds a big file
+  /// in memory: over the cap, empty or unreadable is the problem the card shows.
+  public static func checkSize(_ url: URL, maxBytes: Int = maxBytes) throws -> Int {
+    let name = url.lastPathComponent
+    let bytes: Int
+    do {
+      guard let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize else {
+        throw Problem.unreadable(name: name, reason: "its size is unknown")
+      }
+      bytes = size
+    } catch let problem as Problem {
+      throw problem
+    } catch {
+      throw Problem.unreadable(name: name, reason: error.localizedDescription)
+    }
+    guard bytes > 0 else { throw Problem.empty(name: name) }
+    guard bytes <= maxBytes else { throw Problem.tooBig(name: name, bytes: bytes, limit: maxBytes) }
+    return bytes
+  }
+
   /// What the log says a file is: the name's extension, never the name.
   public static func type(of name: String) -> String { (name as NSString).pathExtension.lowercased() }
 
   /// In binary units, as the cap is: 100 MiB reads 100 MB rather than a decimal 104.9 MB.
-  static func size(_ bytes: Int) -> String {
+  public static func size(_ bytes: Int) -> String {
     ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .binary)
   }
 

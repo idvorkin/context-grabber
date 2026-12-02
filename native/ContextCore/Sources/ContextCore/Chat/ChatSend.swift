@@ -66,9 +66,20 @@ public enum ChatSend {
     try uploadRequest(bytes: image, mime: InboxSend.mime(of: image), cockpit: cockpit)
   }
 
-  /// A document, raw like an image (#633). The name goes in the message's words, not here.
+  /// A document, raw like an image (#633). Its name goes in the message's words and in the X-Attachment-Name header
+  /// here (#1605, story 1746), so a Cockpit can keep a type it does not sniff as a download under that name; one that
+  /// ignores the header answers as before.
   public static func uploadRequest(file: Data, name: String, cockpit: String) throws -> URLRequest {
-    try uploadRequest(bytes: file, mime: ChatFile.mime(name: name), cockpit: cockpit)
+    var request = try uploadRequest(bytes: file, mime: ChatFile.mime(name: name), cockpit: cockpit)
+    request.setValue(attachmentName(name), forHTTPHeaderField: "X-Attachment-Name")
+    return request
+  }
+
+  /// The file's name percent-encoded to RFC 3986's unreserved characters, so any name is a valid header value.
+  static func attachmentName(_ name: String) -> String {
+    var unreserved = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+    unreserved.insert(charactersIn: "-._~")
+    return name.addingPercentEncoding(withAllowedCharacters: unreserved) ?? "file"
   }
 
   private static func uploadRequest(bytes: Data, mime: String, cockpit: String) throws -> URLRequest {

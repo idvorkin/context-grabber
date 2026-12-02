@@ -23,7 +23,8 @@ first piece of a conversation with Larry inside the app.
 
 - Chat with Larry (a later spec; the Inbox is shaped so a reply can sit beside what Igor sent).
 - Sharing out of the app, or editing what was shared.
-- Files other than text, links and images (PDFs, audio) in phase 1.
+- Files other than text, links and images (PDFs, audio) in phase 1. Since #1605 the card takes one file of any type
+  (below, *Sharing a file*).
 
 ## What Igor sees
 
@@ -31,7 +32,20 @@ first piece of a conversation with Larry inside the app.
 what is being shared (the link's title and address, the first lines of the text, or the image), an optional note,
 and *Add to Inbox*. *Add to Inbox* closes the card at once; *Cancel* closes it with nothing kept. Sharing works in
 aeroplane mode and while Grabber Native is not running. Any text the sheet offers is taken, marked-up text (RTF,
-HTML) kept as plain text; a share the card cannot read says why, selectable and with *Copy*.
+HTML) kept as plain text, unless it is a file (below); a share the card cannot read says why, selectable and with *Copy*.
+
+**Sharing a file** (#1605, stories 1745–1748). The card also takes one file of any type: a PDF, an audio note, a
+zip, a spreadsheet, a video from Files or any app that shares a file. A link, an image or text the sheet offers still
+wins, in that order; the file is taken only when none of them is there. A text file shared as a file (a CSV, a log,
+JSON, RTF, HTML) is a file, not text: it keeps its name and is never read for a link. A picture file stays a picture,
+shown on the card and made smaller if needed like any other. Closing the card, by *Start a chat* or *Cancel*, leaves
+no copy behind but the Inbox's. The card shows the file's name and size with a
+document icon, and *Start a chat* keeps it in the Inbox as it was, under its own name, without the card holding the
+whole file in memory. A file over 100 MB (the Cockpit's cap) is refused on the card before it is kept, saying its size
+and the cap; a file that cannot be read says why; both are selectable with *Copy*. The file goes to Larry the way a
+document attached in the chat goes, under its own name, so the Cockpit can keep a type it does not recognise as a
+download. A Cockpit that still refuses the type answers *The Cockpit can't take …*, and the file stays on the phone
+with *Send again*.
 
 **The Inbox.** A launcher on the home screen, *Inbox*, with the number of items not yet sent to Larry on its tile. Its
 picture is the felt raccoon of the other tiles sliding an envelope and a photo into a blue mailbox with its flag
@@ -123,5 +137,12 @@ Acceptance criteria:
   updates with identical network details do not cause extra sends, and a send already in progress is never overlapped.
 - After a failed send, reconnecting the tailnet while Wi-Fi or cellular stays available retries waiting items,
   even when the tailnet returned before that send failed; meaningful network changes in a burst cause one retry after settling, and an empty Inbox never retries.
+- Sharing a PDF, an audio file and a zip from Files each shows its name and size on the card and puts one file item
+  in the Inbox under its own name; a link, image or text in the same share still wins. A file over 100 MB is refused
+  on the card with its size and the cap, copyable, and nothing is kept.
+- Sharing a CSV or another text file from Files puts a file item under its own name in the Inbox, whatever its
+  encoding; text shared as text (Notes, a selection) still goes as text.
+- A shared file reaches Larry under its original name, whatever its type; a type the Cockpit refuses stays on the
+  phone with *Send again*.
 - Phase 2: an item the Cockpit refuses reads *Larry's inbox refused it* with the reason, copyable, and is not sent
   again; a HEIC photo arrives at Larry as a JPEG.
