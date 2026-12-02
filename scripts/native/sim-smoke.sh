@@ -551,6 +551,12 @@ if want chat; then
     and (.action=="decision_fold" or .action=="decision_unfold")) | .action] == ["decision_fold", "decision_unfold"]' 20; then
     ok "chat: the decision card folded and reopened from its line"
   else bad "chat: missing the decision fold and reopen events in order"; fi
+  SIMCTL_CHILD_GRABBER_CHAT_URL="http://localhost:$CHAT_PORT" SIMCTL_CHILD_GRABBER_CHAT_DECISION_DISMISS=igor2-88g.881 \
+    SIMCTL_CHILD_GRABBER_DECISION_FOLDS=reset SIMCTL_CHILD_GRABBER_LINK="grabbernative://chat?thread=igor2-88g.878" relaunch
+  if wait_js '[.[] | select(.type=="chat" and .thread=="igor2-88g.878"
+    and .action=="decision_composer_layout") | .compact] == [true, false]' 20; then
+    ok "chat: the compact decision heading dismissed the keyboard"
+  else bad "chat: missing the compact and restored composer layout events in order"; fi
 fi
 if want whiteboard; then
   curl -fsS -d '{"open":true,"board":"smoke-question-fold"}' "http://localhost:$CHAT_PORT/fake/asks" >/dev/null

@@ -772,7 +772,8 @@ private struct ThreadLinksStrip: View {
         }
       }
       .padding(.horizontal, 12).padding(.vertical, 6)
-      .background(Color(.systemBackground).opacity(0.95))
+      // #1595: opaque, so the conversation under the pinned strip never shows through its chips.
+      .background(Color(.systemGroupedBackground))
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("chat-links")
       .sheet(isPresented: $allOpen) {
@@ -907,6 +908,7 @@ private struct PendingThreadRow: View {
 struct ChatThreadView: View {
   @ObservedObject var chat: ChatModel
   @ObservedObject var inbox: InboxModel
+  @ObservedObject private var decisions: ChatDecisionsModel
   let voice: ChatVoiceModel
   private let fixedKey: String?
   private let fixedTitle: String
@@ -933,6 +935,8 @@ struct ChatThreadView: View {
   @State private var boardJump: BoardJump?
   /// Story 1603: the thread's height, which bounds its decision card.
   @State private var threadHeight: CGFloat = 0
+  @FocusState private var composerFocused: Bool
+  @State private var softwareKeyboardVisible = false
   @Environment(\.dismiss) private var dismiss
   /// Story 1207: the board this thread was slid in over, so *Board* on it goes back rather than opening a second copy.
   private var cameFromBoard: String?
@@ -945,6 +949,7 @@ struct ChatThreadView: View {
   ) {
     self.chat = chat
     self.inbox = chat.inbox
+    self.decisions = chat.decisions
     self.voice = voice
     self.fixedKey = key
     self.fixedTitle = title
@@ -957,6 +962,7 @@ struct ChatThreadView: View {
   init(newChat chat: ChatModel, voice: ChatVoiceModel, logger: @escaping BugLogger) {
     self.chat = chat
     self.inbox = chat.inbox
+    self.decisions = chat.decisions
     self.voice = voice
     self.fixedKey = nil
     self.fixedTitle = "New chat"
@@ -982,6 +988,8 @@ struct ChatThreadView: View {
   private var barKey: String { fixedKey ?? "new-" + screenID }
 
   var body: some View {
+    let ask = key.flatMap { decisions.ask(on: $0) }
+    let compact = ask != nil && composerFocused && softwareKeyboardVisible
     ScrollViewReader { reader in
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 10) {
@@ -1044,8 +1052,10 @@ struct ChatThreadView: View {
         if let key {
           // #878: the ask whose bead this thread is, pinned above the links.
           ChatDecisionSlot(
-            decisions: chat.decisions, key: key, voice: voice, logger: logger,
-            bodyCap: ChatDecisions.threadCardBodyCap(threadHeight: threadHeight).map { CGFloat($0) })
+            decisions: decisions, ask: ask, line: decisions.line(on: key), voice: voice, logger: logger,
+            bodyCap: ChatDecisions.threadCardBodyCap(threadHeight: threadHeight).map { CGFloat($0) },
+            dismissKeyboard: compact ? dismissComposer : nil
+          )
           ThreadLinksStrip(chat: chat, thread: key, links: chat.withStates(chat.rowLinks[key] ?? []))
         }
         if let problem = chat.archiveProblem {
@@ -1076,7 +1086,7 @@ struct ChatThreadView: View {
     .safeAreaInset(edge: .bottom) {
       ComposeBar(
         chat: chat, voice: voice, thread: barKey, target: target, answeredBy: answeredBy, logger: logger, first: first,
-        quoting: $quoting
+        quoting: $quoting, hideMicPicker: compact, focused: $composerFocused
       ) {
         newThread.send(at: target)
       }
@@ -1086,6 +1096,26 @@ struct ChatThreadView: View {
     } action: {
       threadHeight = $0
     }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+      guard let screen = note.object as? UIScreen,
+        let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+      else { return }
+      let overlap = screen.bounds.intersection(frame)
+      let shortcutBarAllowance: CGFloat = 80
+      softwareKeyboardVisible = !overlap.isNull && overlap.height > shortcutBarAllowance
+    }
+    .onChange(of: compact) { _, now in
+      guard let key else { return }
+      chat.logAction("decision_composer_layout", ["thread": key, "compact": now])
+      #if targetEnvironment(simulator)
+        if now, isComposerDismissHook(ask?.id) { dismissComposer() }
+      #endif
+    }
+    #if targetEnvironment(simulator)
+      .task(id: ask?.id) {
+        if isComposerDismissHook(ask?.id) { composerFocused = true }
+      }
+    #endif
     .navigationTitle(title)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
@@ -1151,6 +1181,15 @@ struct ChatThreadView: View {
     .environment(\.openURL, OpenURLAction(handler: openInApp))
     .chatTextSize()
   }
+
+  private func dismissComposer() { composerFocused = false }
+
+  #if targetEnvironment(simulator)
+    private func isComposerDismissHook(_ ask: String?) -> Bool {
+      guard let ask else { return false }
+      return ProcessInfo.processInfo.environment["GRABBER_CHAT_DECISION_DISMISS"] == ask
+    }
+  #endif
 
   /// #1091, story 1125: the board this thread belongs to, for *Board* in the bar.
   private var threadBoard: ChatThreadBoard? {
@@ -1962,6 +2001,8 @@ private struct ComposeBar: View {
   let first: InboxItem?
   /// A message to quote into the bar (#629): taken as soon as it is set.
   @Binding var quoting: ChatMessage?
+  let hideMicPicker: Bool
+  @FocusState.Binding var focused: Bool
   /// What a Send does (`ChatNewThread.send`): into a thread, a new chat's fresh first message, or nothing yet.
   var sendAt: () -> ChatNewThread.Send = { .hold }
   @State private var draft = InboxDraft()
@@ -1979,7 +2020,6 @@ private struct ComposeBar: View {
   @State private var selection: TextSelection?
   /// GRABBER_CHAT_ENTER=<words>: the words and a new line land in the bar as dictation would, for the simulator.
   @State private var enterHook = LaunchHooks.current.chat.enter
-  @FocusState private var focused: Bool
 
   var body: some View {
     VStack(spacing: 6) {
@@ -2026,10 +2066,13 @@ private struct ComposeBar: View {
           Button("Remove file", role: .destructive) { draft.file = nil }.font(.caption)
         }
       }
-      MicPicker(voice: voice)
-      BugInputLevelMeter(level: voice.inputLevel, accessibilityIdentifier: "chat-mic-level")
-        // Idle it is an empty track: VoiceOver skips it rather than read "0 percent" between the row and the bar.
-        .accessibilityHidden(!voice.listening)
+      // #1595: in an ask's thread, typing (keyboard up, nothing recording), the microphone row steps aside.
+      if !hideMicPicker || voice.listening {
+        MicPicker(voice: voice)
+        BugInputLevelMeter(level: voice.inputLevel, accessibilityIdentifier: "chat-mic-level")
+          // Idle it is an empty track: VoiceOver skips it rather than read "0 percent" between the row and the bar.
+          .accessibilityHidden(!voice.listening)
+      }
       HStack(alignment: .bottom, spacing: 8) {
         Button {
           picking = true

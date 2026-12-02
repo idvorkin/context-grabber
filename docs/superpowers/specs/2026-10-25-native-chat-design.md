@@ -373,6 +373,7 @@ whole message and replaces selecting its text by a long press, which the same ge
 and ready to go so I can just quickly click on it"*; he picked option A of three, the wide thread list with it, and C
 later). An open thread collects every pull request, gist and web link its messages hold, Igor's and Larry's, into one
 strip of chips under the thread's title, so the PR Larry opened an hour ago is one tap away instead of a scroll back.
+The strip has an opaque, grouped background so conversation text stays hidden as it scrolls behind the strip (#1595).
 
 - **What counts.** A link written out in full, starting `http://` or `https://`, in any message's words. A bare name
   that only looks like a site (*AGENTS.md*, *idvork.in/foo* with no `https://`) is not collected, though it stays
@@ -605,7 +606,10 @@ recording ends with the report still open, the report's mic comes back at his ne
   AirPods) — laid out as the problem report's microphone row is. The whole row is the target, a full finger tall
   (Igor, 2026-10-26, #544: *"the selector button for the microphone is too small"*); a tap opens the list, with *Find
   microphones* to list them. The pick is kept across launches and is the same one the problem report's dictation uses. It cannot be
-  changed while recording or during a live call. Under the row a thin live input-level bar shows how loud the
+  changed while recording or during a live call. In a thread with a pinned decision card, the row and its level bar step
+  aside while the message field has the onscreen keyboard and nothing is recording, leaving room for the conversation
+  on a short iPhone screen (#1595). They come back when the keyboard goes down, the card leaves the thread, or a
+  recording starts. Everywhere else the row stays. Under the row a thin live input-level bar shows how loud the
   microphone hears Igor while he records — green, orange near the top where the voice would clip, empty when not
   recording — the same meter the problem report shows (#531, Igor 2026-10-26: *"Don't forget to give me a
   Microphone box on this input as well … I really like the way it's done for Bug kit"*).

@@ -921,7 +921,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Then:** the mic is immediately beside Send, at the trailing edge after the field, each at least 44 points in both directions, and each tap does what it did
 
 - **Scenario:** Choosing the microphone
-- **Given:** a thread is open and nothing is recording
+- **Given:** a thread is open, nothing is recording, and the row is visible under the rules in [story 1716](#user-story-1716)
 - **When:** I tap the *Microphone* row above the field (the whole row, a full finger tall, #544) and choose *Find microphones*, then a microphone
 - **Then:** the row names it and my next recording uses it; *Automatic* follows the phone's route; the pick stays after a relaunch; during a recording or a live call the picker cannot be changed
 
@@ -998,7 +998,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Seeing how loud I am
 - **Given:** I am recording a message in a thread
 - **When:** I speak, softly and then loudly
-- **Then:** the thin bar under the microphone row fills with my voice, green, orange near the top where it would clip, the same meter the problem report shows; it is empty when I am not recording
+- **Then:** the thin bar under the microphone row fills with my voice, green, orange near the top where it would clip, the same meter the problem report shows. The track stays empty whenever it is visible and I am idle.
 
 ---
 
@@ -3265,7 +3265,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** I put a decision card aside and return to it
 - **Given:** a decision card, in its chat or under *Decisions*
 - **When:** I tap the chevron beside its **⋯**, even while a request is on its way
-- **Then:** it becomes one line with the question and a downward chevron. Folding sends nothing, and the row's *Decision waiting* and *Decisions (N)* stay the same. The fold survives leaving the screen, opening the ask in its other place, and restarting the app on this device. Tapping the line brings back the whole card, including any context I expanded and any own answer I had begun under *Other…* on that screen, and keeps it open next time.
+- **Then:** it becomes one line with the question and a downward chevron. Folding sends nothing, and the row's *Decision waiting* and *Decisions (N)* stay the same. The fold survives leaving the screen, opening the ask in its other place, and restarting the app on this device. Outside the [typing layout](#user-story-1716), tapping the line brings back the whole card, including any context I expanded and any own answer I had begun under *Other…* on that screen, and keeps it open next time.
 
 ### User Story 1132:
 
@@ -4073,3 +4073,26 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** a phone or iPad running Grabber, the Cockpit reachable
 - **When:** the app launches, or iOS gives it a new push address
 - **Then:** the app tells the Cockpit its install, its push address and whether it is a development (sandbox) or store (production) build; a new install waits for my approval in the Inbox; a known, approved install keeps its approval with a new address; the Cockpit unreachable means it tries again next launch, with no error on screen; while the install waits, Decisions and an ask's card say "Waiting for you to approve this phone in the Inbox" (once approved, nothing shows); a revoked install stops enrolling until it is reinstalled
+
+### User Story 1716:
+
+- **Summary:** Typing in an ask's thread on the iPhone leaves the screen readable
+- **Status:** implemented in [b2fe8cca](https://github.com/idvorkin/context-grabber/commit/b2fe8cca); verified on the iPhone 17 simulator by `ChatDecisionUITests.testTypingInAnAsksThreadFoldsTheCardAndHidesTheMicRow` (the chat UI suite otherwise green but for the known `ChatThreadPiecesUITests` failure, bead context-grabber-ad0w); on the phone after the next install
+- **Spec:** [Chat decision cards — While he types in the thread](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
+- **Issues:** [#1595](https://github.com/idvorkin/context-grabber/issues/1595)
+
+#### Use Case:
+- **As** Igor, replying in the chat of a decision Larry asked on my iPhone
+- **I want to** see the thread's title once, the links clear of the conversation, and no settings row by the keyboard
+- **so that** I can read what I'm answering while I type
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping into the message field of an ask's thread
+- **Given:** an open ask's card at the top of its thread, opened, with links under it, on an iPhone
+- **When:** I tap into the message field and the keyboard comes up
+- **Then:** the card shows as its one-line folded heading; the screen's title is drawn once, with nothing over it; the
+  links strip has its own background, with no conversation text showing through; no *Microphone* row shows between the
+  card and the keyboard while idle. A tap on the folded line puts the keyboard away even if I had already folded the
+  card. When the keyboard goes away, the card returns to my saved fold with any expanded context and unsent
+  *Other…* answer intact. Typing in *Other…* or using a hardware keyboard with the onscreen keyboard hidden leaves
+  an open card open. If the pinned card goes away while I type, the microphone row returns.
