@@ -107,7 +107,7 @@ answers, whichever way they went.
 
 **Falling back.** Igor never picks a way. A valid result from the Cockpit, including a refusal, ends the attempt.
 
-- *Reading and replying* try the direct endpoint first when configured. If it can't connect, hears nothing back, gets
+- *Reading, replying and starting a chat* try the direct endpoint first when configured. If it can't connect, hears nothing back, gets
   a gateway error or a sign-in page, or has its key rejected, the watch tries the iPhone. A reply is posted once, even
   when the first way had already delivered it.
 - *An answer* starts on the way that last loaded anything. The watch tries the other way only if the answer clearly
@@ -134,7 +134,7 @@ and Igor taps the option again.
 
 The Cockpit is on Igor's tailnet today, which the watch can't join on its own, and the iPhone already holds the address,
 the outbox that retries, and the decision rules. So the first version goes through the iPhone, which needs it nearby;
-that suits chat from the wrist with the iPhone in a pocket. Only replies use the outbox; answers don't wait. Igor
+that suits chat from the wrist with the iPhone in a pocket. Only replies and new chats use the outbox; answers don't wait. Igor
 expects a direct endpoint soon, so the watch is built to use it when it's there, which removes the need for the iPhone,
 and to fall back to the iPhone when it isn't.
 

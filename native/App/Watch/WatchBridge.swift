@@ -1,7 +1,7 @@
-//  #1599, stories 1717–1720, 1722, 1726, 1728–1734 (plan 2026-12-02-watch-app-plan.md): the phone's side of the watch
-//  app's relay. The watch can't reach the tailnet-only Cockpit, so it asks here and this answers using the phone's chat
-//  model, which already holds the address, the outbox and the decision rules; a thread is read on its own. Not on the
-//  Mac: WatchConnectivity has no session there.
+//  #1599, stories 1717–1720, 1722, 1726, 1728–1734, 1749–1752 (plan 2026-12-02-watch-app-plan.md): the phone's side
+//  of the watch app's relay. The watch can't reach the tailnet-only Cockpit, so it asks here and this answers using
+//  the phone's chat model, which already holds the address, the outbox and the decision rules; a thread is read on
+//  its own. Not on the Mac: WatchConnectivity has no session there.
 
 #if os(iOS) && !targetEnvironment(macCatalyst)
 
@@ -228,8 +228,8 @@
         Self.landedKey, (lines + ["\(id)\t\(thread)"]).suffix(Self.landedLimit).joined(separator: "\n"))
     }
 
-    /// The last replies taken from the watch, kept across launches: the outbox drops an item once the Cockpit lists
-    /// it or Igor deletes it, and its id must not be added again.
+    /// The last replies and new chats taken from the watch, kept across launches: the outbox drops an item once
+    /// the Cockpit lists it or Igor deletes it, and its id must not be added again.
     private static let takenKey = "watch_reply_ids"
     private static let takenLimit = 200
 
