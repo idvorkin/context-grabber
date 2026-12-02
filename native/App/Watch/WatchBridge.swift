@@ -31,13 +31,38 @@
       case .threads:
         guard let rows = await chat.readWatchThreads() else { return .unavailable(.phoneOffCockpit) }
         return .threads(WatchRelay.threads(rows))
+      case .thread(let key):
+        return await thread(key)
+      }
+    }
+
+    /// A thread's last messages, read whole from the Cockpit on their own: the phone's open thread, its polls and
+    /// what it marks seen stay as they are (story 1718). The Cockpit down or away is the phone off the Cockpit
+    /// (story 1738); another refusal is its answer.
+    private func thread(_ key: String) async -> WatchReply {
+      guard chat.cockpit != ChatCockpit.nowhere else { return .failed(reason: ChatCockpit.noAddress) }
+      guard !chat.inbox.offline else { return .unavailable(.phoneOffCockpit) }
+      var poll = ChatThreadPoll()
+      do {
+        let (data, response) = try await URLSession.shared.data(
+          for: poll.request(key, cockpit: chat.cockpit, opening: true))
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if case .failed = poll.apply(status: status, etag: nil, body: data) {
+          if CockpitDown.isDown(status: status) || status >= 500 || status == 0 {
+            return .unavailable(.phoneOffCockpit)
+          }
+          return .failed(reason: "Couldn't read this chat from the Cockpit: HTTP \(status)")
+        }
+        return .messages(key: key, WatchRelay.lastMessages(poll.messages ?? []))
+      } catch {
+        return .unavailable(.phoneOffCockpit)
       }
     }
 
     private func logReply(_ request: WatchRequest?, answer: WatchReply, encoded: Bool) {
       let reason: String?
       switch answer {
-      case .threads: reason = encoded ? nil : "encoding"
+      case .threads, .messages: reason = encoded ? nil : "encoding"
       case .failed: reason = "garbled_request"
       case .unavailable(let unavailable): reason = unavailable.rawValue
       }

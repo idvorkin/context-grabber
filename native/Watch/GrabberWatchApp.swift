@@ -2,6 +2,7 @@
 //  read goes through PhoneLink's route, the phone or a direct endpoint.
 
 import SwiftUI
+import WatchRelayKit
 
 @main
 struct GrabberWatchApp: App {
@@ -12,7 +13,15 @@ struct GrabberWatchApp: App {
       NavigationStack {
         ThreadsView(
           threads: phone.threads, problem: phone.problem, updatedAt: phone.updatedAt, loading: phone.loading,
-          refresh: { await phone.refresh() })
+          refresh: { await phone.refresh() }
+        )
+        .navigationDestination(for: WatchThread.self) { thread in
+          ThreadView(
+            title: thread.title, state: phone.thread[thread.key] ?? WatchThreadView(),
+            refresh: { await phone.open(thread.key) }
+          )
+          .task { await phone.open(thread.key) }
+        }
       }
       // Opening the app refreshes even when the session never activates (no paired phone), so the screen says why
       // it's empty instead of looking like there are no chats (story 1721).
