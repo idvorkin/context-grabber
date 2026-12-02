@@ -1,6 +1,7 @@
 # Notify Igor when a new Cockpit ask arrives
 
-**Proposal for Igor's choice.** Larry relayed the request in ask f0918b2e158d on 2026-12-01. Build after Igor picks.
+Larry relayed the request in ask f0918b2e158d on 2026-12-01. Igor picked (a): the rules are under
+[Decision](#decision-a-with-these-rules-igor-2026-12-01), and the options before it are kept as the reasoning.
 
 Alert Igor on his iPhone and iPad when any new open ask lands in his Cockpit Inbox, including a keyring pairing
 approval. Tapping opens that ask's card. Grabber already requests notification permission and uses background
@@ -25,7 +26,7 @@ can also defer display. [APNs delivery](https://sosumi.ai/documentation/usernoti
 - Igor approves each installation after it enrolls over the tailnet. It can receive alerts off the tailnet. A
   verified replacement token inherits that installation's approval. Revoked installations receive no new sends.
 - Reuse app-wide permission and prompt only if undecided. When alerts are enabled, a newly filed open ask can show
-  “A decision is waiting” even after a force-quit. Previews stay generic. With alerts denied or missed, open asks
+  its alert even after a force-quit (its wording is in the Decision). With alerts denied or missed, open asks
   still appear in the Inbox.
   [Notification authorization](https://sosumi.ai/documentation/usernotifications/asking-permission-to-use-notifications)
 - An existing Inbox link (`larry://inbox/<key>`) opens a chat by key. The alert uses the ask's own ID to open its

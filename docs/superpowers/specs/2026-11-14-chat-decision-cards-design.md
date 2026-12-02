@@ -30,7 +30,7 @@ chat's own bead), the thread carries the ask's card at its top and its row in th
 - Typing a note alongside an option: talk in the ask's chat for that. (An answer in Igor's own words is *Other*, below.)
 - The Cockpit's *looks done?* chip on an ask.
 - Pictures on an option (later): an option with a picture shows its words only.
-- Notifications for a new ask. Larry's message about it, if he sends one, notifies as any reply does.
+- The alert for a new ask: the [ask notifications spec](2026-12-01-ask-notifications-design.md) owns it.
 
 ## What Igor sees
 
