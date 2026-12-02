@@ -1,6 +1,7 @@
-//  #1599, story 1717 (plan 2026-12-02-watch-app-plan.md): the phone's side of the watch app's relay. The watch can't
-//  reach the tailnet-only Cockpit, so it asks here and this answers from the phone's own chat model, which already holds
-//  the address, the outbox and the decision rules. Not on the Mac: WatchConnectivity has no session there.
+//  #1599, stories 1717 and 1718 (plan 2026-12-02-watch-app-plan.md): the phone's side of the watch app's relay. The
+//  watch can't reach the tailnet-only Cockpit, so it asks here and this answers using the phone's chat model, which
+//  already holds the address, the outbox and the decision rules; a thread is read on its own. Not on the Mac:
+//  WatchConnectivity has no session there.
 
 #if os(iOS) && !targetEnvironment(macCatalyst)
 

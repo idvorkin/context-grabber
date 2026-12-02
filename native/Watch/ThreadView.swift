@@ -1,5 +1,5 @@
 //  #1599, story 1718: a thread on the wrist, its last messages oldest at the top and scrolled to the newest, each
-//  saying who wrote it. With neither way to the Cockpit working it keeps what it showed and says why (story 1721).
+//  saying who wrote it. With neither way to the Cockpit working it keeps what it showed and says why (story 1738).
 
 import SwiftUI
 import WatchRelayKit
