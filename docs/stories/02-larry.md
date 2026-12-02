@@ -4156,7 +4156,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1720:
 
 - **Summary:** Answering a decision with one tap on the wrist
-- **Status:** specced; not built yet
+- **Status:** built in 8b7ab2dd6; the answer rule host-tested (WatchDecisionsTests) and previewed; answering for real needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4192,7 +4192,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1722:
 
 - **Summary:** A decision notification opens that ask on the wrist
-- **Status:** specced; not built yet
+- **Status:** built in 8b7ab2dd6; the alert's ask id host-tested (WatchDecisionsTests); a mirrored alert's tap needs Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4320,7 +4320,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1729:
 
 - **Summary:** A decision shows its options on the wrist
-- **Status:** specced; not built yet
+- **Status:** built in 8b7ab2dd6; order and marks host-tested (WatchDecisionsTests) and previewed; the Decisions row seen on the watchOS simulator
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4338,7 +4338,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1730:
 
 - **Summary:** A wrist answer that is refused says why
-- **Status:** specced; not built yet
+- **Status:** built in 8b7ab2dd6; the refusal shown and the ask kept (previewed); a real refusal needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4356,7 +4356,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1731:
 
 - **Summary:** A wrist answer to an ask already answered says so
-- **Status:** specced; not built yet
+- **Status:** built in 8b7ab2dd6; "Already answered elsewhere" from the phone's outcome; for real needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4374,7 +4374,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1732:
 
 - **Summary:** A wrist answer to a changed ask shows it again
-- **Status:** specced; not built yet
+- **Status:** built in 8b7ab2dd6; the version the watch showed decides changed, and the ask shows again (previewed); for real needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4392,7 +4392,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1733:
 
 - **Summary:** A tapped alert for a finished ask shows its answer
-- **Status:** specced; not built yet
+- **Status:** built in 8b7ab2dd6; "No longer open" with Decisions previewed; the recorded answer shows only when the Cockpit gives one, which its open-asks list doesn't today; a real alert needs Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4410,7 +4410,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1734:
 
 - **Summary:** A tapped alert whose ask can't be read offers Retry
-- **Status:** specced; not built yet
+- **Status:** built in 8b7ab2dd6; the "Can't reach…" line and Retry previewed; a real alert needs Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4446,7 +4446,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1736:
 
 - **Summary:** An answer made out of reach says it couldn't send
-- **Status:** specced; not built yet
+- **Status:** built in 8b7ab2dd6; not sent with no way host-tested (WatchDecisionsTests); out of reach for real needs Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4539,7 +4539,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1741:
 
 - **Summary:** A wrist answer that may have got through is checked, not resent
-- **Status:** specced; not built yet
+- **Status:** built in 8b7ab2dd6; unconfirmed, never resent, host-tested (WatchDecisionsTests); the ask read again after it needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
