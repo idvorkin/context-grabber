@@ -12,13 +12,30 @@ struct ThreadsView: View {
   let refresh: () async -> Void
   /// The open asks' count, for the row into *Decisions*; nil before the first read.
   var asksCount: Int?
+  /// The new chat under way, its line under *New chat* (story 1749).
+  var newChat: WatchNewChat?
+  var startChat: (String) async -> Void = { _ in }
+  var retryNewChat: () async -> Void = {}
   @State private var doneOpen = false
+  @State private var starting = false
 
   var body: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 8) {
         if loading {
           ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Refreshing chats")
+        }
+        Button("New chat", systemImage: "square.and.pencil") { starting = true }
+          .accessibilityIdentifier("watch-new-chat")
+        if let newChat {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(newChat.text).font(.footnote).lineLimit(2)
+            Text(newChat.label).font(.caption2).foregroundStyle(newChat.canRetry ? .orange : .secondary)
+            if newChat.canRetry {
+              Button("Retry") { Task { await retryNewChat() } }.accessibilityIdentifier("watch-new-chat-retry")
+            }
+          }
+          .accessibilityIdentifier("watch-new-chat-state")
         }
         NavigationLink(value: WatchScreen.decisions) {
           HStack {
@@ -61,6 +78,12 @@ struct ThreadsView: View {
       .padding(.horizontal)
     }
     .navigationTitle("Chats")
+    .sheet(isPresented: $starting) {
+      ReplySheet(prompt: "New chat with Larry") { text in
+        starting = false
+        Task { await startChat(text) }
+      }
+    }
     .scrollBounceBehavior(.always)
     .onScrollPhaseChange { oldPhase, newPhase, context in
       let geometry = context.geometry
@@ -107,11 +130,21 @@ struct ThreadRow: View {
         key: "igor2-88g.2", title: "Grabber watch app", speaker: "You", lastAt: Date(timeIntervalSinceNow: -3600),
         unread: false, done: true),
     ]
+
+    static let newChat = WatchNewChat("Can we plan Saturday's ride?", id: "preview")
   }
 
   #Preview("Chats") {
     NavigationStack {
       ThreadsView(threads: WatchPreviewFixtures.threads, problem: nil, updatedAt: Date(), loading: false, refresh: {})
+    }
+  }
+
+  #Preview("A new chat starting") {
+    NavigationStack {
+      ThreadsView(
+        threads: WatchPreviewFixtures.threads, problem: nil, updatedAt: Date(), loading: false, refresh: {},
+        newChat: WatchPreviewFixtures.newChat)
     }
   }
 

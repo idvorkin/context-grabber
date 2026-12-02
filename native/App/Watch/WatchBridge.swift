@@ -47,6 +47,8 @@
         return await thread(key)
       case .reply(let thread, let id, let text):
         return await reply(text, to: thread, id: id)
+      case .newChat(let id, let text):
+        return await newChat(text, id: id)
       case .asks:
         if let unread = await readAsks(by: deadline) { return unread }
         return Answer(reply: .asks(chat.decisions.asks.map(WatchAsk.init)))
@@ -160,6 +162,72 @@
       }
     }
 
+    /// A new chat from the wrist (story 1749): its first message into the phone's outbox with no thread, under the
+    /// watch's id, as *Start a chat* sends one; the Cockpit makes the thread. An id taken before is never added again,
+    /// so *Retry* makes one thread at most; where it is now is the answer.
+    private func newChat(_ text: String, id: String) async -> Answer {
+      guard let store = chat.inbox.store else {
+        return Answer(reply: .failed(reason: "This build has no App Group, so no Inbox"), failure: "no_app_group")
+      }
+      if let held = store.item(id) { return started(id, held) }
+      if taken.contains(id) { return startedGone(id) }
+      var draft = InboxDraft()
+      draft.text = text
+      do {
+        // The Inbox's own add, not the phone's new-chat screen's send: that screen's bookkeeping stays its own.
+        try chat.inbox.add(&draft, id: id, thread: nil)
+      } catch {
+        return Answer(reply: .failed(reason: error.localizedDescription), failure: "inbox_add")
+      }
+      recordTaken(id)
+      let until = ContinuousClock.now + Self.deliveryWait
+      while ContinuousClock.now < until {
+        guard let item = store.item(id) else { return startedGone(id) }
+        if item.delivery != .waiting { return started(id, item) }
+        try? await Task.sleep(for: .milliseconds(400))
+      }
+      guard let item = store.item(id) else { return startedGone(id) }
+      return started(id, item)
+    }
+
+    private func started(_ id: String, _ item: InboxItem) -> Answer {
+      switch item.delivery {
+      case .waiting: return Answer(reply: .started(id: id, .waiting))
+      case .refused(let reason): return Answer(reply: .started(id: id, .refused(reason: reason)))
+      case .sent:
+        guard let thread = item.chatThread else { return Answer(reply: .started(id: id, .unknown)) }
+        recordLanded(id, in: thread)
+        return Answer(reply: .started(id: id, .landed(thread: thread)))
+      }
+    }
+
+    /// A new chat the outbox no longer holds (dropped once its thread was read, or deleted here): its thread when it
+    /// was seen landing, else Chats will say.
+    private func startedGone(_ id: String) -> Answer {
+      Answer(reply: .started(id: id, landedThreads[id].map { .landed(thread: $0) } ?? .unknown))
+    }
+
+    /// The threads the watch's new chats landed in, kept across launches: the outbox forgets an item once its thread
+    /// is read, and a *Retry* after that still opens the thread.
+    private static let landedKey = "watch_new_chat_threads"
+    private static let landedLimit = 50
+
+    private var landedThreads: [String: String] {
+      var map: [String: String] = [:]
+      for line in (database.setting(Self.landedKey) ?? "").split(separator: "\n") {
+        let parts = line.split(separator: "\t", maxSplits: 1).map(String.init)
+        if parts.count == 2 { map[parts[0]] = parts[1] }
+      }
+      return map
+    }
+
+    private func recordLanded(_ id: String, in thread: String) {
+      guard landedThreads[id] == nil else { return }
+      let lines = (database.setting(Self.landedKey) ?? "").split(separator: "\n").map(String.init)
+      database.setSetting(
+        Self.landedKey, (lines + ["\(id)\t\(thread)"]).suffix(Self.landedLimit).joined(separator: "\n"))
+    }
+
     /// The last replies taken from the watch, kept across launches: the outbox drops an item once the Cockpit lists
     /// it or Igor deletes it, and its id must not be added again.
     private static let takenKey = "watch_reply_ids"
@@ -229,7 +297,8 @@
     private func logReply(_ request: WatchRequest?, answer: Answer, encoded: Bool) {
       let reason: String?
       switch answer.reply {
-      case .threads, .messages, .delivery, .asks, .ask, .answered: reason = encoded ? answer.failure : "encoding"
+      case .threads, .messages, .delivery, .started, .asks, .ask, .answered:
+        reason = encoded ? answer.failure : "encoding"
       case .failed: reason = answer.failure
       case .unavailable(let unavailable): reason = unavailable.rawValue
       }

@@ -16,6 +16,7 @@ hands it whatever it needs.
 
 - See the chat threads, pinned first and then newest, and open one to read its last few messages.
 - Reply to a thread by speaking (the watch's own dictation) or with a quick reply.
+- Start a new chat with Larry by speaking its first message (Igor, 2026-12-02, through Larry: "a New chat button").
 - See the open Inbox asks and answer one with one tap on an option, the recommended one first.
 - Arrive with every Grabber install, with the same build number as the phone app.
 
@@ -23,7 +24,7 @@ hands it whatever it needs.
 
 - The whiteboard, ink, boards and the Pencil.
 - Calls, the gym timer, breathing, health, places, roles, the journal and the widgets on the watch face.
-- Starting a new thread from the watch (first version); archiving, moving or searching threads.
+- Archiving, moving or searching threads.
 - Working without the iPhone before a direct endpoint exists (see *How the watch reaches the Cockpit*).
 
 ## What Igor sees
@@ -47,6 +48,21 @@ the messages last updated stay in sight above them.
 the Cockpit has it. When the reply went through the iPhone and it can't reach the Cockpit, the reply waits on the iPhone and goes
 by itself when it can, as the iPhone's own messages do. If Igor deletes it on the iPhone first, it is never sent, and
 the watch says "Not sent: Deleted on the iPhone" the next time the thread opens with the Cockpit in reach.
+
+**A new chat.** At the top of Chats, beside *Decisions*, is *New chat*. It opens the same input as *Reply*:
+dictation first, then scribble and the quick replies. When Igor is done, the message starts a new chat the way the
+iPhone's *Start a chat* does: Larry gets it as the first message of a new thread, from Igor. The watch shows "Starting
+a chat…" while it goes, and once the Cockpit has made the thread, that thread opens on the wrist with the message in
+it; going back leads to Chats, which now lists it. A blank message starts nothing.
+
+- *The iPhone has it but can't reach the Cockpit:* the watch says "Waiting on your iPhone"; the message goes by itself
+  when the iPhone can, as its own messages do, and the new chat shows in Chats once it has.
+- *It couldn't go:* the watch says why ("Can't reach your iPhone", or the Cockpit's reason) and offers *Retry*, which
+  sends the same message again. However many times Igor retries, and whichever way it goes, at most one new chat is
+  made.
+- *Larry refused it:* the watch says "Not sent:" and the reason; a fresh *New chat* is a new message.
+- *The iPhone no longer has it and can't say which thread it made* (sent while the watch wasn't asking, or deleted on
+  the iPhone): the watch says "Look for it in Chats" and refreshes the list.
 
 **Decisions.** A second screen lists the open asks by title, in the Cockpit's order, as on the iPhone. Opening one shows
 its question and its context, shortened, and one button per option. The recommended option comes first, marked
@@ -125,6 +141,8 @@ and to fall back to the iPhone when it isn't.
 - The watch's Chats list matches the iPhone's threads and order within a few seconds of opening.
 - A thread shows its last messages with the newest at the bottom.
 - A dictated reply appears in the thread on the iPhone and the Cockpit, from Igor, as if typed on the iPhone.
+- *New chat* with a dictated message starts one new thread on the iPhone and in the Cockpit with that message from
+  Igor, and opens it on the watch; *Retry* after a lost answer never makes a second thread.
 - An ask answered on the watch is answered on the iPhone and in the Cockpit, and leaves both lists.
 - With neither way to the Cockpit, the watch shows its last list and the line naming what it can't reach. A reply made then shows "Couldn't send" with *Retry*, and an answer made then says it couldn't send.
 - With a direct endpoint set up, the watch works with the iPhone out of reach, and looks the same as through the iPhone.
@@ -137,4 +155,4 @@ and to fall back to the iPhone when it isn't.
 
 ## Stories
 
-[1717–1744](../../stories/02-larry.md#user-story-1717) in *Feeding Larry*.
+[1717–1744](../../stories/02-larry.md#user-story-1717) and [1749](../../stories/02-larry.md#user-story-1749) in *Feeding Larry*.

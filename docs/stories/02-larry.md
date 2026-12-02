@@ -4690,3 +4690,34 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** a shared file waiting in the Inbox and a Cockpit that does not take its type
 - **When:** the app sends it
 - **Then:** it reads *The Cockpit can't take …* with the reason, and the file stays on the phone with *Send again*
+
+---
+
+### User Story 1749:
+
+- **Summary:** Starting a new chat with Larry from the wrist
+- **Status:** not implemented
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006)
+
+#### Use Case:
+- **As** Igor, with my Apple Watch and something new to tell Larry
+- **I want to** start a new chat by speaking its first message
+- **so that** I don't need the phone to start a conversation
+
+#### Acceptance Criteria:
+- **Scenario:** Starting a chat by voice
+- **Given:** Chats open on the watch, with the iPhone nearby and able to reach the Cockpit
+- **When:** I tap *New chat*, speak, and tap Done
+- **Then:** the watch says "Starting a chat…", then opens the new thread with my message in it; the iPhone and the
+  Cockpit show one new chat whose first message is mine, as if started with *Start a chat* on the iPhone
+
+- **Scenario:** The answer is lost and I retry
+- **Given:** I started a chat and the watch said it couldn't send
+- **When:** I tap *Retry*, once or more
+- **Then:** at most one new chat exists, holding my message once
+
+- **Scenario:** The iPhone can't reach the Cockpit
+- **Given:** the iPhone is near but offline
+- **When:** I start a chat
+- **Then:** the watch says "Waiting on your iPhone", and the chat starts by itself once the iPhone is back online

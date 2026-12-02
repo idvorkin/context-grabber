@@ -38,6 +38,9 @@ final class PhoneLink: NSObject {
   private var lastRead: WatchPath?
   /// The open asks and each ask screen opened (stories 1720, 1722, 1729–1734, 1741).
   private(set) var decisions = WatchAskBook()
+  /// The new chat started here, from the tap until its thread opens (story 1749); nil when none is under way.
+  private(set) var newChat: WatchNewChat?
+  private var askingNewChat = false
   /// The ask a tapped "New decision" alert names, opened on top of the chats (story 1722).
   var linkedAsk: String?
   private let log = Logger(subsystem: "com.idvorkin.grabbernative.watchkitapp", category: "route")
@@ -69,9 +72,11 @@ final class PhoneLink: NSObject {
       problem = reason
     case .unavailable:
       problem = routed.line
-    case .messages, .delivery, .asks, .ask, .answered:
+    case .messages, .delivery, .started, .asks, .ask, .answered:
       problem = "The iPhone answered the wrong question"
     }
+    // A new chat waiting on the iPhone is asked after again; the same id adds nothing twice (story 1749).
+    if newChat?.isWaiting == true { await deliverNewChat() }
   }
 
   /// Read one thread's last messages; the last good copy stays when it can't (stories 1718, 1738).
@@ -98,7 +103,7 @@ final class PhoneLink: NSObject {
       view.problem = reason
     case .unavailable:
       view.problem = routed.line
-    case .threads, .delivery, .asks, .ask, .answered:
+    case .threads, .delivery, .started, .asks, .ask, .answered:
       view.problem = "The iPhone answered the wrong question"
     }
     view.loading = false
@@ -161,6 +166,45 @@ final class PhoneLink: NSObject {
     if case .delivery(_, .sent) = routed.reply { await read(reply.thread) }
   }
 
+  // MARK: A new chat
+
+  /// *New chat*: the dictated first message starts a thread, which opens once the Cockpit has made it (story 1749).
+  func startChat(_ text: String) async {
+    guard let chat = WatchNewChat(text) else { return }
+    newChat = chat
+    await deliverNewChat()
+  }
+
+  /// *Retry* on a new chat that couldn't send, under its same id: one thread at most.
+  func retryNewChat() async {
+    guard newChat?.retry() == true else { return }
+    await deliverNewChat()
+  }
+
+  private func deliverNewChat() async {
+    guard let chat = newChat, !askingNewChat else { return }
+    askingNewChat = true
+    let routed = await send(chat.request)
+    askingNewChat = false
+    guard newChat?.id == chat.id else { return }
+    newChat?.apply(routed)
+    switch newChat?.state {
+    case .landed(let key):
+      await refresh()
+      let row =
+        threads.first { $0.key == key }
+        ?? WatchThread(
+          key: key, title: WatchRelay.clip(chat.text, to: 40), speaker: "You", lastAt: Date(), unread: false,
+          done: false)
+      newChat = nil
+      path = [.thread(row)]
+    case .unknown:
+      await refresh()
+    default:
+      break
+    }
+  }
+
   private static func cachedThreads() -> [String: WatchThreadView] {
     guard let data = try? Data(contentsOf: threadsCache) else { return [:] }
     return (try? JSONDecoder().decode([String: WatchThreadView].self, from: data)) ?? [:]
@@ -189,7 +233,7 @@ final class PhoneLink: NSObject {
     let ok: Bool = {
       switch routed.reply {
       case .failed, .unavailable: false
-      case .threads, .messages, .delivery, .asks, .ask, .answered: true
+      case .threads, .messages, .delivery, .started, .asks, .ask, .answered: true
       }
     }()
     // The way that last served a read is where an answer starts (plan: an answer's own rule).

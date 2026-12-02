@@ -63,11 +63,12 @@ struct ThreadView: View {
 
 /// The reply input: the watch's own dictation and scribble first, then the quick replies (stories 1719, 1725).
 struct ReplySheet: View {
+  var prompt = "Reply to Larry"
   let send: (String) -> Void
 
   var body: some View {
     List {
-      TextFieldLink(prompt: Text("Reply to Larry")) {
+      TextFieldLink(prompt: Text(prompt)) {
         Label("Speak or scribble", systemImage: "mic.fill")
       } onSubmit: { text in
         send(text)
