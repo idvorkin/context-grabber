@@ -921,7 +921,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Then:** the mic is immediately beside Send, at the trailing edge after the field, each at least 44 points in both directions, and each tap does what it did
 
 - **Scenario:** Choosing the microphone
-- **Given:** a thread is open and nothing is recording
+- **Given:** a thread is open, nothing is recording, and the row is visible under the rules in [story 1716](#user-story-1716)
 - **When:** I tap the *Microphone* row above the field (the whole row, a full finger tall, #544) and choose *Find microphones*, then a microphone
 - **Then:** the row names it and my next recording uses it; *Automatic* follows the phone's route; the pick stays after a relaunch; during a recording or a live call the picker cannot be changed
 
@@ -998,7 +998,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Seeing how loud I am
 - **Given:** I am recording a message in a thread
 - **When:** I speak, softly and then loudly
-- **Then:** the thin bar under the microphone row fills with my voice, green, orange near the top where it would clip, the same meter the problem report shows; it is empty when I am not recording
+- **Then:** the thin bar under the microphone row fills with my voice, green, orange near the top where it would clip, the same meter the problem report shows. The track stays empty whenever it is visible and I am idle.
 
 ---
 
@@ -3265,7 +3265,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** I put a decision card aside and return to it
 - **Given:** a decision card, in its chat or under *Decisions*
 - **When:** I tap the chevron beside its **⋯**, even while a request is on its way
-- **Then:** it becomes one line with the question and a downward chevron. Folding sends nothing, and the row's *Decision waiting* and *Decisions (N)* stay the same. The fold survives leaving the screen, opening the ask in its other place, and restarting the app on this device. Tapping the line brings back the whole card, including any context I expanded and any own answer I had begun under *Other…* on that screen, and keeps it open next time.
+- **Then:** it becomes one line with the question and a downward chevron. Folding sends nothing, and the row's *Decision waiting* and *Decisions (N)* stay the same. The fold survives leaving the screen, opening the ask in its other place, and restarting the app on this device. Outside the [typing layout](#user-story-1716), tapping the line brings back the whole card, including any context I expanded and any own answer I had begun under *Other…* on that screen, and keeps it open next time.
 
 ### User Story 1132:
 

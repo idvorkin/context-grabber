@@ -43,7 +43,6 @@ struct ChatDecisionFoldable: View {
   private func fold(_ folded: Bool) { decisions.fold(ask, folded, from: place) }
 }
 
-/// The folded card: its question on one line, a tap away from the whole card.
 struct ChatDecisionFoldedLine: View {
   let ask: ChatAsk
   let dismissesKeyboard: Bool

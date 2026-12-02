@@ -92,11 +92,11 @@ able to collapse it"*). Every decision card in Chat, at the top of its thread an
 (a chevron) beside its **⋯**, including while an answer or menu action is on its way. A tap folds the card to one line:
 the question-mark icon, the question cut with *…* to the width, and a chevron pointing down. Folding answers nothing,
 closes nothing and tells the Cockpit nothing: the row's
-*Decision waiting* and the count on *Decisions (N)* stay as they were. A tap anywhere on the folded line opens the card
-again, with its context still expanded if Igor had opened it on this screen, and with any own answer he had begun
-under *Other…* still in its field, unsent (a recording under way stops when the card folds; its words stay). The fold is remembered for that ask on
-this device: the card stays folded when Igor leaves the thread and comes back, when he opens it from the other place
-(folded in its thread, it is folded on *Decisions* too), and
+*Decision waiting* and the count on *Decisions (N)* stay as they were. Outside the typing layout below, a tap anywhere
+on the folded line opens the card again, with its context still expanded if Igor had opened it on this screen, and with
+any own answer he had begun under *Other…* still in its field, unsent (a recording under way stops when the card folds;
+its words stay). The fold is remembered for that ask on this device: the card stays folded when Igor leaves the thread
+and comes back, when he opens it from the other place (folded in its thread, it is folded on *Decisions* too), and
 after the app restarts, until he opens it again. Another device's cards are not folded by it. Once the ask is finished
 the fold no longer matters; the app forgets the oldest folds once it holds a few hundred.
 
@@ -118,8 +118,8 @@ pushed up under the screen's own title. So while the message field has the keybo
 shows as its one-line folded heading. A tap on that line puts the keyboard away even if Igor had already folded the card.
 Whenever the keyboard goes away, the card returns to its saved fold and keeps any expanded context and unsent
 *Other…* answer. The open card stays open when Igor types in *Other…* or uses a hardware keyboard with the onscreen
-keyboard hidden. The links strip under the card has an opaque background, and the card's heading stays below the
-screen's title.
+keyboard hidden. The card's heading stays below the screen's title. The surrounding controls follow *Links in a thread*
+and *Which microphone* in the [Chat design spec](2026-10-25-native-chat-design.md#what-igor-sees).
 
 **When it fails.** A refused or failed answer, snooze, close or abandon leaves the card as it was, buttons live again,
 with a copyable problem under it saying what was tried and what the Cockpit said (or that it couldn't be reached, or that
@@ -217,11 +217,11 @@ problem carries. Every problem is copyable, naming the screen, the operation and
   60% of the thread: its question, fold chevron and **⋯** stay visible, the rest scrolls inside the card down to its
   last option, the conversation and the message bar stay on screen, and a tap on the context closes it again.
 - With the onscreen keyboard up for the thread's message field, the card at the top of the thread is one folded line,
-  the screen shows its title once, the links strip is opaque, and the idle *Microphone* row steps aside. A tap on the
-  line puts the keyboard away and the card returns to its saved fold with its draft intact.
+  below the screen's single title. A tap on the line puts the keyboard away and the card returns to its saved fold
+  with its draft intact.
 - Every card, in its thread and on *Decisions*, folds to one line from a visible control without answering; a tap on
-  the line opens it again; the fold is still there after leaving the thread or restarting the app, and in the ask's
-  other place; the row's mark and the count are unchanged by it.
+  the line opens it again outside the thread's typing layout. The fold is still there after leaving the thread or
+  restarting the app, and in the ask's other place. The row's mark and the count are unchanged by it.
 - A refused answer leaves the card with a copyable problem, and the buttons work again.
 - An ask answered elsewhere says *Already answered elsewhere* and leaves; one changed says so and shows the new version.
 - Typing words into *Decisions*' search box shows, once he pauses, the asks that say every word anywhere (the question,

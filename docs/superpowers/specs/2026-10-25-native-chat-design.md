@@ -373,6 +373,7 @@ whole message and replaces selecting its text by a long press, which the same ge
 and ready to go so I can just quickly click on it"*; he picked option A of three, the wide thread list with it, and C
 later). An open thread collects every pull request, gist and web link its messages hold, Igor's and Larry's, into one
 strip of chips under the thread's title, so the PR Larry opened an hour ago is one tap away instead of a scroll back.
+The strip has an opaque, grouped background so conversation text stays hidden as it scrolls behind the strip (#1595).
 
 - **What counts.** A link written out in full, starting `http://` or `https://`, in any message's words. A bare name
   that only looks like a site (*AGENTS.md*, *idvork.in/foo* with no `https://`) is not collected, though it stays
