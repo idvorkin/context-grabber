@@ -22,7 +22,8 @@ Grab the week and share the JSON with the iOS share sheet: paste it into Claude,
 ## Layout
 
 - `native/ContextCore/` — the platform-free SwiftPM package (the logic, with host tests)
-- `native/App/` — the SwiftUI app; `native/Widgets/` — the widgets and Live Activities; `native/Watch/` — the Apple Watch app
+- `native/App/` — the SwiftUI app; `native/Widgets/` — the widgets and Live Activities; `native/Watch/` — the Apple Watch app;
+  `native/WatchWidgets/` — its complications; `native/WatchShared/` — the face views both compile
 - `native/project.yml` — the XcodeGen spec; the `.xcodeproj` is generated, never committed
 - `docs/` — the stories, the design specs, [testing](docs/TESTING.md) and [debugging](docs/DEBUGGING.md)
 
