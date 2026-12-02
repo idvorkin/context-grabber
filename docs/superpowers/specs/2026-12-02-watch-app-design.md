@@ -18,12 +18,14 @@ hands it whatever it needs.
 - Reply to a thread by speaking (the watch's own dictation) or with a quick reply.
 - Start a new chat with Larry by speaking its first message (Igor, 2026-12-02, through Larry: "a New chat button").
 - See the open Inbox asks and answer one with one tap on an option, the recommended one first.
+- Watch-face complications (Igor, 2026-12-02: "All but (d)"): the decisions waiting, and *New chat* one tap away.
 - Arrive with every Grabber install, with the same build number as the phone app.
 
 ## Non-goals
 
 - The whiteboard, ink, boards and the Pencil.
-- Calls, the gym timer, breathing, health, places, roles, the journal and the widgets on the watch face.
+- Calls, the gym timer, breathing, health, places, roles and the journal on the watch.
+- A next-nudge or next-calendar complication (Igor, 2026-12-02: "All but (d)").
 - Archiving, moving or searching threads.
 - Working without the iPhone before a direct endpoint exists (see *How the watch reaches the Cockpit*).
 
@@ -89,6 +91,22 @@ next tap. Any failed read offers *Retry*. An answer the iPhone can't send in the
 
 The watch can't copy text, so an error it shows can be copied from Grabber on the iPhone when the iPhone was reached.
 
+**Complications.** Igor can put two Grabber complications on a watch face, or find them in the Smart Stack:
+
+- *Decisions* shows how many decisions are waiting: a number in the round and corner spots, "3 decisions" in a line
+  of text, and in the wide spot the number with "decisions waiting" and how long ago it was counted. With none
+  waiting it shows 0 (a check mark in the round spot). Before Grabber has ever counted, it shows a dash, never a
+  made-up 0; while the iPhone is offline or has no Cockpit address, the last count stays. Tapping it opens
+  *Decisions* on the watch, directly, closing any open input.
+- *New chat* shows a compose mark (and "New chat" in a line of text). Tapping it opens the new-chat input directly,
+  dictation first, with no screen between; what Igor says then starts a chat as *A new chat* above. While an earlier
+  chat is starting or couldn't send, the tap opens Chats, which shows that chat and its *Retry*.
+
+The count stays current without Igor opening anything: whenever the iPhone's Grabber learns the decisions changed
+(an ask arrives, one is answered on the phone, the laptop or the watch), it tells the watch, and the face updates
+within about a minute. The watch's own reads update it too. Apple limits how often a face may change, so a count can
+lag on a busy day; it never claims to be newer than it is, as the wide spot says when it was counted.
+
 **Notifications.** When the iPhone gets a "New decision" alert and Igor isn't using it, the watch shows the alert, as
 iOS mirrors it. Tapping it opens that ask on the watch, directly, with no other screen first.
 An ask that is no longer open says so, shows its recorded answer when the Cockpit has one, and offers *Decisions*. When
@@ -147,6 +165,9 @@ and to fall back to the iPhone when it isn't.
 - A dictated reply appears in the thread on the iPhone and the Cockpit, from Igor, as if typed on the iPhone.
 - *New chat* with a dictated message starts one new thread on the iPhone and in the Cockpit with that message from
   Igor, and opens it on the watch if he is still on Chats; *Retry* after a lost answer never makes a second thread.
+- The *Decisions* complication shows the number of waiting decisions the iPhone last knew, within about a minute of
+  it changing, and a dash before any count; tapping it opens *Decisions* with no screen between.
+- The *New chat* complication opens the new-chat input with no screen between.
 - An ask answered on the watch is answered on the iPhone and in the Cockpit, and leaves both lists.
 - With neither way to the Cockpit, the watch shows its last list and the line naming what it can't reach. A reply made then shows "Couldn't send" with *Retry*, and an answer made then says it couldn't send.
 - With a direct endpoint set up, the watch works with the iPhone out of reach, and looks the same as through the iPhone.
@@ -159,4 +180,4 @@ and to fall back to the iPhone when it isn't.
 
 ## Stories
 
-[1717–1744](../../stories/02-larry.md#user-story-1717) and [1749–1754](../../stories/02-larry.md#user-story-1749) in *Feeding Larry*.
+[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749) and [1755–1760](../../stories/02-larry.md#user-story-1755) in *Feeding Larry*.

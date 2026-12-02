@@ -9,9 +9,8 @@ struct ThreadView: View {
   let state: WatchThreadView
   var pending: [WatchOutgoing] = []
   let refresh: () async -> Void
-  var reply: (String) async -> Void = { _ in }
+  var openReply: () -> Void = {}
   var retry: (String) async -> Void = { _ in }
-  @State private var replying = false
 
   var body: some View {
     ScrollViewReader { scroller in
@@ -25,7 +24,7 @@ struct ThreadView: View {
         ForEach(pending) { outgoing in
           OutgoingRow(reply: outgoing, retry: { await retry(outgoing.id) }).id(outgoing.id)
         }
-        Button("Reply", systemImage: "mic.fill") { replying = true }
+        Button("Reply", systemImage: "mic.fill") { openReply() }
           .accessibilityIdentifier("watch-reply")
           .id("reply")
         // watchOS doesn't offer pull to refresh on a list, so the thread has a button.
@@ -52,12 +51,6 @@ struct ThreadView: View {
       }
     }
     .navigationTitle(title)
-    .sheet(isPresented: $replying) {
-      ReplySheet { text in
-        replying = false
-        Task { await reply(text) }
-      }
-    }
   }
 }
 

@@ -6,6 +6,7 @@ import Foundation
 import Observation
 import WatchConnectivity
 import WatchRelayKit
+import WidgetKit
 import os
 
 @MainActor
@@ -40,8 +41,8 @@ final class PhoneLink: NSObject {
   private(set) var decisions = WatchAskBook()
   /// The new chat started here, from the tap until its thread opens (story 1749); nil when none is under way.
   private(set) var newChat: WatchNewChat?
-  /// *New chat*'s input is open over Chats.
-  var composingChat = false
+  /// The one open input, over whatever screen shows; nil when none is.
+  var composing: WatchCompose?
   private var askingNewChat: String?
   /// The ask a tapped "New decision" alert names, opened on top of the chats (story 1722).
   var linkedAsk: String?
@@ -122,8 +123,42 @@ final class PhoneLink: NSObject {
 
   func loadAsks() async {
     let read = decisions.startList()
+    let countedAt = Date()
     let routed = await send(.asks)
     decisions.landList(read, routed)
+    // The face's count follows the watch's own read (story 1757).
+    if case .asks(let rows) = routed.reply { keep(WatchGlance(decisions: rows.count, countedAt: countedAt)) }
+  }
+
+  /// A count for the complications, kept unless a newer one is; the face redraws only when it changed.
+  func keep(_ glance: WatchGlance) {
+    guard WatchGlance.keep(glance, in: UserDefaults(suiteName: WatchGlance.appGroup)) else { return }
+    WidgetCenter.shared.reloadTimelines(ofKind: "watch-decisions")
+    log.info("glance decisions \(glance.decisions)")
+  }
+
+  /// A tapped complication: its screen, directly (stories 1755, 1756).
+  func open(_ link: WatchLink) {
+    switch link {
+    case .decisions:
+      land(on: [.decisions])
+      Task { await loadAsks() }
+    case .newChat:
+      land(on: [])
+      openNewChat()
+    }
+  }
+
+  /// Straight to a screen: an open input closes, so nothing covers it.
+  func land(on screens: [WatchScreen]) {
+    composing = nil
+    path = screens
+  }
+
+  /// The new-chat input, unless another chat would be lost (story 1753).
+  func openNewChat() {
+    guard newChat?.blocksAnother != true else { return }
+    composing = .newChat
   }
 
   /// An ask's screen opened, from the list or a tapped alert: read afresh every time (stories 1722, 1733, 1734).
@@ -197,7 +232,7 @@ final class PhoneLink: NSObject {
       guard newChat?.id == chat.id else { return }
       newChat = nil
       // Only from Chats itself: another screen, or another chat being made, stays as it is (story 1754).
-      guard path.isEmpty, !composingChat, linkedAsk == nil else { return }
+      guard path.isEmpty, composing == nil, linkedAsk == nil else { return }
       let row =
         threads.first { $0.key == key }
         ?? WatchThread(
@@ -272,6 +307,12 @@ extension PhoneLink: WCSessionDelegate {
   nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
     guard session.isReachable else { return }
     Task { @MainActor in self.catchUp() }
+  }
+
+  /// The iPhone's push when its decisions changed (story 1757), as complication user info or plain user info.
+  nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+    guard let glance = WatchGlance.from(userInfo: userInfo) else { return }
+    Task { @MainActor in self.keep(glance) }
   }
 }
 

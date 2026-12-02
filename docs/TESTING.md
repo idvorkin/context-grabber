@@ -120,7 +120,7 @@ same tests pass on Linux, but only the Mac's run says the app is right. Left out
 | A UI test | Simulator | that class: `just test-ladder` |
 | What PaperKit or PencilKit does that the whiteboard relies on, an Xcode or iOS update | Simulator | `just native-test-contracts` (below) |
 | Chat or whiteboard on screen | Simulator | `just test-ladder` for the area's classes, `--full` for its suite |
-| Watch Chats, a thread, a reply, a new chat, Decisions, the phone relay and watch installation | Host, simulator or paired devices | [Apple Watch verification](#apple-watch-verification) |
+| Watch Chats, a thread, a reply, a new chat, Decisions, complications, the phone relay and watch installation | Host, simulator or paired devices | [Apple Watch verification](#apple-watch-verification) |
 | The timer, breathing, Places, the mirror, the card, the Cockpit, the daily strip, the eulogy or the links on screen | Simulator | `just test-ladder` for the feature's own classes (the map below) |
 | Any other screen on screen (a call, an iPad's windows, the home screen itself) | Simulator | the feature's own rows below, or `just test-ladder --all`; the ladder has no map for it and says so |
 | HealthKit, GPS, the audio session, widgets, Live Activities, Shortcuts, the voice bridge, the OLED | Phone | the phone-only rows below, then `just pull-logs` |
@@ -129,16 +129,21 @@ same tests pass on Linux, but only the Mac's run says the app is right. Left out
 
 - **Host.** `just test` runs `WatchRelayKitTests` for the relay envelope, row metadata and order, a thread's
   last messages (which show, who wrote them, where long ones are cut), a reply's states and
-  its id on *Retry*, a new chat's states, its id on *Retry* and when it holds *New chat* off, an ask's option order and marks, which ask read or answer lands, an alert's ask id, and routing with scripted transports. The package's Linux rung also runs those tests.
+  its id on *Retry*, a new chat's states, its id on *Retry* and when it holds *New chat* off, an ask's option order and marks, which ask read or answer lands, an alert's ask id, the complications' count
+  (the newest wins, a dash before any) and links, and routing with scripted transports. The package's Linux rung also runs those tests.
 - **Simulator.** On the Mac, check the Chats, thread, reply, new chat and Decisions layouts in their fixture previews and launch `GrabberWatch` on a watchOS
-  simulator in a build lane to check the screen and its no-iPhone state. The iOS simulator build and a device archive
+  simulator in a build lane to check the screen and its no-iPhone state. A Debug `GrabberWatch` launched with
+  `GRABBER_WATCH_GALLERY=1` shows the complications' faces (all but the corner) to screenshot: the command line can't
+  put one on a watch face, and `simctl openurl` fails on watchOS (error 115), so their links are host-tested only.
+  The iOS simulator build and a device archive
   from `just testflight --archive-only` can establish embedding and a matching build number.
 - **Paired devices.** Use an iPhone and Apple Watch to check the relay with an isolated Cockpit, including pull to
   refresh, a thread's messages and *Refresh*, a reply by dictation, scribble and quick reply (delivered, waiting on the
   iPhone, deleted there, out of reach, and *Retry* posting once), a new chat (opening once made, waiting on the iPhone, deleted there, out of reach, landing with
   another screen open, and *Retry* making one thread), failure (the line in sight, with a hung Cockpit named as the Cockpit) and
   reconnect with a thread, *Decisions* or an ask open, answering a decision (done, refused, answered elsewhere, changed, unconfirmed, out of reach), a mirrored
-  "New decision" alert's tap, and to verify installation from `/builds`. The current build lanes cannot exercise
+  "New decision" alert's tap, the complications on a real face (the iPhone's count push, the watch's own read, and each
+  tap's landing), and to verify installation from `/builds`. The current build lanes cannot exercise
   a paired iOS and watchOS simulator run (bead `context-grabber-16dt`).
 
 ## Climbing: `just test-ladder`

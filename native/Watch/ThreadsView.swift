@@ -14,11 +14,9 @@ struct ThreadsView: View {
   var asksCount: Int?
   /// The new chat under way, its line under *New chat* (stories 1749–1753).
   var newChat: WatchNewChat?
-  var startChat: (String) async -> Void = { _ in }
+  var openNewChat: () -> Void = {}
   var retryNewChat: () async -> Void = {}
   @State private var doneOpen = false
-  /// *New chat*'s input is open.
-  var composing: Binding<Bool> = .constant(false)
 
   var body: some View {
     ScrollView {
@@ -26,7 +24,7 @@ struct ThreadsView: View {
         if loading {
           ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Refreshing chats")
         }
-        Button("New chat", systemImage: "square.and.pencil") { composing.wrappedValue = true }
+        Button("New chat", systemImage: "square.and.pencil") { openNewChat() }
           .disabled(newChat?.blocksAnother == true)
           .accessibilityIdentifier("watch-new-chat")
         if let newChat {
@@ -80,12 +78,6 @@ struct ThreadsView: View {
       .padding(.horizontal)
     }
     .navigationTitle("Chats")
-    .sheet(isPresented: composing) {
-      ReplySheet(prompt: "New chat with Larry") { text in
-        composing.wrappedValue = false
-        Task { await startChat(text) }
-      }
-    }
     .scrollBounceBehavior(.always)
     .onScrollPhaseChange { oldPhase, newPhase, context in
       let geometry = context.geometry
