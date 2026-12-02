@@ -4073,3 +4073,25 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** a phone or iPad running Grabber, the Cockpit reachable
 - **When:** the app launches, or iOS gives it a new push address
 - **Then:** the app tells the Cockpit its install, its push address and whether it is a development (sandbox) or store (production) build; a new install waits for my approval in the Inbox; a known, approved install keeps its approval with a new address; the Cockpit unreachable means it tries again next launch, with no error on screen; while the install waits, Decisions and an ask's card say "Waiting for you to approve this phone in the Inbox" (once approved, nothing shows); a revoked install stops enrolling until it is reinstalled
+
+### User Story 1716:
+
+- **Summary:** Typing in an ask's thread on the iPhone leaves the screen readable
+- **Status:** in progress (#1595)
+- **Spec:** [Chat decision cards — While he types in the thread](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
+- **Issues:** [#1595](https://github.com/idvorkin/context-grabber/issues/1595)
+
+#### Use Case:
+- **As** Igor, replying in the chat of a decision Larry asked on my iPhone
+- **I want to** see the thread's title once, the links clear of the conversation, and no settings row by the keyboard
+- **so that** I can read what I'm answering while I type
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping into the message field of an ask's thread
+- **Given:** an open ask's card at the top of its thread, opened, with links under it, on an iPhone
+- **When:** I tap into the message field and the keyboard comes up
+- **Then:** the card shows as its one-line folded heading; the screen's title is drawn once, with nothing over it; the
+  links strip has its own background, with no conversation text showing through; no *Microphone* row shows between the
+  card and the keyboard; a tap on the folded line puts the keyboard away and the card opens again; when the keyboard
+  goes away by itself the card opens again; a card I had folded myself stays folded; typing in the card's own *Other…*
+  field leaves the card open

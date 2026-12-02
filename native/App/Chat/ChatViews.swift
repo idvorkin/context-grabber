@@ -772,7 +772,8 @@ private struct ThreadLinksStrip: View {
         }
       }
       .padding(.horizontal, 12).padding(.vertical, 6)
-      .background(Color(.systemBackground).opacity(0.95))
+      // #1595: opaque, so the conversation under the pinned strip never shows through its chips.
+      .background(Color(.systemGroupedBackground))
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("chat-links")
       .sheet(isPresented: $allOpen) {
@@ -933,6 +934,8 @@ struct ChatThreadView: View {
   @State private var boardJump: BoardJump?
   /// Story 1603: the thread's height, which bounds its decision card.
   @State private var threadHeight: CGFloat = 0
+  /// #1595: the message field has the keyboard, so the pinned card shows as its folded line.
+  @State private var composing = false
   @Environment(\.dismiss) private var dismiss
   /// Story 1207: the board this thread was slid in over, so *Board* on it goes back rather than opening a second copy.
   private var cameFromBoard: String?
@@ -1045,7 +1048,9 @@ struct ChatThreadView: View {
           // #878: the ask whose bead this thread is, pinned above the links.
           ChatDecisionSlot(
             decisions: chat.decisions, key: key, voice: voice, logger: logger,
-            bodyCap: ChatDecisions.threadCardBodyCap(threadHeight: threadHeight).map { CGFloat($0) })
+            bodyCap: ChatDecisions.threadCardBodyCap(threadHeight: threadHeight).map { CGFloat($0) },
+            compact: composing
+          ) { composing = false }
           ThreadLinksStrip(chat: chat, thread: key, links: chat.withStates(chat.rowLinks[key] ?? []))
         }
         if let problem = chat.archiveProblem {
@@ -1076,7 +1081,7 @@ struct ChatThreadView: View {
     .safeAreaInset(edge: .bottom) {
       ComposeBar(
         chat: chat, voice: voice, thread: barKey, target: target, answeredBy: answeredBy, logger: logger, first: first,
-        quoting: $quoting
+        quoting: $quoting, composing: $composing, tight: key.map { chat.decisions.ask(on: $0) != nil } ?? false
       ) {
         newThread.send(at: target)
       }
@@ -1962,6 +1967,10 @@ private struct ComposeBar: View {
   let first: InboxItem?
   /// A message to quote into the bar (#629): taken as soon as it is set.
   @Binding var quoting: ChatMessage?
+  /// #1595: whether the field has the keyboard, for the thread's pinned card; set false to put the keyboard away.
+  @Binding var composing: Bool
+  /// #1595: an ask's card is pinned above, so while typing the microphone row steps aside for the conversation.
+  var tight = false
   /// What a Send does (`ChatNewThread.send`): into a thread, a new chat's fresh first message, or nothing yet.
   var sendAt: () -> ChatNewThread.Send = { .hold }
   @State private var draft = InboxDraft()
@@ -2026,10 +2035,13 @@ private struct ComposeBar: View {
           Button("Remove file", role: .destructive) { draft.file = nil }.font(.caption)
         }
       }
-      MicPicker(voice: voice)
-      BugInputLevelMeter(level: voice.inputLevel, accessibilityIdentifier: "chat-mic-level")
-        // Idle it is an empty track: VoiceOver skips it rather than read "0 percent" between the row and the bar.
-        .accessibilityHidden(!voice.listening)
+      // #1595: in an ask's thread, typing (keyboard up, nothing recording), the microphone row steps aside.
+      if !tight || !focused || voice.listening {
+        MicPicker(voice: voice)
+        BugInputLevelMeter(level: voice.inputLevel, accessibilityIdentifier: "chat-mic-level")
+          // Idle it is an empty track: VoiceOver skips it rather than read "0 percent" between the row and the bar.
+          .accessibilityHidden(!voice.listening)
+      }
       HStack(alignment: .bottom, spacing: 8) {
         Button {
           picking = true
@@ -2088,6 +2100,9 @@ private struct ComposeBar: View {
       }
     }
     .onDisappear { voice.cancel(thread: thread, why: "left_thread") }
+    // #1595: the thread folds its pinned card while the field has the keyboard, and a tap on that line puts it away.
+    .onChange(of: focused) { _, now in composing = now }
+    .onChange(of: composing) { _, now in if !now, focused { focused = false } }
     .onReceive(NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)) { _ in
       hasImage = UIPasteboard.general.hasImages
     }

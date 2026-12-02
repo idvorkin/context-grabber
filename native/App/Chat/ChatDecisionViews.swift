@@ -13,12 +13,23 @@ struct ChatDecisionSlot: View {
   let logger: BugLogger
   /// Story 1603: the card's cap under its heading, from the thread's height.
   var bodyCap: CGFloat?
+  /// Story 1716 (#1595): the thread's field has the keyboard, so the card shows as its folded line for now. Its own
+  /// fold is unchanged; `release` puts the keyboard away, and the card opens again.
+  var compact = false
+  var release: () -> Void = {}
 
   var body: some View {
     if let ask = decisions.ask(on: key) {
-      ChatDecisionFoldable(
-        decisions: decisions, ask: ask, place: "thread", voice: voice, logger: logger, bodyCap: bodyCap
-      )
+      Group {
+        if compact, !decisions.folds.isFolded(ask.id) {
+          ChatDecisionFoldedLine(ask: ask, open: release)
+            .accessibilityValue("Folded while typing")
+        } else {
+          ChatDecisionFoldable(
+            decisions: decisions, ask: ask, place: "thread", voice: voice, logger: logger, bodyCap: bodyCap
+          )
+        }
+      }
       .id(ask.id)
       .padding(.horizontal, 12)
       .padding(.vertical, 6)

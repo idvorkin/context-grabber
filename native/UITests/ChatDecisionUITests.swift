@@ -309,6 +309,44 @@ final class ChatDecisionUITests: XCTestCase {
     XCTAssertEqual(try answers(cockpit).count, before, "folding told the Cockpit nothing")
   }
 
+  /// Story 1716 (#1595): tapping into the message field of an ask's thread folds the pinned card to its line, so the
+  /// screen's title is drawn once with nothing over it, the links strip hides nothing, and the microphone row steps
+  /// aside; a tap on the line puts the keyboard away and the card opens again, its own fold unchanged.
+  func testTypingInAnAsksThreadFoldsTheCardAndHidesTheMicRow() throws {
+    let cockpit = try fakeCockpit(long: true)
+    let app = launch(cockpit, ["GRABBER_LINK": "grabbernative://chat?thread=igor2-88g.878"])
+    let card = app.otherElements["decision-card-igor2-88g.881"]
+    XCTAssertTrue(card.appears(within: 20), app.debugDescription)
+    let picker = app.descendants(matching: .any)["chat-mic-picker"]
+    XCTAssertTrue(picker.exists, "the microphone row shows with the keyboard down: \(app.debugDescription)")
+    let compose = app.descendants(matching: .any)["chat-compose"]
+    XCTAssertTrue(compose.exists, app.debugDescription)
+
+    compose.tap()
+    let line = app.buttons["decision-folded-igor2-88g.881"]
+    XCTAssertTrue(line.appears(within: 5), "the card folds to its line while typing: \(app.debugDescription)")
+    XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard is up")
+    XCTAssertFalse(card.exists, "the opened card gives way to its line")
+    XCTAssertFalse(picker.exists, "no microphone row while typing: \(app.debugDescription)")
+    let bar = app.navigationBars.firstMatch
+    XCTAssertGreaterThanOrEqual(
+      line.frame.minY, bar.frame.maxY - 1, "the card's line sits under the title, not on it: \(line.frame) \(bar.frame)"
+    )
+    let links = app.otherElements["chat-links"]
+    if links.exists {
+      XCTAssertGreaterThanOrEqual(links.frame.minY, line.frame.maxY - 1, "the links sit under the card's line")
+    }
+    XCTAssertGreaterThan(compose.frame.minY, line.frame.maxY, "the message bar is under the card's line")
+
+    line.tap()
+    XCTAssertTrue(card.appears(within: 5), "a tap on the line opens the card again: \(app.debugDescription)")
+    let down = NSPredicate { _, _ in !app.keyboards.firstMatch.exists }
+    wait(for: [expectation(for: down, evaluatedWith: app)], timeout: 5)
+    XCTAssertTrue(picker.appears(within: 5), "the microphone row is back with the keyboard down")
+    XCTAssertTrue(card.buttons["decision-fold"].exists, "the card's own fold is unchanged: open")
+    XCTAssertTrue(try answers(cockpit).isEmpty, "typing and folding sent nothing")
+  }
+
   /// Story 1603 (bead context-grabber-o2i2): a context longer than the screen, opened, leaves the card at about 60% of
   /// the thread with its heading on top; the rest scrolls inside the card down to its last option, the message bar stays
   /// on screen, and a tap on the context closes it again.
