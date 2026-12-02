@@ -1,18 +1,39 @@
 # Plan: Grabber watch app (#1599)
 
-Spec: [2026-12-02-watch-app-design.md](../specs/2026-12-02-watch-app-design.md). Stories 1717–1736.
+Spec: [2026-12-02-watch-app-design.md](../specs/2026-12-02-watch-app-design.md). Stories 1717–1737.
 
-## Decision: WatchConnectivity relay through the phone
+## Decision: one transport, two ways — relay first, direct when it exists
+
+Igor (2026-12-02, via Larry, igor2-88g.1988): "Can we design it so it either relays or goes direct? I think I'll end up
+with an endpoint going direct soon."
 
 | | Watch → Cockpit directly | Watch → phone (WatchConnectivity) → Cockpit |
 |---|---|---|
-| Reaches the Cockpit | Only if the watch's traffic gets onto the tailnet. The Cockpit is a `*.ts.net` host with no auth header of its own; the watch has no Tailscale. Works at best when it proxies through a nearby iPhone, unverified. | Always, when the phone is reachable: the phone already reaches it. |
-| Address, key, outbox, decision rules | Copied into the watch | The phone's own (`ChatCockpit`, the outbox for replies, `ChatDecisionsModel.run` for answers, which never queue) |
-| Away from the phone (watch on its own Wi-Fi/LTE) | Would work only if the tailnet were reachable, which it isn't | Doesn't work; the watch says so and keeps its last view |
-| Code | A second Cockpit client on watchOS | A small message protocol plus a bridge on the phone |
+| Reaches the Cockpit | Only from a public endpoint (not built yet): today's Cockpit is a tailnet-only `*.ts.net` host the watch can't join | Whenever the phone is reachable: the phone already reaches it |
+| Address, key | The phone hands them over (application context), never typed on the wrist | The phone's own (`ChatCockpit`) |
+| Outbox, decision rules | The endpoint's; the watch keeps its in-memory *Retry* | The phone's: the outbox for replies, `ChatDecisionsModel.run` for answers, which never queue |
+| Phone away | Works | Doesn't; the watch says so |
 
-Chosen: the relay. It's the only one that reaches a tailnet-only Cockpit reliably, and it reuses the phone's client.
-Exercise Analyzer's watch app uses the same pattern (`ExerciseAnalyzerWatch/PhoneLink.swift`).
+Both sit behind one protocol, so the screens never know which one served a request:
+
+```swift
+protocol WatchTransport: Sendable {
+  var path: WatchPath { get }   // .relay or .direct, for the log
+  func send(_ request: WatchRequest) async -> WatchReply
+}
+```
+
+- `RelayTransport` (watch target): WatchConnectivity `sendMessage` to the phone; `.unavailable` when the session isn't
+  activated or the phone isn't reachable. Ships in slice 1.
+- `DirectTransport` (watch target): HTTPS to the configured endpoint with the configured key, mapping the same
+  `WatchRequest`/`WatchReply` onto it. Slice 1 ships a stub answering `.unavailable` ("not configured"); it's built when
+  Igor's endpoint and its contract exist (story 1737).
+- `WatchRoute` (WatchRelayKit, host-tested): the selection. With a direct config (URL + key, synced by the phone in the
+  WatchConnectivity application context) it tries direct first and falls back to the relay on `.unavailable` (a
+  transport failure), not on an application answer such as `.failed` ("ask already answered"); with the relay
+  unavailable and direct configured, direct alone; with no config, the relay alone. It returns the reply plus the path
+  that answered, or, when both were unavailable, the last path tried and its reason, which the screen shows.
+- Every request logs `{path, kind, ok}` on the wrist, never content.
 
 ## Shape
 
@@ -39,10 +60,12 @@ Exercise Analyzer's watch app uses the same pattern (`ExerciseAnalyzerWatch/Phon
 
 ## Slices (one PR each)
 
-1. The target builds, embeds and installs; Chats list over the relay (stories 1717, 1721, 1723, 1724, 1735).
+1. The target builds, embeds and installs; the transport protocol, the relay, the direct stub and the selection with its
+   fallback (host-tested); the Chats list (stories 1717, 1721, 1723, 1724, 1735).
 2. A thread's last messages (1718).
 3. Reply by dictation or quick reply, retry included (1719, 1725–1728).
 4. Decisions with one-tap options, and a notification tap opening the ask (1720, 1722, 1729–1734, 1736).
+5. When Igor's direct endpoint exists: `DirectTransport` for real, and the phone syncing its address and key (1737).
 
 ## Verification
 

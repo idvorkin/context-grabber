@@ -4171,21 +4171,26 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ### User Story 1721:
 
-- **Summary:** The watch says when it can't reach the iPhone
+- **Summary:** The watch falls back on its own, and says so only when neither way works
 - **Status:** specced; not built yet
-- **Spec:** [Grabber on the Apple Watch — When the iPhone isn't reachable](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
 #### Use Case:
-- **As** Igor, with my iPhone out of reach
-- **I want to** still see my last chats on the watch and be told why nothing updates
-- **so that** I'm not misled by a stale screen
+- **As** Igor, using Grabber on my Apple Watch
+- **I want** it to reach the Cockpit whichever way works right now, without my choosing
+- **so that** it keeps working, and a stale screen never fools me
 
 #### Acceptance Criteria:
-- **Scenario:** The iPhone out of reach
-- **Given:** the watch showed my chats earlier, and now my iPhone is out of Bluetooth and Wi-Fi reach
+- **Scenario:** One way fails
+- **Given:** the watch has a direct endpoint and my iPhone is nearby
+- **When:** the direct endpoint doesn't answer, or my iPhone goes out of reach
+- **Then:** the same request goes the other way and the screen looks as it always does; I do nothing
+- **Scenario:** Neither way works
+- **Given:** no direct endpoint (or one that doesn't answer), and my iPhone out of Bluetooth and Wi-Fi reach
 - **When:** I open Grabber on the watch
-- **Then:** it shows the last list and messages it had, with a line saying "Can't reach your iPhone" and when it last updated
+- **Then:** it shows the last list and messages it had, with a line saying "Can't reach your iPhone" (or the
+  endpoint, when that was tried last) and when it last updated; once either way is back, it refreshes
 
 ### User Story 1722:
 
@@ -4456,3 +4461,23 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** an open ask on the watch, and my iPhone out of reach
 - **When:** I tap an option
 - **Then:** the watch says it couldn't send, the ask stays with its options, and nothing is sent later by itself
+
+### User Story 1737:
+
+- **Summary:** With a direct endpoint, the watch works without the iPhone
+- **Status:** specced; not built yet (waits for Igor's direct Cockpit endpoint)
+- **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, with my iPhone at home and my Apple Watch on my wrist
+- **I want** Grabber on the watch to chat with Larry and answer asks on its own
+- **so that** I can leave the phone behind
+
+#### Acceptance Criteria:
+- **Scenario:** The iPhone left at home
+- **Given:** a direct Cockpit endpoint set up, its address and key passed to the watch by my iPhone once, and my
+  iPhone now out of reach
+- **When:** I open Grabber on the watch on its own Wi-Fi or cellular
+- **Then:** the chats, a thread's messages, replies and answers all work and look exactly as they do through the
+  iPhone; I never typed an address or a key on the watch

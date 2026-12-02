@@ -6,8 +6,11 @@ watch app? If not it should. I'm guessing it's mostly the chat interface." Then:
 ## Summary
 
 A Grabber app on Igor's Apple Watch that does two things: carry on a chat with Larry, and answer the decisions Larry
-puts in the Inbox. It comes with the iPhone app, so installing Grabber on the phone puts it on the watch too. It talks
-to the Cockpit through the iPhone, so it needs no address, key or network setup of its own.
+puts in the Inbox. It comes with the iPhone app, so installing Grabber on the phone puts it on the watch too. It reaches
+the Cockpit one of two ways: through the iPhone, which works today with the iPhone nearby, or straight to the Cockpit
+once Igor has an endpoint the watch can reach without the phone (Igor, 2026-12-02: "Can we design it so it either relays
+or goes direct? I think I'll end up with an endpoint going direct soon."). Igor sets up nothing on the watch: the iPhone
+hands it whatever it needs.
 
 ## Goals
 
@@ -21,7 +24,7 @@ to the Cockpit through the iPhone, so it needs no address, key or network setup 
 - The whiteboard, ink, boards and the Pencil.
 - Calls, the gym timer, breathing, health, places, roles, the journal and the widgets on the watch face.
 - Starting a new thread from the watch (first version); archiving, moving or searching threads.
-- Working with the iPhone out of reach (see *When the iPhone isn't reachable*).
+- Working without the iPhone before a direct endpoint exists (see *How the watch reaches the Cockpit*).
 
 ## What Igor sees
 
@@ -58,23 +61,36 @@ An ask that is no longer open says so, shows its recorded answer when the Cockpi
 the ask can't be read (the iPhone or the Cockpit can't be reached), the watch says which and offers *Retry* for the same
 ask.
 
-## When the iPhone isn't reachable
+## How the watch reaches the Cockpit
 
-The watch reaches the Cockpit through the iPhone, so it needs the iPhone nearby (Bluetooth, or the same Wi-Fi) with
-Grabber installed. When it can't reach it, the screens keep the last list and messages they showed, with a line saying
-"Can't reach your iPhone" and when they last updated. When the iPhone is back, the lists refresh.
+**Today: through the iPhone.** With the iPhone nearby (Bluetooth, or the same Wi-Fi) and Grabber on it, every screen
+works.
+
+**Once a direct endpoint exists: on its own too.** When Igor sets up a Cockpit endpoint the watch can reach over the
+internet, the iPhone passes its address and key to the watch, and from then on the watch also works without the iPhone:
+on its own Wi-Fi or cellular, with the iPhone at home. Nothing changes on screen: the same chats, messages, replies and
+answers, whichever way they went.
+
+**Falling back.** The watch uses the direct endpoint when it has one and the endpoint answers; if it doesn't answer, the
+same request goes through the iPhone. With no direct endpoint, or the iPhone out of reach, it uses whichever way is
+left. Igor never picks a way.
+
+**Neither way.** With no way to the Cockpit, the screens keep the last list and messages they showed, with a line
+saying "Can't reach your iPhone" (or the endpoint, when that was tried last) and when they last updated. When a way is
+back, the lists refresh.
 
 A reply made then is marked "Couldn't send" in its thread, with *Retry*. It goes only when Igor taps *Retry*, and it
 stays there as long as Grabber stays running on the watch. If the iPhone did get the reply but the watch never heard
 back, *Retry* doesn't post it twice. An answer made then isn't kept: the watch says it couldn't send, and Igor taps the
 option again.
 
-## Rationale: through the iPhone, not straight to the Cockpit
+## Rationale: the iPhone first, direct when it exists
 
-The Cockpit is on Igor's tailnet, which the watch can't join on its own, and the iPhone already holds the address, the
-outbox that retries, and the decision rules. Going through the iPhone keeps one copy of all of that and needs no
-setup on the wrist. Only replies use the outbox; answers don't wait. The cost is the iPhone has to be near.
-That's acceptable for chat from the wrist, which is used when the iPhone is in a pocket, not across the house.
+The Cockpit is on Igor's tailnet today, which the watch can't join on its own, and the iPhone already holds the address,
+the outbox that retries, and the decision rules. So the first version goes through the iPhone, which needs it nearby;
+that suits chat from the wrist with the iPhone in a pocket. Only replies use the outbox; answers don't wait. Igor
+expects a direct endpoint soon, so the watch is built to use it when it's there, which removes the need for the iPhone,
+and to fall back to the iPhone when it isn't.
 
 ## Acceptance criteria
 
@@ -83,8 +99,10 @@ That's acceptable for chat from the wrist, which is used when the iPhone is in a
 - A thread shows its last messages with the newest at the bottom.
 - A dictated reply appears in the thread on the iPhone and the Cockpit, from Igor, as if typed on the iPhone.
 - An ask answered on the watch is answered on the iPhone and in the Cockpit, and leaves both lists.
-- With the iPhone out of reach, the watch shows its last list and says it can't reach the iPhone. A
-  reply made then shows "Couldn't send" with *Retry*, and an answer made then says it couldn't send.
+- With the iPhone out of reach and no direct endpoint, the watch shows its last list and says it can't reach the
+  iPhone. A reply made then shows "Couldn't send" with *Retry*, and an answer made then says it couldn't send.
+- With a direct endpoint set up, the watch works with the iPhone out of reach, and looks the same as through the iPhone.
+- When one way doesn't answer, the watch uses the other without Igor doing anything.
 - Retrying a reply that had already reached the iPhone posts it once.
 - An answer that is refused, already given elsewhere, or for a changed ask says so; none is sent later by itself.
 - Tapping a mirrored "New decision" notification opens that ask on the watch, with no other screen first.
@@ -92,4 +110,4 @@ That's acceptable for chat from the wrist, which is used when the iPhone is in a
 
 ## Stories
 
-[1717–1736](../../stories/02-larry.md#user-story-1717) in *Feeding Larry*.
+[1717–1737](../../stories/02-larry.md#user-story-1717) in *Feeding Larry*.
