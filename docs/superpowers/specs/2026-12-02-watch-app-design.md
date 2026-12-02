@@ -178,4 +178,4 @@ and to fall back to the iPhone when it isn't.
 
 ## Stories
 
-[1717–1744](../../stories/02-larry.md#user-story-1717) and [1749–1754](../../stories/02-larry.md#user-story-1749) in *Feeding Larry*.
+[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749) and [1755–1757](../../stories/02-larry.md#user-story-1755) in *Feeding Larry*.
