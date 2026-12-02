@@ -4552,7 +4552,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** The answer is sent but not confirmed
 - **Given:** an open ask on the watch, and a way that takes my answer but gives no certain reply
 - **When:** I tap an option
-- **Then:** the watch says "Couldn't confirm your answer", sends nothing more, and shows the ask read again: its options if still open, its recorded answer if not, or the ask as it was if that read fails
+- **Then:** the watch says "Couldn't confirm your answer", sends nothing more, and shows the ask read again: its options if still open, that it's no longer open if not (with its recorded answer when the Cockpit has one), or the ask as it was if that read fails
 
 ### User Story 1742:
 

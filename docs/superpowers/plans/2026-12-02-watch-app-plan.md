@@ -24,8 +24,8 @@ protocol WatchTransport: Sendable {
 ```
 
 - `RelayTransport` (watch target): WatchConnectivity `sendMessage` to the phone; `.unavailable(.notSent)` when the session
-  isn't activated or the phone isn't reachable, `.unavailable(.noReply)` when a sent message times out after 12 seconds, and
-  `.unavailable(.phoneOffCockpit)` when the phone answers a read but can't reach the Cockpit. Ships in slice 1.
+  isn't activated or the phone isn't reachable, `.unavailable(.noReply)` when a sent message times out after 12 seconds or the reply to an answer is garbled, and
+  `.unavailable(.phoneOffCockpit)` when the phone can't reach the Cockpit for a read, or to send an answer. Ships in slice 1.
 - `DirectTransport` (watch target): HTTPS to the configured endpoint with the configured key, mapping the same
   `WatchRequest`/`WatchReply` onto it. Slice 1 ships a stub answering `.unavailable(.notSent)` ("not configured"); it's
   built when Igor's endpoint and its contract exist (stories 1737, 1739, 1740). The contract forwards the reply ID as
@@ -46,8 +46,8 @@ protocol WatchTransport: Sendable {
   - On `.noReply` for an answer, `WatchRoute` returns `unconfirmed`, and the screen reads the ask by ID. If direct
     still returns a gateway error and the iPhone serves that read, Igor's next tap starts through the iPhone.
   - When no path can serve a read, the router maps the attempted paths and their reasons to the screen's
-    "Can't reach…" line. When the phone becomes reachable, the watch refreshes the list and the thread
-    on screen and uses each one's latest request's result.
+    "Can't reach…" line. When the phone becomes reachable, the watch refreshes Chats and the screen
+    showing (a thread, Decisions or an ask) and uses each one's latest request's result.
 - [Watch relay diagnostics](../../DEBUGGING.md#the-session-log)
 
 ## Shape
@@ -71,8 +71,9 @@ protocol WatchTransport: Sendable {
   dropped is never added again. It is sent if its thread lists it, else it was deleted on the iPhone. In slice 4 the bridge calls `ChatDecisionsModel.run(.answer(option), on:, from: "watch")`.
   An answer returns `run`'s outcome (`done`, `alreadyAnswered`, `changed`, `refused`), or `unconfirmed` when the POST
   left with no valid Cockpit reply back (a dropped connection, a timeout, a gateway's page). The asks read and the POST
-  share one 9-second deadline from the request's arrival; past it nothing is sent. An answer is never queued; it carries the `updated_at` the watch showed, so a newer ask comes back as `changed`. A tapped alert's
-  ask is read by ID, as the phone's ask screen does.
+  share one 9-second deadline from the request's arrival; past it nothing is sent. An answer is never queued; it carries the `updated_at` the watch showed, so a newer ask comes back as `changed`. The
+  Cockpit has no single-ask endpoint: an ask read by ID is looked up among the open asks, and one not there is finished
+  with no recorded answer.
 - **Watch** uses the `GrabberWatch` target (`com.idvorkin.grabbernative.watchkitapp`, `WKCompanionAppBundleIdentifier`
   `com.idvorkin.grabbernative`), embedded under `Watch/` in the iOS app. Slice 1 adds `GrabberWatchApp`, `PhoneLink`
   and `ThreadsView` under `native/Watch/`, with fixture previews for Chats. The watch keeps the last successful Chats

@@ -1,5 +1,5 @@
 //  #1599, stories 1720, 1722, 1729–1734, 1736, 1741: the Inbox's open asks on the wrist (spec *Decisions*). Thin views:
-//  the order and the marks come from WatchAsk, what a tap came to from PhoneLink.
+//  the order and the marks come from WatchAsk, what a tap came to from WatchAskBook.
 
 import SwiftUI
 import WatchRelayKit

@@ -32,7 +32,7 @@ public struct WatchRouted: Equatable, Sendable {
 
 /// The selection for reads and replies: direct first when it's configured, then the relay; with no direct endpoint,
 /// the relay alone. Any `.unavailable` tries the next way; a Cockpit answer, `.failed` included, ends it. (Answers
-/// have their own rule, slice 4.)
+/// have their own rule, `answer(_:lastRead:)`.)
 public struct WatchRoute: Sendable {
   private let relay: any WatchTransport
   private let direct: (any WatchTransport)?

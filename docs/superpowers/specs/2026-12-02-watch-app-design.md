@@ -5,8 +5,8 @@ watch app? If not it should. I'm guessing it's mostly the chat interface." Then:
 
 ## Summary
 
-A Grabber app on Igor's Apple Watch that opens on the Chats list and lets him carry on a chat with Larry. A later
-slice lets him answer the decisions Larry puts in the Inbox. It comes with the iPhone app, so installing Grabber on the phone puts it on the
+A Grabber app on Igor's Apple Watch that opens on the Chats list and lets him carry on a chat with Larry and
+answer the decisions Larry puts in the Inbox. It comes with the iPhone app, so installing Grabber on the phone puts it on the
 watch too. It reaches the Cockpit one of two ways: through the nearby iPhone in the first release, or straight to the Cockpit
 once Igor has an endpoint the watch can reach without the phone (Igor, 2026-12-02: "Can we design it so it either relays
 or goes direct? I think I'll end up with an endpoint going direct soon."). Igor sets up nothing on the watch: the iPhone
@@ -56,7 +56,7 @@ An answer never waits to be sent later, as on the iPhone:
 - *It couldn't go, or was refused:* the watch says why, the ask stays, and Igor taps again.
 - *It may have got through:* when the watch sent the answer but heard nothing certain back, it says "Couldn't confirm
   your answer" and reads the ask again without resubmitting it: still open, it shows its options for a fresh tap; no longer
-  open, it shows its recorded answer. If that read fails too, the ask stays, and Igor can tap again.
+  open, it says so and shows its recorded answer when the Cockpit has one. If that read fails too, the ask stays, and Igor can tap again.
 - *Already answered or closed:* the watch says "Already answered elsewhere", and the ask leaves the list. This also
   shows when Igor taps again and the unconfirmed tap had got through.
 - *Changed since it loaded:* the watch says "This decision changed since it loaded — look again" and shows the ask as
@@ -130,7 +130,7 @@ and to fall back to the iPhone when it isn't.
 - An answer that may have got through never goes the other way by itself; the watch reads the ask again.
 - An answer that is refused, already given elsewhere, or for a changed ask says so; none is sent later by itself.
 - Tapping a mirrored "New decision" notification opens that ask on the watch, with no other screen first.
-- Tapping one for an ask no longer open shows its recorded answer and *Decisions*; one that can't be read offers *Retry*.
+- Tapping one for an ask no longer open shows its recorded answer when the Cockpit has one, and *Decisions*; one that can't be read offers *Retry*.
 
 ## Stories
 
