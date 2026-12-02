@@ -59,3 +59,29 @@ public struct WatchRoute: Sendable {
     return WatchRouted(reply: reply, path: relay.path, tried: tried, misses: misses)
   }
 }
+
+extension WatchRoute {
+  /// An answer's own rule (plan, *one transport, two ways*): it starts on the way that last served a read (direct
+  /// before any read has landed), and tries the other way only when it clearly wasn't sent (`.notSent`). Sent with
+  /// nothing certain back (`.noReply`) is `unconfirmed`: the screen reads the ask again and never resends (story 1741).
+  public func answer(_ request: WatchRequest, lastRead: WatchPath?) async -> WatchRouted {
+    let ways: [any WatchTransport] =
+      lastRead == .relay ? [relay] + [direct].compactMap { $0 } : [direct].compactMap { $0 } + [relay]
+    var tried: [WatchPath] = []
+    var misses: [WatchPath: WatchUnavailable] = [:]
+    for way in ways {
+      tried.append(way.path)
+      let reply = await way.send(request)
+      guard case .unavailable(let why) = reply else {
+        return WatchRouted(reply: reply, path: way.path, tried: tried, misses: misses)
+      }
+      misses[way.path] = why
+      if why == .noReply, case .answer(let ask, _, _) = request {
+        return WatchRouted(reply: .answered(ask: ask, .unconfirmed), path: way.path, tried: tried, misses: misses)
+      }
+      if why != .notSent { return WatchRouted(reply: reply, path: way.path, tried: tried, misses: misses) }
+    }
+    let last = tried.last ?? .relay
+    return WatchRouted(reply: .unavailable(misses[last] ?? .notSent), path: last, tried: tried, misses: misses)
+  }
+}

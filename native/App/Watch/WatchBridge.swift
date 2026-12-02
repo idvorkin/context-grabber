@@ -46,6 +46,57 @@
         return await thread(key)
       case .reply(let thread, let id, let text):
         return await reply(text, to: thread, id: id)
+      case .asks:
+        if let off = await readAsks() { return Self.answer(off) }
+        return Answer(reply: .asks(chat.decisions.asks.map(WatchAsk.init)))
+      case .ask(let id):
+        if let off = await readAsks() { return Self.answer(off) }
+        // Only open asks are listed: one not among them is finished. The list carries no recorded answer.
+        return Answer(
+          reply: .ask(
+            id: id, chat.decisions.asks.first { $0.id == id }.map { .open(WatchAsk($0)) } ?? .finished(recorded: nil)))
+      case .answer(let id, let option, let updatedAt):
+        return Self.answer(await answer(id, option: option, updatedAt: updatedAt))
+      }
+    }
+
+    /// A decision reply as an Answer: its only `.failed` is the phone with no Cockpit address.
+    private static func answer(_ reply: WatchReply) -> Answer {
+      if case .failed = reply { return Answer(reply: reply, failure: "no_address") }
+      return Answer(reply: reply)
+    }
+
+    /// The open asks read afresh; nil when they were, else why not: off the Cockpit, or the phone's own refusal.
+    private func readAsks() async -> WatchReply? {
+      let decisions = chat.decisions
+      guard decisions.cockpit != ChatCockpit.nowhere else { return .failed(reason: ChatCockpit.noAddress) }
+      guard !chat.inbox.offline else { return .unavailable(.phoneOffCockpit) }
+      if await decisions.refresh(reason: "watch") { return nil }
+      return .unavailable(.phoneOffCockpit)
+    }
+
+    /// One tap's answer, through the phone's own decision rules (`ChatDecisionsModel.run`, from "watch"); never
+    /// queued (stories 1720, 1730–1732). The version the watch showed decides *changed* before anything is sent.
+    private func answer(_ id: String, option key: String, updatedAt: String) async -> WatchReply {
+      let decisions = chat.decisions
+      // Phone offline: not sent, said as the phone off the Cockpit, which an answer never tries another way after.
+      if let off = await readAsks() {
+        if case .unavailable = off { return off }
+        if case .failed(let why) = off { return .answered(ask: id, .refused(why)) }
+      }
+      guard let ask = decisions.asks.first(where: { $0.id == id }) else { return .answered(ask: id, .alreadyAnswered) }
+      guard ask.updatedAt == updatedAt else { return .answered(ask: id, .changed(WatchAsk(ask))) }
+      guard let option = ask.options.first(where: { $0.key == key }) else {
+        return .answered(ask: id, .refused("that option is no longer offered"))
+      }
+      guard let outcome = await decisions.run(.answer(option), on: ask, from: "watch") else {
+        return .answered(ask: id, .refused("an answer to this ask is already on its way"))
+      }
+      switch outcome {
+      case .done: return .answered(ask: id, .done)
+      case .alreadyAnswered: return .answered(ask: id, .alreadyAnswered)
+      case .changed(let fresh): return .answered(ask: id, .changed(fresh.map(WatchAsk.init)))
+      case .refused(let why): return .answered(ask: id, .refused(why))
       }
     }
 
@@ -160,7 +211,7 @@
     private func logReply(_ request: WatchRequest?, answer: Answer, encoded: Bool) {
       let reason: String?
       switch answer.reply {
-      case .threads, .messages, .delivery: reason = encoded ? nil : "encoding"
+      case .threads, .messages, .delivery, .asks, .ask, .answered: reason = encoded ? nil : "encoding"
       case .failed: reason = answer.failure
       case .unavailable(let unavailable): reason = unavailable.rawValue
       }

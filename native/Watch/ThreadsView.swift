@@ -10,6 +10,8 @@ struct ThreadsView: View {
   let updatedAt: Date?
   let loading: Bool
   let refresh: () async -> Void
+  /// The open asks' count, for the row into *Decisions*; nil before the first read.
+  var asksCount: Int?
   @State private var doneOpen = false
 
   var body: some View {
@@ -18,6 +20,14 @@ struct ThreadsView: View {
         if loading {
           ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Refreshing chats")
         }
+        NavigationLink(value: WatchScreen.decisions) {
+          HStack {
+            Label("Decisions", systemImage: "checkmark.circle")
+            Spacer()
+            if let asksCount, asksCount > 0 { Text("\(asksCount)").foregroundStyle(.orange) }
+          }
+        }
+        .accessibilityIdentifier("watch-decisions")
         if let problem {
           VStack(alignment: .leading, spacing: 2) {
             Text(problem).font(.footnote).foregroundStyle(.orange)
@@ -31,7 +41,7 @@ struct ThreadsView: View {
           Text("No chats yet").foregroundStyle(.secondary)
         }
         ForEach(threads.filter { !$0.done }) { thread in
-          NavigationLink(value: thread) { ThreadRow(thread: thread) }
+          NavigationLink(value: WatchScreen.thread(thread)) { ThreadRow(thread: thread) }
         }
         let done = threads.filter(\.done)
         if !done.isEmpty {
@@ -43,7 +53,7 @@ struct ThreadsView: View {
           .accessibilityValue(doneOpen ? "Expanded" : "Collapsed")
           if doneOpen {
             ForEach(done) { thread in
-              NavigationLink(value: thread) { ThreadRow(thread: thread) }
+              NavigationLink(value: WatchScreen.thread(thread)) { ThreadRow(thread: thread) }
             }
           }
         }
