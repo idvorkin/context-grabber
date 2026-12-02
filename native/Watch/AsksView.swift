@@ -43,7 +43,7 @@ struct AsksView: View {
 /// One ask: its question, its context shortened, one button per option; or that it's finished.
 struct AskView: View {
   let screen: WatchAskScreen
-  let answer: (WatchOption) async -> Void
+  let answer: (WatchAsk, WatchOption) async -> Void
   let retry: () async -> Void
   var decisions: () -> Void = {}
 
@@ -53,13 +53,11 @@ struct AskView: View {
         Text(note).font(.footnote).foregroundStyle(.yellow).accessibilityIdentifier("watch-ask-note")
       }
       if let problem = screen.problem {
-        VStack(alignment: .leading, spacing: 4) {
-          Text(problem).font(.footnote).foregroundStyle(.orange)
-          if screen.ask == nil && !screen.finished {
-            Button("Retry") { Task { await retry() } }.accessibilityIdentifier("watch-ask-retry")
-          }
-        }
-        .accessibilityIdentifier("watch-ask-problem")
+        Text(problem).font(.footnote).foregroundStyle(.orange).accessibilityIdentifier("watch-ask-problem")
+      }
+      if let problem = screen.readProblem {
+        Text(problem).font(.footnote).foregroundStyle(.orange).accessibilityIdentifier("watch-ask-read-problem")
+        Button("Retry") { Task { await retry() } }.accessibilityIdentifier("watch-ask-retry")
       }
       if screen.finished {
         Text("No longer open").font(.headline)
@@ -74,7 +72,7 @@ struct AskView: View {
         }
         ForEach(ask.options) { option in
           Button {
-            Task { await answer(option) }
+            Task { await answer(ask, option) }
           } label: {
             VStack(alignment: .leading, spacing: 1) {
               Text(option.label)
@@ -113,26 +111,26 @@ struct AskView: View {
   }
 
   #Preview("A decision") {
-    NavigationStack { AskView(screen: WatchAskScreen(ask: WatchPreviewFixtures.ask), answer: { _ in }, retry: {}) }
+    NavigationStack { AskView(screen: WatchAskScreen(ask: WatchPreviewFixtures.ask), answer: { _, _ in }, retry: {}) }
   }
 
   #Preview("Changed since it loaded") {
     NavigationStack {
       AskView(
-        screen: WatchAskScreen(ask: WatchPreviewFixtures.ask, note: WatchAnswer.changedLine), answer: { _ in },
+        screen: WatchAskScreen(ask: WatchPreviewFixtures.ask, note: WatchAnswer.changedLine), answer: { _, _ in },
         retry: {})
     }
   }
 
   #Preview("Finished") {
     NavigationStack {
-      AskView(screen: WatchAskScreen(finished: true, recorded: "Ship it"), answer: { _ in }, retry: {})
+      AskView(screen: WatchAskScreen(finished: true, recorded: "Ship it"), answer: { _, _ in }, retry: {})
     }
   }
 
   #Preview("Can't be read") {
     NavigationStack {
-      AskView(screen: WatchAskScreen(problem: "Can't reach your iPhone"), answer: { _ in }, retry: {})
+      AskView(screen: WatchAskScreen(readProblem: "Can't reach your iPhone"), answer: { _, _ in }, retry: {})
     }
   }
 #endif

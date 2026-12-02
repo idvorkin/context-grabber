@@ -69,15 +69,17 @@ protocol WatchTransport: Sendable {
   that item's delivery instead. After adding one it waits up to 8 seconds for the sender, then answers `waiting`; the
   watch asks again, under the same id, when that thread opens or refreshes. It also keeps the last 200 ids it took, across launches: a taken id the store has since
   dropped is never added again. It is sent if its thread lists it, else it was deleted on the iPhone. In slice 4 the bridge calls `ChatDecisionsModel.run(.answer(option), on:, from: "watch")`.
-  An answer returns `run`'s outcome (`done`, `alreadyAnswered`, `changed`, `refused`) and
-  is never queued; it carries the `updated_at` the watch showed, so a newer ask comes back as `changed`. A tapped alert's
+  An answer returns `run`'s outcome (`done`, `alreadyAnswered`, `changed`, `refused`), or `unconfirmed` when the POST
+  left with no valid Cockpit reply back (a dropped connection, a timeout, a gateway's page). The asks read and the POST
+  share one 9-second deadline from the request's arrival; past it nothing is sent. An answer is never queued; it carries the `updated_at` the watch showed, so a newer ask comes back as `changed`. A tapped alert's
   ask is read by ID, as the phone's ask screen does.
 - **Watch** uses the `GrabberWatch` target (`com.idvorkin.grabbernative.watchkitapp`, `WKCompanionAppBundleIdentifier`
   `com.idvorkin.grabbernative`), embedded under `Watch/` in the iOS app. Slice 1 adds `GrabberWatchApp`, `PhoneLink`
   and `ThreadsView` under `native/Watch/`, with fixture previews for Chats. The watch keeps the last successful Chats
   rows and update time together in a device-local protected cache. Slice 2 adds `ThreadView` and keeps each thread's last
   copy the same way; only a thread's latest read changes it. Slice 3 adds `ReplySheet` and `WatchOutbox` (WatchRelayKit,
-  host-tested), the in-memory replies and their states. Slice 4 adds `AsksView`/`AskView`.
+  host-tested), the in-memory replies and their states. Slice 4 adds `AsksView`/`AskView` and `WatchAskBook`
+  (WatchRelayKit, host-tested), the asks and ask screens, where only the latest read lands.
 - **Build number** matches the phone's because the stamp-build-number phase covers the watch target
   (an embedded watch app with a different CFBundleVersion fails to install).
 - **OTA** uses the archive that embeds the watch app. The keyed development export needs a key that can provision its

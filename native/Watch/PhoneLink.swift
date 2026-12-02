@@ -36,12 +36,8 @@ final class PhoneLink: NSObject {
   private(set) var outbox = WatchOutbox()
   /// The way that last served a read; nil until one has.
   private var lastRead: WatchPath?
-  /// The open asks, kept when a read fails, and why it did (story 1729).
-  private(set) var asks: [WatchAsk] = []
-  private(set) var asksProblem: String?
-  private(set) var asksLoaded = false
-  /// Each ask screen opened (stories 1720, 1722, 1730–1734, 1741).
-  private(set) var askScreens: [String: WatchAskScreen] = [:]
+  /// The open asks and each ask screen opened (stories 1720, 1722, 1729–1734, 1741).
+  private(set) var decisions = WatchAskBook()
   /// The ask a tapped "New decision" alert names, opened on top of the chats (story 1722).
   var linkedAsk: String?
   private let log = Logger(subsystem: "com.idvorkin.grabbernative.watchkitapp", category: "route")
@@ -118,81 +114,30 @@ final class PhoneLink: NSObject {
   // MARK: Decisions
 
   func loadAsks() async {
+    let read = decisions.startList()
     let routed = await send(.asks)
-    switch routed.reply {
-    case .asks(let rows):
-      asks = rows
-      asksProblem = nil
-      asksLoaded = true
-    case .failed(let why): asksProblem = why
-    case .unavailable: asksProblem = routed.line
-    default: asksProblem = "The iPhone answered the wrong question"
-    }
+    decisions.landList(read, routed)
   }
 
-  /// One ask by id: from a tapped alert, a *Retry*, or after an answer couldn't be confirmed (stories 1722, 1733,
-  /// 1734, 1741). `note` stays over whatever the read finds.
-  func loadAsk(_ id: String, note: String? = nil) async {
-    var screen = askScreens[id] ?? WatchAskScreen(ask: asks.first { $0.id == id })
-    screen.loading = true
-    screen.note = note
-    askScreens[id] = screen
+  /// An ask's screen opened, from the list or a tapped alert: read afresh every time (stories 1722, 1733, 1734).
+  func openAsk(_ id: String) async {
+    decisions.visit(id)
+    await loadAsk(id)
+  }
+
+  /// One ask read by id; what the last tap came to stays over whatever the read finds (story 1741).
+  func loadAsk(_ id: String) async {
+    let read = decisions.startRead(id)
     let routed = await send(.ask(id: id))
-    switch routed.reply {
-    case .ask(_, .open(let ask)):
-      screen.ask = ask
-      screen.finished = false
-      screen.problem = nil
-    case .ask(_, .finished(let recorded)):
-      screen.finished = true
-      screen.recorded = recorded
-      screen.problem = nil
-      asks.removeAll { $0.id == id }
-    case .failed(let why): screen.problem = why
-    case .unavailable: screen.problem = routed.line
-    default: screen.problem = "The iPhone answered the wrong question"
-    }
-    screen.loading = false
-    askScreens[id] = screen
+    decisions.landRead(id, read, routed)
   }
 
   /// One tap answers; nothing waits to be sent later (spec *Decisions*).
   func answer(_ ask: WatchAsk, with option: WatchOption) async {
-    var screen = askScreens[ask.id] ?? WatchAskScreen(ask: ask)
-    guard !screen.sending else { return }
-    screen.sending = true
-    screen.note = nil
-    screen.problem = nil
-    askScreens[ask.id] = screen
+    guard decisions.startAnswer(ask.id) else { return }
     let routed = await send(.answer(ask: ask.id, option: option.key, updatedAt: ask.updatedAt))
-    screen.sending = false
-    switch routed.reply {
-    case .answered(_, .done):
-      screen.finished = true
-      screen.recorded = option.label
-      asks.removeAll { $0.id == ask.id }
-    case .answered(_, .alreadyAnswered):
-      screen.finished = true
-      screen.note = WatchAnswer.alreadyAnsweredLine
-      asks.removeAll { $0.id == ask.id }
-    case .answered(_, .changed(let fresh)):
-      screen.note = WatchAnswer.changedLine
-      if let fresh {
-        screen.ask = fresh
-        if let at = asks.firstIndex(where: { $0.id == ask.id }) { asks[at] = fresh }
-      } else {
-        askScreens[ask.id] = screen
-        return await loadAsk(ask.id, note: WatchAnswer.changedLine)
-      }
-    case .answered(_, .refused(let why)): screen.problem = why
-    case .answered(_, .unconfirmed):
-      askScreens[ask.id] = screen
-      return await loadAsk(ask.id, note: WatchAnswer.unconfirmedLine)
-    case .failed(let why): screen.problem = why
-    case .unavailable: screen.problem = (routed.line ?? "Can't reach your iPhone") + " — not sent"
-    default: screen.problem = "The iPhone answered the wrong question"
-    }
-    askScreens[ask.id] = screen
+    if decisions.landAnswer(ask.id, with: option, routed) { await loadAsk(ask.id) }
+    await loadAsks()
   }
 
   /// A thread's replies still to show under its messages.
@@ -288,16 +233,4 @@ struct WatchThreadView: Codable, Equatable {
   var loading = false
 
   private enum CodingKeys: String, CodingKey { case messages, updatedAt }
-}
-
-/// What an ask's screen shows: the ask, or that it's finished (with the recorded answer when known); a line about the
-/// last tap; why the last read or tap failed.
-struct WatchAskScreen: Equatable {
-  var ask: WatchAsk?
-  var finished = false
-  var recorded: String?
-  var note: String?
-  var problem: String?
-  var loading = false
-  var sending = false
 }

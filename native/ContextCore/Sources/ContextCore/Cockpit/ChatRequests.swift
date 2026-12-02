@@ -85,6 +85,24 @@ extension ChatWire {
 extension ChatDecisions {
   public typealias Transport = ChatMove.Transport
 
+  /// Whether a verb's answer settles it: the Cockpit's own JSON, or a plain refusal (4xx but a timeout). A gateway's
+  /// page, or any other body, leaves it open whether the verb landed.
+  public static func settles(status: Int?, body: Data) -> Bool {
+    guard let status else { return false }
+    if (400..<500).contains(status) { return status != 408 }
+    let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any]
+    return json?["ok"] is Bool
+  }
+
+  /// Whether a send that threw never reached the Cockpit: no connection was made.
+  public static func neverSent(_ error: Error) -> Bool {
+    switch (error as? URLError)?.code {
+    case .notConnectedToInternet, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .secureConnectionFailed:
+      return true
+    default: return false
+    }
+  }
+
   public static func listRequest(cockpit: String) throws -> URLRequest {
     guard URL(string: cockpit)?.host != nil else { throw URLError(.badURL) }
     return try ChatWire.get(cockpit, "/asks")

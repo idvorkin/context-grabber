@@ -20,7 +20,7 @@ struct GrabberWatchApp: App {
           refresh: {
             await phone.refresh()
             await phone.loadAsks()
-          }, asksCount: phone.asksLoaded ? phone.asks.count : nil
+          }, asksCount: phone.decisions.loaded ? phone.decisions.asks.count : nil
         )
         .navigationDestination(for: WatchScreen.self) { screen in
           switch screen {
@@ -34,20 +34,18 @@ struct GrabberWatchApp: App {
             )
             .task { await phone.open(thread.key) }
           case .decisions:
-            AsksView(asks: phone.asks, loaded: phone.asksLoaded, problem: phone.asksProblem) { await phone.loadAsks() }
-              .task { await phone.loadAsks() }
+            AsksView(
+              asks: phone.decisions.asks, loaded: phone.decisions.loaded, problem: phone.decisions.problem
+            ) { await phone.loadAsks() }
+            .task { await phone.loadAsks() }
           case .ask(let id):
             AskView(
-              screen: phone.askScreens[id] ?? WatchAskScreen(ask: phone.asks.first { $0.id == id }),
-              answer: { option in
-                if let ask = phone.askScreens[id]?.ask ?? phone.asks.first(where: { $0.id == id }) {
-                  await phone.answer(ask, with: option)
-                }
-              },
+              screen: phone.decisions.screen(id),
+              answer: { ask, option in await phone.answer(ask, with: option) },
               retry: { await phone.loadAsk(id) },
               decisions: { phone.path = [.decisions] }
             )
-            .task { if phone.askScreens[id] == nil { await phone.loadAsk(id) } }
+            .task(id: id) { await phone.openAsk(id) }
           }
         }
       }
@@ -62,7 +60,7 @@ struct GrabberWatchApp: App {
         guard let id else { return }
         phone.path = [.ask(id)]
         phone.linkedAsk = nil
-        Task { await phone.loadAsk(id) }
+        Task { await phone.openAsk(id) }
       }
     }
   }

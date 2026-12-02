@@ -62,6 +62,9 @@ An answer never waits to be sent later, as on the iPhone:
 - *Changed since it loaded:* the watch says "This decision changed since it loaded — look again" and shows the ask as
   it now is, for a fresh tap.
 
+Opening an ask reads it again and clears an earlier visit's lines. While it stays open, a tap's result stays until the
+next tap. Any failed read offers *Retry*. An answer the iPhone can't send in the time the watch waits isn't sent.
+
 The watch can't copy text, so an error it shows can be copied from Grabber on the iPhone when the iPhone was reached.
 
 **Notifications.** When the iPhone gets a "New decision" alert and Igor isn't using it, the watch shows the alert, as

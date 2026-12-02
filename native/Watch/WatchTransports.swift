@@ -24,7 +24,10 @@ struct RelayTransport: WatchTransport {
       session.sendMessage(
         message,
         replyHandler: { answer in
-          finish((try? WatchRelay.reply(from: answer)) ?? .failed(reason: "The iPhone's answer was garbled"))
+          if let reply = try? WatchRelay.reply(from: answer) { return finish(reply) }
+          // An answer may have got through, so a garbled reply to one is nothing certain (story 1741).
+          if case .answer = request { return finish(.unavailable(.noReply)) }
+          finish(.failed(reason: "The iPhone's answer was garbled"))
         },
         errorHandler: { error in
           let code = (error as NSError).code

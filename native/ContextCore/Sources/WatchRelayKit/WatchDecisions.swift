@@ -85,6 +85,7 @@ public enum WatchAnswer: Codable, Equatable, Sendable {
   public static let alreadyAnsweredLine = "Already answered elsewhere"
   public static let changedLine = "This decision changed since it loaded — look again"
   public static let unconfirmedLine = "Couldn't confirm your answer"
+  static let wrongLine = "The iPhone answered the wrong question"
 }
 
 /// A "New decision" alert's ask, as the phone's alert names it (`AskPush` in ContextCore, which the watch doesn't

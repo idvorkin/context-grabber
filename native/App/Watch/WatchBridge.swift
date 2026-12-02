@@ -37,7 +37,8 @@
     }
 
     /// The answer to one request from the watch.
-    private func answer(_ request: WatchRequest) async -> Answer {
+    /// `deadline`: when the watch's wait leaves no more time to ask the Cockpit, counted from the request's arrival.
+    private func answer(_ request: WatchRequest, by deadline: ContinuousClock.Instant) async -> Answer {
       switch request {
       case .threads:
         guard let rows = await chat.readWatchThreads(timeout: WatchRelay.cockpitTimeout) else { return .offCockpit }
@@ -47,56 +48,73 @@
       case .reply(let thread, let id, let text):
         return await reply(text, to: thread, id: id)
       case .asks:
-        if let off = await readAsks() { return Self.answer(off) }
+        if let unread = await readAsks(by: deadline) { return unread }
         return Answer(reply: .asks(chat.decisions.asks.map(WatchAsk.init)))
       case .ask(let id):
-        if let off = await readAsks() { return Self.answer(off) }
+        if let unread = await readAsks(by: deadline) { return unread }
         // Only open asks are listed: one not among them is finished. The list carries no recorded answer.
         return Answer(
           reply: .ask(
             id: id, chat.decisions.asks.first { $0.id == id }.map { .open(WatchAsk($0)) } ?? .finished(recorded: nil)))
       case .answer(let id, let option, let updatedAt):
-        return Self.answer(await answer(id, option: option, updatedAt: updatedAt))
+        return await answer(id, option: option, updatedAt: updatedAt, by: deadline)
       }
     }
 
-    /// A decision reply as an Answer: its only `.failed` is the phone with no Cockpit address.
-    private static func answer(_ reply: WatchReply) -> Answer {
-      if case .failed = reply { return Answer(reply: reply, failure: "no_address") }
-      return Answer(reply: reply)
-    }
-
-    /// The open asks read afresh; nil when they were, else why not: off the Cockpit, or the phone's own refusal.
-    private func readAsks() async -> WatchReply? {
+    /// The open asks read afresh; nil when they were, else the answer that says why not. A read a tap on the phone
+    /// overtook is made once more.
+    private func readAsks(by deadline: ContinuousClock.Instant) async -> Answer? {
       let decisions = chat.decisions
-      guard decisions.cockpit != ChatCockpit.nowhere else { return .failed(reason: ChatCockpit.noAddress) }
-      guard !chat.inbox.offline else { return .unavailable(.phoneOffCockpit) }
-      if await decisions.refresh(reason: "watch") { return nil }
-      return .unavailable(.phoneOffCockpit)
+      guard decisions.cockpit != ChatCockpit.nowhere else {
+        return Answer(reply: .failed(reason: ChatCockpit.noAddress), failure: "no_address")
+      }
+      for _ in 1...2 {
+        guard let timeout = WatchAnswerPost.timeLeft(until: deadline) else { return .offCockpit }
+        switch await decisions.read(reason: "watch", timeout: timeout) {
+        case .fresh: return nil
+        case .dropped: continue
+        case .away: return .offCockpit
+        case .failed(let why, let code):
+          return Answer(reply: .failed(reason: "Couldn't read the decisions from the Cockpit: \(why)"), failure: code)
+        }
+      }
+      return Answer(reply: .failed(reason: "The decisions changed on the iPhone — try again"), failure: "dropped")
     }
 
     /// One tap's answer, through the phone's own decision rules (`ChatDecisionsModel.run`, from "watch"); never
     /// queued (stories 1720, 1730–1732). The version the watch showed decides *changed* before anything is sent.
-    private func answer(_ id: String, option key: String, updatedAt: String) async -> WatchReply {
+    private func answer(
+      _ id: String, option key: String, updatedAt: String, by deadline: ContinuousClock.Instant
+    ) async -> Answer {
+      func answered(_ answer: WatchAnswer) -> Answer { Answer(reply: .answered(ask: id, answer)) }
       let decisions = chat.decisions
       // Phone offline: not sent, said as the phone off the Cockpit, which an answer never tries another way after.
-      if let off = await readAsks() {
-        if case .unavailable = off { return off }
-        if case .failed(let why) = off { return .answered(ask: id, .refused(why)) }
+      if let unread = await readAsks(by: deadline) {
+        guard case .failed(let why) = unread.reply else { return unread }
+        return Answer(reply: .answered(ask: id, .refused("\(why) — not sent")), failure: unread.failure)
       }
-      guard let ask = decisions.asks.first(where: { $0.id == id }) else { return .answered(ask: id, .alreadyAnswered) }
-      guard ask.updatedAt == updatedAt else { return .answered(ask: id, .changed(WatchAsk(ask))) }
+      guard let ask = decisions.asks.first(where: { $0.id == id }) else { return answered(.alreadyAnswered) }
+      guard ask.updatedAt == updatedAt else { return answered(.changed(WatchAsk(ask))) }
       guard let option = ask.options.first(where: { $0.key == key }) else {
-        return .answered(ask: id, .refused("that option is no longer offered"))
+        return answered(.refused("that option is no longer offered"))
       }
-      guard let outcome = await decisions.run(.answer(option), on: ask, from: "watch") else {
-        return .answered(ask: id, .refused("an answer to this ask is already on its way"))
+      let post = WatchAnswerPost(deadline: deadline)
+      guard
+        let outcome = await decisions.run(
+          .answer(option), on: ask, from: "watch", transport: { try await post.send($0) })
+      else {
+        return answered(.refused("an answer to this ask is already on its way"))
       }
       switch outcome {
-      case .done: return .answered(ask: id, .done)
-      case .alreadyAnswered: return .answered(ask: id, .alreadyAnswered)
-      case .changed(let fresh): return .answered(ask: id, .changed(fresh.map(WatchAsk.init)))
-      case .refused(let why): return .answered(ask: id, .refused(why))
+      case .done: return answered(.done)
+      case .alreadyAnswered: return answered(.alreadyAnswered)
+      case .changed(let fresh): return answered(.changed(fresh.map(WatchAsk.init)))
+      case .refused(let why):
+        switch post.state {
+        case .unsettled: return answered(.unconfirmed)
+        case .notSent: return .offCockpit
+        case .unused, .settled: return answered(.refused(why))
+        }
       }
     }
 
@@ -211,7 +229,7 @@
     private func logReply(_ request: WatchRequest?, answer: Answer, encoded: Bool) {
       let reason: String?
       switch answer.reply {
-      case .threads, .messages, .delivery, .asks, .ask, .answered: reason = encoded ? nil : "encoding"
+      case .threads, .messages, .delivery, .asks, .ask, .answered: reason = encoded ? answer.failure : "encoding"
       case .failed: reason = answer.failure
       case .unavailable(let unavailable): reason = unavailable.rawValue
       }
@@ -266,10 +284,11 @@
     ) {
       let request = try? WatchRelay.request(from: message)
       let reply = UncheckedReply(send: replyHandler)
+      let deadline = ContinuousClock.now + .seconds(WatchRelay.cockpitTimeout)
       Task { @MainActor in
         let answer: Answer
         if let request {
-          answer = await self.answer(request)
+          answer = await self.answer(request, by: deadline)
         } else {
           answer = Answer(
             reply: .failed(reason: "The iPhone didn't understand the watch"), failure: "garbled_request")
@@ -277,6 +296,38 @@
         let message = try? WatchRelay.message(answer.reply)
         self.logReply(request, answer: answer, encoded: message != nil)
         reply.send(message ?? [:])
+      }
+    }
+  }
+
+  /// One answer's POST inside what is left of the watch's wait, and whether the Cockpit settled it.
+  @MainActor
+  private final class WatchAnswerPost {
+    enum State { case unused, notSent, unsettled, settled }
+
+    private(set) var state = State.unused
+    private let deadline: ContinuousClock.Instant
+
+    init(deadline: ContinuousClock.Instant) { self.deadline = deadline }
+
+    /// Seconds left to ask the Cockpit; nil when there is too little to start.
+    static func timeLeft(until deadline: ContinuousClock.Instant) -> TimeInterval? {
+      let left = (deadline - .now) / .seconds(1)
+      return left >= 1 ? left : nil
+    }
+
+    func send(_ request: URLRequest) async throws -> (Data, Int?) {
+      state = .notSent
+      guard let timeout = Self.timeLeft(until: deadline) else { throw URLError(.timedOut) }
+      var request = request
+      request.timeoutInterval = timeout
+      do {
+        let (data, status) = try await ChatDecisionsModel.transport(request)
+        state = ChatDecisions.settles(status: status, body: data) ? .settled : .unsettled
+        return (data, status)
+      } catch {
+        if !ChatDecisions.neverSent(error) { state = .unsettled }
+        throw error
       }
     }
   }
