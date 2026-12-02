@@ -4077,7 +4077,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1716:
 
 - **Summary:** Typing in an ask's thread on the iPhone leaves the screen readable
-- **Status:** in progress (#1595)
+- **Status:** implemented in [b2fe8cca](https://github.com/idvorkin/context-grabber/commit/b2fe8cca); verified on the iPhone 17 simulator by `ChatDecisionUITests.testTypingInAnAsksThreadFoldsTheCardAndHidesTheMicRow` (the chat UI suite otherwise green but for the known `ChatThreadPiecesUITests` failure, bead context-grabber-ad0w); on the phone after the next install
 - **Spec:** [Chat decision cards — While he types in the thread](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 - **Issues:** [#1595](https://github.com/idvorkin/context-grabber/issues/1595)
 
