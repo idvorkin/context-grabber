@@ -46,7 +46,8 @@ a new, empty chat with the keyboard up. The chat list never shows on the way, by
 straight on its destination, and it isn't under the new chat either (Igor, 2026-12-02, on the first build: *"it needs
 to jump me straight to a new chat instead of going through the inbox"*): Back, or the swipe from the edge, from a new
 chat nothing has been sent from goes straight back to the home screen. Once its first message has gone it is a thread
-like any other, and Back still returns to the home screen. It shows on the iPhone and the iPad; the Mac keeps its New
+like any other, and Back still returns to the home screen. A new-chat link that comes while it is up keeps what I am
+still writing, or puts a fresh new chat in its place once a message has gone; Back is the home screen either way. It shows on the iPhone and the iPad; the Mac keeps its New
 Chat menu item instead.
 
 **Not just a list** (Igor, 2026-10-07, #189: *"rework the home screen so it's not just a list"*; he chose the

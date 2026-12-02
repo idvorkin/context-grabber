@@ -2320,11 +2320,51 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 
 ---
 
+### User Story 720:
+
+- **Summary:** Back from a chat sent from the home screen's + is the home screen
+- **Status:** native app only: implemented in [84d4e9316](https://github.com/idvorkin/context-grabber/commit/84d4e9316); verified by `LinksDirectUITests.testHomePlusBackAfterSendingReturnsHome` passing on the iPhone 17 simulator against the fake Cockpit; the phone in the next install
+- **Issues:** bead context-grabber-b639 (Back from the new chat landed on the chat list)
+- **Spec:** [The home screen](../superpowers/specs/2026-10-06-native-home-screen-design.md)
+
+#### Use Case:
+- **As someone** who started a chat from the home screen's +
+- **I want** Back to return to the home screen after my first message has gone
+- **so that** sending a message doesn't put the chat list between me and where I started
+
+#### Acceptance Criteria:
+- **Scenario:** Back from a chat sent from the home screen's + is the home screen
+- **Given:** I tapped the home screen's + and sent the first message, so the new chat is now its thread
+- **When:** I tap Back, or swipe from the screen's left edge
+- **Then:** I'm on the home screen again, and the chat list never shows
+
+---
+
+### User Story 589:
+
+- **Summary:** Back from the home screen's unsent new chat is the home screen
+- **Status:** native app only: implemented in [84d4e9316](https://github.com/idvorkin/context-grabber/commit/84d4e9316); verified by `LinksDirectUITests.testHomePlusBackReturnsHomeNeverTheList` (failed before: Back showed the list; passes after) on the iPhone 17 simulator; the phone in the next install
+- **Issues:** bead context-grabber-b639 (Back from the new chat landed on the chat list)
+- **Spec:** [The home screen](../superpowers/specs/2026-10-06-native-home-screen-design.md)
+
+#### Use Case:
+- **As someone** who started a chat from the home screen's +
+- **I want** Back to return to the home screen
+- **so that** I don't go through the chat list I never opened
+
+#### Acceptance Criteria:
+- **Scenario:** Back from the home screen's unsent new chat is the home screen
+- **Given:** I tapped the home screen's + and the new chat is up, with nothing sent from it
+- **When:** I tap Back, or swipe from the screen's left edge
+- **Then:** I'm on the home screen again; the chat list never shows, because it was never under the new chat
+
+---
+
 ### User Story 579:
 
 - **Summary:** A + on the home screen starts a new chat in one tap
-- **Status:** native app only: implemented in [c5de8c734](https://github.com/idvorkin/context-grabber/commit/c5de8c734); verified by `LinksDirectUITests.testHomePlusStartsANewChatNeverShowingTheList` passing on the iPhone 17 simulator (the + tapped on the home screen: the new chat came up with the keyboard, the chat list never showed); Back to the home screen in [84d4e9316](https://github.com/idvorkin/context-grabber/commit/84d4e9316), verified by `LinksDirectUITests.testHomePlusBackReturnsHomeNeverTheList` (failed before: Back showed the list; passes after) on the iPhone 17 simulator; the phone in the next install
-- **Issues:** [#1604](https://github.com/idvorkin/context-grabber/issues/1604), bead context-grabber-b639 (Back from the new chat landed on the chat list)
+- **Status:** native app only: implemented in [c5de8c734](https://github.com/idvorkin/context-grabber/commit/c5de8c734); verified by `LinksDirectUITests.testHomePlusStartsANewChatNeverShowingTheList` passing on the iPhone 17 simulator (the + tapped on the home screen: the new chat came up with the keyboard, the chat list never showed); the phone in the next install
+- **Issues:** [#1604](https://github.com/idvorkin/context-grabber/issues/1604)
 - **Spec:** [The home screen](../superpowers/specs/2026-10-06-native-home-screen-design.md)
 
 #### Use Case:
@@ -2337,11 +2377,6 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 - **Given:** the app shows its home screen on the iPhone or iPad
 - **When:** I tap the + in its bottom right corner
 - **Then:** Chat comes up already on a new, empty chat with the keyboard up, and no other screen shows first
-
-- **Scenario:** Back from the home screen's new chat
-- **Given:** I tapped the home screen's + and the new chat is up, with nothing sent from it
-- **When:** I tap Back, or swipe from the screen's left edge
-- **Then:** I'm on the home screen again; the chat list never shows, because it was never under the new chat
 
 ---
 
@@ -2368,7 +2403,7 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 ### User Story 577:
 
 - **Summary:** A link lands straight on its destination, with no screen in between
-- **Status:** native app only: implemented in [2a78ca9e8](https://github.com/idvorkin/context-grabber/commit/2a78ca9e8); verified by `HomeStackTests` (host: a new-chat link with Chat in front opens in place, from home at once, with Chat under another screen it still closes that one) and `LinksDirectUITests` passing on the iPhone 17 simulator (the link through iOS: from Chat the list never left and nothing else showed before *New chat*); its cases from a thread opened from the list or by a link, and from a new chat already sent from, run against the fake Cockpit in `scripts/native/test-chat-ui.sh` and are not yet run; the phone in the next install
+- **Status:** native app only: implemented in [2a78ca9e8](https://github.com/idvorkin/context-grabber/commit/2a78ca9e8); verified by `HomeStackTests` (host: a new-chat link with Chat in front opens in place, from home at once, with Chat under another screen it still closes that one) and `LinksDirectUITests` passing on the iPhone 17 simulator (the link through iOS: from Chat the list never left and nothing else showed before *New chat*); its cases from a thread opened from the list or by a link, and from a new chat already sent from, run against the fake Cockpit in `scripts/native/test-chat-ui.sh` and are not yet run; a new chat being written from the home screen's + stays as it is, verified by `LinksDirectUITests.testStartAChatKeepsTheHomePlusDraft` passing on the iPhone 17 simulator; the phone in the next install
 - **Issues:** [#1578](https://github.com/idvorkin/context-grabber/issues/1578)
 - **Spec:** [Links](../superpowers/specs/2026-10-06-native-links-design.md)
 

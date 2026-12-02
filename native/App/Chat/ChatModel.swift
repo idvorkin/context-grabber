@@ -33,9 +33,9 @@ final class ChatModel: ObservableObject {
   /// The open new chat's first message has gone, so it is a thread now and no longer a new chat to keep.
   private var newChatSent = false
   /// Story 579, bead context-grabber-b639: the new chat is Chat's first screen (the home screen's +), with no list
-  /// under it, so Back from it is the home screen. Any other opening of Chat puts the list back.
+  /// under it, so Back from it is the home screen. Opening Chat's list, a thread or an ask puts the list back.
   @Published private(set) var newChatAtRoot = false
-  /// Chat opened some other way, or closed: the list is its first screen again.
+  /// Chat opened some other way, or gone from the screen: the list is its first screen again.
   func leaveNewChatRoot() {
     if newChatAtRoot { newChatAtRoot = false }
   }
@@ -937,7 +937,10 @@ final class ChatModel: ObservableObject {
     if shown { newChatShownFor = newChatTap }
     log.event(
       "chat",
-      ["action": shown ? "new_chat_shown" : "new_chat_gone", "landed": landed ?? "", "flag": newChatOpen])
+      [
+        "action": shown ? "new_chat_shown" : "new_chat_gone", "landed": landed ?? "",
+        "flag": newChatOpen || newChatAtRoot,
+      ])
   }
 
   /// #1365: a + whose new chat never came on screen, with the state that explains it. Only the latest tap reports.
@@ -946,7 +949,7 @@ final class ChatModel: ObservableObject {
     log.event(
       "chat",
       [
-        "action": "new_chat_not_shown", "from": source, "was_open": wasOpen, "flag": newChatOpen,
+        "action": "new_chat_not_shown", "from": source, "was_open": wasOpen, "flag": newChatOpen || newChatAtRoot,
         "list": listOnScreen, "thread": openThread ?? "",
       ])
   }

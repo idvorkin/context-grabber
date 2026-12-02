@@ -116,7 +116,7 @@ final class LinksDirectUITests: XCTestCase {
     XCTAssertTrue(app.keyboards.firstMatch.appears(within: 5), "the keyboard is up: \(app.debugDescription)")
   }
 
-  /// Story 579, bead context-grabber-b639: the chat list isn't under the home screen's new chat, so Back from it, with
+  /// Story 589, bead context-grabber-b639: the chat list isn't under the home screen's new chat, so Back from it, with
   /// nothing sent, is the home screen again. On 4349 Back landed on the list ("going through the inbox").
   func testHomePlusBackReturnsHomeNeverTheList() throws {
     let app = XCUIApplication.forTests()
@@ -128,6 +128,53 @@ final class LinksDirectUITests: XCTestCase {
     let back = app.navigationBars["New chat"].buttons.element(boundBy: 0)
     XCTAssertTrue(back.appears(within: 5), app.debugDescription)
     back.tap()
+    assertLandsHome(app, "home-plus-back")
+  }
+
+  /// Story 577: a new-chat link while the home screen's new chat is being written keeps it, and Back is still home.
+  func testStartAChatKeepsTheHomePlusDraft() throws {
+    let app = XCUIApplication.forTests()
+    app.launch()
+    let plus = app.buttons["home-new-chat"]
+    XCTAssertTrue(plus.appears(within: 15), app.debugDescription)
+    plus.tap()
+    let field = messageField(app)
+    XCTAssertTrue(field.appears(within: 10), app.debugDescription)
+    field.tap()
+    field.typeText("Still writing this")
+    openWarm(newChat)
+    XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
+    sleep(2)
+    let written = app.descendants(matching: .any).matching(NSPredicate(format: "value == %@", "Still writing this"))
+    XCTAssertTrue(written.firstMatch.exists, app.debugDescription)
+    app.navigationBars["New chat"].buttons.element(boundBy: 0).tap()
+    assertLandsHome(app, "home-plus-draft-back")
+  }
+
+  /// Story 720: the first message gone, the screen is its thread, and Back from it is the home screen.
+  func testHomePlusBackAfterSendingReturnsHome() throws {
+    let app = launch(cockpit: try cockpit())
+    let plus = app.buttons["home-new-chat"]
+    XCTAssertTrue(plus.appears(within: 15), app.debugDescription)
+    plus.tap()
+    let field = messageField(app)
+    XCTAssertTrue(field.appears(within: 10), app.debugDescription)
+    field.tap()
+    let first = "Home plus \(Int(Date().timeIntervalSince1970))"
+    field.typeText(first)
+    app.buttons["Send"].tap()
+    let bar = app.navigationBars[first]
+    XCTAssertTrue(bar.appears(within: 10), "the new chat landed: \(app.debugDescription)")
+    bar.buttons.element(boundBy: 0).tap()
+    assertLandsHome(app, "home-plus-sent-back")
+  }
+
+  private func messageField(_ app: XCUIApplication) -> XCUIElement {
+    app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "Message Larry")).firstMatch
+  }
+
+  /// After a Back from the home screen's new chat: the home screen comes up, the chat list never on the way.
+  private func assertLandsHome(_ app: XCUIApplication, _ name: String) {
     var seen: [String] = []
     let deadline = Date().addingTimeInterval(6)
     while Date() < deadline {
@@ -137,7 +184,7 @@ final class LinksDirectUITests: XCTestCase {
       if seen.last != now { seen.append(now) }
       if now == "home" { break }
     }
-    shot(app, "home-plus-back")
+    shot(app, name)
     XCTAssertFalse(seen.contains("chat list"), "Back never showed the chat list: \(seen)")
     XCTAssertEqual(seen.last, "home", "Back landed on the home screen: \(seen) \(app.debugDescription)")
   }

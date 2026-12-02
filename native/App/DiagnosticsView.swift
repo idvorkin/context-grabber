@@ -190,7 +190,10 @@ struct DiagnosticsView: View {
         isPresented: Binding(
           get: { model.showInbox },
           set: { if !$0 { model.close(.chat) } })
-      ) { ChatFirstScreen(chat: model.chat, voice: model.chatVoice, logger: model.bugLogger) }
+      ) {
+        ChatFirstScreen(chat: model.chat, voice: model.chatVoice, logger: model.bugLogger)
+          .onDisappear { if !model.showInbox { model.chat.leaveNewChatRoot() } }
+      }
     }
     .fullScreenCover(
       isPresented: Binding(get: { model.gymTimer != nil }, set: { if !$0 { model.closeGymTimer() } }),

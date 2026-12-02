@@ -41,10 +41,11 @@ extension AppModel {
   /// Chat on a new empty chat, as its + (or the mic beside it) would: the hook, the Mac's New Chat
   /// (#745), and the home screen's + (#1604).
   /// `root` (story 579, the home screen's +): with Chat not already up, the new chat is Chat's first screen, so Back
-  /// from it is the home screen, never the list. Chat in a window of its own keeps its list.
+  /// from it is the home screen, never the list. Chat in a window of its own keeps its list. Any new chat asked for while
+  /// that one is up stays in its place.
   func newChat(from source: String, voice: Bool = false, root: Bool = false) {
-    let asRoot = root && !showInbox && !windowHolding(.chat)
-    openInbox(from: source)
+    let asRoot = !windowHolding(.chat) && (showInbox ? chat.newChatAtRoot : root)
+    openInbox(from: source, newChatFirst: asRoot)
     chat.openNewChat(from: source, voice: voice, direct: !asRoot, root: asRoot)
   }
 
