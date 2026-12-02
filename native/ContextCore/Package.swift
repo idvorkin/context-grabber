@@ -82,9 +82,11 @@ let essentialsOnly: [SwiftSetting] = [.define("FOUNDATION_ESSENTIALS_ONLY", .whe
 // The platform-free half of the native app: everything here runs under `swift test` on the Mac (docs/TESTING.md).
 let package = Package(
   name: "ContextCore",
-  platforms: [.iOS(.v18), .macOS(.v14)],
+  platforms: [.iOS(.v18), .macOS(.v14), .watchOS(.v11)],
   products: [
     .library(name: "ContextCore", targets: ["ContextCore"]),
+    // What the Apple Watch app and the phone say to each other (spec 2026-12-02-watch-app-design.md, #1599).
+    .library(name: "WatchRelayKit", targets: ["WatchRelayKit"]),
     // Larry's board changes replayed on a copy of a board and drawn to a PNG, on the Mac (#936; `just board-ops`).
     .executable(name: "board-ops-harness", targets: ["BoardOpsHarness"]),
     // A pulled log's pen touches judged again on the Mac and written as a host fixture (story 1105; `just touch-fixture`).
@@ -107,6 +109,10 @@ let package = Package(
       name: "ContextCore",
       dependencies: ["ChatWireKit", "BoardCore", .target(name: "CSQLite", condition: .when(platforms: [.linux]))],
       exclude: chatWireSources + boardSources),
+    // The watch app's relay through the phone (plan 2026-12-02-watch-app-plan.md): the requests, the trimmed
+    // payloads built from the chat wire, and their WatchConnectivity encoding. Never in the wasm build.
+    .target(name: "WatchRelayKit", dependencies: ["ChatWireKit"]),
+    .testTarget(name: "WatchRelayKitTests", dependencies: ["WatchRelayKit"]),
     .executableTarget(name: "BoardOpsHarness", dependencies: ["ContextCore"]),
     .executableTarget(name: "TouchReplay", dependencies: ["ContextCore"]),
     // The board's rules for the Cockpit's web board: a WASI reactor exporting a small C interface (spec

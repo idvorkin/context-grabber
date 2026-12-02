@@ -26,6 +26,10 @@ final class AppModel: ObservableObject {
   /// Chat with Larry on the Cockpit's threads (spec 2026-10-25); what Igor writes goes out through `inbox`.
   let chat: ChatModel
   private let chatNotifications = ChatNotificationDelegate()
+  #if !targetEnvironment(macCatalyst)
+    /// The Apple Watch app's relay to the Cockpit (#1599): set at the end of launch; not on the Mac.
+    private var watchBridge: WatchBridge?
+  #endif
   /// Everything the app collects, to the Cockpit's archive every few hours (story 270).
   let archive: ArchiveModel
   /// context-grabber-jimz: heart rate to the archive as Health delivers it.
@@ -293,6 +297,9 @@ final class AppModel: ObservableObject {
       .sink { [weak self] window in self?.windowGone(window) }
     runLaunchHooks()
     inbox.refresh(reason: "launch")  // after the hooks, so a fixture is there to read
+    #if !targetEnvironment(macCatalyst)
+      watchBridge = WatchBridge(chat: chat, log: log)
+    #endif
   }
 
   /// What every window reports (#634): one change arrives once per window and means one thing.
