@@ -102,16 +102,25 @@ public enum WatchRelay {
   /// How many of a thread's messages the wrist shows (spec: about ten).
   public static let messageLimit = 10
 
+  /// How long the watch waits for the iPhone's answer, in seconds.
+  public static let replyTimeout: TimeInterval = 12
+
+  /// How long the iPhone waits for the Cockpit on the watch's behalf: under `replyTimeout`, so its answer still arrives.
+  public static let cockpitTimeout: TimeInterval = 9
+
+  /// How far back from the limit `clip` looks for a word's end.
+  private static let clipSlack = 60
+
   /// A thread's last messages, oldest first, without the system rows (moved, opened) the phone shows as dividers.
   public static func lastMessages(_ messages: [ChatMessage], limit: Int = messageLimit) -> [WatchMessage] {
     messages.filter { !$0.isSystem && !ChatSpeaker.isOpener($0) }.suffix(limit).map(WatchMessage.init)
   }
 
-  /// Cut at a word near `limit`, keeping line breaks.
+  /// Cut at a word near `limit`, or at `limit` itself when no word ends near it, keeping line breaks.
   public static func clip(_ text: String, to limit: Int) -> String {
     guard text.count > limit else { return text }
     let head = text.prefix(limit)
-    let cut = head.lastIndex(where: { $0 == " " || $0 == "\n" }).map { head[..<$0] } ?? head
+    let cut = head.suffix(clipSlack).lastIndex(where: { $0 == " " || $0 == "\n" }).map { head[..<$0] } ?? head
     return cut.trimmingCharacters(in: .whitespacesAndNewlines) + "…"
   }
 

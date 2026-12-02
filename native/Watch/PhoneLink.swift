@@ -28,6 +28,9 @@ final class PhoneLink: NSObject {
   /// Each opened thread's last messages and when they landed, kept on disk so a thread opens on what it showed before
   /// (story 1718); its problem when the last read didn't land.
   private(set) var thread: [String: WatchThreadView] = PhoneLink.cachedThreads()
+  /// The screens open over Chats; its last thread is the one showing.
+  var path: [WatchThread] = []
+  private var openIDs: [String: Int] = [:]
   private static let threadsCache = URL.cachesDirectory.appending(path: "watch-threads.json")
   private let log = Logger(subsystem: "com.idvorkin.grabbernative.watchkitapp", category: "route")
 
@@ -65,10 +68,12 @@ final class PhoneLink: NSObject {
 
   /// Read one thread's last messages; the last good copy stays when it can't (stories 1718, 1738).
   func open(_ key: String) async {
-    var view = thread[key] ?? WatchThreadView()
-    view.loading = true
-    thread[key] = view
+    let id = openIDs[key, default: 0] + 1
+    openIDs[key] = id
+    thread[key, default: WatchThreadView()].loading = true
     let routed = await send(.thread(key: key))
+    guard id == openIDs[key] else { return }
+    var view = thread[key] ?? WatchThreadView()
     switch routed.reply {
     case .messages(_, let rows):
       view = WatchThreadView(messages: rows, updatedAt: Date())
@@ -89,6 +94,12 @@ final class PhoneLink: NSObject {
   private static func cachedThreads() -> [String: WatchThreadView] {
     guard let data = try? Data(contentsOf: threadsCache) else { return [:] }
     return (try? JSONDecoder().decode([String: WatchThreadView].self, from: data)) ?? [:]
+  }
+
+  /// The iPhone is back: the list and the thread showing catch up by themselves (story 1735).
+  private func catchUp() {
+    Task { await refresh() }
+    if let key = path.last?.key { Task { await open(key) } }
   }
 
   /// One request, by whichever way answers; never throws.
@@ -120,12 +131,12 @@ extension PhoneLink: WCSessionDelegate {
     _ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?
   ) {
     guard state == .activated else { return }
-    Task { @MainActor in await self.refresh() }
+    Task { @MainActor in self.catchUp() }
   }
 
   nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
     guard session.isReachable else { return }
-    Task { @MainActor in await self.refresh() }
+    Task { @MainActor in self.catchUp() }
   }
 }
 

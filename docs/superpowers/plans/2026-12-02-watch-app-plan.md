@@ -1,6 +1,6 @@
 # Plan: Grabber watch app (#1599)
 
-Spec: [2026-12-02-watch-app-design.md](../specs/2026-12-02-watch-app-design.md). Stories 1717–1743.
+Spec: [2026-12-02-watch-app-design.md](../specs/2026-12-02-watch-app-design.md). Stories 1717–1744.
 
 ## Decision: one transport, two ways — relay first, direct when it exists
 
@@ -46,7 +46,8 @@ protocol WatchTransport: Sendable {
   - On `.noReply` for an answer, `WatchRoute` returns `unconfirmed`, and the screen reads the ask by ID. If direct
     still returns a gateway error and the iPhone serves that read, Igor's next tap starts through the iPhone.
   - When no path can serve a read, the router maps the attempted paths and their reasons to the screen's
-    "Can't reach…" line. When the phone becomes reachable, the watch refreshes and uses the latest request's result.
+    "Can't reach…" line. When the phone becomes reachable, the watch refreshes the list and the thread
+    on screen and uses each one's latest request's result.
 - [Watch relay diagnostics](../../DEBUGGING.md#the-session-log)
 
 ## Shape
@@ -80,7 +81,7 @@ protocol WatchTransport: Sendable {
 
 1. The target builds, embeds and installs; the transport protocol, the relay, the direct stub and the selection with its
    fallback (host-tested); the Chats list (stories 1717, 1723, 1724, 1735, 1738).
-2. A thread's last messages (1718).
+2. A thread's last messages (1718, 1744).
 3. Reply by dictation or quick reply, retry included (1719, 1725–1728).
 4. Decisions with one-tap options, and a notification tap opening the ask (1720, 1722, 1729–1734, 1736, 1741).
 5. When Igor's direct endpoint exists: `DirectTransport` for real, and the phone syncing its address and key (1721, 1737,

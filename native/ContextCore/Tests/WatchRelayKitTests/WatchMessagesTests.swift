@@ -41,6 +41,13 @@ final class WatchMessagesTests: XCTestCase {
     XCTAssertLessThanOrEqual(row.text.count, WatchMessage.textLimit + 1)
   }
 
+  func testALongRunWithNoBreakNearTheLimitKeepsItsText() {
+    let link = WatchMessage(message(1, text: "Look: " + String(repeating: "x", count: 700)))
+    XCTAssertEqual(link.text, "Look: " + String(repeating: "x", count: 594) + "…")
+    let unspaced = WatchMessage(message(2, text: "First\n" + String(repeating: "字", count: 700)))
+    XCTAssertEqual(unspaced.text, "First\n" + String(repeating: "字", count: 594) + "…")
+  }
+
   func testAPictureWithNoTextSaysSo() {
     let row = WatchMessage(ChatMessage(id: "p", ts: "", who: "igor", text: "", attachments: ["a.jpg"]))
     XCTAssertEqual(row.text, "📎 Attachment")

@@ -12,15 +12,6 @@ struct ThreadView: View {
   var body: some View {
     ScrollViewReader { scroller in
       List {
-        if let problem = state.problem {
-          VStack(alignment: .leading, spacing: 2) {
-            Text(problem).font(.footnote).foregroundStyle(.orange)
-            if let updatedAt = state.updatedAt {
-              Text("Updated \(updatedAt, style: .relative) ago").font(.caption2).foregroundStyle(.secondary)
-            }
-          }
-          .accessibilityIdentifier("watch-thread-problem")
-        }
         if state.messages.isEmpty && state.problem == nil {
           Text(state.loading ? "Loading…" : "No messages yet").foregroundStyle(.secondary)
         }
@@ -31,6 +22,20 @@ struct ThreadView: View {
         Button("Refresh", systemImage: "arrow.clockwise") { Task { await refresh() } }
           .disabled(state.loading)
           .accessibilityIdentifier("watch-thread-refresh")
+      }
+      .safeAreaInset(edge: .top) {
+        if let problem = state.problem {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(problem).font(.footnote).foregroundStyle(.orange)
+            if let updatedAt = state.updatedAt {
+              Text("Updated \(updatedAt, style: .relative) ago").font(.caption2).foregroundStyle(.secondary)
+            }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal)
+          .background(.black)
+          .accessibilityIdentifier("watch-thread-problem")
+        }
       }
       .onChange(of: state.messages.last?.id, initial: true) { _, last in
         if let last { scroller.scrollTo(last, anchor: .bottom) }
@@ -66,7 +71,8 @@ struct MessageRow: View {
         id: "2", speaker: "Larry", fromIgor: false,
         text: "Not yet. It'd be mostly the chat: the threads, a thread's last messages, a dictated reply, and the "
           + "Inbox asks with one-tap options.", at: Date(timeIntervalSinceNow: -3700)),
-      WatchMessage(id: "3", speaker: "You", fromIgor: true, text: "Yeah build it.", at: Date(timeIntervalSinceNow: -3600)),
+      WatchMessage(
+        id: "3", speaker: "You", fromIgor: true, text: "Yeah build it.", at: Date(timeIntervalSinceNow: -3600)),
     ]
   }
 

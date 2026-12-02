@@ -35,7 +35,9 @@ long ago. A thread with no messages shows its title, and unread threads are mark
 and release to refresh, even when the list is empty.
 
 **A thread.** Its last messages (about ten), oldest at the top and newest at the bottom, scrolled to the newest. Each
-says who wrote it. Long messages wrap; links show as text. Below them: *Reply*.
+says who wrote it. Long messages wrap; links show as text. Below them:
+*Reply*, and *Refresh*, which reads the thread again. When a read fails, the line saying why (*Neither way* below) and when
+the messages last updated stay in sight above them.
 
 **Replying.** *Reply* opens the watch's own input: dictation first, then scribble and a few quick replies ("Yes",
 "No", "Later", "Thanks"). When he's done, the reply appears in the thread at once, marked as sending, then as sent once
@@ -92,8 +94,8 @@ refresh shows the line and keeps the time of the last successful refresh.
 - "Can't reach the Cockpit or your iPhone": the endpoint failed, and the iPhone is out of reach.
 - "Can't reach the Cockpit": the iPhone was reached, but it can't reach the Cockpit (and the endpoint, if any, failed).
 
-When the iPhone comes back in reach, the lists refresh by themselves. The endpoint is tried again when Igor opens the
-app, opens a screen or pulls to refresh; the watch doesn't keep checking in the background.
+When the iPhone comes back in reach, the lists and the thread on screen refresh by themselves. The endpoint is tried again when Igor opens the
+app, opens a screen, pulls to refresh or taps *Refresh*; the watch doesn't keep checking in the background.
 
 If neither way gives the watch a delivery result, the reply is marked "Couldn't send" in its thread, with *Retry*.
 Only the iPhone holds a waiting reply. A "Couldn't send" reply goes again only when Igor taps *Retry*, and it stays
@@ -127,4 +129,4 @@ and to fall back to the iPhone when it isn't.
 
 ## Stories
 
-[1717–1743](../../stories/02-larry.md#user-story-1717) in *Feeding Larry*.
+[1717–1744](../../stories/02-larry.md#user-story-1717) in *Feeding Larry*.

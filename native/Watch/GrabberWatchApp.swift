@@ -10,7 +10,7 @@ struct GrabberWatchApp: App {
 
   var body: some Scene {
     WindowGroup {
-      NavigationStack {
+      NavigationStack(path: $phone.path) {
         ThreadsView(
           threads: phone.threads, problem: phone.problem, updatedAt: phone.updatedAt, loading: phone.loading,
           refresh: { await phone.refresh() }

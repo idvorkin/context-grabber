@@ -8,7 +8,7 @@ import WatchRelayKit
 import os
 
 /// Through the iPhone: one `sendMessage` with a reply. Out of reach is `.notSent`; sent with nothing back within
-/// 12 seconds (or a send error after it left) is `.noReply`.
+/// `WatchRelay.replyTimeout` (or a send error after it left) is `.noReply`.
 struct RelayTransport: WatchTransport {
   let path = WatchPath.relay
 
@@ -36,7 +36,7 @@ struct RelayTransport: WatchTransport {
           finish(.unavailable(unsent.contains(code) ? .notSent : .noReply))
         })
       Task {
-        try? await Task.sleep(for: .seconds(12))
+        try? await Task.sleep(for: .seconds(WatchRelay.replyTimeout))
         finish(.unavailable(.noReply))
       }
     }

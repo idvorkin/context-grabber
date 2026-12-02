@@ -120,20 +120,22 @@ same tests pass on Linux, but only the Mac's run says the app is right. Left out
 | A UI test | Simulator | that class: `just test-ladder` |
 | What PaperKit or PencilKit does that the whiteboard relies on, an Xcode or iOS update | Simulator | `just native-test-contracts` (below) |
 | Chat or whiteboard on screen | Simulator | `just test-ladder` for the area's classes, `--full` for its suite |
-| Watch Chats, the phone relay and watch installation | Host, simulator or paired devices | [Apple Watch verification](#apple-watch-verification) |
+| Watch Chats, a thread, the phone relay and watch installation | Host, simulator or paired devices | [Apple Watch verification](#apple-watch-verification) |
 | The timer, breathing, Places, the mirror, the card, the Cockpit, the daily strip, the eulogy or the links on screen | Simulator | `just test-ladder` for the feature's own classes (the map below) |
 | Any other screen on screen (a call, an iPad's windows, the home screen itself) | Simulator | the feature's own rows below, or `just test-ladder --all`; the ladder has no map for it and says so |
 | HealthKit, GPS, the audio session, widgets, Live Activities, Shortcuts, the voice bridge, the OLED | Phone | the phone-only rows below, then `just pull-logs` |
 
 ### Apple Watch verification
 
-- **Host.** `just test` runs `WatchRelayKitTests` for the relay envelope, row metadata and order, and routing with
+- **Host.** `just test` runs `WatchRelayKitTests` for the relay envelope, row metadata and order, a thread's
+  last messages (which show, who wrote them, where long ones are cut), and routing with
   scripted transports. The package's Linux rung also runs those tests.
-- **Simulator.** On the Mac, check the Chats layout in its fixture previews and launch `GrabberWatch` on a watchOS
+- **Simulator.** On the Mac, check the Chats and thread layouts in their fixture previews and launch `GrabberWatch` on a watchOS
   simulator in a build lane to check the screen and its no-iPhone state. The iOS simulator build and a device archive
   from `just testflight --archive-only` can establish embedding and a matching build number.
 - **Paired devices.** Use an iPhone and Apple Watch to check the relay with an isolated Cockpit, including pull to
-  refresh, failure and reconnect, and to verify installation from `/builds`. The current build lanes cannot exercise
+  refresh, a thread's messages and *Refresh*, failure (the line in sight, with a hung Cockpit named as the Cockpit) and
+  reconnect with a thread open, and to verify installation from `/builds`. The current build lanes cannot exercise
   a paired iOS and watchOS simulator run (bead `context-grabber-16dt`).
 
 ## Climbing: `just test-ladder`
