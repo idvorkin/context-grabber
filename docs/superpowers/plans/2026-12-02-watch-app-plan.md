@@ -1,6 +1,6 @@
 # Plan: Grabber watch app (#1599)
 
-Spec: [2026-12-02-watch-app-design.md](../specs/2026-12-02-watch-app-design.md). Stories 1717–1744.
+Spec: [2026-12-02-watch-app-design.md](../specs/2026-12-02-watch-app-design.md). Stories 1717–1744 and 1749–1754.
 
 ## Decision: one transport, two ways — relay first, direct when it exists
 
@@ -11,7 +11,7 @@ with an endpoint going direct soon."
 |---|---|---|
 | Reaches the Cockpit | Only from a public endpoint (not built yet): today's Cockpit is a tailnet-only `*.ts.net` host the watch can't join | When the watch can reach the phone and the phone can reach the Cockpit |
 | Address, key | The phone hands them over (application context), never typed on the wrist | The phone's own (`ChatCockpit`) |
-| Outbox, decision rules | Decision rules are the Cockpit's; no outbox, so the watch keeps its in-memory *Retry* | The phone's: the outbox for replies, `ChatDecisionsModel.run` for answers, which never queue |
+| Outbox, decision rules | Decision rules are the Cockpit's; no outbox, so the watch keeps its in-memory *Retry* | The phone's: the outbox for replies and new chats, `ChatDecisionsModel.run` for answers, which never queue |
 | Phone away | Works | Doesn't; the watch says so |
 
 Both sit behind one protocol, so the screens never know which one served a request:
@@ -38,7 +38,7 @@ protocol WatchTransport: Sendable {
 - `WatchRoute` (WatchRelayKit, host-tested): the selection. In slice 5 the direct config is a URL and key synced by
   the phone in the WatchConnectivity application context. Slice 1 uses the relay alone in the app. An application result
   (`.failed`, or an answer's outcome such as `alreadyAnswered`) ends the attempt.
-  - With both paths configured, reads try direct first and fall back on any `.unavailable`. Slice 3 adds replies that
+  - With both paths configured, reads try direct first and fall back on any `.unavailable`. Slice 3 adds replies, and slice 6 new chats, that
     follow the same path order and keep the same ID on both paths and on *Retry*.
   - Slice 4 tracks the path that served the last read for use when sending an answer. With both paths configured,
     an answer starts on that path (direct before the first
@@ -74,6 +74,10 @@ protocol WatchTransport: Sendable {
   share one 9-second deadline from the request's arrival; past it nothing is sent. An answer is never queued; it carries the `updated_at` the watch showed, so a newer ask comes back as `changed`. The
   Cockpit has no single-ask endpoint: an ask read by ID is looked up among the open asks, and one not there is finished
   with no recorded answer.
+  In slice 6 a new chat is added to the same outbox with no thread, through the Inbox's own add rather than
+  `ChatModel.send`, so the iPhone's new-chat screen is untouched. Its id joins the taken ids, and the bridge also keeps
+  the threads the last 50 new chats landed in, so a *Retry* after the outbox dropped the item still opens the thread.
+  A taken id with neither answers `unknown`.
 - **Watch** uses the `GrabberWatch` target (`com.idvorkin.grabbernative.watchkitapp`, `WKCompanionAppBundleIdentifier`
   `com.idvorkin.grabbernative`), embedded under `Watch/` in the iOS app. Slice 1 adds `GrabberWatchApp`, `PhoneLink`
   and `ThreadsView` under `native/Watch/`, with fixture previews for Chats. The watch keeps the last successful Chats
@@ -81,6 +85,8 @@ protocol WatchTransport: Sendable {
   copy the same way; only a thread's latest read changes it. Slice 3 adds `ReplySheet` and `WatchOutbox` (WatchRelayKit,
   host-tested), the in-memory replies and their states. Slice 4 adds `AsksView`/`AskView` and `WatchAskBook`
   (WatchRelayKit, host-tested), the asks and ask screens, where only the latest read lands.
+  Slice 6 adds `WatchNewChat` (WatchRelayKit, host-tested), the one new chat under way, in memory. Refreshing Chats
+  asks again about a waiting one, under its same id.
 - **Build number** matches the phone's because the stamp-build-number phase covers the watch target
   (an embedded watch app with a different CFBundleVersion fails to install).
 - **OTA** uses the archive that embeds the watch app. The keyed development export needs a key that can provision its
@@ -95,6 +101,7 @@ protocol WatchTransport: Sendable {
 4. Decisions with one-tap options, and a notification tap opening the ask (1720, 1722, 1729–1734, 1736, 1741).
 5. When Igor's direct endpoint exists: `DirectTransport` for real, and the phone syncing its address and key (1721, 1737,
    1739, 1740, 1742, 1743).
+6. *New chat* on Chats (1749–1754).
 
 ## Verification
 
