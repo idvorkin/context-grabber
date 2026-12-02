@@ -2320,6 +2320,26 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 
 ---
 
+### User Story 579:
+
+- **Summary:** A + on the home screen starts a new chat in one tap
+- **Status:** native app only: implemented in [c5de8c734](https://github.com/idvorkin/context-grabber/commit/c5de8c734); verified by `LinksDirectUITests.testHomePlusStartsANewChatNeverShowingTheList` passing on the iPhone 17 simulator (the + tapped on the home screen: the new chat came up with the keyboard, the chat list never showed); the phone in the next install
+- **Issues:** [#1604](https://github.com/idvorkin/context-grabber/issues/1604)
+- **Spec:** [The home screen](../superpowers/specs/2026-10-06-native-home-screen-design.md)
+
+#### Use Case:
+- **As someone** on Grabber's home screen who wants to say something to Larry
+- **I want** a + right there that starts a new chat
+- **so that** I don't have to open Chat and then tap its + first
+
+#### Acceptance Criteria:
+- **Scenario:** Tap the home screen's +
+- **Given:** the app shows its home screen on the iPhone or iPad
+- **When:** I tap the + in its bottom right corner
+- **Then:** Chat comes up already on a new, empty chat with the keyboard up, and no other screen shows first
+
+---
+
 ### User Story 578:
 
 - **Summary:** Start a chat from the home screen opens Chat already on the new chat

@@ -39,6 +39,12 @@ lines are gone, since every row is ported by definition. Anything that sits abov
 (a strip, a summary) stays above them. When every launcher is hidden, the home screen says so in one quiet line
 and points at Settings.
 
+**A + for a new chat** (Igor, 2026-12-02, #1604: *"add the plus button to the main screen so I can plus right from the
+main screen of the app"*). A round + floats in the home screen's bottom right corner, clear of the mini player in the
+bottom left, and stays put while the launchers scroll under it. It does what Chat's own + does: Chat comes up already on
+a new, empty chat with the keyboard up. The chat list never shows on the way, by the links rule that a tap lands
+straight on its destination. It shows on the iPhone and the iPad; the Mac keeps its New Chat menu item instead.
+
 **Not just a list** (Igor, 2026-10-07, #189: *"rework the home screen so it's not just a list"*; he chose the
 *Today first* layout). Under the usage strip and What's new:
 
@@ -275,6 +281,7 @@ Order, hiding and Reset in Settings work as before.
 ## Acceptance criteria
 
 - The home screen shows only the launchers (and anything placed above them), with a Settings tile after them and nothing above the first card but the status bar.
+- On the iPhone and iPad, a + in the bottom right corner of the home screen opens Chat already on a new chat with the keyboard up; no other screen shows on the way (#1604).
 - Hiding a row through Settings removes it from the home screen; after a relaunch it is still hidden.
 - Moving a row through Settings moves it on the home screen; after a relaunch the order holds.
 - On the Mac, dragging a launcher with the pointer and dropping it on another row moves it to that place in the list
