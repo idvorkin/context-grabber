@@ -84,7 +84,7 @@ struct DiagnosticsView: View {
       .overlay(alignment: .bottomTrailing) {
         if !ProcessInfo.processInfo.isMacCatalystApp {
           Button {
-            model.newChat(from: "home_plus")
+            model.newChat(from: "home_plus", root: true)
           } label: {
             Image(systemName: "plus")
               .font(.title2.weight(.semibold))
@@ -190,7 +190,10 @@ struct DiagnosticsView: View {
         isPresented: Binding(
           get: { model.showInbox },
           set: { if !$0 { model.close(.chat) } })
-      ) { ChatListView(chat: model.chat, voice: model.chatVoice, logger: model.bugLogger) }
+      ) {
+        ChatFirstScreen(chat: model.chat, voice: model.chatVoice, logger: model.bugLogger)
+          .onDisappear { if !model.showInbox { model.chat.leaveNewChatRoot() } }
+      }
     }
     .fullScreenCover(
       isPresented: Binding(get: { model.gymTimer != nil }, set: { if !$0 { model.closeGymTimer() } }),

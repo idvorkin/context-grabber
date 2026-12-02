@@ -340,9 +340,11 @@ final class AppModel: ObservableObject {
     heartRate.flushIfWaiting()  // story 1702: what a locked Health wake waited for
   }
 
-  /// Chat's list, or with `thread` that thread on top of it (a notification's tap).
-  func openInbox(from source: String, thread: String? = nil) {
+  /// Chat's list, or with `thread` that thread on top of it (a notification's tap). `newChatFirst`: the caller shows a
+  /// new chat as the first screen instead (story 579).
+  func openInbox(from source: String, thread: String? = nil, newChatFirst: Bool = false) {
     log.event("ui", ["action": "open_chat", "from": source, "waiting": inbox.waitingCount, "thread": thread ?? ""])
+    if !newChatFirst { chat.leaveNewChatRoot() }
     if bringForward(.chat, from: source) {
       chat.linkThread = thread
       return

@@ -43,7 +43,12 @@ and points at Settings.
 main screen of the app"*). A round + floats in the home screen's bottom right corner, clear of the mini player in the
 bottom left, and stays put while the launchers scroll under it. It does what Chat's own + does: Chat comes up already on
 a new, empty chat with the keyboard up. The chat list never shows on the way, by the links rule that a tap lands
-straight on its destination. It shows on the iPhone and the iPad; the Mac keeps its New Chat menu item instead.
+straight on its destination, and it isn't under the new chat either (Igor, 2026-12-02, on the first build: *"it needs
+to jump me straight to a new chat instead of going through the inbox"*): Back, or the swipe from the edge, from a new
+chat nothing has been sent from goes straight back to the home screen. Once its first message has gone it is a thread
+like any other, and Back still returns to the home screen. A new-chat link that comes while it is up keeps what I am
+still writing, or puts a fresh new chat in its place once a message has gone; Back is the home screen either way. It shows on the iPhone and the iPad; the Mac keeps its New
+Chat menu item instead.
 
 **Not just a list** (Igor, 2026-10-07, #189: *"rework the home screen so it's not just a list"*; he chose the
 *Today first* layout). Under the usage strip and What's new:
@@ -281,7 +286,7 @@ Order, hiding and Reset in Settings work as before.
 ## Acceptance criteria
 
 - The home screen shows only the launchers (and anything placed above them), with a Settings tile after them and nothing above the first card but the status bar.
-- On the iPhone and iPad, a + in the bottom right corner of the home screen opens Chat already on a new chat with the keyboard up; no other screen shows on the way (#1604).
+- On the iPhone and iPad, a + in the bottom right corner of the home screen opens Chat already on a new chat with the keyboard up; no other screen shows on the way, and Back from it returns to the home screen, never to the chat list (#1604).
 - Hiding a row through Settings removes it from the home screen; after a relaunch it is still hidden.
 - Moving a row through Settings moves it on the home screen; after a relaunch the order holds.
 - On the Mac, dragging a launcher with the pointer and dropping it on another row moves it to that place in the list
