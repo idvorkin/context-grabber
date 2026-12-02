@@ -1,4 +1,4 @@
-//  Story 1749 (spec 2026-12-02-watch-app-design.md, *A new chat*): a new chat started on the wrist, from the dictated
+//  Stories 1749–1753 (spec 2026-12-02-watch-app-design.md, *A new chat*): a new chat started on the wrist, from the dictated
 //  first message until its thread opens. One attempt at a time, kept in memory; *Retry* sends the same message under
 //  the same id, so the phone adds it once and the Cockpit makes one thread.
 
@@ -37,6 +37,9 @@ public struct WatchNewChat: Equatable, Sendable {
     if case .couldntSend = state { return true }
     return false
   }
+
+  /// Whether the watch alone holds the message: another new chat would lose it (story 1753).
+  public var blocksAnother: Bool { state == .starting || canRetry }
 
   /// Whether asking the phone again may still change anything: while it is waiting there.
   public var isWaiting: Bool { state == .waiting }

@@ -40,7 +40,9 @@ final class PhoneLink: NSObject {
   private(set) var decisions = WatchAskBook()
   /// The new chat started here, from the tap until its thread opens (story 1749); nil when none is under way.
   private(set) var newChat: WatchNewChat?
-  private var askingNewChat = false
+  /// *New chat*'s input is open over Chats.
+  var composingChat = false
+  private var askingNewChat: String?
   /// The ask a tapped "New decision" alert names, opened on top of the chats (story 1722).
   var linkedAsk: String?
   private let log = Logger(subsystem: "com.idvorkin.grabbernative.watchkitapp", category: "route")
@@ -75,7 +77,7 @@ final class PhoneLink: NSObject {
     case .messages, .delivery, .started, .asks, .ask, .answered:
       problem = "The iPhone answered the wrong question"
     }
-    // A new chat waiting on the iPhone is asked after again; the same id adds nothing twice (story 1749).
+    // A new chat waiting on the iPhone is asked after again; the same id adds nothing twice (stories 1751, 1752).
     if newChat?.isWaiting == true { await deliverNewChat() }
   }
 
@@ -169,34 +171,38 @@ final class PhoneLink: NSObject {
   // MARK: A new chat
 
   /// *New chat*: the dictated first message starts a thread, which opens once the Cockpit has made it (story 1749).
+  /// Never over a chat only the watch holds (story 1753).
   func startChat(_ text: String) async {
-    guard let chat = WatchNewChat(text) else { return }
+    guard newChat?.blocksAnother != true, let chat = WatchNewChat(text) else { return }
     newChat = chat
     await deliverNewChat()
   }
 
-  /// *Retry* on a new chat that couldn't send, under its same id: one thread at most.
+  /// *Retry* on a new chat that couldn't send, under its same id: one thread at most (story 1750).
   func retryNewChat() async {
     guard newChat?.retry() == true else { return }
     await deliverNewChat()
   }
 
   private func deliverNewChat() async {
-    guard let chat = newChat, !askingNewChat else { return }
-    askingNewChat = true
+    guard let chat = newChat, askingNewChat != chat.id else { return }
+    askingNewChat = chat.id
     let routed = await send(chat.request)
-    askingNewChat = false
+    if askingNewChat == chat.id { askingNewChat = nil }
     guard newChat?.id == chat.id else { return }
     newChat?.apply(routed)
     switch newChat?.state {
     case .landed(let key):
       await refresh()
+      guard newChat?.id == chat.id else { return }
+      newChat = nil
+      // Only from Chats itself: another screen, or another chat being made, stays as it is (story 1754).
+      guard path.isEmpty, !composingChat, linkedAsk == nil else { return }
       let row =
         threads.first { $0.key == key }
         ?? WatchThread(
           key: key, title: WatchRelay.clip(chat.text, to: 40), speaker: "You", lastAt: Date(), unread: false,
           done: false)
-      newChat = nil
       path = [.thread(row)]
     case .unknown:
       await refresh()

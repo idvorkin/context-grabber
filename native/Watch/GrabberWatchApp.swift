@@ -23,7 +23,8 @@ struct GrabberWatchApp: App {
           }, asksCount: phone.decisions.loaded ? phone.decisions.asks.count : nil,
           newChat: phone.newChat,
           startChat: { await phone.startChat($0) },
-          retryNewChat: { await phone.retryNewChat() }
+          retryNewChat: { await phone.retryNewChat() },
+          composing: $phone.composingChat
         )
         .navigationDestination(for: WatchScreen.self) { screen in
           switch screen {

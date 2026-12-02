@@ -4709,15 +4709,95 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Starting a chat by voice
 - **Given:** Chats open on the watch, with the iPhone nearby and able to reach the Cockpit
 - **When:** I tap *New chat*, speak, and tap Done
-- **Then:** the watch says "Starting a chat…", then opens the new thread with my message in it; the iPhone and the
+- **Then:** the watch says "Starting a chat…", then opens the new thread with my message in it if I'm still on Chats; the iPhone and the
   Cockpit show one new chat whose first message is mine, as if started with *Start a chat* on the iPhone
 
+### User Story 1750:
+
+- **Summary:** Retrying a new chat makes one thread
+- **Status:** built with story 1749 (32c0d2b9d); the state host-tested (WatchNewChatTests); one thread on the Cockpit needs a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006)
+
+#### Use Case:
+- **As** Igor, starting a chat from my Apple Watch
+- **I want to** send a new chat again when it couldn't go
+- **so that** nothing I said is lost or said twice
+
+#### Acceptance Criteria:
 - **Scenario:** The answer is lost and I retry
 - **Given:** I started a chat and the watch said it couldn't send
 - **When:** I tap *Retry*, once or more
 - **Then:** at most one new chat exists, holding my message once
 
+### User Story 1751:
+
+- **Summary:** A new chat waits on the iPhone
+- **Status:** built with story 1749 (32c0d2b9d); the state host-tested (WatchNewChatTests); the chat starting by itself needs a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006)
+
+#### Use Case:
+- **As** Igor, starting a chat from my Apple Watch
+- **I want to** leave a chat with my iPhone while it is offline
+- **so that** I don't have to say it again later
+
+#### Acceptance Criteria:
 - **Scenario:** The iPhone can't reach the Cockpit
 - **Given:** the iPhone is near but offline
 - **When:** I start a chat
 - **Then:** the watch says "Waiting on your iPhone", and the chat starts by itself once the iPhone is back online
+
+### User Story 1752:
+
+- **Summary:** A new chat the iPhone can't place
+- **Status:** built with story 1749 (32c0d2b9d); the state host-tested (WatchNewChatTests); the list refreshing needs a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006)
+
+#### Use Case:
+- **As** Igor, starting a chat from my Apple Watch
+- **I want to** be told where to look when my iPhone can't say which thread it made
+- **so that** I find the chat instead of starting it twice
+
+#### Acceptance Criteria:
+- **Scenario:** The iPhone no longer has the message
+- **Given:** a chat waiting on the iPhone that was sent while the watch wasn't asking, or deleted on the iPhone
+- **When:** Chats refreshes on the watch
+- **Then:** the watch says "Look for it in Chats" and reads the list again
+
+### User Story 1753:
+
+- **Summary:** A new chat never replaces one that hasn't gone
+- **Status:** built in the same PR as story 1749 (its review fix, after 32c0d2b9d); which states hold *New chat* off host-tested (WatchNewChatTests); the button needs a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006)
+
+#### Use Case:
+- **As** Igor, starting a chat from my Apple Watch
+- **I want to** keep the chat I just spoke until my iPhone has it
+- **so that** a second one never loses the first
+
+#### Acceptance Criteria:
+- **Scenario:** *New chat* while one is starting or couldn't send
+- **Given:** a chat that says "Starting a chat…" or "Couldn't send"
+- **When:** I tap *New chat*
+- **Then:** nothing opens, and the first chat keeps its message and its *Retry*; *New chat* works again once the iPhone has it
+
+### User Story 1754:
+
+- **Summary:** A new chat landing leaves me where I am
+- **Status:** built in the same PR as story 1749 (its review fix, after 32c0d2b9d); not yet seen on a watch: needs a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006)
+
+#### Use Case:
+- **As** Igor, starting a chat from my Apple Watch
+- **I want to** stay on what I'm reading or saying when an earlier chat starts
+- **so that** my screen never changes under me
+
+#### Acceptance Criteria:
+- **Scenario:** The chat lands while I'm elsewhere
+- **Given:** a chat waiting on the iPhone, and I have opened another screen or am speaking another new chat
+- **When:** the Cockpit makes its thread
+- **Then:** my screen stays as it is, and the new thread is in Chats

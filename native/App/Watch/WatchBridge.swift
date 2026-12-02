@@ -162,7 +162,7 @@
       }
     }
 
-    /// A new chat from the wrist (story 1749): its first message into the phone's outbox with no thread, under the
+    /// A new chat from the wrist (stories 1749–1752): its first message into the phone's outbox with no thread, under the
     /// watch's id, as *Start a chat* sends one; the Cockpit makes the thread. An id taken before is never added again,
     /// so *Retry* makes one thread at most; where it is now is the answer.
     private func newChat(_ text: String, id: String) async -> Answer {

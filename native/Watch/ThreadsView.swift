@@ -12,12 +12,13 @@ struct ThreadsView: View {
   let refresh: () async -> Void
   /// The open asks' count, for the row into *Decisions*; nil before the first read.
   var asksCount: Int?
-  /// The new chat under way, its line under *New chat* (story 1749).
+  /// The new chat under way, its line under *New chat* (stories 1749–1753).
   var newChat: WatchNewChat?
   var startChat: (String) async -> Void = { _ in }
   var retryNewChat: () async -> Void = {}
   @State private var doneOpen = false
-  @State private var starting = false
+  /// *New chat*'s input is open.
+  var composing: Binding<Bool> = .constant(false)
 
   var body: some View {
     ScrollView {
@@ -25,7 +26,8 @@ struct ThreadsView: View {
         if loading {
           ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Refreshing chats")
         }
-        Button("New chat", systemImage: "square.and.pencil") { starting = true }
+        Button("New chat", systemImage: "square.and.pencil") { composing.wrappedValue = true }
+          .disabled(newChat?.blocksAnother == true)
           .accessibilityIdentifier("watch-new-chat")
         if let newChat {
           VStack(alignment: .leading, spacing: 2) {
@@ -78,9 +80,9 @@ struct ThreadsView: View {
       .padding(.horizontal)
     }
     .navigationTitle("Chats")
-    .sheet(isPresented: $starting) {
+    .sheet(isPresented: composing) {
       ReplySheet(prompt: "New chat with Larry") { text in
-        starting = false
+        composing.wrappedValue = false
         Task { await startChat(text) }
       }
     }

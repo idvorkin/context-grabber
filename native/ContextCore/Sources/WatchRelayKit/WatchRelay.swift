@@ -24,7 +24,7 @@ public enum WatchRequest: Codable, Equatable, Sendable {
   /// A reply to a thread (story 1719). `id` is made once on the watch and sent again on *Retry*, so the phone posts
   /// it once (story 1728); asking again is also how a waiting reply's progress is read (story 1726).
   case reply(thread: String, id: String, text: String)
-  /// A new chat whose first message is `text` (story 1749). `id` is made once on the watch and sent again on *Retry*,
+  /// A new chat whose first message is `text` (stories 1749, 1750). `id` is made once on the watch and sent again on *Retry*,
   /// so the phone adds it once and the Cockpit makes one thread; asking again is how a waiting one's progress is read.
   case newChat(id: String, text: String)
   /// The open asks, in the Cockpit's order (story 1729).
@@ -105,7 +105,7 @@ public enum WatchDelivery: Codable, Equatable, Sendable {
   case refused(reason: String)
 }
 
-/// Where a new chat's first message is on the phone (story 1749).
+/// Where a new chat's first message is on the phone (stories 1749, 1751, 1752).
 public enum WatchStart: Codable, Equatable, Sendable {
   /// The Cockpit made the thread `thread`, with the message in it.
   case landed(thread: String)

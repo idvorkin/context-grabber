@@ -55,6 +55,10 @@ iPhone's *Start a chat* does: Larry gets it as the first message of a new thread
 a chat…" while it goes, and once the Cockpit has made the thread, that thread opens on the wrist with the message in
 it; going back leads to Chats, which now lists it. A blank message starts nothing.
 
+The thread opens by itself only while Igor is still on Chats. If he has opened another screen or is making another new
+chat, nothing moves and the new thread is in Chats. While a chat is starting, or couldn't send and has *Retry*, *New
+chat* is off, so its message is never lost. Once the iPhone has the message, *New chat* is on again.
+
 - *The iPhone has it but can't reach the Cockpit:* the watch says "Waiting on your iPhone"; the message goes by itself
   when the iPhone can, as its own messages do, and the new chat shows in Chats once it has.
 - *It couldn't go:* the watch says why ("Can't reach your iPhone", or the Cockpit's reason) and offers *Retry*, which
@@ -142,7 +146,7 @@ and to fall back to the iPhone when it isn't.
 - A thread shows its last messages with the newest at the bottom.
 - A dictated reply appears in the thread on the iPhone and the Cockpit, from Igor, as if typed on the iPhone.
 - *New chat* with a dictated message starts one new thread on the iPhone and in the Cockpit with that message from
-  Igor, and opens it on the watch; *Retry* after a lost answer never makes a second thread.
+  Igor, and opens it on the watch if he is still on Chats; *Retry* after a lost answer never makes a second thread.
 - An ask answered on the watch is answered on the iPhone and in the Cockpit, and leaves both lists.
 - With neither way to the Cockpit, the watch shows its last list and the line naming what it can't reach. A reply made then shows "Couldn't send" with *Retry*, and an answer made then says it couldn't send.
 - With a direct endpoint set up, the watch works with the iPhone out of reach, and looks the same as through the iPhone.
@@ -155,4 +159,4 @@ and to fall back to the iPhone when it isn't.
 
 ## Stories
 
-[1717–1744](../../stories/02-larry.md#user-story-1717) and [1749](../../stories/02-larry.md#user-story-1749) in *Feeding Larry*.
+[1717–1744](../../stories/02-larry.md#user-story-1717) and [1749–1754](../../stories/02-larry.md#user-story-1749) in *Feeding Larry*.

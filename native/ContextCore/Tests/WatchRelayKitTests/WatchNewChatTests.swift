@@ -1,4 +1,4 @@
-// Story 1749: a new chat started on the wrist. The oracle is the spec's *A new chat*: "Starting a chat…", then the
+// Stories 1749–1753: a new chat started on the wrist. The oracle is the spec's *A new chat*: "Starting a chat…", then the
 // thread opens; "Waiting on your iPhone"; "Couldn't send" with *Retry* under the same id, so one thread at most;
 // "Not sent:" with Larry's reason; "Look for it in Chats" when the phone can't say where it went.
 
@@ -61,6 +61,19 @@ final class WatchNewChatTests: XCTestCase {
     XCTAssertEqual(chat.state, .waiting)
     chat.apply(routed(.failed(reason: "boom")))
     XCTAssertEqual(chat.state, .waiting)
+  }
+
+  func testAnotherChatCanStartOnlyOnceTheFirstIsSafeWithThePhone() throws {
+    var chat = try XCTUnwrap(WatchNewChat("Hi", id: "n1"))
+    XCTAssertTrue(chat.blocksAnother, "still on its way")
+    chat.apply(routed(.failed(reason: "boom")))
+    XCTAssertTrue(chat.blocksAnother, "only the watch has it")
+    XCTAssertTrue(chat.retry())
+    for start in [WatchStart.waiting, .landed(thread: "t"), .refused(reason: "r"), .unknown] {
+      var answered = chat
+      answered.apply(routed(.started(id: "n1", start)))
+      XCTAssertFalse(answered.blocksAnother)
+    }
   }
 
   func testRefusedSaysLarrysReasonAndOffersNoRetry() throws {
