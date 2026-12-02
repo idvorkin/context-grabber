@@ -202,22 +202,15 @@ public enum AppLink {
     case "supermix":
       route = .supermix
     case "ask":
-      // Story 1714: `grabbernative://ask?id=<ask id>`, the alert's own form of `chat?ask=`.
+      // Story 1714: `grabbernative://ask?id=<ask id>`.
       guard let id = take("id").flatMap(AskPush.validID) else {
         return Parsed(route: .chat(thread: nil), understood: false)
       }
       route = .ask(id: id)
     case "chat", "inbox":
       let thread = take("thread").flatMap { $0.isEmpty ? nil : $0 }
-      let ask = take("ask")
-      // Story 1714: `?ask=<id>` opens that ask's card; story 576: `?new=1` opens a new chat; a thread named as well
-      // wins, since it says where to go.
-      if let ask, thread == nil, let id = AskPush.validID(ask) {
-        route = .ask(id: id)
-      } else if ask != nil, thread == nil {
-        understood = false
-        route = .chat(thread: nil)
-      } else if autostart(key: "new") == true, thread == nil {
+      // Story 576: `?new=1` opens a new chat; a thread named as well wins, since it says where to go.
+      if autostart(key: "new") == true, thread == nil {
         route = .newChat
       } else {
         route = .chat(thread: thread)
@@ -257,7 +250,7 @@ public enum AppLink {
     case .newChat:
       items.append(("new", "1"))
     case .ask(let id):
-      items.append(("ask", ChatWire.encode(id)))
+      return "\(scheme)://ask?id=\(ChatWire.encode(id))"
     case .whiteboard(let board):
       if let board { items.append(("board", ChatWire.encode(board))) }
     default:

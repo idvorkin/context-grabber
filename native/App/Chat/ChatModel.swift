@@ -23,6 +23,9 @@ final class ChatModel: ObservableObject {
   @Published var linkThread: String?
   /// Story 1714: the ask whose card a "New decision" alert or its link opened, shown first, with nothing before it.
   @Published var linkAsk: String?
+  /// The ask whose card is on screen now: nil while a chat opened from it covers it.
+  var askOnScreen: String? { askScreenUp ? linkAsk : nil }
+  var askScreenUp = false
   /// The + (#536): a new, empty thread is on screen, its first Send starts it.
   @Published var newChatOpen = false
   /// Which new chat is on screen: a fresh one replaces, in place, one whose first message has gone (#1578).
@@ -846,10 +849,6 @@ final class ChatModel: ObservableObject {
 
   // MARK: Writing
 
-  /// The + (#536): an empty thread with the ordinary bar, not a sheet. `voice`: the button beside it (#637), the same
-  /// thread with its mic tapped as it opens. `direct` (#1578, story 577): a link, Shortcut or menu, which lands on the
-  /// new chat in one hop: no push sliding over the list, and a new chat already open is kept while nothing has been
-  /// sent from it; one that has is replaced in place by a fresh one.
   /// Story 1714: an ask's card, straight away: one update with no animation, so a Chat coming up shows the card at
   /// once and one already in front shows it in place (never a multi-hop).
   func openAsk(_ id: String, from source: String) {
@@ -860,6 +859,10 @@ final class ChatModel: ObservableObject {
     withTransaction(instant) { linkAsk = id }
   }
 
+  /// The + (#536): an empty thread with the ordinary bar, not a sheet. `voice`: the button beside it (#637), the same
+  /// thread with its mic tapped as it opens. `direct` (#1578, story 577): a link, Shortcut or menu, which lands on the
+  /// new chat in one hop: no push sliding over the list, and a new chat already open is kept while nothing has been
+  /// sent from it; one that has is replaced in place by a fresh one.
   func openNewChat(from source: String, voice: Bool = false, direct: Bool = false) {
     // #1365: what the + found, so a tap that opens nothing says why. `was_open` is a new chat already flagged open.
     let wasOpen = newChatOpen

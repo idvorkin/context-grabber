@@ -226,7 +226,7 @@ final class AppModel: ObservableObject {
     chatNotifications.onScreen = { [weak self] in self?.chat.openThread }
     // Story 1714: a "New decision" alert's tap opens that ask's card, as its link does.
     chatNotifications.openAsk = { [weak self] id in self?.open(route: .ask(id: id), from: "notification") }
-    chatNotifications.askOnScreen = { [weak self] in self?.chat.linkAsk }
+    chatNotifications.askOnScreen = { [weak self] in self?.chat.askOnScreen }
     // #582, story 829: a held call's notification brings the call screen forward.
     chatNotifications.openCall = { [weak self] in
       guard let self, !self.callOpen else { return }

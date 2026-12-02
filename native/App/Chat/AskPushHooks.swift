@@ -18,7 +18,7 @@ final class AskPushRegistrar: ObservableObject {
 
   /// The line Decisions and an ask's card show while this install waits; nil otherwise.
   var waitingNote: String? {
-    status == "pending" ? "Waiting for you to approve this \(UIDevice.current.model.lowercased()) in the Inbox" : nil
+    status == "pending" ? "Waiting for you to approve this phone in the Inbox" : nil
   }
 
   /// Where to enroll and what to log; set by AppModel before the launch finishes.
@@ -58,8 +58,8 @@ final class AskPushRegistrar: ObservableObject {
       installationID: installationID, token: AskPush.tokenHex(token), env: env,
       bundle: Bundle.main.bundleIdentifier ?? "com.idvorkin.grabbernative", deviceName: UIDevice.current.name,
       deviceModel: Self.model, appBuild: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
-    // The token itself is never logged: its last six characters are enough to tell two apart.
-    log?.event("push", ["action": "token", "env": env.rawValue, "token_tail": String(registration.token.suffix(6))])
+    // The token is never logged, not even part of it.
+    log?.event("push", ["action": "token", "env": env.rawValue])
     Task { await register(registration) }
   }
 

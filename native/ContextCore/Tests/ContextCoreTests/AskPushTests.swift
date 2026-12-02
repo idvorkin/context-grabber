@@ -102,13 +102,11 @@ final class AskPushTests: XCTestCase {
   func testTheAlertsLinkOpensTheAsk() {
     XCTAssertEqual(
       AppLink.parse(URL(string: "grabbernative://ask?id=igor2-88g.1931")!).route, .ask(id: "igor2-88g.1931"))
-    XCTAssertEqual(
-      AppLink.parse(URL(string: "grabbernative://chat?ask=igor2-88g.1931")!).route, .ask(id: "igor2-88g.1931"))
   }
 
   func testTheAskLinkRoundTrips() {
     let link = AppLink.link(for: .ask(id: "igor2-88g.1931"))
-    XCTAssertEqual(link, "grabbernative://chat?ask=igor2-88g.1931")
+    XCTAssertEqual(link, "grabbernative://ask?id=igor2-88g.1931")
     XCTAssertEqual(AppLink.parse(URL(string: link)!).route, .ask(id: "igor2-88g.1931"))
   }
 

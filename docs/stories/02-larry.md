@@ -4026,7 +4026,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1713:
 
 - **Summary:** A new decision alerts me on my phone, with nothing private in the alert
-- **Status:** in progress (branch native/ask-push-notifications); the Cockpit half is Larry's
+- **Status:** implemented in [94459cf7](https://github.com/idvorkin/context-grabber/commit/94459cf7): Grabber's half, showing the alert as a banner unless that ask's card is on screen; the Cockpit's half is Larry's (live on cockpit e63a3b7e9ef4); reading the alert's payload host-verified by `AskPushTests`; phone verification is pending the lead's install
 - **Spec:** [Ask notifications — Decision](../superpowers/specs/2026-12-01-ask-notifications-design.md)
 
 #### Use Case:
@@ -4043,7 +4043,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1714:
 
 - **Summary:** Tapping the alert lands on that decision's card, directly
-- **Status:** in progress (branch native/ask-push-notifications)
+- **Status:** implemented in [94459cf7](https://github.com/idvorkin/context-grabber/commit/94459cf7); payload, link and routing host-verified by `AskPushTests`; the simulator checks are `AskAlertUITests` (rung 2); phone verification is pending the lead's install
 - **Spec:** [Ask notifications — Decision](../superpowers/specs/2026-12-01-ask-notifications-design.md)
 
 #### Use Case:
@@ -4060,7 +4060,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1715:
 
 - **Summary:** Each phone and iPad enrolls for alerts once, and I approve it
-- **Status:** in progress (branch native/ask-push-notifications)
+- **Status:** implemented in [94459cf7](https://github.com/idvorkin/context-grabber/commit/94459cf7) and [6979b408](https://github.com/idvorkin/context-grabber/commit/6979b408); enrollment, environment and the Cockpit's answer host-verified by `AskPushTests`; phone verification is pending the lead's install
 - **Spec:** [Ask notifications — Decision](../superpowers/specs/2026-12-01-ask-notifications-design.md)
 
 #### Use Case:
@@ -4072,4 +4072,4 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Launching Grabber
 - **Given:** a phone or iPad running Grabber, the Cockpit reachable
 - **When:** the app launches, or iOS gives it a new push address
-- **Then:** the app tells the Cockpit its install, its push address and whether it is a development (sandbox) or store (production) build; a new install waits for my approval in the Inbox; a known, approved install keeps its approval with a new address; the Cockpit unreachable means it tries again next launch, with no error on screen; while the install waits, Decisions and an ask's card say "Waiting for you to approve this iphone in the Inbox" (once approved, nothing shows); a revoked install stops enrolling until it is reinstalled
+- **Then:** the app tells the Cockpit its install, its push address and whether it is a development (sandbox) or store (production) build; a new install waits for my approval in the Inbox; a known, approved install keeps its approval with a new address; the Cockpit unreachable means it tries again next launch, with no error on screen; while the install waits, Decisions and an ask's card say "Waiting for you to approve this phone in the Inbox" (once approved, nothing shows); a revoked install stops enrolling until it is reinstalled

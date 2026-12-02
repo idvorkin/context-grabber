@@ -62,7 +62,7 @@ final class ChatDecisionsModel: ObservableObject {
     folds = ChatDecisionFolds(defaults.stringArray(forKey: foldsKey) ?? [])
   }
 
-  private var reachable: Bool { !inbox.offline && cockpit != ChatCockpit.nowhere }
+  var reachable: Bool { !inbox.offline && cockpit != ChatCockpit.nowhere }
 
   /// The open asks the screens show: none offline or with no address, even when some were read earlier (#911 review).
   var shown: [ChatAsk] { reachable ? asks : [] }
@@ -75,30 +75,34 @@ final class ChatDecisionsModel: ObservableObject {
   func line(on key: String) -> String? { cards.values.first { $0.thread == key && $0.line != nil }?.line }
 
   /// Offline or with no address nothing is read and nothing shows; a failed read keeps what was shown, logged once
-  /// until one succeeds.
-  func refresh(reason: String) async {
+  /// until one succeeds. True when the asks are as the Cockpit has just answered.
+  @discardableResult
+  func refresh(reason: String) async -> Bool {
     guard reachable else {
       asks = []
       readProblem = nil
-      return
+      return false
     }
     let began = changes
     do {
       let (data, response) = try await URLSession.shared.data(for: try ChatDecisions.listRequest(cockpit: cockpit))
-      guard began == changes else { return }
+      guard began == changes else { return false }
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200, let read = ChatDecisions.asks(data) else {
         let said = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
-        return readFailed(said.map { "\($0) (HTTP \(status))" } ?? "HTTP \(status)", reason: reason)
+        readFailed(said.map { "\($0) (HTTP \(status))" } ?? "HTTP \(status)", reason: reason)
+        return false
       }
       asks = read
       readProblem = nil
       readFailing = false
+      return true
     } catch is CancellationError {
     } catch let error as URLError where error.code == .cancelled {
     } catch {
       readFailed(error.localizedDescription, reason: reason)
     }
+    return false
   }
 
   private func readFailed(_ why: String, reason: String) {

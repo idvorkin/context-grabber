@@ -12,8 +12,10 @@ struct ChatAskScreen: View {
   let id: String
   let voice: ChatVoiceModel
   let logger: BugLogger
-  /// Whether this screen's own read has finished, so "not open" isn't said before the asks came back.
-  @State private var read = false
+  /// Whether this screen's own read has finished, however it went.
+  @State private var finished = false
+  /// Whether the Cockpit answered it: only then can an ask that isn't there be called not open.
+  @State private var answered = false
 
   init(chat: ChatModel, id: String, voice: ChatVoiceModel, logger: @escaping BugLogger) {
     self.chat = chat
@@ -24,6 +26,17 @@ struct ChatAskScreen: View {
   }
 
   private var ask: ChatAsk? { decisions.shown.first { $0.id == id } }
+
+  /// Why the ask can't be shown or called not open, once the read has finished.
+  private var problem: String? {
+    guard decisions.reachable else {
+      return "Could not read this decision: "
+        + (chat.cockpit == ChatCockpit.nowhere ? ChatCockpit.noAddress : "the phone is offline")
+    }
+    if let problem = decisions.readProblem { return problem }
+    if answered || decisions.card(id).line != nil { return nil }
+    return "Could not read this decision: the read didn't finish"
+  }
 
   var body: some View {
     ScrollView {
@@ -39,7 +52,10 @@ struct ChatAskScreen: View {
           }
           .accessibilityIdentifier("ask-open-chat")
           .padding(.leading, 12)
-        } else if let problem = decisions.readProblem, read {
+        } else if !finished {
+          ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+            .accessibilityIdentifier("ask-loading")
+        } else if let problem {
           BugProblemView(
             problem: .grabber(
               problem, context: "ChatAskScreen.refresh",
@@ -47,11 +63,8 @@ struct ChatAskScreen: View {
             logger: logger)
           Button("Retry") { Task { await load(reason: "ask_retry") } }
             .accessibilityIdentifier("ask-retry")
-        } else if read {
-          notOpen
         } else {
-          ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
-            .accessibilityIdentifier("ask-loading")
+          notOpen
         }
       }
       .padding(.horizontal, 16)
@@ -61,6 +74,8 @@ struct ChatAskScreen: View {
     .navigationTitle("Decision")
     .navigationBarTitleDisplayMode(.inline)
     .accessibilityIdentifier("ask-screen")
+    .onAppear { chat.askScreenUp = true }
+    .onDisappear { chat.askScreenUp = false }
     .task(id: id) { await load(reason: "ask") }
     .refreshable { await load(reason: "ask_pull") }
     .chatTextSize()
@@ -83,11 +98,17 @@ struct ChatAskScreen: View {
   }
 
   private func load(reason: String) async {
-    await decisions.refresh(reason: reason)
-    read = true
+    if reason == "ask" {
+      finished = false
+      answered = false
+    }
+    let fresh = await decisions.refresh(reason: reason)
+    guard !Task.isCancelled else { return }
+    if fresh { answered = true }
+    finished = true
     chat.logAction(
       "ask_screen",
-      ["ask": id, "found": ask != nil, "problem": decisions.readProblem != nil, "reason": reason])
+      ["ask": id, "found": ask != nil, "problem": ask == nil && problem != nil, "reason": reason])
   }
 }
 

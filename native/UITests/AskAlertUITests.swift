@@ -93,7 +93,7 @@ final class AskAlertUITests: XCTestCase {
     app.launch()
     openThroughSystem("grabbernative://chat")
     XCTAssertTrue(app.navigationBars["Chat"].waitForExistence(timeout: 15), app.debugDescription)
-    openThroughSystem("grabbernative://chat?ask=\(askID)")
+    openThroughSystem("grabbernative://ask?id=\(askID)")
     let seen = watchUntilCard(app)
     shot(app, "ask-card-chat-in-front")
     XCTAssertEqual(seen.last, "card", "the ask's card came up: \(seen)")
