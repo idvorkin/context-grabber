@@ -4111,7 +4111,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 #### Acceptance Criteria:
 - **Scenario:** Opening Grabber on the watch
-- **Given:** Grabber on my iPhone and my paired watch, with the iPhone nearby
+- **Given:** Grabber on my iPhone and my paired watch, with the iPhone nearby and able to reach the Cockpit
 - **When:** I open Grabber on the watch
 - **Then:** its first screen lists the same threads, in the same order, as the iPhone's chat list (pinned first, then newest first), each with its title, who spoke last and how long ago, unread ones marked
 
@@ -4147,7 +4147,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 #### Acceptance Criteria:
 - **Scenario:** Dictating a reply
-- **Given:** a thread open on the watch, with the iPhone nearby
+- **Given:** a thread open on the watch, with the iPhone nearby and able to reach the Cockpit
 - **When:** I tap *Reply*, speak, and tap Done
 - **Then:** my reply shows in the thread at once, marked as sending, then as sent; it appears on the iPhone and in the Cockpit as my message, as if typed on the iPhone
 
@@ -4459,14 +4459,14 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ### User Story 1737:
 
-- **Summary:** With a direct endpoint, the watch works without the iPhone
+- **Summary:** With a direct endpoint, the watch loads chats without the iPhone
 - **Status:** specced; not built yet (waits for Igor's direct Cockpit endpoint)
 - **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
 #### Use Case:
 - **As** Igor, with my iPhone at home and my Apple Watch on my wrist
-- **I want** Grabber on the watch to chat with Larry and answer asks on its own
+- **I want to** open Grabber on the watch and see my chats with Larry
 - **so that** I can leave the phone behind
 
 #### Acceptance Criteria:
