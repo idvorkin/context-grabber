@@ -530,8 +530,9 @@ Limits are said when the file is picked, in a copyable problem, and the draft st
 limit, raised from 10 MB on 2026-11-24, #1426), empty, or unreadable. Nothing is sent and the original file is untouched.
 
 **A file the Cockpit won't take.** Since 2026-11-20 the Cockpit takes PDFs, plain text, and Word, Excel and PowerPoint
-files as well as pictures, judging each by what it holds rather than by its name (Cockpit story 167); anything else,
-a zip, a web page or a Pages file say, it refuses. A file it refuses stays on the phone in
+files as well as pictures, judging each by what it holds rather than by its name (Cockpit story 167). Other types, such
+as a zip, a web page or a Pages file, depend on the Cockpit: under #1605 it keeps a type it does not recognise as a
+download, and a Cockpit without that change refuses it. A file it refuses stays on the phone in
 the thread (or under *Not sent yet* for a new chat), and a copyable problem names the file and gives the Cockpit's own
 reason, with *Send again* beside it. *Send again* tries the same message once more, so once the Cockpit takes files
 nothing needs picking again. A file stays until it is delivered or Igor deletes it. In a new chat whose first message

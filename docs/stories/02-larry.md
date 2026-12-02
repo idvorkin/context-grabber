@@ -1757,7 +1757,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 #### Acceptance Criteria:
 - **Scenario:** The Cockpit refuses a file
-- **Given:** a kind of file the Cockpit doesn't take (since Cockpit story 167 it takes pictures, PDFs, plain text, Word, Excel and PowerPoint; a zip, say, it refuses)
+- **Given:** a kind of file the Cockpit doesn't take
 - **When:** I send it
 - **Then:** a copyable problem names the file and gives the Cockpit's reason, the file stays on the phone, and no message goes without it
 
