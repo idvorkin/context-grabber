@@ -343,6 +343,7 @@ final class AppModel: ObservableObject {
   /// Chat's list, or with `thread` that thread on top of it (a notification's tap).
   func openInbox(from source: String, thread: String? = nil) {
     log.event("ui", ["action": "open_chat", "from": source, "waiting": inbox.waitingCount, "thread": thread ?? ""])
+    chat.leaveNewChatRoot()  // story 579: only the home screen's + puts a new chat first, and it does so after this
     if bringForward(.chat, from: source) {
       chat.linkThread = thread
       return
@@ -484,7 +485,8 @@ final class AppModel: ObservableObject {
     case .cockpit: log.event("ui", ["action": "close_cockpit"])
     case .whiteboard: log.event("ui", ["action": "close_whiteboard"])
     case .call: log.event("ui", ["action": "close_call", "state": call.snapshot.state.rawValue])
-    case .home, .today, .chat, .eulogySong, .whatsNew, .homeSettings, .drill, .metric: break
+    case .chat: chat.leaveNewChatRoot()
+    case .home, .today, .eulogySong, .whatsNew, .homeSettings, .drill, .metric: break
     }
   }
 

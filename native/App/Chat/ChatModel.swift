@@ -32,6 +32,13 @@ final class ChatModel: ObservableObject {
   @Published private(set) var newChatID = 0
   /// The open new chat's first message has gone, so it is a thread now and no longer a new chat to keep.
   private var newChatSent = false
+  /// Story 579, bead context-grabber-b639: the new chat is Chat's first screen (the home screen's +), with no list
+  /// under it, so Back from it is the home screen. Any other opening of Chat puts the list back.
+  @Published private(set) var newChatAtRoot = false
+  /// Chat opened some other way, or closed: the list is its first screen again.
+  func leaveNewChatRoot() {
+    if newChatAtRoot { newChatAtRoot = false }
+  }
   private var newChatVoice = ChatNewChatVoice()
   /// The last archive from the list, offered back for five seconds (#589); the archive sets it.
   @Published var undoArchive: [ChatSummary] = []
@@ -872,14 +879,16 @@ final class ChatModel: ObservableObject {
   /// thread with its mic tapped as it opens. `direct` (#1578, story 577): a link, Shortcut or menu, which lands on the
   /// new chat in one hop: no push sliding over the list, and a new chat already open is kept while nothing has been
   /// sent from it; one that has is replaced in place by a fresh one.
-  func openNewChat(from source: String, voice: Bool = false, direct: Bool = false) {
+  /// `root` (story 579): the new chat is Chat's first screen, with no list under it; one already open the same way is
+  /// kept while nothing has been sent from it, as `direct` keeps one.
+  func openNewChat(from source: String, voice: Bool = false, direct: Bool = false, root: Bool = false) {
     // #1365: what the + found, so a tap that opens nothing says why. `was_open` is a new chat already flagged open.
-    let wasOpen = newChatOpen
+    let wasOpen = root ? newChatAtRoot : newChatOpen
     log.event(
       "ui",
       [
         "action": "open_new_chat", "from": source, "voice": voice, "was_open": wasOpen, "list": listOnScreen,
-        "direct": direct,
+        "direct": direct, "root": root,
         "thread": openThread ?? "",
       ])
     newChatVoice.open(voice: voice)
@@ -888,6 +897,13 @@ final class ChatModel: ObservableObject {
     Task { [weak self] in
       try? await Task.sleep(for: .milliseconds(HomeStack.coverSettles + 1500))
       self?.checkNewChatShown(tap: tap, wasOpen: wasOpen, from: source)
+    }
+    if root {
+      if wasOpen && newChatSent { newChatID += 1 }
+      newChatOpen = false
+      newChatAtRoot = true
+      newChatSent = false
+      return
     }
     if direct {
       // One update, no animation: a Chat coming up shows the new chat at once, and one in front shows it in place.

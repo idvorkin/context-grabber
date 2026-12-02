@@ -116,6 +116,32 @@ final class LinksDirectUITests: XCTestCase {
     XCTAssertTrue(app.keyboards.firstMatch.appears(within: 5), "the keyboard is up: \(app.debugDescription)")
   }
 
+  /// Story 579, bead context-grabber-b639: the chat list isn't under the home screen's new chat, so Back from it, with
+  /// nothing sent, is the home screen again. On 4349 Back landed on the list ("going through the inbox").
+  func testHomePlusBackReturnsHomeNeverTheList() throws {
+    let app = XCUIApplication.forTests()
+    app.launch()
+    let plus = app.buttons["home-new-chat"]
+    XCTAssertTrue(plus.appears(within: 15), app.debugDescription)
+    plus.tap()
+    XCTAssertEqual(watchUntilNewChat(app).last, "new chat", app.debugDescription)
+    let back = app.navigationBars["New chat"].buttons.element(boundBy: 0)
+    XCTAssertTrue(back.appears(within: 5), app.debugDescription)
+    back.tap()
+    var seen: [String] = []
+    let deadline = Date().addingTimeInterval(6)
+    while Date() < deadline {
+      let now =
+        app.navigationBars["Chat"].exists
+        ? "chat list" : app.buttons["home-new-chat"].isHittable ? "home" : "going"
+      if seen.last != now { seen.append(now) }
+      if now == "home" { break }
+    }
+    shot(app, "home-plus-back")
+    XCTAssertFalse(seen.contains("chat list"), "Back never showed the chat list: \(seen)")
+    XCTAssertEqual(seen.last, "home", "Back landed on the home screen: \(seen) \(app.debugDescription)")
+  }
+
   func testStartAChatFromAThreadOpenedFromTheListLandsInOneHop() throws {
     let app = launch(cockpit: try cockpit())
     openWarm("grabbernative://chat")
