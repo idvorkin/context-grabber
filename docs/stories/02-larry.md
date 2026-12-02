@@ -4100,7 +4100,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1717:
 
 - **Summary:** Grabber on the Apple Watch opens on the chats
-- **Status:** specced; not built yet
+- **Status:** built in 6f985495d and 532b1eb8f; the Chats screen verified on the watchOS simulator; the list arriving from the iPhone needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4208,7 +4208,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1723:
 
 - **Summary:** Installing Grabber on the iPhone puts it on the watch
-- **Status:** specced; not built yet
+- **Status:** built in 6f985495d; the watch app is embedded in the iOS build with the iPhone's build number (simulator build, and a keyed archive at build 4310); installing from /builds needs Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4226,7 +4226,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1724:
 
 - **Summary:** Pulling down refreshes the watch's chats
-- **Status:** specced; not built yet
+- **Status:** built in 6f985495d (pull to refresh); against the iPhone, needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4424,7 +4424,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1735:
 
 - **Summary:** The watch refreshes when the iPhone is back
-- **Status:** specced; not built yet
+- **Status:** built in 6f985495d (refresh when the iPhone comes back in reach); needs Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4479,7 +4479,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1738:
 
 - **Summary:** The watch says so when neither way works
-- **Status:** specced; not built yet
+- **Status:** built in 6f985495d and 532b1eb8f; the three lines host-tested (WatchRouteTests), and "Can't reach your iPhone" seen on the watchOS simulator with no iPhone
 - **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
