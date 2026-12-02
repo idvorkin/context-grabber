@@ -4096,3 +4096,490 @@ Part of the [user stories](README.md); persona and format are described there. T
   card. When the keyboard goes away, the card returns to my saved fold with any expanded context and unsent
   *Other…* answer intact. Typing in *Other…* or using a hardware keyboard with the onscreen keyboard hidden leaves
   an open card open. If the pinned card goes away while I type, the microphone row returns.
+
+### User Story 1717:
+
+- **Summary:** Grabber on the Apple Watch opens on the chats
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, with Grabber on my iPhone and an Apple Watch paired
+- **I want to** open Grabber on my wrist and see my chats with Larry in the iPhone's order
+- **so that** I can follow a conversation without taking out the phone
+
+#### Acceptance Criteria:
+- **Scenario:** Opening Grabber on the watch
+- **Given:** Grabber on my iPhone and my paired watch, with the iPhone nearby and able to reach the Cockpit
+- **When:** I open Grabber on the watch
+- **Then:** its first screen lists the same threads, in the same order, as the iPhone's chat list (pinned first, then newest first), each with its title, who spoke last and how long ago, unread ones marked
+
+### User Story 1718:
+
+- **Summary:** A thread's last messages on the wrist
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, on my Apple Watch
+- **I want to** open a thread and read its last messages
+- **so that** I know where the conversation stands
+
+#### Acceptance Criteria:
+- **Scenario:** Opening a thread
+- **Given:** the Chats list on the watch
+- **When:** I tap a thread
+- **Then:** its last messages (about ten) show oldest at the top and newest at the bottom, scrolled to the newest, each saying who wrote it, long ones wrapped, with *Reply* below
+
+### User Story 1719:
+
+- **Summary:** Replying to Larry by voice from the wrist
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, reading a thread on my Apple Watch
+- **I want to** reply by speaking
+- **so that** I can answer Larry without the phone
+
+#### Acceptance Criteria:
+- **Scenario:** Dictating a reply
+- **Given:** a thread open on the watch, with the iPhone nearby and able to reach the Cockpit
+- **When:** I tap *Reply*, speak, and tap Done
+- **Then:** my reply shows in the thread at once, marked as sending, then as sent; it appears on the iPhone and in the Cockpit as my message, as if typed on the iPhone
+
+### User Story 1720:
+
+- **Summary:** Answering a decision with one tap on the wrist
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, with decisions waiting in my Inbox
+- **I want to** answer an open ask on my watch with one tap
+- **so that** Larry isn't left waiting for me to reach the phone
+
+#### Acceptance Criteria:
+- **Scenario:** Answering an ask
+- **Given:** an open ask showing its options on the watch, with the iPhone and the Cockpit reachable
+- **When:** I tap an option
+- **Then:** the ask is answered with that option, and it leaves the list on the watch, the iPhone and the Cockpit
+
+### User Story 1721:
+
+- **Summary:** The watch falls back to the iPhone on its own
+- **Status:** specced; not built yet (waits for Igor's direct Cockpit endpoint)
+- **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, using Grabber on my Apple Watch
+- **I want to** keep using it when my direct endpoint fails
+- **so that** I never have to choose a way
+
+#### Acceptance Criteria:
+- **Scenario:** The direct endpoint can't serve
+- **Given:** the watch has a direct endpoint that doesn't answer, gives something other than the Cockpit's reply, or rejects the key; and my iPhone is nearby and reaches the Cockpit
+- **When:** I open Grabber on the watch
+- **Then:** the chats load through the iPhone and the screen looks as it always does
+
+### User Story 1722:
+
+- **Summary:** A decision notification opens that ask on the wrist
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, wearing my Apple Watch while my iPhone is put away
+- **I want to** tap a "New decision" notification on the watch and land on that ask
+- **so that** I can answer it right there
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping a mirrored notification
+- **Given:** a "New decision" alert for an open ask mirrored from my iPhone to my watch, with the iPhone and the Cockpit reachable
+- **When:** I tap it on the watch
+- **Then:** Grabber opens on the watch directly on that ask, with its options, with no other screen first
+
+### User Story 1723:
+
+- **Summary:** Installing Grabber on the iPhone puts it on the watch
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, with an Apple Watch paired to my iPhone
+- **I want to** get Grabber on the watch with the phone's install
+- **so that** I never install it twice
+
+#### Acceptance Criteria:
+- **Scenario:** Installing from /builds
+- **Given:** my watch paired, with the iPhone nearby
+- **When:** I install Grabber on the iPhone from /builds
+- **Then:** Grabber is on the watch without a separate install, with the same build number as the iPhone
+
+### User Story 1724:
+
+- **Summary:** Pulling down refreshes the watch's chats
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, looking at my chats on my Apple Watch
+- **I want to** refresh the list
+- **so that** I know it's current
+
+#### Acceptance Criteria:
+- **Scenario:** Pulling to refresh
+- **Given:** the Chats list on the watch, with the iPhone and the Cockpit reachable, and a new message in a thread
+- **When:** I pull the list down
+- **Then:** the list matches the iPhone's chat list as it is now
+
+### User Story 1725:
+
+- **Summary:** Replying without speaking from the wrist
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, reading a thread on my Apple Watch where I can't speak
+- **I want to** reply by scribble or a quick reply
+- **so that** I can answer quietly
+
+#### Acceptance Criteria:
+- **Scenario:** Sending a quick reply or scribble
+- **Given:** the watch's reply input open, offering scribble and quick replies (Yes, No, Later, Thanks)
+- **When:** I pick a quick reply or finish a scribble
+- **Then:** it is sent as my message, just as a dictated reply is
+
+### User Story 1726:
+
+- **Summary:** A wrist reply waits on the iPhone while the Cockpit is away
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, replying from my Apple Watch
+- **I want to** have the iPhone hold a reply the Cockpit can't take yet
+- **so that** I don't have to send it again
+
+#### Acceptance Criteria:
+- **Scenario:** The iPhone is near but the Cockpit can't be reached
+- **Given:** a thread open on the watch, no direct endpoint (or one that doesn't answer), and the iPhone nearby and unable to reach the Cockpit
+- **When:** I send a reply
+- **Then:** it shows as waiting on the iPhone, and goes by itself once the iPhone reaches the Cockpit
+
+### User Story 1727:
+
+- **Summary:** A reply made out of reach says it couldn't send
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, replying on my Apple Watch with no way to the Cockpit
+- **I want to** be told my reply didn't go and keep its words
+- **so that** I can send it later without saying it again
+
+#### Acceptance Criteria:
+- **Scenario:** Replying out of reach
+- **Given:** a thread open on the watch, no direct endpoint (or one that doesn't answer), and my iPhone out of reach
+- **When:** I send a reply
+- **Then:** it shows in the thread marked "Couldn't send", with *Retry*, and stays there while Grabber stays running on the watch
+
+### User Story 1728:
+
+- **Summary:** Retrying a wrist reply posts it once
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, with a reply marked "Couldn't send" on my Apple Watch
+- **I want to** retry it without doubling it
+- **so that** Larry reads it once
+
+#### Acceptance Criteria:
+- **Scenario:** Retrying a reply
+- **Given:** a reply marked "Couldn't send", whether or not it had got through either way, and a way to the Cockpit again (the direct endpoint, or the iPhone)
+- **When:** I tap *Retry*
+- **Then:** the message is in the thread exactly once, and the watch marks it sent
+
+### User Story 1729:
+
+- **Summary:** A decision shows its options on the wrist
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, with decisions waiting in my Inbox
+- **I want to** open one on my Apple Watch and see its options
+- **so that** I know what I'm choosing between
+
+#### Acceptance Criteria:
+- **Scenario:** Opening an ask
+- **Given:** the watch's Decisions screen listing the open asks in the Cockpit's order
+- **When:** I tap one
+- **Then:** it shows its question, its context shortened, and one button per option: the recommended one first, marked "Recommended", and a different default marked "Default" in its own place
+
+### User Story 1730:
+
+- **Summary:** A wrist answer that is refused says why
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, answering an ask on my Apple Watch
+- **I want to** know my answer didn't go
+- **so that** I can tap again
+
+#### Acceptance Criteria:
+- **Scenario:** A refused or failed answer
+- **Given:** an open ask on the watch, and either the Cockpit refusing the answer or the iPhone, carrying it, offline
+- **When:** I tap an option
+- **Then:** the watch says why, the ask stays with its options, and nothing is sent later by itself
+
+### User Story 1731:
+
+- **Summary:** A wrist answer to an ask already answered says so
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, with an ask open on my Apple Watch
+- **I want to** know it was already answered
+- **so that** I don't think my tap counted
+
+#### Acceptance Criteria:
+- **Scenario:** Already answered elsewhere
+- **Given:** an ask on the watch that has since been answered or closed
+- **When:** I tap an option
+- **Then:** the watch says "Already answered elsewhere" and the ask leaves the list
+
+### User Story 1732:
+
+- **Summary:** A wrist answer to a changed ask shows it again
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, with an ask open on my Apple Watch
+- **I want to** see what changed before answering
+- **so that** I don't answer the wrong question
+
+#### Acceptance Criteria:
+- **Scenario:** The ask changed
+- **Given:** an ask on the watch that has been edited since it loaded and is still open
+- **When:** I tap an option
+- **Then:** the watch says "This decision changed since it loaded — look again" and shows the ask as it now is, for a fresh tap
+
+### User Story 1733:
+
+- **Summary:** A tapped alert for a finished ask shows its answer
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, tapping an older "New decision" alert on my Apple Watch
+- **I want to** see how that ask ended
+- **so that** I'm not left on an empty screen
+
+#### Acceptance Criteria:
+- **Scenario:** The ask is no longer open
+- **Given:** a mirrored alert for an ask already answered or closed, with the iPhone and the Cockpit reachable
+- **When:** I tap it on the watch
+- **Then:** that ask's screen says it is no longer open, shows its recorded answer when the Cockpit has one, and offers *Decisions*
+
+### User Story 1734:
+
+- **Summary:** A tapped alert whose ask can't be read offers Retry
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, tapping a "New decision" alert on my Apple Watch
+- **I want to** be told when the ask can't be read
+- **so that** I can try again
+
+#### Acceptance Criteria:
+- **Scenario:** The ask can't be read
+- **Given:** a mirrored alert, and no way to the Cockpit (neither the direct endpoint, if any, nor the iPhone)
+- **When:** I tap it on the watch
+- **Then:** that ask's screen shows the "Can't reach…" line for what can't be reached and offers *Retry* for the same ask
+
+### User Story 1735:
+
+- **Summary:** The watch refreshes when the iPhone is back
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, with a line saying it can't reach my iPhone on my Apple Watch
+- **I want to** have it catch up by itself
+- **so that** I'm not left with a stale screen
+
+#### Acceptance Criteria:
+- **Scenario:** The iPhone comes back
+- **Given:** Grabber open on the watch, saying it can't reach the iPhone, and the Cockpit reachable from the iPhone
+- **When:** the iPhone comes back in reach
+- **Then:** the line goes away and the lists refresh
+
+### User Story 1736:
+
+- **Summary:** An answer made out of reach says it couldn't send
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, answering on my Apple Watch with no way to the Cockpit
+- **I want to** know my answer didn't go
+- **so that** I tap it again later
+
+#### Acceptance Criteria:
+- **Scenario:** Answering out of reach
+- **Given:** an open ask on the watch, no direct endpoint (or one the watch can't connect to), and my iPhone out of reach
+- **When:** I tap an option
+- **Then:** the watch says it couldn't send, the ask stays with its options, and nothing is sent later by itself
+
+### User Story 1737:
+
+- **Summary:** With a direct endpoint, the watch loads chats without the iPhone
+- **Status:** specced; not built yet (waits for Igor's direct Cockpit endpoint)
+- **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, with my iPhone at home and my Apple Watch on my wrist
+- **I want to** open Grabber on the watch and see my chats with Larry
+- **so that** I can leave the phone behind
+
+#### Acceptance Criteria:
+- **Scenario:** The iPhone left at home
+- **Given:** a direct Cockpit endpoint set up, its address and key passed to the watch by my iPhone once, and my
+  iPhone now out of reach
+- **When:** I open Grabber on the watch on its own Wi-Fi or cellular
+- **Then:** the chats load and look exactly as they do through the iPhone, with no address or key typed on the watch
+
+### User Story 1738:
+
+- **Summary:** The watch says so when neither way works
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, using Grabber on my Apple Watch
+- **I want to** see when it can't reach anything
+- **so that** a stale screen never fools me
+
+#### Acceptance Criteria:
+- **Scenario:** Neither way works
+- **Given:** no way to the Cockpit, with chats loaded earlier
+- **When:** I open Grabber on the watch
+- **Then:** it shows the last list it had, when it last updated, and a line: "Can't reach your iPhone" with no direct endpoint, "Can't reach the Cockpit or your iPhone" when the endpoint failed too, or "Can't reach the Cockpit" when the iPhone was reached but can't reach it
+
+### User Story 1739:
+
+- **Summary:** Replying without the iPhone
+- **Status:** specced; not built yet (waits for Igor's direct Cockpit endpoint)
+- **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, with my iPhone at home and my Apple Watch on my wrist
+- **I want to** reply to Larry
+- **so that** I can leave the phone behind
+
+#### Acceptance Criteria:
+- **Scenario:** A direct reply
+- **Given:** a direct Cockpit endpoint set up, and my iPhone out of reach, with a thread open on the watch
+- **When:** I send a reply
+- **Then:** it shows as sending, then as sent, and is in the Cockpit as my message
+
+### User Story 1740:
+
+- **Summary:** Answering a decision without the iPhone
+- **Status:** specced; not built yet (waits for Igor's direct Cockpit endpoint)
+- **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, with my iPhone at home and my Apple Watch on my wrist
+- **I want to** answer an ask
+- **so that** Larry isn't left waiting
+
+#### Acceptance Criteria:
+- **Scenario:** A direct answer
+- **Given:** a direct Cockpit endpoint set up, and my iPhone out of reach, with an open ask on the watch
+- **When:** I tap an option
+- **Then:** the ask is answered with that option and leaves the list on the watch and in the Cockpit
+
+### User Story 1741:
+
+- **Summary:** A wrist answer that may have got through is checked, not resent
+- **Status:** specced; not built yet
+- **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, answering an ask on my Apple Watch
+- **I want to** know when my answer is uncertain
+- **so that** it isn't sent twice
+
+#### Acceptance Criteria:
+- **Scenario:** The answer is sent but not confirmed
+- **Given:** an open ask on the watch, and a way that takes my answer but gives no certain reply
+- **When:** I tap an option
+- **Then:** the watch says "Couldn't confirm your answer", sends nothing more, and shows the ask read again: its options if still open, its recorded answer if not, or the ask as it was if that read fails
+
+### User Story 1742:
+
+- **Summary:** The watch tries the direct endpoint again on a pull
+- **Status:** specced; not built yet (waits for Igor's direct Cockpit endpoint)
+- **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, with a "Can't reach…" line on my Apple Watch and my iPhone away
+- **I want to** pull to try again
+- **so that** I can catch up once the endpoint is back
+
+#### Acceptance Criteria:
+- **Scenario:** The endpoint is back
+- **Given:** Grabber open on the watch with a "Can't reach…" line, and the direct endpoint answering again
+- **When:** I pull the list down
+- **Then:** the line goes away and the list refreshes
+
+### User Story 1743:
+
+- **Summary:** A wrist reply that falls back posts once
+- **Status:** specced; not built yet (waits for Igor's direct Cockpit endpoint)
+- **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
+
+#### Use Case:
+- **As** Igor, replying on my Apple Watch
+- **I want to** have a reply sent both ways count once
+- **so that** Larry reads it once
+
+#### Acceptance Criteria:
+- **Scenario:** The endpoint posts the reply but doesn't answer
+- **Given:** a thread open on the watch, a direct endpoint that posts a reply but is never heard back from, and my iPhone nearby and reaching the Cockpit
+- **When:** I send a reply
+- **Then:** the message is in the thread exactly once, and the watch marks it sent
