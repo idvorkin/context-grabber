@@ -2323,7 +2323,7 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 ### User Story 720:
 
 - **Summary:** Back from a chat sent from the home screen's + is the home screen
-- **Status:** native app only: implemented in [84d4e9316](https://github.com/idvorkin/context-grabber/commit/84d4e9316); verified by `LinksDirectUITests.testHomePlusBackAfterSendingReturnsHome` passing on the iPhone 17 simulator against the fake Cockpit; the phone in the next install
+- **Status:** native app only: implemented in [84d4e9316](https://github.com/idvorkin/context-grabber/commit/84d4e9316); to verify live: `LinksDirectUITests.testHomePlusBackAfterSendingReturnsHome` on the simulator against the fake Cockpit (no run recorded yet), and the swipe from the left edge; the phone in the next install
 - **Issues:** bead context-grabber-b639 (Back from the new chat landed on the chat list)
 - **Spec:** [The home screen](../superpowers/specs/2026-10-06-native-home-screen-design.md)
 
