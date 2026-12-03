@@ -58,7 +58,7 @@ a chat…" while it goes, and once the Cockpit has made the thread, that thread 
 it; going back leads to Chats, which now lists it. A blank message starts nothing.
 
 The thread opens by itself only while Igor is still on Chats. If he has opened another screen or is making another new
-chat, nothing moves and the new thread is in Chats. While a chat is starting, or couldn't send and has *Retry*, *New
+chat, nothing moves and the new thread is in Chats (Igor confirmed this, 2026-12-02). While a chat is starting, or couldn't send and has *Retry*, *New
 chat* is off, so its message is never lost. Once the iPhone has the message, *New chat* is on again.
 
 - *The iPhone has it but can't reach the Cockpit:* the watch says "Waiting on your iPhone"; the message goes by itself
@@ -186,4 +186,4 @@ and to fall back to the iPhone when it isn't.
 
 ## Stories
 
-[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749), [1755–1760](../../stories/02-larry.md#user-story-1755) and [1775–1776](../../stories/02-larry.md#user-story-1775) in *Feeding Larry*.
+[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749), [1755–1760](../../stories/02-larry.md#user-story-1755) and [1775–1780](../../stories/02-larry.md#user-story-1775) in *Feeding Larry*.

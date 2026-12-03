@@ -4696,7 +4696,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1749:
 
 - **Summary:** Starting a new chat with Larry from the wrist
-- **Status:** built in 32c0d2b9d; the states host-tested (WatchNewChatTests); *New chat* on Chats seen on the watchOS simulator; dictation, the phone starting the thread and the thread opening need a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Status:** built in 17262d14c, opening only from Chats in ff06f67fe; the states host-tested (WatchNewChatTests); *New chat* on Chats seen on the watchOS simulator; dictation, the phone starting the thread and the thread opening need a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006)
 
@@ -4715,7 +4715,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1750:
 
 - **Summary:** Retrying a new chat makes one thread
-- **Status:** built with story 1749 (32c0d2b9d); the state host-tested (WatchNewChatTests); one thread on the Cockpit needs a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Status:** built with story 1749 (17262d14c); the state host-tested (WatchNewChatTests); one thread on the Cockpit needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006)
 
@@ -4733,7 +4733,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1751:
 
 - **Summary:** A new chat waits on the iPhone
-- **Status:** built with story 1749 (32c0d2b9d); the state host-tested (WatchNewChatTests); the chat starting by itself needs a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Status:** built with story 1749 (17262d14c); the state host-tested (WatchNewChatTests); the chat starting by itself needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006)
 
@@ -4751,7 +4751,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1752:
 
 - **Summary:** A new chat the iPhone can't place
-- **Status:** built with story 1749 (32c0d2b9d); the state host-tested (WatchNewChatTests); the list refreshing needs a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Status:** built with story 1749 (17262d14c); the state host-tested (WatchNewChatTests); the list refreshing needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006)
 
@@ -4769,7 +4769,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1753:
 
 - **Summary:** A new chat never replaces one that hasn't gone
-- **Status:** built in the same PR as story 1749 (its review fix, after 32c0d2b9d); which states hold *New chat* off host-tested (WatchNewChatTests); the button needs a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Status:** built in ff06f67fe; which states hold *New chat* off host-tested (WatchNewChatTests); the button needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006)
 
@@ -4787,7 +4787,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1754:
 
 - **Summary:** A new chat landing leaves me where I am
-- **Status:** built in the same PR as story 1749 (its review fix, after 32c0d2b9d); not yet seen on a watch: needs a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Status:** built in ff06f67fe; Igor confirmed the behaviour on 2026-12-02; not yet seen on a watch: needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006)
 
@@ -4823,7 +4823,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1756:
 
 - **Summary:** Starting a chat from my watch face in one tap
-- **Status:** built in 593ebc5e1; its link host-tested (WatchGlanceTests) and its faces seen on the watchOS simulator through the gallery launch hook; the tap opening dictation needs Igor's watch
+- **Status:** built in 593ebc5e1, holding off a blocked chat in 263e92f2b; its link host-tested (WatchGlanceTests) and its faces seen on the watchOS simulator through the gallery launch hook; the tap opening dictation needs Igor's watch
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-r3k9
 
@@ -4836,12 +4836,12 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** One tap into dictation
 - **Given:** the *New chat* complication on my watch face
 - **When:** I tap it
-- **Then:** Grabber opens the new-chat input directly, dictation first; what I say starts a new chat as in story 1749 (held off while story 1753 holds *New chat* off)
+- **Then:** Grabber opens the new-chat input directly, dictation first; what I say starts a new chat as in story 1749
 
 ### User Story 1757:
 
 - **Summary:** The face's count keeping up with the iPhone
-- **Status:** built in 593ebc5e1; newest-count-wins host-tested (WatchGlanceTests); the iPhone's push needs a paired phone and watch (transferCurrentComplicationUserInfo doesn't run on simulators; bead context-grabber-16dt)
+- **Status:** built in 593ebc5e1, each count stamped when its read began in 263e92f2b; newest-count-wins host-tested (WatchGlanceTests); the iPhone's push needs a paired phone and watch (transferCurrentComplicationUserInfo doesn't run on simulators; bead context-grabber-16dt)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-r3k9
 
@@ -4859,25 +4859,25 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1758:
 
 - **Summary:** Never a made-up 0 on my watch face
-- **Status:** built in 593ebc5e1 and the same PR's review fix; the dash host-tested (WatchGlanceTests); the iPhone keeping the last count while offline needs a paired phone and watch (bead context-grabber-16dt)
+- **Status:** built in 593ebc5e1 and 263e92f2b; the dash host-tested (WatchGlanceTests)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-r3k9
 
 #### Use Case:
 - **As** Igor, glancing at my watch
-- **I want to** see a dash when nothing has been counted, and the last real count otherwise
+- **I want to** see a dash when nothing has been counted
 - **so that** a 0 always means no decisions wait
 
 #### Acceptance Criteria:
 - **Scenario:** Before any count
 - **Given:** Grabber has never counted the decisions on this watch
 - **When:** I add the complication
-- **Then:** it shows a dash, not 0; once there is a count, the iPhone going offline or losing its Cockpit address never replaces it with 0
+- **Then:** it shows a dash, not 0
 
 ### User Story 1759:
 
 - **Summary:** Tapping the count opens Decisions
-- **Status:** built in 593ebc5e1 and the same PR's review fix; its link host-tested (WatchGlanceTests); the tap needs Igor's watch (simctl can't open a watch link)
+- **Status:** built in 593ebc5e1 and 263e92f2b; its link host-tested (WatchGlanceTests); the tap needs Igor's watch (simctl can't open a watch link)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-r3k9
 
@@ -4890,12 +4890,12 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Tapping it
 - **Given:** the complication on my face
 - **When:** I tap it
-- **Then:** the watch opens *Decisions* directly, with no screen between; an input left open closes
+- **Then:** the watch opens *Decisions* directly, with no screen between
 
 ### User Story 1760:
 
 - **Summary:** The face's count following the watch's own read
-- **Status:** built in 593ebc5e1 and the same PR's review fix; newest-count-wins host-tested (WatchGlanceTests); the read needs a paired phone and watch (bead context-grabber-16dt)
+- **Status:** built in 593ebc5e1 and 263e92f2b; newest-count-wins host-tested (WatchGlanceTests); the read needs a paired phone and watch (bead context-grabber-16dt)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-r3k9
 
@@ -4908,12 +4908,12 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** The watch reads the list itself
 - **Given:** the face shows 2
 - **When:** I open *Decisions* on the watch and it lists 1
-- **Then:** the face shows 1; a slow read that began before a newer count changes nothing
+- **Then:** the face shows 1
 
 ### User Story 1775:
 
 - **Summary:** A slow, old count never leaves my watch face wrong
-- **Status:** built in 3d73446bb and the same PR's test fix; host-tested (WatchGlanceFeedTests, failing on the old rule) with the watch's own keep rule; the iOS app builds for the simulator; the push itself needs a paired phone and watch (bead context-grabber-16dt)
+- **Status:** built in 3d73446bb, with the correcting push in 6b1dd17a8; host-tested (WatchGlanceFeedTests, failing on the old rule) with the watch's own keep rule; the iOS app builds for the simulator; the push itself needs a paired phone and watch (bead context-grabber-16dt)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-4yjb
 
@@ -4931,7 +4931,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1776:
 
 - **Summary:** My watch's own slow read never leaves the face wrong
-- **Status:** built in the same PR as story 1775; host-tested (WatchGlanceFeedTests, failing without the correcting push) with the watch's own keep rule; the push itself needs a paired phone and watch (bead context-grabber-16dt)
+- **Status:** built in 6b1dd17a8; host-tested (WatchGlanceFeedTests, failing without the correcting push) with the watch's own keep rule; the push itself needs a paired phone and watch (bead context-grabber-16dt)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-4yjb
 
@@ -4945,6 +4945,78 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** the face shows 3, and the iPhone finds 3 again while a slower read for the watch is still running
 - **When:** the slower read ends with 2
 - **Then:** the face ends at 3, through one correcting push (Larry, 2026-12-02)
+
+### User Story 1777:
+
+- **Summary:** The New chat tap never loses a chat already under way
+- **Status:** built in 263e92f2b; which states hold *New chat* off host-tested (WatchNewChatTests); the tap needs Igor's watch
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-r3k9; split out in bead context-grabber-yzb0
+
+#### Use Case:
+- **As** Igor, with a chat that is starting or couldn't send
+- **I want** the *New chat* complication to leave it alone
+- **so that** its message and its *Retry* are never lost
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping it while a chat is under way
+- **Given:** a chat on the watch that is starting or couldn't send (story 1753)
+- **When:** I tap the *New chat* complication
+- **Then:** Chats opens and shows that chat, with its *Retry* if it couldn't send; no input opens
+
+### User Story 1778:
+
+- **Summary:** Going offline never turns my watch face to 0
+- **Status:** built in 263e92f2b; seeing it needs a paired phone and watch (bead context-grabber-16dt)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-r3k9; split out in bead context-grabber-yzb0
+
+#### Use Case:
+- **As** Igor, glancing at my watch while the iPhone can't reach the Cockpit
+- **I want** the last real count to stay
+- **so that** a 0 always means no decisions wait
+
+#### Acceptance Criteria:
+- **Scenario:** The iPhone goes offline
+- **Given:** the face shows 3
+- **When:** the iPhone goes offline or loses its Cockpit address
+- **Then:** the face still shows 3
+
+### User Story 1779:
+
+- **Summary:** Tapping the count closes an input left open
+- **Status:** built in 263e92f2b; the tap needs Igor's watch
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-r3k9; split out in bead context-grabber-yzb0
+
+#### Use Case:
+- **As** Igor, with a reply or new-chat input left open on my watch
+- **I want** a tap on the count to land on *Decisions*
+- **so that** nothing covers the list
+
+#### Acceptance Criteria:
+- **Scenario:** An input is open
+- **Given:** an input left open in Grabber on the watch, and the *Decisions* complication on my face
+- **When:** I tap the complication
+- **Then:** the input closes and *Decisions* shows
+
+### User Story 1780:
+
+- **Summary:** A new complication gets the count at once
+- **Status:** built in 263e92f2b; seeing it needs a paired phone and watch (bead context-grabber-16dt)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-r3k9; split out in bead context-grabber-yzb0
+
+#### Use Case:
+- **As** Igor, putting Grabber on my watch face
+- **I want** the count the iPhone already knows
+- **so that** the face isn't empty until something changes
+
+#### Acceptance Criteria:
+- **Scenario:** Adding the complication
+- **Given:** the iPhone has counted 3 decisions
+- **When:** I install the watch app or add a Grabber complication, and the iPhone learns of it
+- **Then:** the iPhone sends the watch that count without waiting for it to change
 
 ---
 
