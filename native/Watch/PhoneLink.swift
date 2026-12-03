@@ -140,7 +140,7 @@ final class PhoneLink: NSObject {
     log.info("glance \(glance.kind.rawValue, privacy: .public) \(glance.count)")
   }
 
-  /// A tapped complication: its screen, directly (stories 1755, 1756, 1761).
+  /// A tapped complication: its screen, directly (stories 1755, 1756, 2002).
   func open(_ link: WatchLink) {
     switch link {
     case .chats:
@@ -315,7 +315,7 @@ extension PhoneLink: WCSessionDelegate {
     Task { @MainActor in self.catchUp() }
   }
 
-  /// The iPhone's push when its counts changed (stories 1757, 1761), as complication user info or plain user info.
+  /// The iPhone's push when its counts changed (stories 1757, 2000), as complication user info or plain user info.
   nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
     let glances = WatchGlance.glances(from: userInfo)
     guard !glances.isEmpty else { return }

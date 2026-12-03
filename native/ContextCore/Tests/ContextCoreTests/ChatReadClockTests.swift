@@ -95,7 +95,7 @@ final class ChatReadClockTests: XCTestCase {
     XCTAssertEqual(clock.readAt, at(30))
   }
 
-  // Story 1761: the watch's Chats read takes its turn among the phone's.
+  // Story 2001: the watch's Chats read takes its turn among the phone's.
   func testAFinishedReadLandsUsesTheNewerListOrComesToNothing() {
     var clock = ChatReadClock()
     let older = clock.start(at: at(10))

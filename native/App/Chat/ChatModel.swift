@@ -356,7 +356,7 @@ final class ChatModel: ObservableObject {
     guard !inbox.offline, cockpit != ChatCockpit.nowhere else { return nil }
     let ticket = listOrder.start()
     guard let rows = try? await readList(timeout: timeout).rows else { return nil }
-    // In the order of the phone's own reads, so the watch never gets an older list than the phone has (story 1761).
+    // In the order of the phone's own reads, so the watch never gets an older list than the phone has (story 2001).
     switch listOrder.finish(ticket) {
     case .lands: threads = shown(rows)
     case .useShown: break

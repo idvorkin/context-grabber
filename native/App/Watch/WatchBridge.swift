@@ -18,8 +18,8 @@
     private let database: AppDatabase
     private var activationFailed = false
     private var replyFailed = false
-    /// The decisions and unread counts, pushed to the watch face whenever either changes (stories 1757, 1761). An older
-    /// read never reaches it (stories 1761, 1791); the feeds' correcting push (story 1776) is a backstop.
+    /// The decisions and unread counts, pushed to the watch face whenever either changes (stories 1757, 2000). An older
+    /// read never reaches it (stories 1791, 2001); the feeds' correcting push (story 1776) is a backstop.
     private var glanceWatch: AnyCancellable?
     private var unreadWatch: AnyCancellable?
     /// Holds the newest of each count: every push sends both, also once the session activates (stories 1761, 1775).

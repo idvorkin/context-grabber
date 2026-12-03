@@ -70,7 +70,7 @@ final class WatchGlanceFeedTests: XCTestCase {
     XCTAssertEqual(WatchGlance.read(from: defaults), glance(1, at: 10))
   }
 
-  // MARK: The unread count (story 1761): the phone's list, its read order, its feeds and the watch, together
+  // MARK: The unread count (stories 2000, 2001): the phone's list, its read order, its feeds and the watch, together
 
   private struct Phone {
     var clock = ChatReadClock()

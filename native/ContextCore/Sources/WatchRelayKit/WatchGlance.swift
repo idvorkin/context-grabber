@@ -1,4 +1,4 @@
-//  Stories 1755–1761 (spec 2026-12-02-watch-app-design.md, *Complications*): what the watch face shows, and the links
+//  Stories 1755–1761, 2000–2002 (spec 2026-12-02-watch-app-design.md, *Complications*): what the watch face shows, and the links
 //  its complications open. Each count (the decisions waiting, the unread chats) comes from the iPhone, which pushes
 //  both when either changes, or from the watch's own read; per count the newest wins, and none ever claims to be newer
 //  than it is.
@@ -151,7 +151,7 @@ public struct WatchGlance: Codable, Equatable, Sendable {
 public enum WatchLink: String, Sendable, CaseIterable {
   case decisions
   case newChat = "new-chat"
-  /// The Chats list (story 1761).
+  /// The Chats list (story 2002).
   case chats
 
   public static let scheme = "grabberwatch"
