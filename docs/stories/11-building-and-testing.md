@@ -2433,7 +2433,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** An old pull's files are still there
 - **Given:** files from an earlier pull, and a phone with no report file or that can't be reached
 - **When:** `just pull-logs` runs
-- **Then:** the old report isn't listed, the old logs aren't counted, and a phone that can't be reached is named as that
+- **Then:** the old report isn't listed, the old logs and crash files stay on the Mac but aren't counted, and a phone that can't be reached is named as that
 
 ### User Story 1919:
 
@@ -2450,4 +2450,4 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** An install on one device
 - **Given:** `DEVICE` names the phone in the shell
 - **When:** `just deploy --only ipad` installs on the iPad
-- **Then:** its check pulls the iPad's logs and no other device's
+- **Then:** its check pulls the iPad's logs and no other device's; if it ends without a MATCH, the last pull's error is shown, with no device id

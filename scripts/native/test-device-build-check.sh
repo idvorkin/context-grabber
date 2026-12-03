@@ -53,7 +53,7 @@ exits "unknown doesn't fail" 0
 
 entry 2026-11-23T08:00:00Z phone 3333333feeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee cable
 check phone
-has "an install with no pulled session is unknown" "phone: UNKNOWN: no session log pulled"
+has "an install with no pulled session is unknown" "phone: UNKNOWN: no session log pulled (run just pull-logs phone)"
 
 # just deploy: a fake deploy-all that installs the iPad and refuses the phone; a fake puller that writes the iPad's
 # next session on the installed commit; the check then matches.
@@ -84,6 +84,25 @@ has "deploy then checks the device's next session" "ipad: MATCH ${want:0:8}"
 exits "a deploy that matches exits as deploy-all did" 0
 # Story 1915: the check reads only the devices that took the build.
 if [ "$(cat "$dir/pulled")" = ipad ]; then ok "deploy reads only the device it installed on, whatever DEVICE says"; else bad "deploy reads only the device it installed on, whatever DEVICE says"; fi
+
+if grep -q 'last log pull' "$out"; then bad "a match shows no pull error"; else ok "a match shows no pull error"; fi
+
+# Story 1919: a pull that fails says why when the check ends without a MATCH.
+cat >"$dir/pull-fails" <<F
+#!/usr/bin/env bash
+echo "a report's words"
+echo "pull-logs: no id for the ipad" >&2
+exit 1
+F
+chmod +x "$dir/pull-fails"
+: >"$dir/deploys4.jsonl"
+DEPLOY_ALL=$dir/deploy-all PULL_LOGS=$dir/pull-fails DEPLOY_REPO=$repo DEPLOY_CHECK_WAIT=1 LEAD_TIMES_DEPLOYS=$dir/deploys4.jsonl \
+  GRABBER_LOGS=$dir/logs4 /bin/bash "$here/deploy.sh" --only ipad >"$out" 2>&1
+status=$?
+has "a check with nothing pulled is unknown" "ipad: UNKNOWN: no session log pulled (run just pull-logs ipad)"
+has "and the pull's error is shown" "pull-logs: no id for the ipad"
+if grep -q "a report's words" "$out"; then bad "but not what it copied"; else ok "but not what it copied"; fi
+exits "unknown exits as deploy-all did" 0
 
 # Bead context-grabber-hb5y: plain `just deploy` (no options) under macOS's bash 3.2, where set -u fails on an empty
 # array; it must reach deploy-all with nothing after the app's name.

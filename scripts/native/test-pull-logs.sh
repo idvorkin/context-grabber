@@ -29,6 +29,10 @@ if [ "${what% *}" = "list devices" ]; then
   exit 0
 fi
 if [ "$dev" = Nobody ]; then echo "ERROR: The specified device was not found. (Name: $dev)" >&2; exit 1; fi
+case "$dev $src ${FAKE_CRASHES:-}" in
+  *" Documents/crashes none") echo "ERROR: error 7000 (0x1B58)" >&2; exit 1 ;;
+  *" Documents/crashes broken") echo "ERROR: lost $dev (00000000-0000000000000001)" >&2; exit 1 ;;
+esac
 case "$dev $src" in
   "My iPad Documents/bugs.jsonl") echo '{"reported_at":"t","note":"from the iPad"}' >"$dst" ;;
   *" Documents/logs" | *" Documents/crashes" | "My iPad Documents/bugs")
@@ -84,6 +88,20 @@ check "DEVICE naming a spare iPhone reads only it" "Spare" "$(read_from)"
 pull "Nobody"
 check "an unknown DEVICE fails" 1 "$([ $? -ne 0 ] && echo 1)"
 check "and says why" 1 "$(grep -c 'not found' "$tmp/out")"
+check "without the id" 0 "$(grep -c 'Nobody' "$tmp/out")"
+rm -rf "$logs/phone"; mkdir -p "$logs/phone/logs" "$logs/phone/crashes"
+touch "$logs/phone/logs/old" "$logs/phone/crashes/old"
+pull ""
+check "old logs and crashes aren't counted with the new" 1 "$(grep -c '== phone: 1 logs, 1 crash files' "$tmp/out")"
+check "the new crash joins the old one" "from-crashes old" "$(ls "$logs/phone/crashes" | xargs)"
+FAKE_CRASHES=none pull ""
+check "a phone with no crash files finishes" 0 $?
+check "and counts none of the Mac's old ones" 1 "$(grep -c '== phone: 1 logs, 0 crash files' "$tmp/out")"
+FAKE_CRASHES=broken pull ""
+check "a failed crashes copy fails" 1 $?
+check "and counts none of the Mac's old ones either" 1 "$(grep -c '== phone: 1 logs, 0 crash files' "$tmp/out")"
+check "and its error shows no id" 0 "$(grep -c '0000000000000001\|My Phone' "$tmp/out")"
+check "old files stay on the Mac" 2 "$(ls "$logs/phone/logs/old" "$logs/phone/crashes/old" | wc -l | tr -d ' ')"
 rm -rf "$logs/phone"; mkdir -p "$logs/phone/logs"; touch "$logs/phone/logs/old"
 BAD_PHONE=Nobody pull ""
 check "a phone that can't be reached fails" 1 "$([ $? -ne 0 ] && echo 1)"

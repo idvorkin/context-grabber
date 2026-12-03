@@ -2205,4 +2205,4 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **When:** I write a few lines on each half and press **Clear**
 - **Then:** the log gains one `board_pen_latency` line with `surface` *native* and one with `surface` *web*, each with
   its frame count, p50, p90 and slowest in milliseconds, both measured as the oldest undrawn touch to the frame that
-  draws it, and `just pen-latency` prints both after `just pull-logs`
+  draws it, and `just pen-latency` prints both after `just pull-logs ipad`

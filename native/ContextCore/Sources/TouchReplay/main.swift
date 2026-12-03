@@ -38,7 +38,7 @@ func run() throws {
       logs.append(arg)
     }
   }
-  guard !logs.isEmpty else { throw Failure(description: "name a pulled session log (just pull-logs)") }
+  guard !logs.isEmpty else { throw Failure(description: "name a pulled session log (just pull-logs ipad)") }
   var cases: [BoardTouchReplay.Case] = []
   for log in logs {
     let text = try String(contentsOfFile: (log as NSString).expandingTildeInPath, encoding: .utf8)

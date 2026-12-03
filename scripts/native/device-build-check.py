@@ -96,7 +96,7 @@ def check(device, entries, root):
     offers = [e for e in mine if e.get("kind") in OFFERS and when(e["at"]) >= at]
     session = newest_session(root, device)
     if session is None:
-        return 0, f"{device}: UNKNOWN: no session log pulled (run just pull-logs); last install {short(last['sha'])} at {stamp(at)}"
+        return 0, f"{device}: UNKNOWN: no session log pulled (run just pull-logs {device}); last install {short(last['sha'])} at {stamp(at)}"
     sha, started, path = session
     if started < at:
         return 0, (f"{device}: NO SESSION YET since the install of {short(last['sha'])} at {stamp(at)} "

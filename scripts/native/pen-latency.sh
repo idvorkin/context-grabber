@@ -10,7 +10,7 @@ if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
   exit 0
 fi
 dir="${1:-$HOME/tmp/agent/grabber-logs}"
-[ -d "$dir" ] || { echo "pen-latency: no logs at $dir (just pull-logs)" >&2; exit 1; }
+[ -d "$dir" ] || { echo "pen-latency: no logs at $dir (just pull-logs ipad)" >&2; exit 1; }
 python3 - "$dir" <<'PY'
 import glob, json, os, sys
 root = sys.argv[1]
