@@ -39,6 +39,8 @@ public struct ChatListCache: Equatable, Sendable {
     }
     if inOrder {
       poll.answered(status: 200, etag: etag ?? (status == 304 ? ticket.poll.etag : nil))
+    }
+    if ticket.number > rowsFrom {
       rows = found
       rowsFrom = ticket.number
     }

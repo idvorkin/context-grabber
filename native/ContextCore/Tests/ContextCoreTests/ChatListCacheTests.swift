@@ -91,6 +91,19 @@ final class ChatListCacheTests: XCTestCase {
     XCTAssertNil(cache.start().poll.etag)
   }
 
+  func testAListOlderThanAFailureStillBeatsAnOlderOne() throws {
+    var cache = ChatListCache()
+    let oldest = cache.start()
+    let middle = cache.start()
+    let failed = cache.start()
+    XCTAssertNil(cache.answered(failed, status: 500, etag: nil, decoded: nil))
+    XCTAssertEqual(cache.answered(middle, status: 200, etag: "e2", decoded: m2)?.newest, m2)
+    let late = try XCTUnwrap(cache.answered(oldest, status: 200, etag: "e1", decoded: m1))
+    XCTAssertEqual(late.rows, m1)
+    XCTAssertEqual(late.newest, m2)
+    XCTAssertNil(cache.start().poll.etag)
+  }
+
   func testA304WithNothingHeldIsAFailure() {
     var cache = ChatListCache()
     let read = cache.start()

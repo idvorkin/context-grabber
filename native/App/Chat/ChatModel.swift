@@ -89,9 +89,13 @@ final class ChatModel: ObservableObject {
   @Published private(set) var actionNotes: [String: String] = [:]
   /// Story 1709: the last action the Cockpit refused (404, 409), with its reason, for a copyable error.
   @Published var actionProblem: ChatActionQueue.Answered?
-  /// The list is on screen: only then does a refresh count its replies as shown (local review).
+  /// The list is on screen: only then do its replies count as shown, as it opens and at each refresh (local review).
   var listOnScreen: Bool { listScreen.isUp }
-  var listScreen = ScreenOwner()
+  var listScreen = ScreenOwner() {
+    didSet {
+      if listScreen.isUp, !oldValue.isUp, !threads.isEmpty { recordShown(threads) }
+    }
+  }
   /// Story 1136: the Cockpit's outage as the reads see it; a problem from it files no report of its own.
   private var outage = CockpitOutage()
   /// Whether the list's problem, and each thread's, came from an outage (or the device offline): it files nothing.
