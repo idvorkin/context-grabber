@@ -35,12 +35,12 @@ final class ChatDecisionsModel: ObservableObject {
   private let inbox: InboxModel
   let cockpit: String
   private var readFailing = false
-  /// When `asks` was counted: its read's start, or the verb here that took one away. Nil while `asks` is no count:
-  /// before a first read, offline or with no address (story 1758).
-  private(set) var countedAt: Date?
-  /// Counts the verbs that changed the asks here; a read that began before one is dropped, so it can't bring back an
-  /// ask the verb has just taken away (#911 review).
-  private var changes = 0
+  /// When `asks` was last read whole; a verb here changes the asks, not this. Nil while `asks` is no count: before a
+  /// first read, offline or with no address (stories 1758, 1792).
+  var countedAt: Date? { clock.readAt }
+  /// The reads' order; a read that began before a verb here is dropped, so it can't bring back an ask the verb has just
+  /// taken away (#911 review).
+  private var clock = ChatReadClock()
   /// The Cockpit wrote Igor's row into this thread: read it again, so the message is there as the card leaves.
   var readThread: (String) async -> Void = { _ in }
   static let transport: ChatDecisions.Transport = { request in
@@ -79,8 +79,9 @@ final class ChatDecisionsModel: ObservableObject {
 
   /// What a read of the open asks came to.
   enum Read: Equatable {
+    /// The asks are as the Cockpit answered this read, or one that began after it.
     case fresh
-    /// Cancelled, or a verb here changed the asks meanwhile: nothing was taken from it.
+    /// Cancelled, or overtaken by a verb here or a newer read that failed: nothing was taken from it.
     case dropped
     /// The Cockpit down, or no way to it.
     case away
@@ -96,18 +97,17 @@ final class ChatDecisionsModel: ObservableObject {
   /// until one succeeds.
   func read(reason: String, timeout: TimeInterval? = nil) async -> Read {
     guard reachable else {
-      countedAt = nil
+      clock.forget()
       asks = []
       readProblem = nil
       return .away
     }
-    let began = changes
-    let startedAt = Date()
+    let ticket = clock.start()
     do {
       var request = try ChatDecisions.listRequest(cockpit: cockpit)
       if let timeout { request.timeoutInterval = timeout }
       let (data, response) = try await URLSession.shared.data(for: request)
-      guard began == changes else { return .dropped }
+      guard clock.mayShow(ticket) else { return overtaken(ticket) }
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200, let read = ChatDecisions.asks(data) else {
         let said = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
@@ -116,7 +116,7 @@ final class ChatDecisionsModel: ObservableObject {
         if said == nil && (status == 0 || CockpitDown.isDown(status: status)) { return .away }
         return .failed(why, code: status == 200 ? "unreadable" : "http_\(status)")
       }
-      countedAt = startedAt
+      clock.landed(ticket)
       asks = read
       readProblem = nil
       readFailing = false
@@ -126,9 +126,15 @@ final class ChatDecisionsModel: ObservableObject {
     } catch let error as URLError where error.code == .cancelled {
       return .dropped
     } catch {
+      // A read overtaken by a newer one or by a verb never shows its problem (stories 1791, 1792).
+      guard clock.mayShow(ticket) else { return overtaken(ticket) }
       readFailed(error.localizedDescription, reason: reason)
       return .away
     }
+  }
+
+  private func overtaken(_ ticket: ChatReadClock.Ticket) -> Read {
+    clock.hasNewer(than: ticket) ? .fresh : .dropped
   }
 
   private func readFailed(_ why: String, reason: String) {
@@ -232,7 +238,7 @@ final class ChatDecisionsModel: ObservableObject {
       leave(ask, line: ChatDecisions.alreadyAnswered, from: place)
       Task { await refresh(reason: "already_answered") }
     case .changed(let fresh):
-      changes += 1
+      clock.changed()
       if let fresh, let i = asks.firstIndex(where: { $0.id == ask.id }) { asks[i] = fresh }
       cards[ask.id] = Card(note: ChatDecisions.changed, thread: ask.chat)
       Task { await refresh(reason: "changed") }
@@ -250,9 +256,8 @@ final class ChatDecisionsModel: ObservableObject {
   }
 
   private func leave(_ ask: ChatAsk, line: String?, from place: String) {
-    changes += 1
+    clock.changed()
     cards[ask.id] = line.map { Card(line: $0, thread: ask.chat) }
-    if countedAt != nil { countedAt = Date() }
     asks.removeAll { $0.id == ask.id }
     if place == "list" { finished.append((ask.id, ask.title)) }
   }

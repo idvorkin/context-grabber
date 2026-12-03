@@ -18,8 +18,8 @@
     private let database: AppDatabase
     private var activationFailed = false
     private var replyFailed = false
-    /// The decisions count, pushed to the watch face whenever it changes (story 1757), and again as a correcting push
-    /// when an older read disagreed with it (story 1776).
+    /// The decisions count, pushed to the watch face whenever it changes (story 1757). An older read
+    /// never reaches it (story 1791); the feed's correcting push (story 1776) is a backstop.
     private var glanceWatch: AnyCancellable?
     /// Holds the newest count: the one every push sends, also once the session activates (story 1775).
     private var feed = WatchGlanceFeed()
@@ -114,8 +114,8 @@
       }
     }
 
-    /// The open asks read afresh; nil when they were, else the answer that says why not. A read a tap on the phone
-    /// overtook is made once more.
+    /// The open asks read afresh; nil when they were, else the answer that says why not. A read cancelled, or
+    /// overtaken by a tap on the phone or a newer read that failed, is made once more.
     private func readAsks(by deadline: ContinuousClock.Instant) async -> Answer? {
       let decisions = chat.decisions
       guard decisions.cockpit != ChatCockpit.nowhere else {

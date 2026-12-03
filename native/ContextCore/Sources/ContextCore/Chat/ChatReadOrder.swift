@@ -6,7 +6,7 @@ import Foundation
 
 /// The order of one screen's reads: each read takes a ticket as it starts and asks before it shows anything.
 public struct ChatReadOrder: Equatable, Sendable {
-  private var started = 0
+  private(set) var started = 0
   private var shown = 0
 
   public init() {}
