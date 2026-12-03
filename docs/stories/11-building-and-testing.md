@@ -2556,3 +2556,88 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a tracing address is set and the collector does not answer
 - **When:** I send a message
 - **Then:** the message goes as it does without tracing, and no error or report appears
+
+### User Story 1905:
+
+- **Summary:** A saved view edit shows in the running simulator app in about two seconds
+- **Status:** implemented in the "Hot reload" commit; verified on the host rung by `scripts/native/test-hot.sh`; tried on the iPhone 17 simulator (2026-12-03)
+- **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
+
+#### Use Case:
+- **As Igor,** whose agents check screens in the simulator
+- **I want** to see an edit in the app that is already running
+- **so that** a look at a screen costs two seconds, not fifteen
+
+#### Acceptance Criteria:
+- **Scenario:** An edit that can reload
+- **Given:** `just hot` is up and a view in the app is edited
+- **When:** `just hot-wait` runs
+- **Then:** it exits 0 once the app has drawn the edit, naming the files
+
+### User Story 1906:
+
+- **Summary:** An edit that does not compile says where
+- **Status:** implemented in the "Hot reload" commit; verified on the host rung by `scripts/native/test-hot.sh`; tried on the iPhone 17 simulator (2026-12-03)
+- **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
+
+#### Use Case:
+- **As Igor,** whose agents check screens in the simulator
+- **I want** the file, the line and the error
+- **so that** an agent fixes it without reading a build log
+
+#### Acceptance Criteria:
+- **Scenario:** An edit with an error
+- **Given:** `just hot` is up and a file no longer compiles
+- **When:** `just hot-wait` runs
+- **Then:** it exits 1 with each error as file:line, and the app keeps running what it had
+
+### User Story 1907:
+
+- **Summary:** An edit hot reload cannot show asks for a rebuild
+- **Status:** implemented in the "Hot reload" commit; verified on the host rung by `scripts/native/test-hot.sh`; tried on the iPhone 17 simulator (2026-12-03)
+- **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
+
+#### Use Case:
+- **As Igor,** whose agents check screens in the simulator
+- **I want** to be told when the running app cannot take an edit
+- **so that** a screen is never trusted that does not have it
+
+#### Acceptance Criteria:
+- **Scenario:** A class that grew, a new file, or nothing replaced
+- **Given:** `just hot` is up and such an edit is saved
+- **When:** `just hot-wait` runs
+- **Then:** it exits 3 and says which file needs a rebuild and why
+
+### User Story 1908:
+
+- **Summary:** Ending hot reload leaves nothing running
+- **Status:** implemented in the "Hot reload" commit; verified on the host rung by `scripts/native/test-hot.sh`
+- **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
+
+#### Use Case:
+- **As Igor,** whose agents check screens in the simulator
+- **I want** one command to end it
+- **so that** the build lane and the simulator go back to the other lanes
+
+#### Acceptance Criteria:
+- **Scenario:** Stopping
+- **Given:** `just hot` is up
+- **When:** `just hot-stop` runs
+- **Then:** the app and the session are gone when it returns, and it exits 0
+
+### User Story 1909:
+
+- **Summary:** No device or upload build carries hot reload
+- **Status:** implemented in the "Hot reload" commit; verified on the host rung by `scripts/native/test-hot.sh`; run on the hot app (fails) and on a normal simulator build, a device build and a kept archive (pass)
+- **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
+
+#### Use Case:
+- **As Igor,** whose phone runs what the Mac builds
+- **I want** every archive and device build checked for hot reload
+- **so that** a tool for looking never ships
+
+#### Acceptance Criteria:
+- **Scenario:** A build that carries it
+- **Given:** an app linked for hot reload or carrying its library
+- **When:** `just ota`, `just testflight` or `just deploy` has built it
+- **Then:** the check fails and names the binary; an archive goes no further

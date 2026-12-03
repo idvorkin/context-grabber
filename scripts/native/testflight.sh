@@ -128,6 +128,10 @@ scripts/native/xcodebuild-log.sh testflight-archive "ARCHIVE SUCCEEDED" lockf "$
   -allowProvisioningUpdates ${ASC_AUTH[@]+"${ASC_AUTH[@]}"} \
   GIT_SHA="$sha" GIT_BRANCH="$branch" BUGKIT_COMMIT="$described" CURRENT_PROJECT_VERSION="$build_number" \
   archive || exit
+# Bead context-grabber-8eyz: nothing of the simulator's hot reload may reach a build that leaves the Mac.
+if [ -d "$archive/Products/Applications" ]; then
+  scripts/native/hot.py check "$archive/Products/Applications" || exit
+fi
 if [ "$archive_only" = 1 ]; then
   echo "testflight: archived $archive (archive only, no App Store export)"
   exit 0

@@ -147,6 +147,8 @@ native-test-host:
     scripts/native/test-release-check.sh
     # Story 1629: pre-merge compiles the app on the branch merged onto main, catching two PRs that break the build together.
     scripts/native/test-merged-tip-check.sh
+    # Bead context-grabber-8eyz: hot reload's wait and stop, and the check that keeps it out of device and archive builds.
+    scripts/native/test-hot.sh
     # The board wasm's sources use no Foundation-only types (NSNumber broke the VM's wasm build, 2026-11-24).
     scripts/native/wasm-essentials-check.sh
     scripts/native/test-wasm-essentials-check.sh
@@ -269,6 +271,18 @@ native-sim-health:
 # copies again each idle lane's copies, after lane 1 gains Health access or data; `list` (story 788) reports them.
 native-sim-lanes *mode:
     scripts/native/build-lane.sh sims {{mode}}
+
+# Hot reload in the simulator (bead context-grabber-8eyz): a saved Swift file redraws in the running app in about two
+# seconds. Holds a build lane until `just hot-stop`; for looking only, never instead of a clean build (docs/TESTING.md).
+hot:
+    scripts/native/build-lane.sh run scripts/native/hot.py start
+
+# Waits until every edit since `just hot` is on screen: 0 drawn, 1 doesn't compile, 2 nothing to wait for or out of time, 3 needs a rebuild.
+hot-wait *args:
+    scripts/native/hot.py wait {{args}}
+
+hot-stop:
+    scripts/native/hot.py stop
 
 # Native rung 2's smoke: the simulator build driven by launch hooks, judged from its session log. It waits while another
 # xcodebuild runs: a simulator run under contention counts as failed.

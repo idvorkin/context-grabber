@@ -46,6 +46,9 @@ started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 # ${args[@]+…}: macOS bash 3.2 under set -u calls an empty array unbound (bead context-grabber-hb5y).
 "$deploy_all" context-grabber ${args[@]+"${args[@]}"} 2>&1 | tee "$out"
 status=${PIPESTATUS[0]}
+# Bead context-grabber-8eyz: an installed build never carries the simulator's hot reload.
+product=$repo/native/Build/Build/Products/Debug-iphoneos/GrabberNative.app
+if [ -d "$product" ]; then "$here/hot.py" check "$product" || status=1; fi
 
 # Each device that reports "installed" (launched or not) is in the ledger; a dry run installs nothing.
 devices=()
