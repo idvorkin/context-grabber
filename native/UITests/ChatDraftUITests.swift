@@ -25,7 +25,8 @@ final class ChatDraftUITests: XCTestCase {
   }
 
   private func field(_ app: XCUIApplication) -> XCUIElement {
-    app.textFields.matching(NSPredicate(format: "placeholderValue BEGINSWITH 'Message '")).firstMatch
+    // By its name: a field with words in it has no placeholder to find it by.
+    app.textFields["chat-compose"]
   }
 
   private func open(_ key: String, _ app: XCUIApplication) -> XCUIElement {
