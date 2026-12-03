@@ -17,14 +17,18 @@ extension ChatWire {
     try get(cockpit, "/chat/" + encode(key))
   }
 
-  public static func seenRequest(_ key: String, cockpit: String) throws -> URLRequest {
+  /// `upTo`: the `ts` of the newest message shown, exactly as the Cockpit sent it; only replies at or before it are
+  /// marked read (cockpit a83be8a). Nil marks the whole thread.
+  public static func seenRequest(_ key: String, upTo: String? = nil, cockpit: String) throws -> URLRequest {
     guard let base = URL(string: cockpit) else { throw URLError(.badURL) }
     var request = URLRequest(url: base.appendingPathComponent("chat-seen"))
     request.httpMethod = "POST"
     request.timeoutInterval = 15
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue(CockpitPage.origin(of: base), forHTTPHeaderField: "Origin")
-    request.httpBody = try JSONSerialization.data(withJSONObject: ["thread": key])
+    var body = ["thread": key]
+    body["up_to"] = upTo
+    request.httpBody = try JSONSerialization.data(withJSONObject: body)
     return request
   }
 

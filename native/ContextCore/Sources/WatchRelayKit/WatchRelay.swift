@@ -27,6 +27,8 @@ public enum WatchRequest: Codable, Equatable, Sendable {
   /// A new chat whose first message is `text` (stories 1749, 1750). `id` is made once on the watch and sent again on *Retry*,
   /// so the phone adds it once and the Cockpit makes one thread; asking again is how a waiting one's progress is read.
   case newChat(id: String, text: String)
+  /// The thread is read up to the message stamped `upTo`, its end having been on screen (story 2027). Safe to repeat.
+  case seen(thread: String, upTo: String)
   /// The open asks, in the Cockpit's order (story 1729).
   case asks
   /// One ask by id, for a tapped alert or after an unconfirmed answer (stories 1722, 1741).
@@ -41,6 +43,7 @@ public enum WatchRequest: Codable, Equatable, Sendable {
     case .thread: "thread"
     case .reply: "reply"
     case .newChat: "new_chat"
+    case .seen: "seen"
     case .asks: "asks"
     case .ask: "ask"
     case .answer: "answer"
@@ -60,6 +63,8 @@ public enum WatchReply: Codable, Equatable, Sendable {
   case asks([WatchAsk])
   case ask(id: String, WatchAskState)
   case answered(ask: String, WatchAnswer)
+  /// The Cockpit has the thread read up to `upTo` (story 2027).
+  case seen(thread: String, upTo: String)
   /// The far end was reached and said no (the Cockpit's own error, an ask already answered); `reason` is said on the
   /// wrist. Never a reason to try the other way.
   case failed(reason: String)
@@ -125,23 +130,36 @@ public struct WatchMessage: Codable, Equatable, Sendable, Identifiable {
   public let fromIgor: Bool
   public let text: String
   public let at: Date?
+  /// The Cockpit's own stamp, as it sent it: what a read mark names (story 2027). Nil on a copy kept before it.
+  public let ts: String?
+  /// A reply later than where Igor stopped reading; nil when that isn't known, so it marks nothing.
+  public let unread: Bool?
+  /// Cut short on the wrist: its end is the line "… more on phone" (story 2030).
+  public let cut: Bool?
 
   /// Long enough to read on the wrist; the rest waits for the iPhone.
   public static let textLimit = 600
 
-  public init(id: String, speaker: String, fromIgor: Bool, text: String, at: Date?) {
+  public init(
+    id: String, speaker: String, fromIgor: Bool, text: String, at: Date?, ts: String? = nil, unread: Bool? = nil,
+    cut: Bool? = nil
+  ) {
     self.id = id
     self.speaker = speaker
     self.fromIgor = fromIgor
     self.text = text
     self.at = at
+    self.ts = ts
+    self.unread = unread
+    self.cut = cut
   }
 
-  public init(_ message: ChatMessage) {
+  public init(_ message: ChatMessage, unread: Bool? = nil) {
     let attached = message.text.isEmpty && !message.attachments.isEmpty ? "📎 Attachment" : message.text
+    let shown = WatchRelay.clip(attached, to: Self.textLimit)
     self.init(
-      id: message.id, speaker: ChatSpeaker.of(message).label, fromIgor: message.fromIgor,
-      text: WatchRelay.clip(attached, to: Self.textLimit), at: message.at)
+      id: message.id, speaker: ChatSpeaker.of(message).label, fromIgor: message.fromIgor, text: shown, at: message.at,
+      ts: message.ts, unread: unread, cut: shown == attached ? nil : true)
   }
 }
 
@@ -159,8 +177,17 @@ public enum WatchRelay {
   private static let clipSlack = 60
 
   /// A thread's last messages, oldest first, without the system rows (moved, opened) the phone shows as dividers.
-  public static func lastMessages(_ messages: [ChatMessage], limit: Int = messageLimit) -> [WatchMessage] {
-    messages.filter { !$0.isSystem && !ChatSpeaker.isOpener($0) }.suffix(limit).map(WatchMessage.init)
+  /// `seen`: where Igor stopped reading. When an unread reply doesn't fit, or it isn't known, none says it is unread,
+  /// so nothing is marked read (story 2028).
+  public static func lastMessages(
+    _ messages: [ChatMessage], seen: String? = nil, limit: Int = messageLimit
+  ) -> [WatchMessage] {
+    let rows = messages.filter { !$0.isSystem && !ChatSpeaker.isOpener($0) }
+    let shown = rows.suffix(limit)
+    guard let seen, !rows.dropLast(limit).contains(where: { WatchSeen.isUnread($0, after: seen) }) else {
+      return shown.map { WatchMessage($0) }
+    }
+    return shown.map { WatchMessage($0, unread: WatchSeen.isUnread($0, after: seen)) }
   }
 
   /// Cut at a word near `limit`, or at `limit` itself when no word ends near it, keeping line breaks.

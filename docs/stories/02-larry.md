@@ -5602,6 +5602,78 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** the watch's read, the oldest, ends
 - **Then:** the watch gets nothing, never the oldest read's list, and the next refresh shows the newest list
 
+### User Story 2027:
+
+- **Summary:** A reply I read on the watch counts as read
+- **Status:** not implemented
+- **Spec:** [Grabber on the Apple Watch](../superpowers/specs/2026-12-02-watch-app-design.md), *A thread*
+- **Issues:** bead context-grabber-7mlv (Larry, 2026-12-03)
+
+#### Use Case:
+- **As** Igor, reading a chat on my watch
+- **I want** a reply to count as read once I have seen its end
+- **so that** the unread count never sends me to a reply I have read
+
+#### Acceptance Criteria:
+- **Scenario:** A reply I read on the watch counts as read
+- **Given:** a chat with one unread reply
+- **When:** its end stays on screen a moment while I look at the thread
+- **Then:** the Cockpit has it read, and the watch, the phone and the laptop stop showing the chat as unread
+
+### User Story 2028:
+
+- **Summary:** A reply I haven't seen to its end stays unread
+- **Status:** not implemented
+- **Spec:** [Grabber on the Apple Watch](../superpowers/specs/2026-12-02-watch-app-design.md), *A thread*
+- **Issues:** bead context-grabber-7mlv (Larry, 2026-12-03)
+
+#### Use Case:
+- **As** Igor, reading a chat on my watch
+- **I want** a reply I skipped to stay unread
+- **so that** I never miss one
+
+#### Acceptance Criteria:
+- **Scenario:** A reply I haven't seen to its end stays unread
+- **Given:** a chat with two unread replies
+- **When:** I see the end of the newer one only
+- **Then:** both stay unread
+
+### User Story 2029:
+
+- **Summary:** A read mark that couldn't go goes again
+- **Status:** not implemented
+- **Spec:** [Grabber on the Apple Watch](../superpowers/specs/2026-12-02-watch-app-design.md), *A thread*
+- **Issues:** bead context-grabber-7mlv (Larry, 2026-12-03)
+
+#### Use Case:
+- **As** Igor, reading a chat on my watch
+- **I want** a mark that failed to go by itself later
+- **so that** a lost connection never leaves a read reply unread
+
+#### Acceptance Criteria:
+- **Scenario:** A read mark that couldn't go goes again
+- **Given:** a reply whose end I saw while the Cockpit was out of reach
+- **When:** the thread is read again with the Cockpit in reach
+- **Then:** the reply is marked read
+
+### User Story 2030:
+
+- **Summary:** A cut reply says there is more
+- **Status:** not implemented
+- **Spec:** [Grabber on the Apple Watch](../superpowers/specs/2026-12-02-watch-app-design.md), *A thread*
+- **Issues:** bead context-grabber-7mlv (Larry, 2026-12-03)
+
+#### Use Case:
+- **As** Igor, reading a chat on my watch
+- **I want** to see that a long reply goes on
+- **so that** I know to read the rest on the phone
+
+#### Acceptance Criteria:
+- **Scenario:** A cut reply says there is more
+- **Given:** a reply too long for the watch
+- **When:** I reach the end of what the watch shows
+- **Then:** it ends with "… more on phone", and the reply counts as read once that line has been on screen a moment
+
 ---
 
 ### User Story 2007:

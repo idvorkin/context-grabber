@@ -11,6 +11,10 @@ struct ThreadView: View {
   let refresh: () async -> Void
   var openReply: () -> Void = {}
   var retry: (String) async -> Void = { _ in }
+  /// Something is over the thread, so nothing in it is being read.
+  var covered = false
+  var sawEnd: (WatchMessage) -> Void = { _ in }
+  @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
     ScrollViewReader { scroller in
@@ -19,7 +23,7 @@ struct ThreadView: View {
           Text(state.loading ? "Loading…" : "No messages yet").foregroundStyle(.secondary)
         }
         ForEach(state.messages) { message in
-          MessageRow(message: message).id(message.id)
+          MessageRow(message: message, looking: scenePhase == .active && !covered, sawEnd: sawEnd).id(message.id)
         }
         ForEach(pending) { outgoing in
           OutgoingRow(reply: outgoing, retry: { await retry(outgoing.id) }).id(outgoing.id)
@@ -98,12 +102,31 @@ struct OutgoingRow: View {
 
 struct MessageRow: View {
   let message: WatchMessage
+  /// The app is in front and nothing covers the thread.
+  var looking = false
+  var sawEnd: (WatchMessage) -> Void = { _ in }
+  @State private var endShows = false
+  /// Long enough that a scroll passing over it doesn't count.
+  private static let dwell: Duration = .milliseconds(600)
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(message.speaker).font(.caption2.weight(.semibold))
         .foregroundStyle(message.fromIgor ? Color.blue : Color.green)
       Text(message.text).font(.footnote).fixedSize(horizontal: false, vertical: true)
+      if message.cut == true {
+        Text("… more on phone").font(.footnote.italic()).foregroundStyle(.secondary)
+          .accessibilityIdentifier("watch-more-\(message.id)")
+      }
+      // The reply's end: read once it has been on screen a moment (stories 2027, 2030), never because the row appeared.
+      Color.clear.frame(height: 1)
+        .onScrollVisibilityChange(threshold: 0.9) { endShows = $0 }
+        .task(id: endShows && looking) {
+          guard endShows, looking, message.unread == true else { return }
+          try? await Task.sleep(for: Self.dwell)
+          guard !Task.isCancelled else { return }
+          sawEnd(message)
+        }
       if let at = message.at {
         Text(at, style: .relative).font(.caption2).foregroundStyle(.tertiary)
       }

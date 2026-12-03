@@ -41,10 +41,16 @@ long ago. A thread with no messages shows its title, and unread threads are mark
 and release to refresh, even when the list is empty.
 
 **A thread.** Its last messages (about ten), oldest at the top and newest at the bottom, scrolled to the newest. Each
-says who wrote it. Long messages wrap, and very long ones are cut short with "…"; the rest is on the iPhone. Links
+says who wrote it. Long messages wrap, and very long ones are cut short with "…" and end with "… more on phone". Links
 show as text. The Cockpit's own lines, such as "moved" or a thread's opening line, are left out. Below them:
 *Reply*, and *Refresh*, which reads the thread again. When a read fails, the line saying why (*Neither way* below) and when
 the messages last updated stay in sight above them.
+
+A reply counts as read once its end has been on screen a moment while Igor looks at the thread (Larry, 2026-12-03), for
+a cut reply the "… more on phone" line. Opening the thread is not enough, nor is a scroll passing by. Replies are marked
+read in order: one whose end he hasn't seen, or an unread one too old for the list, keeps itself and every later one
+unread. A mark that can't reach the Cockpit goes again by itself while Grabber runs on the watch; after a restart the
+replies are simply still unread.
 
 **Replying.** *Reply* opens the watch's own input: dictation first, then scribble and a few quick replies ("Yes",
 "No", "Later", "Thanks"). When he's done, the reply appears in the thread at once, marked as sending, then as sent once
@@ -123,7 +129,7 @@ The watch can't copy text, so an error it shows can be copied from Grabber on th
     times, places and activities, and none of them says a decision is waiting.
 
 The counts stay current without Igor opening anything: whenever the iPhone's Grabber learns the decisions or the unread
-chats changed (an ask arrives or is answered, a reply arrives, a chat is read on the phone or the laptop),
+chats changed (an ask arrives or is answered, a reply arrives, a chat is read on the phone, the laptop or the watch),
 it tells the watch, and the face updates within about a minute. The watch's own reads update them too: its
 *Decisions* the decisions count, its Chats the unread count. Each count keeps its own time: a fresh unread count never
 makes an old decisions count look new. Apple limits how often a face may change, so a count can
@@ -221,4 +227,4 @@ and to fall back to the iPhone when it isn't.
 
 ## Stories
 
-[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749), [1755–1761](../../stories/02-larry.md#user-story-1755), [1775–1780](../../stories/02-larry.md#user-story-1775), [1791–1793](../../stories/02-larry.md#user-story-1791) and [2000–2002](../../stories/02-larry.md#user-story-2000) in *Feeding Larry*.
+[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749), [1755–1761](../../stories/02-larry.md#user-story-1755), [1775–1780](../../stories/02-larry.md#user-story-1775), [1791–1793](../../stories/02-larry.md#user-story-1791) and [2000–2002](../../stories/02-larry.md#user-story-2000), [2027–2030](../../stories/02-larry.md#user-story-2027) in *Feeding Larry*.

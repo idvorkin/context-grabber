@@ -32,6 +32,7 @@ final class PhoneLink: NSObject {
   /// The screens open over Chats; the last is the one showing.
   var path: [WatchScreen] = []
   private var openIDs: [String: Int] = [:]
+  private var reading: [String: WatchReading] = [:]
   private static let threadsCache = URL.cachesDirectory.appending(path: "watch-threads.json")
   /// The replies made here, in memory only (stories 1719, 1725–1728).
   private(set) var outbox = WatchOutbox()
@@ -81,7 +82,7 @@ final class PhoneLink: NSObject {
       problem = reason
     case .unavailable:
       problem = routed.line
-    case .messages, .delivery, .started, .asks, .ask, .answered:
+    case .messages, .delivery, .started, .asks, .ask, .answered, .seen:
       problem = "The iPhone answered the wrong question"
     }
     // A new chat waiting on the iPhone is asked after again; the same id adds nothing twice (stories 1751, 1752).
@@ -93,6 +94,7 @@ final class PhoneLink: NSObject {
     await read(key)
     // A reply waiting on the iPhone is asked after again; the same id posts nothing twice (story 1726).
     for waiting in outbox.waiting(in: key) { await deliver(waiting) }
+    await markSeen(key)
   }
 
   /// Only a thread's latest read changes it.
@@ -112,12 +114,30 @@ final class PhoneLink: NSObject {
       view.problem = reason
     case .unavailable:
       view.problem = routed.line
-    case .threads, .delivery, .started, .asks, .ask, .answered:
+    case .threads, .delivery, .started, .asks, .ask, .answered, .seen:
       view.problem = "The iPhone answered the wrong question"
     }
     view.loading = false
     thread[key] = view
     if case .messages = routed.reply { saveThreads() }
+  }
+
+  /// The end of this message was on screen while Igor looked (story 2027).
+  func sawEnd(of message: WatchMessage, in key: String) async {
+    reading[key, default: WatchReading()].sawEnd(of: message.id)
+    await markSeen(key)
+  }
+
+  /// Tell the Cockpit how far Igor has read; one that failed goes again with the next end seen, or when the thread
+  /// is read again (story 2029).
+  private func markSeen(_ key: String) async {
+    while let mark = reading[key]?.next(thread[key]?.messages ?? []) {
+      let routed = await send(.seen(thread: key, upTo: mark))
+      let ok = routed.reply == .seen(thread: key, upTo: mark)
+      reading[key]?.sent(mark, ok: ok)
+      guard ok else { return }
+      await refresh()
+    }
   }
 
   private func saveThreads() {
@@ -297,7 +317,7 @@ final class PhoneLink: NSObject {
     let ok: Bool = {
       switch routed.reply {
       case .failed, .unavailable: false
-      case .threads, .messages, .delivery, .started, .asks, .ask, .answered: true
+      case .threads, .messages, .delivery, .started, .asks, .ask, .answered, .seen: true
       }
     }()
     // The way that last served a read is where an answer starts (plan: an answer's own rule).
