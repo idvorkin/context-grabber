@@ -1906,7 +1906,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 495:
 
 - **Summary:** The share card offers my recent chats beside New chat
-- **Status:** native app only: implemented in [c362df7](https://github.com/idvorkin/context-grabber/commit/c362df7); verified by `ShareThreadsTests` (host: five live chats, the pinned one first, Done and archived left out, read from the chat route); the app and the extension build for the simulator; simctl cannot drive a share sheet, so the card itself is not yet seen on any rung, a share from Safari on the phone still for Igor
+- **Status:** native app only: implemented in [c362df7](https://github.com/idvorkin/context-grabber/commit/c362df7); verified by `ShareThreadsTests` (host: five live chats, the pinned one first, Done and archived left out, read from the chat route) and `ShareCardUITests` (simulator: the fake's pinned chat is listed on a Safari link's card with *New chat* still the choice; [#1620](https://github.com/idvorkin/context-grabber/issues/1620)); the five-chat limit and order are not checked on screen, and a share from Safari on the phone is still for Igor
 - **Issues:** [#587](https://github.com/idvorkin/context-grabber/issues/587)
 - **Spec:** [Chat with Larry in Grabber Native — Sharing into a chat that is already going](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -2471,7 +2471,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 543:
 
 - **Summary:** The share card's field says Message
-- **Status:** native app only: implemented in [48534a3](https://github.com/idvorkin/context-grabber/commit/48534a3); verified by the iPhone 17 simulator build of the app and the extension (it compiles; nothing was run); simctl cannot drive a share sheet, so the card itself is not yet seen on any rung, a share from Safari on the phone still for Igor
+- **Status:** native app only: implemented in [48534a3](https://github.com/idvorkin/context-grabber/commit/48534a3); verified by the iPhone 17 simulator build of the app and the extension (it compiled; nothing was run then) and since [#1620](https://github.com/idvorkin/context-grabber/issues/1620) by `ShareCardUITests` (simulator: a Safari link's card takes the words in the field named *Message*); the *Optional* placeholder, VoiceOver and a share from Safari on the phone are still for Igor
 - **Issues:** [#673](https://github.com/idvorkin/context-grabber/issues/673)
 - **Spec:** [Chat with Larry in Grabber Native — Sharing in](../superpowers/specs/2026-10-25-native-chat-design.md)
 
