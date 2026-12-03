@@ -15,6 +15,7 @@ import UniformTypeIdentifiers
 final class ShareViewController: UIViewController {
   private let shared = Shared()
   private let recent = RecentChats()
+  private let opened = Date()
   /// Stories 155 and 157 (#876): the card's own session log and problem reports, in the App Group, where the app takes
   /// the reports into its own and sends them to the Mac. Nil without the group.
   private let reports = ShareReports.folder().map { folder in
@@ -39,6 +40,7 @@ final class ShareViewController: UIViewController {
       rootView: ShareCard(
         shared: shared,
         recent: recent,
+        retry: { [weak self] in self?.readChats(again: true) },
         add: { [weak self] note, thread in
           guard let self else { return nil }
           return self.add(note: note, thread: thread)
@@ -50,7 +52,43 @@ final class ShareViewController: UIViewController {
     view.addSubview(card.view)
     card.didMove(toParent: self)
     let reading = Task { await shared.load(extensionContext?.inputItems as? [NSExtensionItem] ?? []) }
-    Task { await recent.load(shared: shared, read: reading) }
+    self.reading = reading
+    readChats(again: false)
+    let center = NotificationCenter.default
+    center.addObserver(
+      self, selector: #selector(keyboardCameUp), name: UIResponder.keyboardDidShowNotification, object: nil)
+  }
+
+  private var reading: Task<Void, Never>?
+  /// #1620: how long the keyboard took, for the log; a hardware keyboard shows none.
+  private var keyboardMs: Int?
+  private func sinceOpened() -> Int { Int(Date().timeIntervalSince(opened) * 1000) }
+
+  @objc private func keyboardCameUp() {
+    guard keyboardMs == nil else { return }
+    keyboardMs = sinceOpened()
+    reports?.log.event("share_card", ["action": "keyboard_up", "ms": .int(sinceOpened())])
+  }
+
+  /// The focus waits for the card to be on screen: a field focused before that gets no keyboard.
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    recent.onScreen = true
+    reports?.log.event("share_card", ["action": "appeared", "ms": .int(sinceOpened())])
+  }
+
+  /// The list of chats, read beside the card: nothing on the card waits for it (#1620).
+  private func readChats(again: Bool) {
+    guard let reading else { return }
+    Task {
+      guard await recent.load(shared: shared, read: reading, again: again) else { return }
+      reports?.log.event(
+        "share_card",
+        [
+          "action": "chats_read", "ms": .int(recent.card.readMs ?? 0), "again": .bool(again),
+          "outcome": .string(ShareThreads.offered(recent.card.read, recommended: nil)),
+        ])
+    }
   }
 
   /// The host taking the card away, however it does: SwiftUI's onDisappear is not proven to fire then.
@@ -67,7 +105,7 @@ final class ShareViewController: UIViewController {
     }
     guard var item = shared.item(note: note) else { return shared.problem ?? "Nothing to add yet." }
     item.thread = thread
-    item.offered = ShareThreads.offered(recent.read, recommended: recent.recommended)
+    item.offered = recent.card.offered(keyboardMs: keyboardMs)
     do {
       if let staged = shared.file {
         try store.add(item, copying: staged.url)
@@ -273,50 +311,63 @@ final class Shared: ObservableObject {
   }
 }
 
-/// The chats the card offers beside *New chat*, asked of the Cockpit once as it opens; nil until it answers.
+/// The card's words, tick and list. The chats are asked of the Cockpit as it opens, and again on Retry.
 @MainActor
 final class RecentChats: ObservableObject {
-  @Published private(set) var read: ShareThreads.Read?
-  /// The live chat the shared link started in the last eight hours, to list first (#794); nil without one. Worked
-  /// out once, before `read` is set, so no row moves after the list is shown.
-  private(set) var recommended: String?
+  @Published var card = ShareCardState()
+  @Published var onScreen = false
 
   /// `read`: what was shared being read. The list is not shown before it ends, since the link decides the first row.
-  func load(shared: Shared, read reading: Task<Void, Never>) async {
+  /// False when no read was started.
+  func load(shared: Shared, read reading: Task<Void, Never>, again: Bool) async -> Bool {
+    if again, !card.retry() { return false }
     let now = Date()
-    // An extension gets no launch hooks, so a simulator's card never has an address (#525).
-    let cockpit = ChatCockpit.address(override: nil)
+    let cockpit = Self.cockpit
     let answer = await ShareThreads.read(cockpit: cockpit) { try await URLSession.shared.data(for: $0) }
     await reading.value
+    var recommended: String?
     if case .threads(let live) = answer, let url = shared.url {
       // The app recorded which chat each shared link started, beside the Inbox in the App Group.
       let starts = InboxStore.shared(cockpit: cockpit)?.linkStarts(now: now) ?? []
       recommended = ShareSameLink.recommended(url: url.absoluteString, starts: starts, live: live, now: now)
     }
-    read = answer
+    card.arrived(answer, recommended: recommended, ms: Int(Date().timeIntervalSince(now) * 1000))
+    return true
+  }
+
+  /// An extension gets no launch hooks, so a simulator's card reads from the address the app's last launch left in the
+  /// App Group (GRABBER_CHAT_URL), and from nowhere without one (#525).
+  private static var cockpit: String {
+    #if targetEnvironment(simulator)
+      let left = UserDefaults(suiteName: InboxStore.appGroup)?.string(forKey: ShareCardHook.cockpitKey)
+      return ChatCockpit.address(override: left)
+    #else
+      return ChatCockpit.address(override: nil)
+    #endif
   }
 }
 
 struct ShareCard: View {
   @ObservedObject var shared: Shared
   @ObservedObject var recent: RecentChats
+  let retry: () -> Void
   let add: (String, String?) -> String?
   let cancel: () -> Void
-  /// What he writes on the card: it lands as a chat message (#673), kept as the item's note.
-  @State private var message = ""
-  /// The chat ticked; nil is *New chat*. Only a tap changes it, never the list arriving (story 499).
-  @State private var thread: String?
+  @FocusState private var writing: Bool
   @State private var failure: String?
   @State private var added = false
 
   var body: some View {
     NavigationStack {
       Form {
-        Section { preview }
+        // First, so a preview that arrives late never moves the field he is typing in (#1620).
         Section("Message") {
           // Spoken with the keyboard's dictation key: iOS gives this extension no microphone (#1135, story 546).
-          TextField("Optional", text: $message, axis: .vertical).lineLimit(1...4).accessibilityLabel("Message")
+          // `card.message` is what he writes: it lands as a chat message (#673), kept as the item's note.
+          TextField("Optional", text: $recent.card.message, axis: .vertical).lineLimit(1...4)
+            .focused($writing).accessibilityLabel("Message")
         }
+        Section { preview }
         destinations
         if let problem = shared.problem {
           Section {
@@ -338,14 +389,15 @@ struct ShareCard: View {
       }
       .navigationTitle("Grabber Native")
       .navigationBarTitleDisplayMode(.inline)
+      .onChange(of: recent.onScreen, initial: true) { _, shown in if shown { writing = true } }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: cancel) }
         ToolbarItem(placement: .confirmationAction) {
-          Button(thread == nil ? "Start a chat" : "Send") {
-            failure = add(message, thread)
+          Button(recent.card.button) {
+            failure = add(recent.card.message, recent.card.thread)
             added = failure == nil
           }
-          .disabled(!shared.loaded || shared.problem != nil || added)
+          .disabled(!recent.card.canSend(loaded: shared.loaded, problem: shared.problem != nil, added: added))
         }
       }
     }
@@ -360,18 +412,21 @@ struct ShareCard: View {
   private var destinations: some View {
     Section("Send to") {
       destination("New chat", age: nil, key: nil)
-      switch recent.read {
+      switch recent.card.read {
       case nil:
         ProgressView().accessibilityLabel("Reading your recent chats")
       case .threads(let live):
-        ForEach(ShareThreads.rows(live, recommended: recent.recommended)) {
-          destination($0.title, age: $0.lastAt, key: $0.key, sameLink: $0.key == recent.recommended)
+        ForEach(ShareThreads.rows(live, recommended: recent.card.recommended)) {
+          destination($0.title, age: $0.lastAt, key: $0.key, sameLink: $0.key == recent.card.recommended)
         }
       case .problem(let why):
         // The card's copyable idiom, as below; the list being out of reach is normal, so it stays small.
         VStack(alignment: .leading, spacing: 4) {
           Text(why).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-          Button("Copy") { UIPasteboard.general.string = "ShareCard.recentChats: \(why)" }.font(.caption)
+          HStack(spacing: 20) {
+            Button("Copy") { UIPasteboard.general.string = "ShareCard.recentChats: \(why)" }
+            Button("Retry", action: retry)
+          }.font(.caption).buttonStyle(.borderless)
         }
       }
     }
@@ -380,7 +435,7 @@ struct ShareCard: View {
   /// `sameLink`: the chat this link started lately, recommended and never ticked for him (story 559).
   private func destination(_ title: String, age: Date?, key: String?, sameLink: Bool = false) -> some View {
     Button {
-      thread = key
+      recent.card.pick(key)
     } label: {
       HStack {
         VStack(alignment: .leading, spacing: 2) {
@@ -392,10 +447,10 @@ struct ShareCard: View {
           Text(age, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))
             .font(.caption).foregroundStyle(.secondary)
         }
-        if thread == key { Image(systemName: "checkmark").foregroundStyle(.tint) }
+        if recent.card.thread == key { Image(systemName: "checkmark").foregroundStyle(.tint) }
       }
     }
-    .accessibilityAddTraits(thread == key ? .isSelected : [])
+    .accessibilityAddTraits(recent.card.thread == key ? .isSelected : [])
   }
 
   @ViewBuilder private var preview: some View {

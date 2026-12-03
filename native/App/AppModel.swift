@@ -192,6 +192,10 @@ final class AppModel: ObservableObject {
     if chatCockpit == ChatCockpit.nowhere {
       log.event("chat", ["action": "no_address", "reason": ChatCockpit.noAddress])
     }
+    #if targetEnvironment(simulator)
+      // #1620: the share card gets no launch hooks, so it reads its chats from the address left here.
+      UserDefaults(suiteName: InboxStore.appGroup)?.set(LaunchHooks.current.chatURL, forKey: ShareCardHook.cockpitKey)
+    #endif
     inbox = InboxModel(log: log, database: database, cockpit: chatCockpit)
     chat = ChatModel(inbox: inbox, log: log, database: database, cockpit: chatCockpit)
     liveContext = LiveContextModel(log: log, database: database, cockpit: chatCockpit)

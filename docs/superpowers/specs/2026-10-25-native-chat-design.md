@@ -701,18 +701,26 @@ field as in any other field. The card has no mic button of its own.
   promise.
 
 **Sharing into a chat that is already going** (#587, Igor 2026-11-01: *"let's allow me to select some of the previous
-chats as well"*). Under the message field the card lists *New chat*, ticked, and the five most recent chats that are still
+chats as well"*). Under what is shared the card lists *New chat*, ticked, and the five most recent chats that are still
 live, each with its title and how long ago it last moved: the always-on chat first, then newest activity. Done and
 archived chats are not offered. Tapping a row ticks it, and the card's button reads *Start a chat* for *New chat* and
 *Send* for a chat. The shared thing, with his message, becomes the next message in that chat, under the same rules as any
 message from the thread's bar: it waits on the phone, goes once, and shows in the thread as *Not sent yet* until it has
 gone. Sharing still never waits on the network:
 
+- **Ready to type** (#1620, Igor 2026-12-03: *"make the loading of the threads non-blocking and as soon as it comes up
+  let's have input be on the input text box with the keyboard up"*). Whatever is shared, the *Message* field is first on
+  the card, has the cursor and brings the keyboard up as the card appears. What is shared shows under it, then the
+  chats. A preview or a list that comes late never moves the field, takes the cursor, changes his words or moves the tick.
+- **Send never waits for the chats.** While they are read, and when they can't be, it starts a new chat unless he has
+  ticked one. It waits only for the shared thing itself to be read.
+- **Retry** stands beside *Copy* under the line that says why the chats can't be listed, and reads them again.
+- How long the list and the keyboard took goes in the log with the share, never its content.
 - The card opens at once with *New chat* ticked and can be sent straight away; the recent chats are asked of the
   Cockpit as it opens, and appear when they come. Their arrival never moves the tick. This one question is the only
   thing the card asks the network; the shared thing itself is written to the phone and sent by the app, as before.
 - With the Cockpit out of reach, or answering with something else, within a few seconds the card offers *New chat*
-  alone and one quiet line says why, selectable and with *Copy*. In aeroplane mode this is how a share looks.
+  alone and one quiet line says why, selectable and with *Copy* and *Retry*. In aeroplane mode this is how a share looks.
 - A chat with nothing to offer (a new install, every chat Done) is *New chat* alone, with no line.
 - A share into a chat the Cockpit no longer has is refused like any other: it is not resent, and it reads *Larry refused
   it* with the Cockpit's reason. A message into a chat the list does not hold stays visible in the list under *Not sent
@@ -1020,6 +1028,8 @@ asked him to confirm the build and he couldn't tell; only board pictures said).
 - The share card lists *New chat* (ticked) and up to five recent live chats, with title and age, as soon as the Cockpit
   answers; a share into one lands as that chat's next message, once, with no new thread and no new title; with the
   Cockpit out of reach the card offers *New chat* alone, says why, and still closes at once on sending.
+- The share card opens with the cursor in *Message* and the keyboard up, on iPhone and iPad, and can be sent before its
+  chats are listed; a late list leaves the words, the cursor and the tick alone; a failed list can be retried.
 - A simulator launched with no address sends nothing to the Cockpit, whatever its outbox holds, reads nothing from it,
   and says why in the log and on the list; the same outbox goes once, to the address a later launch names. A phone or an
   iPad with no address talks to the Cockpit as before.

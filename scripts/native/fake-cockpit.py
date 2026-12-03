@@ -96,7 +96,7 @@ lists the pictures' sizes so far.
 The Cockpit down (stories 1604-1606): POST /fake/down {"status": 502} makes GET /chat and /chat/<key> answer that
 status until a POST /fake/down {} brings them back.
 A slow thread (story 1608): POST /fake/slow {"seconds": 6} makes each GET /chat/<key> wait that long before it
-answers, until a POST /fake/slow {} makes them prompt again.
+answers, until a POST /fake/slow {} makes them prompt again. {"list": 4} holds GET /chat itself (story 1789).
 Recorded board sessions (story 1174): POST /fake/session {"name": "ops-move"} (one of the Cockpit's recordings, scrubbed,
 under native/ContextCore/Tests/ContextCoreTests/Fixtures/board-sessions; "thread": a key to play it on instead of its own,
 which is made titled as the Cockpit's host titles it, or "first" for the thread of the first board message after it, as
@@ -288,6 +288,7 @@ THREADS["igor2-88g.1454"] = {"title": "A web board", "seen": "", "messages": [
              board="ink-board-1454"), ts="2026-01-01T00:00:00+00:00"),
 ]}
 
+SLOW_LIST = 0.0  # story 1789: seconds GET /chat waits before it answers; 0 answers at once
 DOWN = 0  # stories 1604-1606: the status GET /chat and /chat/<key> answer while a test has the Cockpit down; 0 is up
 ASKS = {}  # #878: id -> the open ask, as GET /asks lists it
 ANSWERS = []  # every POST /act, /close and /snooze, as posted
@@ -851,6 +852,8 @@ class Handler(BaseHTTPRequestHandler):
                 time.sleep(SLOW)
             if DOWN and (path == "/chat" or path.startswith("/chat/")):
                 return self._json(DOWN, {"ok": False, "error": "Bad Gateway"})
+            if SLOW_LIST and path == "/chat":
+                time.sleep(SLOW_LIST)
             if path == "/chat":
                 query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
                 if (query.get("q") or [""])[0].strip():
@@ -921,9 +924,10 @@ class Handler(BaseHTTPRequestHandler):
                 SEARCH_DOWN = int(data.get("status") or 0)
             return self._json(200, {"ok": True, "status": SEARCH_DOWN})
         if path == "/fake/slow":
-            global SLOW
+            global SLOW, SLOW_LIST
             with LOCK:
                 SLOW = float(data.get("seconds") or 0)
+                SLOW_LIST = float(data.get("list") or 0)
             return self._json(200, {"ok": True, "slow": SLOW})
         if path == "/fake/down":
             global DOWN

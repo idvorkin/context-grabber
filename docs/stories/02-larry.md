@@ -5657,3 +5657,57 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** a download row for *Q3/Q4 notes.zip*
 - **When:** I tap the row
 - **Then:** the preview opens it as *Q3-Q4 notes.zip*
+
+### User Story 1788:
+
+- **Summary:** The share card opens ready to type
+- **Status:** not implemented
+- **Issues:** [#1620](https://github.com/idvorkin/context-grabber/issues/1620)
+- **Spec:** [Chat with Larry in Grabber Native — Sharing into a chat that is already going](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Larry's client sharing something with a thought about it
+- **I want to** start typing the moment the card appears
+- **so that** the thought goes down before I lose it
+
+#### Acceptance Criteria:
+- **Scenario:** The card appears
+- **Given:** I share a link, some text, a picture or a file
+- **When:** the card comes up, the chats still being read
+- **Then:** the cursor is in *Message*, the first thing on the card, and the keyboard is up
+
+### User Story 1789:
+
+- **Summary:** A late list of chats leaves my typing alone
+- **Status:** not implemented
+- **Issues:** [#1620](https://github.com/idvorkin/context-grabber/issues/1620)
+- **Spec:** [Chat with Larry in Grabber Native — Sharing into a chat that is already going](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Larry's client typing while the Cockpit is slow
+- **I want to** keep typing as the chats arrive
+- **so that** nothing is lost and no word goes elsewhere
+
+#### Acceptance Criteria:
+- **Scenario:** The list arrives while I type
+- **Given:** the card is open, I am typing, and the Cockpit takes four seconds
+- **When:** the chats appear
+- **Then:** my words are all there, the next letter lands in *Message*, and *New chat* is still ticked
+
+### User Story 1790:
+
+- **Summary:** I can ask for the chats again
+- **Status:** not implemented
+- **Issues:** [#1620](https://github.com/idvorkin/context-grabber/issues/1620)
+- **Spec:** [Chat with Larry in Grabber Native — Sharing into a chat that is already going](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Larry's client whose chats could not be listed
+- **I want to** retry from the card
+- **so that** I don't have to share again to pick a chat
+
+#### Acceptance Criteria:
+- **Scenario:** Retry after a failure
+- **Given:** the card says the chats could not be read, and the Cockpit is back
+- **When:** I tap *Retry*
+- **Then:** the chats are listed and my words are still in *Message*
