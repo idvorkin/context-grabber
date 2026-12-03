@@ -358,7 +358,9 @@ final class ChatModel: ObservableObject {
     guard let rows = try? await readList(timeout: timeout).rows else { return nil }
     // In the order of the phone's own reads, so the watch never gets an older list than the phone has (story 2001).
     switch listOrder.finish(ticket) {
-    case .lands: threads = shown(rows)
+    case .lands:
+      threads = shown(rows)
+      listReadLanded()
     case .useShown: break
     case .nothing: return nil
     }
@@ -379,7 +381,7 @@ final class ChatModel: ObservableObject {
       let (read, status) = try await readList()
       // An older read finishing after a newer one has shown never puts its answer or problem back (exg6).
       guard listOrder.mayShow(ticket) else {
-        return log.event("chat", ["action": "refresh_stale", "why": reason])
+        return await refreshOvertaken(ticket, reason: reason)
       }
       guard let rows = read else {
         if CockpitDown.isDown(status: status) {
@@ -390,10 +392,7 @@ final class ChatModel: ObservableObject {
       }
       listOrder.landed(ticket)
       threads = shown(rows)
-      readGotThrough()
-      listDown.answered(now: Self.nowMs)
-      listQuiet = false
-      listProblem = nil
+      listReadLanded()
       if reason == "pull" { archiveProblem = nil }
       // #878: the rows' *Decision waiting* and the Decisions row come from the open asks.
       await decisions.refresh(reason: reason)
@@ -410,7 +409,7 @@ final class ChatModel: ObservableObject {
       log.event("chat", ["action": "refresh_cancelled", "why": reason])
     } catch {
       guard listOrder.mayShow(ticket) else {
-        return log.event("chat", ["action": "refresh_stale", "why": reason])
+        return await refreshOvertaken(ticket, reason: reason)
       }
       if CockpitDown.isDown(error) {
         return listDownFailed(CockpitDown.how(error), why: error.localizedDescription, reason: reason)
@@ -419,6 +418,22 @@ final class ChatModel: ObservableObject {
         error.localizedDescription, reason: reason, kind: CockpitOutage.kind(error),
         problem: CockpitReach.problem(error, otherwise: Self.listFailure))
     }
+  }
+
+  /// A list read is what shows now, so the list has no problem and any outage is over.
+  private func listReadLanded() {
+    readGotThrough()
+    listDown.answered(now: Self.nowMs)
+    listQuiet = false
+    listProblem = nil
+  }
+
+  /// A newer list read came first: the decisions are still read, and a retry goes on while no newer read has landed.
+  private func refreshOvertaken(_ ticket: ChatReadClock.Ticket, reason: String) async {
+    log.event("chat", ["action": "refresh_stale", "why": reason])
+    await decisions.refresh(reason: reason)
+    // Last, because `retryList` cancels the retry this runs in; one already cancelled has a newer retry.
+    if reason == "retry", !Task.isCancelled, !listOrder.hasNewer(than: ticket) { retryList() }
   }
 
   /// The Cockpit's list with this phone's archive changes over it, nil when it could not be read. The caller publishes
@@ -1115,6 +1130,7 @@ final class ChatModel: ObservableObject {
       if listOrder.mayShow(ticket) {
         listOrder.landed(ticket)
         threads = shown(rows)
+        listReadLanded()
       }
       let due = ChatNotify.due(rows, notified: notified)
       for summary in due { await notify(summary) }

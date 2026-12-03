@@ -108,7 +108,7 @@ The watch can't copy text, so an error it shows can be copied from Grabber on th
   chat is starting or couldn't send, the tap opens Chats, which shows that chat and its *Retry*.
 
 The counts stay current without Igor opening anything: whenever the iPhone's Grabber learns the decisions or the unread
-chats changed (an ask arrives or is answered, a reply arrives, a chat is read on the phone, the laptop or the watch),
+chats changed (an ask arrives or is answered, a reply arrives, a chat is read on the phone or the laptop),
 it tells the watch, and the face updates within about a minute. The watch's own reads update them too: its
 *Decisions* the decisions count, its Chats the unread count. Each count keeps its own time: a fresh unread count never
 makes an old decisions count look new. Apple limits how often a face may change, so a count can
