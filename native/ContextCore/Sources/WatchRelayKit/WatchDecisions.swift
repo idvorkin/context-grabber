@@ -12,6 +12,8 @@ public struct WatchOption: Codable, Equatable, Hashable, Sendable, Identifiable 
   public let mark: String?
   public var id: String { key }
 
+  static let recommendedMark = "Recommended"
+
   public init(key: String, label: String, mark: String?) {
     self.key = key
     self.label = label
@@ -56,7 +58,7 @@ public struct WatchAsk: Codable, Equatable, Hashable, Sendable, Identifiable {
       id: ask.id, title: ask.title, context: WatchRelay.clip(ask.context, to: Self.contextLimit),
       options: marked.map { option in
         let mark =
-          option.key == recommended?.key ? "Recommended" : option.key == ask.defaultKey ? "Default" : nil
+          option.key == recommended?.key ? WatchOption.recommendedMark : option.key == ask.defaultKey ? "Default" : nil
         return WatchOption(key: option.key, label: option.label, mark: mark)
       },
       hasOwnAnswer: answerable.count < ask.options.count, updatedAt: ask.updatedAt)
@@ -94,7 +96,20 @@ public enum WatchAskLink {
   public static let askKey = "ask_id"
 
   public static func askID(from userInfo: [AnyHashable: Any]) -> String? {
-    guard let raw = userInfo[askKey] as? String else { return nil }
+    (userInfo[askKey] as? String).flatMap(checked)
+  }
+
+  /// The Smart Stack card's link to its decision (story 2010); nil for an id that isn't one.
+  public static func url(_ id: String) -> URL? {
+    checked(id).flatMap { URL(string: "\(WatchLink.scheme)://ask/\($0)") }
+  }
+
+  public static func askID(from url: URL) -> String? {
+    guard url.scheme == WatchLink.scheme, url.host() == "ask", url.pathComponents.count == 2 else { return nil }
+    return checked(url.lastPathComponent)
+  }
+
+  private static func checked(_ raw: String) -> String? {
     let id = raw.trimmingCharacters(in: .whitespaces)
     let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".-_"))
     guard !id.isEmpty, id.count <= 128, id.unicodeScalars.allSatisfy(allowed.contains) else { return nil }

@@ -1,4 +1,4 @@
-//  Stories 1755, 1756 and 1761: what Grabber's complications draw, in each family. Compiled into the complications and the
+//  Stories 1755, 1756, 1761 and 2007–2009: what Grabber's complications draw, in each family. Compiled into the complications and the
 //  watch app, so the app's debug gallery (launch hook GRABBER_WATCH_GALLERY) shows the very views a face shows.
 
 import SwiftUI
@@ -65,11 +65,68 @@ struct NewChatFace: View {
   }
 }
 
+/// The Smart Stack's card (stories 2007–2009): the top decision and its recommended option, and how old they are.
+struct TopDecisionFace: View {
+  let glance: WatchGlance?
+  let now: Date
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 1) {
+      switch WatchDecisionCard(glance, at: now) {
+      case .unknown:
+        Text("Decisions").font(.headline)
+        Text("Open Grabber to check").font(.footnote).foregroundStyle(.secondary)
+      case .none:
+        Text("No decisions waiting").font(.headline)
+        age("Checked ")
+      case .waiting(let count, let top):
+        if let top {
+          HStack(spacing: 4) {
+            Text(count == 1 ? "Decision" : "1 of \(count)").widgetAccentable()
+            age("")
+          }
+          .font(.caption2)
+          Text(top.title).font(.headline).lineLimit(top.recommended == nil ? 3 : 2)
+          if let recommended = top.recommended {
+            Label(recommended, systemImage: "star.fill").font(.footnote).lineLimit(1)
+          }
+        } else {
+          Text(WatchGlance.line(glance)).font(.headline).widgetAccentable()
+          age("Checked ")
+        }
+      case .old(let count, let title):
+        age("As of ").foregroundStyle(.orange)
+        if let title {
+          Text(title).font(.headline).lineLimit(2)
+        } else {
+          Text(WatchGlance.line(glance)).font(.headline)
+        }
+        if title != nil, count > 1 { Text(WatchGlance.line(glance)).font(.caption2).foregroundStyle(.secondary) }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  @ViewBuilder private func age(_ lead: String) -> some View {
+    if let at = glance?.countedAt {
+      Text("\(lead)\(at, style: .relative) ago").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+    }
+  }
+}
+
 #if DEBUG
   /// The launch hook's gallery: each complication in each family, at about its size on a 46 mm face.
   struct ComplicationGallery: View {
     private let three = WatchGlance(decisions: 3, countedAt: Date().addingTimeInterval(-300))
     private let two = WatchGlance(.unread, count: 2, countedAt: Date().addingTimeInterval(-60))
+
+    private func decisions(_ count: Int, minutesAgo: Double) -> WatchGlance {
+      let ask = WatchAsk(
+        id: "igor2-88g.2001", title: "Ship the watch app with the next OTA?", context: "",
+        options: [WatchOption(key: "ship", label: "Ship it", mark: "Recommended")])
+      return WatchGlance(
+        asks: Array(repeating: ask, count: count), countedAt: Date().addingTimeInterval(-60 * minutesAgo))
+    }
 
     private func round(_ face: some View) -> some View {
       face.frame(width: 44, height: 44).clipShape(.circle)
@@ -84,6 +141,13 @@ struct NewChatFace: View {
             round(CountFace(kind: .unread, glance: nil, family: .accessoryCircular))
             round(NewChatFace(family: .accessoryCircular))
           }
+          Group {
+            TopDecisionFace(glance: decisions(3, minutesAgo: 5), now: Date())
+            TopDecisionFace(glance: decisions(3, minutesAgo: 150), now: Date())
+            TopDecisionFace(glance: decisions(0, minutesAgo: 2), now: Date())
+            TopDecisionFace(glance: nil, now: Date())
+          }
+          .padding(6).background(.quaternary, in: .rect(cornerRadius: 8))
           CountFace(kind: .unread, glance: two, family: .accessoryRectangular)
           CountFace(kind: .decisions, glance: three, family: .accessoryInline).font(.footnote)
           CountFace(kind: .unread, glance: two, family: .accessoryInline).font(.footnote)

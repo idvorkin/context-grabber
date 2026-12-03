@@ -1,9 +1,27 @@
-//  Stories 1755–1761, 2000–2002 (spec 2026-12-02-watch-app-design.md, *Complications*): what the watch face shows, and the links
+//  Stories 1755–1761, 2000–2002, 2007–2010 (spec 2026-12-02-watch-app-design.md, *Complications*): what the watch face shows, and the links
 //  its complications open. Each count (the decisions waiting, the unread chats) comes from the iPhone, which pushes
 //  both when either changes, or from the watch's own read; per count the newest wins, and none ever claims to be newer
 //  than it is.
 
 import Foundation
+
+/// The first waiting decision, as the Smart Stack card shows it (story 2007): shortened, so a push stays small.
+public struct WatchTopAsk: Codable, Equatable, Sendable {
+  public static let titleLimit = 120
+  public static let optionLimit = 60
+
+  public let id: String
+  public let title: String
+  /// The recommended option's label; nil when Larry recommended none.
+  public let recommended: String?
+
+  public init(_ ask: WatchAsk) {
+    id = ask.id
+    title = WatchRelay.clip(ask.title, to: Self.titleLimit)
+    recommended = ask.options.first { $0.mark == WatchOption.recommendedMark }
+      .map { WatchRelay.clip($0.label, to: Self.optionLimit) }
+  }
+}
 
 /// One count a face shows, and when it was counted.
 public struct WatchGlance: Codable, Equatable, Sendable {
@@ -17,12 +35,23 @@ public struct WatchGlance: Codable, Equatable, Sendable {
   public let kind: Kind
   public var count: Int
   public var countedAt: Date
+  /// The first of the counted decisions (story 2007); nil when none wait or an older Grabber counted them.
+  public private(set) var top: WatchTopAsk?
 
   public init(_ kind: Kind, count: Int, countedAt: Date) {
     self.kind = kind
     self.count = max(0, count)
     self.countedAt = countedAt
   }
+
+  /// The open decisions, in the Cockpit's order.
+  public init(asks: [WatchAsk], countedAt: Date) {
+    self.init(.decisions, count: asks.count, countedAt: countedAt)
+    top = asks.first.map(WatchTopAsk.init)
+  }
+
+  /// Whether a face would show something else; the time alone isn't.
+  public func shows(sameAs other: WatchGlance?) -> Bool { count == other?.count && top == other?.top }
 
   /// The unread count of a Chats list, as the watch counts its own read.
   public init(unreadIn threads: [WatchThread], countedAt: Date) {
@@ -33,7 +62,7 @@ public struct WatchGlance: Codable, Equatable, Sendable {
     self.init(.decisions, count: decisions, countedAt: countedAt)
   }
 
-  private enum CodingKeys: String, CodingKey { case kind, count, decisions, countedAt }
+  private enum CodingKeys: String, CodingKey { case kind, count, decisions, countedAt, top }
 
   // A glance kept before the unread count carries `decisions` and no kind.
   public init(from decoder: Decoder) throws {
@@ -41,6 +70,7 @@ public struct WatchGlance: Codable, Equatable, Sendable {
     let kind = try c.decodeIfPresent(Kind.self, forKey: .kind) ?? .decisions
     let count = try c.decodeIfPresent(Int.self, forKey: .count) ?? c.decode(Int.self, forKey: .decisions)
     self.init(kind, count: count, countedAt: try c.decode(Date.self, forKey: .countedAt))
+    if kind == .decisions { top = try? c.decodeIfPresent(WatchTopAsk.self, forKey: .top) }
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -48,6 +78,7 @@ public struct WatchGlance: Codable, Equatable, Sendable {
     try c.encode(kind, forKey: .kind)
     try c.encode(count, forKey: .count)
     try c.encode(countedAt, forKey: .countedAt)
+    try c.encodeIfPresent(top, forKey: .top)
   }
 
   /// The newer of what the face has and what just came: an older count arriving late changes nothing.
@@ -145,6 +176,41 @@ public struct WatchGlance: Codable, Equatable, Sendable {
     d.dateDecodingStrategy = .secondsSince1970
     return d
   }()
+}
+
+/// What the Smart Stack card says (stories 2007–2009), decided here so it can be tested.
+public enum WatchDecisionCard: Equatable, Sendable {
+  /// Before any count.
+  case unknown
+  case none
+  /// A decision, or only how many when an older iPhone Grabber counted them.
+  case waiting(count: Int, top: WatchTopAsk?)
+  /// The same reading past its hour: no recommended option.
+  case old(count: Int, title: String?)
+
+  public static let freshFor: TimeInterval = 3600
+
+  /// When a reading stops being current.
+  public static func agesAt(_ glance: WatchGlance) -> Date { glance.countedAt.addingTimeInterval(freshFor) }
+
+  public init(_ glance: WatchGlance?, at now: Date) {
+    guard let glance else {
+      self = .unknown
+      return
+    }
+    if now >= Self.agesAt(glance) {
+      self = .old(count: glance.count, title: glance.top?.title)
+    } else if glance.count == 0 {
+      self = .none
+    } else {
+      self = .waiting(count: glance.count, top: glance.top)
+    }
+  }
+
+  /// Where a tap lands (story 2010): the decision shown, else *Decisions*.
+  public static func url(_ glance: WatchGlance?) -> URL {
+    glance?.top.flatMap { WatchAskLink.url($0.id) } ?? WatchLink.decisions.url
+  }
 }
 
 /// Where a tapped complication lands, directly (stories 1755, 1756).

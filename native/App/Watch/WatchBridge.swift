@@ -38,7 +38,7 @@
       // An empty list before a first read, offline or with no address is no count (stories 1758, 1778).
       glanceWatch = chat.decisions.$asks
         .compactMap { asks in
-          chat.decisions.countedAt.map { WatchGlance(decisions: asks.count, countedAt: $0) }
+          chat.decisions.countedAt.map { WatchGlance(asks: asks.map(WatchAsk.init), countedAt: $0) }
         }
         .sink { [weak self] glance in
           guard let self, self.feeds.offer(glance) else { return }

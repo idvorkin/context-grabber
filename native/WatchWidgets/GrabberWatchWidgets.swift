@@ -1,4 +1,4 @@
-//  Stories 1755–1761 (spec 2026-12-02-watch-app-design.md, *Complications*): Grabber's watch-face complications. They
+//  Stories 1755–1761, 2007–2010 (spec 2026-12-02-watch-app-design.md, *Complications*): Grabber's watch-face complications. They
 //  can't reach the Cockpit: they show the count the watch app last kept in the App Group (pushed by the iPhone or read
 //  by the watch), and a tap opens the app directly where it points.
 
@@ -11,6 +11,7 @@ struct GrabberWatchWidgets: WidgetBundle {
   var body: some Widget {
     DecisionsComplication()
     UnreadComplication()
+    TopDecisionCard()
     NewChatComplication()
   }
 }
@@ -76,6 +77,53 @@ struct DecisionsComplication: Widget {
 
 struct UnreadComplication: Widget {
   var body: some WidgetConfiguration { CountComplication.configuration(.unread) }
+}
+
+/// The Smart Stack's card (stories 2007–2010): the top decision; a tap opens it.
+struct TopDecisionCard: Widget {
+  static let kind = "watch-top-decision"
+
+  struct Entry: TimelineEntry {
+    let date: Date
+    let glance: WatchGlance?
+  }
+
+  struct Provider: TimelineProvider {
+    private var kept: WatchGlance? { WatchGlance.read(from: UserDefaults(suiteName: WatchGlance.appGroup)) }
+
+    private var sample: Entry {
+      let ask = WatchAsk(
+        id: "sample", title: "Book the usual table for Friday?", context: "",
+        options: [WatchOption(key: "yes", label: "Yes, at seven", mark: "Recommended")])
+      return Entry(date: Date(), glance: WatchGlance(asks: [ask], countedAt: Date()))
+    }
+
+    func placeholder(in context: Context) -> Entry { sample }
+
+    func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
+      completion(context.isPreview ? sample : Entry(date: Date(), glance: kept))
+    }
+
+    /// Now, and when the reading turns old (story 2008); the watch app reloads it whenever the reading changes.
+    func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
+      let now = Date()
+      let glance = kept
+      let later = glance.map(WatchDecisionCard.agesAt).flatMap { $0 > now ? Entry(date: $0, glance: glance) : nil }
+      let entries = [Entry(date: now, glance: glance), later].compactMap { $0 }
+      completion(Timeline(entries: entries, policy: .never))
+    }
+  }
+
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: Self.kind, provider: Provider()) { entry in
+      TopDecisionFace(glance: entry.glance, now: entry.date)
+        .widgetURL(WatchDecisionCard.url(entry.glance))
+        .containerBackground(.clear, for: .widget)
+    }
+    .configurationDisplayName("Top decision")
+    .description("The first decision waiting and what Larry recommends.")
+    .supportedFamilies([.accessoryRectangular])
+  }
 }
 
 /// *New chat* (story 1756): a tap opens the new-chat input, dictation first.

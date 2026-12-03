@@ -130,13 +130,14 @@ final class PhoneLink: NSObject {
     let routed = await send(.asks)
     decisions.landList(read, routed)
     // The face's count follows the watch's own read (story 1757).
-    if case .asks(let rows) = routed.reply { keep(WatchGlance(decisions: rows.count, countedAt: countedAt)) }
+    if case .asks(let rows) = routed.reply { keep(WatchGlance(asks: rows, countedAt: countedAt)) }
   }
 
   /// A count for the complications, kept unless a newer one is; the face redraws only when it changed.
   func keep(_ glance: WatchGlance) {
     guard WatchGlance.keep(glance, in: UserDefaults(suiteName: WatchGlance.appGroup)) else { return }
     WidgetCenter.shared.reloadTimelines(ofKind: glance.kind == .decisions ? "watch-decisions" : "watch-unread")
+    if glance.kind == .decisions { WidgetCenter.shared.reloadTimelines(ofKind: "watch-top-decision") }
     log.info("glance \(glance.kind.rawValue, privacy: .public) \(glance.count)")
   }
 
