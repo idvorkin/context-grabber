@@ -1102,7 +1102,7 @@ struct ChatThreadView: View {
       ComposeBar(
         chat: chat, voice: voice, thread: barKey, target: target, answeredBy: answeredBy, logger: logger, first: first,
         quoting: $quoting, hideMicPicker: compact,
-        place: ChatDrafts.place(fixedKey: fixedKey, landed: newThread.landed, sent: newThread.sent, target: target),
+        place: ChatDrafts.place(sent: newThread.sent, target: target),
         firstMessages: Set(messages.map(\.id) + pending.map(\.id)), focused: $composerFocused
       ) {
         newThread.send(at: target)
@@ -2168,7 +2168,7 @@ private struct ComposeBar: View {
       // The voice button's new chat records as it opens (#637); the bar's own tap, so words and refusals land here.
       if ChatNewThread.takesVoiceOnOpen(target), chat.takeNewChatVoice() {
         voice.startNewChat(
-          thread: thread, draft: draft.text.isEmpty ? ChatDraftStore.shared.text(at: place) : draft.text)
+          thread: thread, draft: draft.text.isEmpty ? chat.keptWords(at: place) ?? "" : draft.text)
       }
       // A new chat opens with the keyboard up (spec "A new chat", story 262), unless he is talking.
       if ChatNewThread.focusesOnOpen(target, recording: voice.recording) { focused = true }

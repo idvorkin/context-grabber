@@ -5895,3 +5895,37 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** words typed in a thread and not sent
 - **When:** the app is closed and opened again
 - **Then:** the words are in that thread's bar, and no session log, export or backup holds them
+
+### User Story 2019:
+
+- **Summary:** Words after a first message follow it to its thread
+- **Status:** implemented in [443a384e3](https://github.com/idvorkin/context-grabber/commit/443a384e3); verified on the host rung (`ChatDraftsTests`). Not on the simulator or a device
+- **Issues:** bead context-grabber-0gon (2026-12-03, its review)
+
+#### Use Case:
+- **As Igor,** writing to Larry in pieces between other things
+- **I want** what I typed after a new chat's first message to wait in the thread that message starts
+- **so that** the rest of a thought stays with its beginning
+
+#### Acceptance Criteria:
+- **Scenario:** The first message lands while I am away
+- **Given:** a new chat whose first message has not reached Larry, and more words typed after it
+- **When:** I leave, the message reaches Larry, and I open its thread
+- **Then:** the words are in that thread's bar, and a new chat's bar never showed them
+
+### User Story 2020:
+
+- **Summary:** A first message that starts no thread gives its words back
+- **Status:** implemented by this branch's review fix; verified on the host rung (`ChatDraftsTests`). Not on the simulator or a device
+- **Issues:** bead context-grabber-0gon (2026-12-03, its review)
+
+#### Use Case:
+- **As Igor,** writing to Larry in pieces between other things
+- **I want** what I typed after a first message back when that message is refused or deleted
+- **so that** words with no thread to go to are not lost
+
+#### Acceptance Criteria:
+- **Scenario:** The first message is refused or deleted while I am away
+- **Given:** words typed after a first message that has not reached Larry, and other words unsent in a new chat
+- **When:** that first message is refused or I delete it, and I open a new chat
+- **Then:** its bar has the new chat's own words, then the returned words on a new line

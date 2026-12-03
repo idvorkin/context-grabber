@@ -910,7 +910,8 @@ leaves waiting never goes to Larry ([#680](2026-11-03-native-mac-app-design.md))
 - Words in a chat's bar that were not sent, typed or spoken, are there on coming back to that chat: after Back, a link, a
   decision, another chat, or the app closed and opened. Each chat has its own; no chat ever shows another's.
 - A new chat nothing was sent from keeps its words for the next new chat. Words written after its first message, before
-  Larry has it, belong to the thread that message starts.
+  Larry has it, belong to the thread that message starts. If that message is refused or deleted, they are back in the
+  next new chat opened, on a new line after any words the new chat already had.
 - Sent words, and words taken out, are gone. A picture or file not sent is not kept.
 - They stay on the device: not in the exported database, backups, reports' logs or the session log.
 

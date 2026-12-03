@@ -11,49 +11,61 @@ public struct ChatDrafts: Codable, Equatable, Sendable {
     case new
     /// Written after a first message, before the thread it starts is known.
     case following(first: String)
+    /// Their first message starts no thread: the next new chat's.
+    case returned
 
     var name: String {
       switch self {
       case .thread(let key): "thread:" + key
       case .new: "new"
       case .following(let id): "first:" + id
+      case .returned: "returned"
       }
     }
   }
 
-  private struct Entry: Codable, Equatable, Sendable {
-    var text: String
-    /// Grows with each change, so the oldest goes first.
-    var order: Int
-  }
-
-  private var entries: [String: Entry] = [:]
-  /// More unsent chats than anyone keeps, so the file stays small.
-  static let limit = 100
+  private var entries: [String: String] = [:]
 
   public init() {}
 
-  public static func place(fixedKey: String?, landed: String?, sent: String?, target: ChatNewThread.Target) -> Place {
+  public static func place(sent: String?, target: ChatNewThread.Target) -> Place {
     switch target {
     case .thread(let key): .thread(key)
     case .new, .refused: .new
-    case .waiting: (fixedKey ?? landed).map(Place.thread) ?? sent.map { .following(first: $0) } ?? .new
+    case .waiting: sent.map { .following(first: $0) } ?? .new
     }
   }
 
-  public func text(at place: Place) -> String { entries[place.name]?.text ?? "" }
+  public func text(at place: Place) -> String { entries[place.name] ?? "" }
 
   /// Words with nothing but blanks are no draft.
   public mutating func set(_ text: String, at place: Place) {
-    guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-      entries[place.name] = nil
-      return
+    entries[place.name] = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : text
+  }
+
+  /// What a bar coming up at `place` shows. A thread gets the words that followed the message that started it. The new
+  /// chat gets back, after its own, those whose first message was `refused` or deleted.
+  public mutating func take(at place: Place, firstMessages: Set<String>, refused: Set<String>) -> String {
+    switch place {
+    case .thread(let key): adopt(into: key, firstMessages: firstMessages)
+    case .new:
+      for id in refused.sorted() { giveBack(first: id) }
+      append(text(at: .returned), to: .new)
+      set("", at: .returned)
+    case .following, .returned: break
     }
-    guard entries[place.name]?.text != text else { return }
-    entries[place.name] = Entry(text: text, order: (entries.values.map(\.order).max() ?? 0) + 1)
-    while entries.count > Self.limit, let oldest = entries.min(by: { $0.value.order < $1.value.order }) {
-      entries[oldest.key] = nil
-    }
+    return text(at: place)
+  }
+
+  /// The first message `id` starts no thread: the words after it wait for the next new chat to come up, so a new chat
+  /// already on screen never writes over them.
+  public mutating func giveBack(first id: String) {
+    append(text(at: .following(first: id)), to: .returned)
+    set("", at: .following(first: id))
+  }
+
+  private mutating func append(_ words: String, to place: Place) {
+    set([text(at: place), words].filter { !$0.isEmpty }.joined(separator: "\n"), at: place)
   }
 
   /// What the bar shows when its chat goes from one place to another with `words` in it. A new chat's words follow it to
@@ -63,6 +75,15 @@ public struct ChatDrafts: Codable, Equatable, Sendable {
     if case .thread = old {
       set(words, at: old)
       return text(at: new)
+    }
+    var words = words
+    if case .following(let id) = old {
+      if new == .new {
+        giveBack(first: id)
+        return take(at: .new, firstMessages: [], refused: [])
+      }
+      // A covered bar that came back up at its new place first has nothing of the old one's.
+      if words.isEmpty { words = text(at: old) }
     }
     set("", at: old)
     if !words.isEmpty { set(words, at: new) }

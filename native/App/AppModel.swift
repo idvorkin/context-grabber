@@ -198,6 +198,7 @@ final class AppModel: ObservableObject {
     #endif
     inbox = InboxModel(log: log, database: database, cockpit: chatCockpit)
     chat = ChatModel(inbox: inbox, log: log, database: database, cockpit: chatCockpit)
+    ChatDraftStore.shared.problem = { [log] in log.event("error", ["where": $0, "message": $1]) }
     liveContext = LiveContextModel(log: log, database: database, cockpit: chatCockpit)
     chat.registerBackgroundTask()  // before the launch finishes, or iOS refuses the handler
     archive = ArchiveModel(log: log, database: database, environment: LaunchHooks.environment)

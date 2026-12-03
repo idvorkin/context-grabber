@@ -30,7 +30,7 @@ final class ChatDraftsTests: XCTestCase {
 
   func testWordsAfterAFirstMessageFollowItToItsThread() {
     var drafts = ChatDrafts()
-    let waiting = ChatDrafts.place(fixedKey: nil, landed: nil, sent: "m1", target: .waiting)
+    let waiting = ChatDrafts.place(sent: "m1", target: .waiting)
     drafts.set("and then", at: waiting)
     XCTAssertEqual(drafts.text(at: .new), "", "the next new chat starts empty")
     XCTAssertEqual(drafts.moved(from: waiting, to: .thread("a"), words: "and then"), "and then")
@@ -57,15 +57,51 @@ final class ChatDraftsTests: XCTestCase {
   }
 
   func testARefusedFirstMessagesWordsStayWithTheNewChat() {
-    let place = ChatDrafts.place(fixedKey: nil, landed: nil, sent: "m1", target: .refused(reason: "no"))
+    let place = ChatDrafts.place(sent: "m1", target: .refused(reason: "no"))
     XCTAssertEqual(place, .new)
   }
 
-  func testTheOldestGoPastTheLimit() {
+  private let newAndReturned = "a new thought\nand then"
+
+  func testARefusedFirstMessagesWordsComeBackAfterTheNewChatsOwn() {
     var drafts = ChatDrafts()
-    for i in 0...ChatDrafts.limit { drafts.set("words \(i)", at: .thread("\(i)")) }
-    XCTAssertEqual(drafts.text(at: .thread("0")), "")
-    XCTAssertEqual(drafts.text(at: .thread("1")), "words 1")
-    XCTAssertEqual(drafts.text(at: .thread("\(ChatDrafts.limit)")), "words \(ChatDrafts.limit)")
+    drafts.set("and then", at: .following(first: "m1"))
+    drafts.set("a new thought", at: .new)
+    XCTAssertEqual(drafts.take(at: .new, firstMessages: [], refused: []), "a new thought", "m1 may still land")
+    XCTAssertEqual(drafts.take(at: .new, firstMessages: [], refused: ["m1"]), newAndReturned)
+    XCTAssertEqual(drafts.take(at: .new, firstMessages: [], refused: ["m1"]), newAndReturned, "only once")
+    XCTAssertEqual(drafts.take(at: .thread("a"), firstMessages: ["m1"], refused: ["m1"]), "", "and in no thread")
+  }
+
+  func testADeletedFirstMessagesWordsSurviveTypingInANewChatAlreadyUp() {
+    var drafts = ChatDrafts()
+    drafts.set("and then", at: .following(first: "m1"))
+    drafts.giveBack(first: "m1")
+    drafts.set("a new thought", at: .new)
+    XCTAssertEqual(drafts.take(at: .new, firstMessages: [], refused: []), newAndReturned)
+  }
+
+  func testReturnedWordsAloneFillTheNewChat() {
+    var drafts = ChatDrafts()
+    drafts.set("and then", at: .following(first: "m1"))
+    drafts.giveBack(first: "m1")
+    XCTAssertEqual(drafts.take(at: .new, firstMessages: [], refused: []), "and then")
+  }
+
+  func testARefusalOnScreenKeepsTheNewChatsOwnWordsToo() {
+    var drafts = ChatDrafts()
+    drafts.set("a new thought", at: .new)
+    drafts.set("and then", at: .following(first: "m1"))
+    XCTAssertEqual(drafts.moved(from: .following(first: "m1"), to: .new, words: "and then"), newAndReturned)
+    var deleted = ChatDrafts()
+    deleted.set("and then", at: .following(first: "m1"))
+    deleted.giveBack(first: "m1")
+    XCTAssertEqual(deleted.moved(from: .following(first: "m1"), to: .new, words: "and then"), "and then", "not twice")
+  }
+
+  func testABarThatCameUpEmptyAtItsThreadStillGetsTheWords() {
+    var drafts = ChatDrafts()
+    drafts.set("and then", at: .following(first: "m1"))
+    XCTAssertEqual(drafts.moved(from: .following(first: "m1"), to: .thread("a"), words: ""), "and then")
   }
 }

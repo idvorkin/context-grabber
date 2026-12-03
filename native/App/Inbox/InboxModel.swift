@@ -136,6 +136,7 @@ final class InboxModel: ObservableObject {
   func delete(_ item: InboxItem) {
     do {
       try store?.delete(item)
+      if item.status != .sent { ChatDraftStore.shared.firstMessageDeleted(item.id) }
       log.event(
         "inbox", ["action": "deleted", "item": item.id, "kind": item.kind.rawValue, "status": "\(item.status)"])
     } catch {

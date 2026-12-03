@@ -14,14 +14,14 @@ struct ChatDraftKeeping: ViewModifier {
   let willWrite: (String) -> Void
   let chat: ChatModel
   @Environment(\.scenePhase) private var scenePhase
+  @State private var appeared = false
 
   func body(content: Content) -> some View {
     content
       .onAppear {
-        ChatDraftStore.shared.problem = { [chat] error in
-          chat.logAction("draft_not_kept", ["message": "\((error as NSError).domain) \((error as NSError).code)"])
-        }
-        if text.isEmpty { take() }
+        // Covered, its words may have been sent or changed in another bar on the same chat.
+        if text.isEmpty || appeared { take() }
+        appeared = true
       }
       .onChange(of: text) { _, new in ChatDraftStore.shared.set(new, at: place) }
       .onChange(of: place) { old, new in
@@ -36,11 +36,21 @@ struct ChatDraftKeeping: ViewModifier {
       .onDisappear { ChatDraftStore.shared.write() }
   }
 
-  private func take() { put(ChatDraftStore.shared.text(at: place, firstMessages: firstMessages)) }
+  private func take() {
+    if let words = chat.keptWords(at: place, firstMessages: firstMessages) { put(words) }
+  }
 
   private func put(_ words: String) {
     guard words != text, !recording else { return }
     willWrite(words)
     text = words
+  }
+}
+
+extension ChatModel {
+  func keptWords(at place: ChatDrafts.Place, firstMessages: Set<String> = []) -> String? {
+    ChatDraftStore.shared.take(
+      at: place, firstMessages: firstMessages,
+      refused: Set(inbox.items.filter { $0.status == .refused }.map(\.id)))
   }
 }
