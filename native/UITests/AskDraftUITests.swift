@@ -50,7 +50,7 @@ final class AskDraftUITests: XCTestCase {
     return field
   }
 
-  func testAnotherDecisionOpenedInPlaceNeverTakesTheWords() throws {
+  private func launched() throws -> XCUIApplication {
     let environment = ProcessInfo.processInfo.environment
     guard let cockpit = environment["GRABBER_FAKE_COCKPIT"], !cockpit.isEmpty else {
       throw XCTSkip("needs the fake Cockpit: run scripts/native/test-chat-ui.sh")
@@ -60,6 +60,11 @@ final class AskDraftUITests: XCTestCase {
     app.launchEnvironment["GRABBER_CHAT_URL"] = cockpit
     app.launchEnvironment["GRABBER_SILENT"] = "1"
     app.launch()
+    return app
+  }
+
+  func testAnotherDecisionOpenedInPlaceNeverTakesTheWords() throws {
+    let app = try launched()
     open(first.id)
     XCTAssertTrue(card(app, first.id).waitForExistence(timeout: 15), app.debugDescription)
     let field = openOther(app)
@@ -74,7 +79,31 @@ final class AskDraftUITests: XCTestCase {
     open(first.id)
     XCTAssertTrue(card(app, first.id).waitForExistence(timeout: 15), app.debugDescription)
     XCTAssertEqual(openOther(app).value as? String, "Thai at noon", "the words are still with their decision")
+    let cockpit = try XCTUnwrap(ProcessInfo.processInfo.environment["GRABBER_FAKE_COCKPIT"])
     let sent = String(decoding: try call(cockpit, "/fake/answers", nil), as: UTF8.self)
     XCTAssertFalse(sent.contains("Thai"), "nothing was answered: \(sent)")
+  }
+
+  func testWordsTypedOnTheThreadsCardAreKeptOnTheAlertsCard() throws {
+    let app = try launched()
+    open(first.id)
+    XCTAssertTrue(card(app, first.id).waitForExistence(timeout: 15), app.debugDescription)
+    app.descendants(matching: .any)["ask-open-chat"].tap()
+    XCTAssertTrue(
+      app.descendants(matching: .any)["ask-open-chat"].waitForNonExistence(timeout: 10), app.debugDescription)
+    XCTAssertTrue(card(app, first.id).waitForExistence(timeout: 15), app.debugDescription)
+    let threadField = openOther(app)
+    threadField.tap()
+    threadField.typeText("Thai at noon")
+
+    app.navigationBars.buttons.element(boundBy: 0).tap()
+    XCTAssertTrue(app.descendants(matching: .any)["ask-open-chat"].waitForExistence(timeout: 10), app.debugDescription)
+    let field = openOther(app)
+    XCTAssertEqual(field.value as? String, "Thai at noon", "the alert's card has the thread card's words")
+    field.tap()
+    field.typeText("!")
+    let words = try XCTUnwrap(field.value as? String)
+    XCTAssertEqual(words.filter { $0 != "!" }, "Thai at noon", "typing on keeps them")
+    XCTAssertTrue(words.contains("!"), words)
   }
 }

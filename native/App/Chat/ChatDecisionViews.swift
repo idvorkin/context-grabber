@@ -66,14 +66,14 @@ struct ChatDecisionCard: View {
   /// Story 1603: how tall the card under its heading may grow before it scrolls; nil draws it whole.
   let bodyCap: CGFloat?
   /// What Igor opened and typed on the card, kept by its holder so a fold and a tap on the line bring it back.
-  @Binding private var draft: ChatDecisionDraft
+  @Bindable private var draft: ChatDecisionDraft
   @State private var closing = false
 
   private var state: ChatDecisionsModel.Card { decisions.card(ask.id) }
 
   init(
     decisions: ChatDecisionsModel, ask: ChatAsk, place: String, voice: ChatVoiceModel?, logger: @escaping BugLogger,
-    ownAnswer: (() -> Void)? = nil, draft: Binding<ChatDecisionDraft>, fold: @escaping () -> Void,
+    ownAnswer: (() -> Void)? = nil, draft: ChatDecisionDraft, fold: @escaping () -> Void,
     bodyCap: CGFloat? = nil,
     done: @escaping (ChatDecisions.Verb, ChatDecisions.Outcome) -> Void = { _, _ in }
   ) {
@@ -83,7 +83,7 @@ struct ChatDecisionCard: View {
     self.voice = voice
     self.logger = logger
     self.ownAnswer = ownAnswer
-    self._draft = draft
+    self.draft = draft
     self.fold = fold
     self.bodyCap = bodyCap
     self.done = done
@@ -147,7 +147,7 @@ struct ChatDecisionCard: View {
             if draft.otherOpen {
               ChatDecisionOtherField(
                 voice: voice, ask: ask, words: $draft.otherWords, sending: state.sending, logger: logger
-              ) { sendOwnWords() }
+              ) { sendWords(.ownWords(draft.otherWords)) }
             }
           }
           if let expiry = ChatDecisions.expiry(ask.expiresAt, now: Date()) {
@@ -172,7 +172,7 @@ struct ChatDecisionCard: View {
     }
     .alert("Close this decision", isPresented: $closing) {
       TextField("What finished it", text: $draft.closeReason)
-      Button("Close") { go(.close(reason: draft.closeReason)) }
+      Button("Close") { sendWords(.close(reason: draft.closeReason)) }
         .disabled(state.sending || !ChatDecisions.canClose(reason: draft.closeReason))
       Button("Cancel", role: .cancel) {}
     } message: {
@@ -216,13 +216,13 @@ struct ChatDecisionCard: View {
     decisions.otherOpened(ask, from: place)
   }
 
-  /// Story 2017: only words typed on this decision are its answer.
-  private func sendOwnWords() {
+  /// Story 2017: only words typed on this decision are its answer or its reason to close.
+  private func sendWords(_ verb: ChatDecisions.Verb) {
     guard draft.belongs(to: ask.id) else {
       decisions.refusedWords(of: draft.ask, for: ask, from: place)
       return
     }
-    go(.ownWords(draft.otherWords))
+    go(verb)
   }
 
   private func go(_ verb: ChatDecisions.Verb) {

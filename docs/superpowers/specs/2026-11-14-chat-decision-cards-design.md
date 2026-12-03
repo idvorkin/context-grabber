@@ -224,9 +224,13 @@ problem carries. Every problem is copyable, naming the screen, the operation and
   restarting the app, and in the ask's other place. The row's mark and the count are unchanged by it.
 - What Igor types on one card (under *Other*, or as a reason to close) belongs to that decision alone. Opening another
   decision in its place, by an alert or a link, never shows those words on it or sends them as its answer; they are
-  still on the first card when he goes back to it while Grabber is running. Words are sent only for the decision they
-  were typed on, and go once it is answered, closed or abandoned (snoozed, they wait for it); anything else is
-  refused, with nothing sent and the words kept.
+  still on the first card when he goes back to it while Grabber is running. Every card of one decision in Chat shows
+  the same words, so going from one to another and typing on loses none. Words are sent only for the decision they
+  were typed on; anything else is refused, with nothing sent and the words kept.
+- A decision's words go when it is answered, closed or abandoned here, or when a verb here finds it already answered.
+  A snooze clears nothing, and a decision that leaves the open list any other way keeps its words until Grabber closes,
+  shown again if it comes back (Larry's decision, 2026-12-03: the open list can't tell one snoozed elsewhere from one
+  answered elsewhere).
 - A refused answer leaves the card with a copyable problem, and the buttons work again.
 - An ask answered elsewhere says *Already answered elsewhere* and leaves; one changed says so and shows the new version.
 - Typing words into *Decisions*' search box shows, once he pauses, the asks that say every word anywhere (the question,

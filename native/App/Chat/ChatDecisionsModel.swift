@@ -29,7 +29,7 @@ final class ChatDecisionsModel: ObservableObject {
   /// Story 1131: the asks whose cards Igor folded to one line, kept on this device until he opens them.
   @Published private(set) var folds: ChatDecisionFolds
   private let foldsKey: String
-  /// Stories 2015-2018: what Igor typed on each card, under its own ask. Not published: the card draws its own copy.
+  /// Stories 2015-2018: what Igor typed on each card, under its own ask. Not published: a card watches only its own ask's.
   var drafts = ChatDecisionDrafts()
 
   /// The search on Decisions logs with it (story 1132).
@@ -163,9 +163,9 @@ final class ChatDecisionsModel: ObservableObject {
     log.event("chat", ["action": "decision_other", "ask": ask.id, "from": place])
   }
 
-  /// Story 2017: words typed on another decision were refused as this one's answer; nothing was sent.
-  func refusedWords(of other: String?, for ask: ChatAsk, from place: String) {
-    log.event("chat", ["action": "decision_words_refused", "ask": ask.id, "typed_on": other ?? "", "from": place])
+  /// Story 2017: words typed on another decision were refused as this one's answer or close reason; nothing was sent.
+  func refusedWords(of other: String, for ask: ChatAsk, from place: String) {
+    log.event("chat", ["action": "decision_words_refused", "ask": ask.id, "typed_on": other, "from": place])
   }
 
   /// #1072: *Close…* opened its prompt; the close itself is logged only once it is sent.
@@ -233,9 +233,7 @@ final class ChatDecisionsModel: ObservableObject {
     fields["asks_left"] = asks.filter { !finishes || $0.id != ask.id }.count
     log.event("chat", fields)
 
-    if finishes {
-      if case .snooze = verb { drafts.left(ask.id, snoozed: true) } else { drafts.left(ask.id, snoozed: false) }
-    }
+    drafts.ran(verb, on: ask.id, outcome)
     switch outcome {
     case .done(let until, let chat):
       if ChatDecisions.givesWayToMessage(verb, chat: chat, inThread: place == "thread") {

@@ -13,10 +13,9 @@
   }
 
   #Preview("Decision card") {
-    @Previewable @State var draft = ChatDecisionDraft()
     ChatDecisionCard(
       decisions: PreviewFixtures.chat.decisions, ask: PreviewFixtures.ask, place: "thread", voice: nil,
-      logger: PreviewFixtures.logger, draft: $draft, fold: {}
+      logger: PreviewFixtures.logger, draft: ChatDecisionDraft(ask: PreviewFixtures.ask.id), fold: {}
     )
     .padding()
   }

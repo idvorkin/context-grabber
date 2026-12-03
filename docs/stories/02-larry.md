@@ -4093,6 +4093,9 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** words typed under *Other* on one decision, and another decision opened in its place
 - **When:** I open the first decision again while Grabber is running
 - **Then:** its card still has those words, ready to send for it
+- **And:** words typed on its thread's card, opened with *Open chat*, are on the card I go back to, and stay when I type on there
+- **And:** they are kept when it is snoozed, or leaves the open list without being finished here, and are there if it comes back
+- **And:** they are gone once I answer, close or abandon it here, or try to and it was already answered
 
 ### User Story 2017:
 
@@ -4109,7 +4112,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 #### Acceptance Criteria:
 - **Scenario:** Words are sent only for the decision they were typed on
 - **Given:** words that belong to another decision than the card's
-- **When:** they would be sent as this card's answer
+- **When:** they would be sent as this card's answer, or as its reason to close
 - **Then:** nothing is sent, the words are kept, and the refusal is in the session log
 
 ### User Story 2018:
@@ -4128,7 +4131,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** A close reason stays with its decision
 - **Given:** a reason half typed in *Close this decision*, and another decision opened in its place
 - **When:** I choose *Close…* on the new card, and later on the first one
-- **Then:** the new card's reason is empty, and the first one's is as I left it
+- **Then:** the new card's reason is empty, and the first one's is as I left it, on each of its cards in Chat
 
 ### User Story 1715:
 

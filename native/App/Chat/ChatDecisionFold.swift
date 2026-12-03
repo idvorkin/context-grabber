@@ -35,21 +35,6 @@ private struct ChatDecisionFoldableBody: View {
   let logger: BugLogger
   let bodyCap: CGFloat?
   let dismissKeyboard: (() -> Void)?
-  @State private var draft: ChatDecisionDraft
-
-  init(
-    decisions: ChatDecisionsModel, ask: ChatAsk, place: String, voice: ChatVoiceModel?, logger: @escaping BugLogger,
-    bodyCap: CGFloat?, dismissKeyboard: (() -> Void)?
-  ) {
-    self.decisions = decisions
-    self.ask = ask
-    self.place = place
-    self.voice = voice
-    self.logger = logger
-    self.bodyCap = bodyCap
-    self.dismissKeyboard = dismissKeyboard
-    _draft = State(initialValue: decisions.drafts.draft(for: ask.id))
-  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -58,12 +43,12 @@ private struct ChatDecisionFoldableBody: View {
           ask: ask, dismissesKeyboard: dismissKeyboard != nil, action: dismissKeyboard ?? { fold(false) })
       } else {
         ChatDecisionCard(
-          decisions: decisions, ask: ask, place: place, voice: voice, logger: logger, draft: $draft,
+          decisions: decisions, ask: ask, place: place, voice: voice, logger: logger,
+          // Story 2016: the ask's one draft, which every card of it reads and writes.
+          draft: decisions.drafts.draft(for: ask.id),
           fold: { fold(true) }, bodyCap: bodyCap)
       }
     }
-    // Story 2016: kept as he types, so the words are there whenever this ask's card is drawn again.
-    .onChange(of: draft) { _, draft in decisions.drafts.keep(draft) }
     #if targetEnvironment(simulator)
       .task(id: ask.id) {
         guard ProcessInfo.processInfo.environment["GRABBER_CHAT_DECISION_FOLD"] == ask.id else { return }

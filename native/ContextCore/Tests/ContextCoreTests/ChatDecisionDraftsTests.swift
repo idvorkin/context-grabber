@@ -4,75 +4,122 @@ import XCTest
 
 /// Stories 2015-2018: words typed for one decision are never another's.
 final class ChatDecisionDraftsTests: XCTestCase {
-  private func typed(_ ask: String, _ words: String) -> ChatDecisionDraft {
-    var draft = ChatDecisionDraft(ask: ask)
+  private var drafts = ChatDecisionDrafts()
+
+  override func setUp() { drafts = ChatDecisionDrafts() }
+
+  private func type(_ ask: String, _ words: String) {
+    let draft = drafts.draft(for: ask)
     draft.otherOpen = true
     draft.otherWords = words
-    return draft
   }
 
+  private func words(_ ask: String) -> String { drafts.draft(for: ask).otherWords }
+
   func testAnotherDecisionStartsEmpty() {
-    var drafts = ChatDecisionDrafts()
-    drafts.keep(typed("a", "Thai, at noon"))
-    XCTAssertEqual(drafts.draft(for: "b").otherWords, "")
+    type("a", "Thai, at noon")
+    XCTAssertEqual(words("b"), "")
     XCTAssertFalse(drafts.draft(for: "b").otherOpen)
   }
 
   func testTheWordsAreThereOnTheWayBack() {
-    var drafts = ChatDecisionDrafts()
-    drafts.keep(typed("a", "Thai, at noon"))
-    drafts.keep(typed("b", "No"))
-    XCTAssertEqual(drafts.draft(for: "a").otherWords, "Thai, at noon")
-    XCTAssertEqual(drafts.draft(for: "b").otherWords, "No")
+    type("a", "Thai, at noon")
+    type("b", "No")
+    XCTAssertEqual(words("a"), "Thai, at noon")
+    XCTAssertEqual(words("b"), "No")
+  }
+
+  func testTwoCardsOfOneDecisionNeverOverwriteNewerWords() {
+    let alertCard = drafts.draft(for: "a")
+    let threadCard = drafts.draft(for: "a")
+    threadCard.otherWords = "Thai, at noon"
+    alertCard.contextOpen = true
+    alertCard.otherWords += ", or ramen"
+    XCTAssertEqual(words("a"), "Thai, at noon, or ramen")
+    XCTAssertEqual(threadCard.otherWords, "Thai, at noon, or ramen")
+  }
+
+  func testTypingOnOneDecisionTellsOnlyItsOwnCards() {
+    let a = drafts.draft(for: "a")
+    let b = drafts.draft(for: "b")
+    let redrawn = Redrawn()
+    withObservationTracking({ _ = a.otherWords }, onChange: { redrawn.cards.append("a") })
+    withObservationTracking({ _ = b.otherWords }, onChange: { redrawn.cards.append("b") })
+    a.otherWords = "Thai"
+    XCTAssertEqual(redrawn.cards, ["a"])
   }
 
   func testWordsBelongOnlyToTheDecisionTheyWereTypedOn() {
-    let draft = typed("a", "Thai, at noon")
-    XCTAssertTrue(draft.belongs(to: "a"))
-    XCTAssertFalse(draft.belongs(to: "b"))
-    XCTAssertFalse(ChatDecisionDraft().belongs(to: "a"))
+    type("a", "Thai, at noon")
+    XCTAssertTrue(drafts.draft(for: "a").belongs(to: "a"))
+    XCTAssertFalse(drafts.draft(for: "a").belongs(to: "b"))
   }
 
   func testACloseReasonStaysWithItsDecision() {
-    var drafts = ChatDecisionDrafts()
-    var draft = drafts.draft(for: "a")
-    draft.closeReason = "Booked it"
-    drafts.keep(draft)
+    drafts.draft(for: "a").closeReason = "Booked it"
     XCTAssertEqual(drafts.draft(for: "b").closeReason, "")
     XCTAssertEqual(drafts.draft(for: "a").closeReason, "Booked it")
   }
 
-  func testAnAnsweredDecisionKeepsNoWordsAndLeavesTheOthers() {
-    var drafts = ChatDecisionDrafts()
-    drafts.keep(typed("a", "Thai, at noon"))
-    drafts.keep(typed("b", "No"))
-    drafts.left("a", snoozed: false)
-    drafts.keep(typed("a", "Thai, at noon, late from a card going away"))
-    XCTAssertEqual(drafts.draft(for: "a").otherWords, "")
-    XCTAssertEqual(drafts.draft(for: "b").otherWords, "No")
+  func testAFinishedDecisionKeepsNoWordsAndLeavesTheOthers() {
+    let verbs: [ChatDecisions.Verb] = [.ownWords("Thai"), .close(reason: "Booked it"), .abandon(reason: nil)]
+    for (n, verb) in verbs.enumerated() {
+      let ask = "a\(n)"
+      type(ask, "Thai, at noon")
+      type("b", "No")
+      let onItsWayOut = drafts.draft(for: ask)
+      drafts.ran(verb, on: ask, .done(snoozedUntil: nil))
+      onItsWayOut.otherWords = "late from a card going away"
+      type(ask, "late from a card drawn again")
+      XCTAssertEqual(words(ask), "")
+      XCTAssertEqual(words("b"), "No")
+    }
   }
 
-  func testADecisionAnsweredElsewhereKeepsNoWords() {
-    var drafts = ChatDecisionDrafts()
-    drafts.keep(typed("a", "Thai, at noon"))
-    drafts.read(open: ["b"])
-    XCTAssertEqual(drafts.draft(for: "a").otherWords, "")
+  func testAnAlreadyAnsweredReplyToAnyVerbClearsTheWords() {
+    let verbs: [ChatDecisions.Verb] = [
+      .ownWords("Thai"), .close(reason: "Booked it"), .abandon(reason: nil), .snooze(.later),
+    ]
+    for (n, verb) in verbs.enumerated() {
+      let ask = "a\(n)"
+      type(ask, "Thai, at noon")
+      drafts.ran(verb, on: ask, .alreadyAnswered)
+      XCTAssertEqual(words(ask), "")
+    }
   }
 
-  func testASnoozedDecisionsWordsWaitForIt() {
-    var drafts = ChatDecisionDrafts()
-    drafts.keep(typed("a", "Thai, at noon"))
-    drafts.left("a", snoozed: true)
+  func testAVerbThatDidNotGoThroughKeepsTheWords() {
+    type("a", "Thai, at noon")
+    drafts.ran(.ownWords("Thai, at noon"), on: "a", .refused("HTTP 502"))
+    drafts.ran(.ownWords("Thai, at noon"), on: "a", .changed(nil))
+    XCTAssertEqual(words("a"), "Thai, at noon")
+  }
+
+  func testADecisionMissingFromTheOpenListKeepsItsWords() {
+    type("a", "Thai, at noon")
     drafts.read(open: ["b"])
     drafts.read(open: ["a", "b"])
-    XCTAssertEqual(drafts.draft(for: "a").otherWords, "Thai, at noon")
+    XCTAssertEqual(words("a"), "Thai, at noon")
+  }
+
+  func testASnoozeClearsNothingWheneverItsReplyLands() {
+    type("a", "Thai, at noon")
+    drafts.read(open: ["b"])
+    drafts.ran(.snooze(.later), on: "a", .done(snoozedUntil: "2026-12-04T09:00:00Z"))
+    drafts.read(open: ["a", "b"])
+    XCTAssertEqual(words("a"), "Thai, at noon")
   }
 
   func testADecisionOpenAgainTakesNewWords() {
-    var drafts = ChatDecisionDrafts()
-    drafts.left("a", snoozed: false)
+    type("a", "Old")
+    drafts.ran(.ownWords("Old"), on: "a", .done(snoozedUntil: nil))
     drafts.read(open: ["a"])
-    drafts.keep(typed("a", "New"))
-    XCTAssertEqual(drafts.draft(for: "a").otherWords, "New")
+    XCTAssertEqual(words("a"), "")
+    type("a", "New")
+    XCTAssertEqual(words("a"), "New")
   }
+}
+
+private final class Redrawn: @unchecked Sendable {
+  var cards: [String] = []
 }
