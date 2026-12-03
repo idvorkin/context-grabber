@@ -4931,20 +4931,20 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1776:
 
 - **Summary:** My watch's own slow read never leaves the face wrong
-- **Status:** built in 6b1dd17a8; host-tested (WatchGlanceFeedTests, failing without the correcting push) with the watch's own keep rule; the push itself needs a paired phone and watch (bead context-grabber-16dt)
+- **Status:** built in 6b1dd17a8; since 23185a0f7 and 966d6c365 the iPhone drops the slow read itself (story 1791), so the correcting push is only a backstop; the push host-tested (WatchGlanceFeedTests, failing without the correcting push) with the watch's own keep rule; the push itself needs a paired phone and watch (bead context-grabber-16dt)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-4yjb
 
 #### Use Case:
 - **As** Igor, opening *Decisions* on my watch while the iPhone is also reading
-- **I want** the face put right when my watch kept an old count
-- **so that** it doesn't stay wrong while the real count stays the same
+- **I want** my watch to get the newer count
+- **so that** the face doesn't go wrong while the real count stays the same
 
 #### Acceptance Criteria:
-- **Scenario:** The watch keeps an old count
+- **Scenario:** The watch's read ends late
 - **Given:** the face shows 3, and the iPhone finds 3 again while a slower read for the watch is still running
 - **When:** the slower read ends with 2
-- **Then:** the face ends at 3, through one correcting push (Larry, 2026-12-02)
+- **Then:** the watch gets the newer list, and the face stays at 3
 
 ### User Story 1777:
 

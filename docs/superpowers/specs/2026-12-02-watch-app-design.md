@@ -109,10 +109,9 @@ lag on a busy day; it never claims to be newer than it is, as the wide spot says
 
 A slow read that began before a newer count never leaves the face wrong, and never stops the next current count from
 reaching it. The iPhone tells the watch when the count changes, and when the watch app, a complication or the
-connection to the watch becomes available. One exception is a correcting push (Larry, 2026-12-02): when a slow, older
-read ends with a different number, the iPhone sends the watch the current count once more, in case the watch kept the
-old one. An older read with the same number sends nothing. The time on the face is when the decisions
-were last read whole: answering one changes the number, not that time.
+connection to the watch becomes available. An older read never gives the watch its own count
+([Chat](2026-10-25-native-chat-design.md), *How old a list is*). The time on the face is when the decisions were last
+read whole: answering one changes the number, not that time.
 
 **Notifications.** When the iPhone gets a "New decision" alert and Igor isn't using it, the watch shows the alert, as
 iOS mirrors it. Tapping it opens that ask on the watch, directly, with no other screen first.
