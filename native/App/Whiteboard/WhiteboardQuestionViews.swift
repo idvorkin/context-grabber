@@ -150,7 +150,7 @@ private struct WhiteboardQuestionPopup: View {
   let logger: BugLogger
   let cardID: String
   @State private var words = ""
-  @State private var draft = ChatDecisionCard.Draft()
+  @State private var draft = ChatDecisionDraft()
   /// Story 1130: Larry's own-answer option puts the cursor here.
   @FocusState private var wordsFocused: Bool
   @Environment(\.dismiss) private var dismiss

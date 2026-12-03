@@ -222,6 +222,11 @@ problem carries. Every problem is copyable, naming the screen, the operation and
 - Every card, in its thread and on *Decisions*, folds to one line from a visible control without answering; a tap on
   the line opens it again outside the thread's typing layout. The fold is still there after leaving the thread or
   restarting the app, and in the ask's other place. The row's mark and the count are unchanged by it.
+- What Igor types on one card (under *Other*, or as a reason to close) belongs to that decision alone. Opening another
+  decision in its place, by an alert or a link, never shows those words on it or sends them as its answer; they are
+  still on the first card when he goes back to it while Grabber is running. Words are sent only for the decision they
+  were typed on, and go once it is answered, closed or abandoned (snoozed, they wait for it); anything else is
+  refused, with nothing sent and the words kept.
 - A refused answer leaves the card with a copyable problem, and the buttons work again.
 - An ask answered elsewhere says *Already answered elsewhere* and leaves; one changed says so and shows the new version.
 - Typing words into *Decisions*' search box shows, once he pauses, the asks that say every word anywhere (the question,

@@ -16,7 +16,40 @@ struct ChatDecisionFoldable: View {
   /// Story 1603: in its thread, how tall the opened card may grow under its heading before it scrolls.
   var bodyCap: CGFloat?
   let dismissKeyboard: (() -> Void)?
-  @State private var draft = ChatDecisionCard.Draft()
+
+  var body: some View {
+    // Story 2015: one ask's view never becomes another's, whoever swaps the ask in place (an alert, a link).
+    ChatDecisionFoldableBody(
+      decisions: decisions, ask: ask, place: place, voice: voice, logger: logger, bodyCap: bodyCap,
+      dismissKeyboard: dismissKeyboard
+    )
+    .id(ask.id)
+  }
+}
+
+private struct ChatDecisionFoldableBody: View {
+  @ObservedObject var decisions: ChatDecisionsModel
+  let ask: ChatAsk
+  let place: String
+  let voice: ChatVoiceModel?
+  let logger: BugLogger
+  let bodyCap: CGFloat?
+  let dismissKeyboard: (() -> Void)?
+  @State private var draft: ChatDecisionDraft
+
+  init(
+    decisions: ChatDecisionsModel, ask: ChatAsk, place: String, voice: ChatVoiceModel?, logger: @escaping BugLogger,
+    bodyCap: CGFloat?, dismissKeyboard: (() -> Void)?
+  ) {
+    self.decisions = decisions
+    self.ask = ask
+    self.place = place
+    self.voice = voice
+    self.logger = logger
+    self.bodyCap = bodyCap
+    self.dismissKeyboard = dismissKeyboard
+    _draft = State(initialValue: decisions.drafts.draft(for: ask.id))
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -29,6 +62,8 @@ struct ChatDecisionFoldable: View {
           fold: { fold(true) }, bodyCap: bodyCap)
       }
     }
+    // Story 2016: kept as he types, so the words are there whenever this ask's card is drawn again.
+    .onChange(of: draft) { _, draft in decisions.drafts.keep(draft) }
     #if targetEnvironment(simulator)
       .task(id: ask.id) {
         guard ProcessInfo.processInfo.environment["GRABBER_CHAT_DECISION_FOLD"] == ask.id else { return }

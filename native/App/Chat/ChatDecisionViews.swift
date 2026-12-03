@@ -65,15 +65,16 @@ struct ChatDecisionCard: View {
   let fold: () -> Void
   /// Story 1603: how tall the card under its heading may grow before it scrolls; nil draws it whole.
   let bodyCap: CGFloat?
-  @Binding private var draft: Draft
+  /// What Igor opened and typed on the card, kept by its holder so a fold and a tap on the line bring it back.
+  @Binding private var draft: ChatDecisionDraft
   @State private var closing = false
-  @State private var closeReason = ""
 
   private var state: ChatDecisionsModel.Card { decisions.card(ask.id) }
 
   init(
     decisions: ChatDecisionsModel, ask: ChatAsk, place: String, voice: ChatVoiceModel?, logger: @escaping BugLogger,
-    ownAnswer: (() -> Void)? = nil, draft: Binding<Draft>, fold: @escaping () -> Void, bodyCap: CGFloat? = nil,
+    ownAnswer: (() -> Void)? = nil, draft: Binding<ChatDecisionDraft>, fold: @escaping () -> Void,
+    bodyCap: CGFloat? = nil,
     done: @escaping (ChatDecisions.Verb, ChatDecisions.Outcome) -> Void = { _, _ in }
   ) {
     self.decisions = decisions
@@ -86,13 +87,6 @@ struct ChatDecisionCard: View {
     self.fold = fold
     self.bodyCap = bodyCap
     self.done = done
-  }
-
-  /// What Igor opened and typed on the card, kept by its holder so a fold and a tap on the line bring it back.
-  struct Draft {
-    var contextOpen = false
-    var otherOpen = false
-    var otherWords = ""
   }
 
   var body: some View {
@@ -153,7 +147,7 @@ struct ChatDecisionCard: View {
             if draft.otherOpen {
               ChatDecisionOtherField(
                 voice: voice, ask: ask, words: $draft.otherWords, sending: state.sending, logger: logger
-              ) { go(.ownWords(draft.otherWords)) }
+              ) { sendOwnWords() }
             }
           }
           if let expiry = ChatDecisions.expiry(ask.expiresAt, now: Date()) {
@@ -177,9 +171,9 @@ struct ChatDecisionCard: View {
       decisions.shown(ask, from: place, other: ChatDecisions.otherLogName(ask, addsOwn: voice != nil))
     }
     .alert("Close this decision", isPresented: $closing) {
-      TextField("What finished it", text: $closeReason)
-      Button("Close") { go(.close(reason: closeReason)) }
-        .disabled(state.sending || !ChatDecisions.canClose(reason: closeReason))
+      TextField("What finished it", text: $draft.closeReason)
+      Button("Close") { go(.close(reason: draft.closeReason)) }
+        .disabled(state.sending || !ChatDecisions.canClose(reason: draft.closeReason))
       Button("Cancel", role: .cancel) {}
     } message: {
       Text("One line, and it goes to Larry.")
@@ -194,7 +188,6 @@ struct ChatDecisionCard: View {
         }
       }
       Button("Close…") {
-        closeReason = ""
         closing = true
         decisions.closeAsked(ask, from: place)
       }
@@ -221,6 +214,15 @@ struct ChatDecisionCard: View {
     guard !draft.otherOpen else { return }
     draft.otherOpen = true
     decisions.otherOpened(ask, from: place)
+  }
+
+  /// Story 2017: only words typed on this decision are its answer.
+  private func sendOwnWords() {
+    guard draft.belongs(to: ask.id) else {
+      decisions.refusedWords(of: draft.ask, for: ask, from: place)
+      return
+    }
+    go(.ownWords(draft.otherWords))
   }
 
   private func go(_ verb: ChatDecisions.Verb) {

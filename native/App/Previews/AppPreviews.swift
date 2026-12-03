@@ -12,7 +12,7 @@
   }
 
   #Preview("Decision card") {
-    @Previewable @State var draft = ChatDecisionCard.Draft()
+    @Previewable @State var draft = ChatDecisionDraft()
     ChatDecisionCard(
       decisions: PreviewFixtures.chat.decisions, ask: PreviewFixtures.ask, place: "thread", voice: nil,
       logger: PreviewFixtures.logger, draft: $draft, fold: {}

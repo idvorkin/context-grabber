@@ -4058,6 +4058,78 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I tap it, with Grabber closed or already open on any screen
 - **Then:** the first screen I see is that ask's card, read fresh from the Cockpit, answerable there; no other screen shows first; an ask no longer open says so and offers *Decisions*; with the Cockpit unreachable a copyable error offers *Retry* for the same ask
 
+### User Story 2015:
+
+- **Summary:** An alert's decision opens without the last one's words
+- **Status:** not implemented
+- **Issues:** context-grabber-rr2y
+- **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
+
+#### Use Case:
+- **As** Igor, answering one of Larry's decisions
+- **I want to** have the words I typed for one decision stay off the next
+- **so that** Larry never records a decision I didn't make
+
+#### Acceptance Criteria:
+- **Scenario:** An alert's decision opens without the last one's words
+- **Given:** a decision's card open from its alert, with words typed under *Other* and not sent
+- **When:** I open another decision's alert or link
+- **Then:** the new card shows none of those words, and nothing has been answered
+
+### User Story 2016:
+
+- **Summary:** Words typed for a decision are there when I go back
+- **Status:** not implemented
+- **Issues:** context-grabber-rr2y
+- **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
+
+#### Use Case:
+- **As** Igor, answering one of Larry's decisions
+- **I want to** find my unsent words where I typed them
+- **so that** Larry never records a decision I didn't make
+
+#### Acceptance Criteria:
+- **Scenario:** Words typed for a decision are there when I go back
+- **Given:** words typed under *Other* on one decision, and another decision opened in its place
+- **When:** I open the first decision again while Grabber is running
+- **Then:** its card still has those words, ready to send for it
+
+### User Story 2017:
+
+- **Summary:** Words are sent only for the decision they were typed on
+- **Status:** not implemented
+- **Issues:** context-grabber-rr2y
+- **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
+
+#### Use Case:
+- **As** Igor, answering one of Larry's decisions
+- **I want to** be refused rather than answer the wrong decision
+- **so that** Larry never records a decision I didn't make
+
+#### Acceptance Criteria:
+- **Scenario:** Words are sent only for the decision they were typed on
+- **Given:** words that belong to another decision than the card's
+- **When:** they would be sent as this card's answer
+- **Then:** nothing is sent, the words are kept, and the refusal is in the session log
+
+### User Story 2018:
+
+- **Summary:** A close reason stays with its decision
+- **Status:** not implemented
+- **Issues:** context-grabber-rr2y
+- **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
+
+#### Use Case:
+- **As** Igor, answering one of Larry's decisions
+- **I want to** have a half-typed reason to close stay with its decision
+- **so that** Larry never records a decision I didn't make
+
+#### Acceptance Criteria:
+- **Scenario:** A close reason stays with its decision
+- **Given:** a reason half typed in *Close this decision*, and another decision opened in its place
+- **When:** I choose *Close…* on the new card, and later on the first one
+- **Then:** the new card's reason is empty, and the first one's is as I left it
+
 ### User Story 1715:
 
 - **Summary:** Each phone and iPad enrolls for alerts once, and I approve it

@@ -48,7 +48,7 @@ TEST_RUNNER_GRABBER_FAKE_COCKPIT="http://localhost:$port" TEST_RUNNER_GRABBER_FA
   -only-testing:GrabberNativeUITests/ChatReactionUITests -only-testing:GrabberNativeUITests/ChatMoveUITests \
   -only-testing:GrabberNativeUITests/ChatEnterUITests -only-testing:GrabberNativeUITests/ChatThreadPiecesUITests \
   -only-testing:GrabberNativeUITests/LinksDirectUITests -only-testing:GrabberNativeUITests/AskAlertUITests \
-  -only-testing:GrabberNativeUITests/LarryWidgetUITests "$action"
+  -only-testing:GrabberNativeUITests/LarryWidgetUITests -only-testing:GrabberNativeUITests/AskDraftUITests "$action"
 status=$?
 echo "fake Cockpit: $(grep -c '"method": "POST", "path": "/chat"' "$report") POST /chat, $(grep -c '"path": "/chat/igor2' "$report") requests to a thread"
 exit $status
