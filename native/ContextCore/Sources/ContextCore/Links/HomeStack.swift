@@ -136,7 +136,8 @@ public enum HomeStack {
     if case .larryWidget = route, reporting, ownWindow || up.contains(.chat) { return [.finishReportFirst] }
     // #634: its own window comes forward, and whatever the home window shows stays.
     if ownWindow { return [.present(route)] }
-    // Stories 1782–1785, 2012: a widget's tap puts Chat up under what is in front, then takes that away, so home never shows.
+    // Stories 1782–1785, 2012: a widget's tap puts Chat up under what is in front, then takes that away, so home
+    // never shows.
     if case .larryWidget = route {
       let over = reporting ? [] : order.filter { up.contains($0) && $0 != .chat }
       return [.showHomeWindow, .present(route)] + over.map(Step.close)

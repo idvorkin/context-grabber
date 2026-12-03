@@ -192,7 +192,8 @@ final class HomeStackTests: XCTestCase {
     }
   }
 
-  // Story 2013: Igor's typed words in a report are never lost: Chat comes up behind, and the report and what is under it stay.
+  // Story 2013: Igor's typed words in a report are never lost: Chat comes up behind, and the report and what is under
+  // it stay.
   func testAWidgetsTapClosesNothingWhileAReportIsBeingWritten() {
     let route = AppRoute.larryWidget(.newChat)
     var state = State([.homeSettings, .timer])

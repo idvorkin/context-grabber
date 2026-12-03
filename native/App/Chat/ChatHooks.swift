@@ -56,7 +56,8 @@ extension AppModel {
     chat.openAsk(id, from: source)
   }
 
-  /// Stories 1782–1785, 2011: a tap on the Larry widget, in one update with no animation, so what it names is what comes up.
+  /// Stories 1782–1785, 2011: a tap on the Larry widget, in one update with no animation, so what it names is what
+  /// comes up.
   /// Unless that is already in front in Chat, Chat's stack is built again under it, so nothing left open covers it.
   func openLarryWidget(_ target: LarryWidgetTarget, from source: String) {
     var instant = Transaction()

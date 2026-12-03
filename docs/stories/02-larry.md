@@ -4043,7 +4043,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1714:
 
 - **Summary:** Tapping the alert lands on that decision's card, directly
-- **Status:** implemented in [94459cf7](https://github.com/idvorkin/context-grabber/commit/94459cf7); payload, link and routing host-verified by `AskPushTests`; the simulator checks are `AskAlertUITests` (rung 2); phone verification is pending the lead's install; the fix for words carried to another decision's card, bead context-grabber-rr2y, passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane
+- **Status:** implemented in [94459cf7](https://github.com/idvorkin/context-grabber/commit/94459cf7); payload, link and routing host-verified by `AskPushTests`; the simulator checks are `AskAlertUITests` (rung 2); phone verification is pending the lead's install; the fix for words carried to another decision's card, bead context-grabber-rr2y, is in a1b2b2e01 and passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane
 - **Spec:** [Ask notifications — Decision](../superpowers/specs/2026-12-01-ask-notifications-design.md)
 - **Issues:** bead context-grabber-rr2y (words typed on one decision's card stayed when another's opened over it)
 
@@ -5112,7 +5112,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1783:
 
 - **Summary:** The decision on the widget opens its card
-- **Status:** built in 0d937a407; the tap tested on the iPhone simulator (LarryWidgetUITests); not yet on a device; the fix for words carried to another decision's card, bead context-grabber-rr2y, passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane
+- **Status:** built in 0d937a407; the tap tested on the iPhone simulator (LarryWidgetUITests); not yet on a device; the fix for words carried to another decision's card, bead context-grabber-rr2y, is in a1b2b2e01 and passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-rr2y (words typed on one decision's card stayed when another's opened over it)
 

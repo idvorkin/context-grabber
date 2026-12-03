@@ -1,5 +1,5 @@
-//  Stories 1781–1787 (spec 2026-12-03-larry-widget-design.md): the Larry widget's reading in the App Group. Compiled into
-//  the app, which writes it, and the widget extension, which draws it.
+//  Stories 1781–1787 (spec 2026-12-03-larry-widget-design.md): the Larry widget's reading in the App Group. Compiled
+//  into the app, which writes it, and the widget extension, which draws it.
 
 import ContextCore
 import Foundation

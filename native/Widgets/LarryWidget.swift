@@ -1,5 +1,5 @@
-//  Stories 1781–1787 (spec 2026-12-03-larry-widget-design.md): decisions and chats on the home screen, laid out like the
-//  watch app. It draws what the app last read, with its age, and every tap is a link straight to what was tapped.
+//  Stories 1781–1787 (spec 2026-12-03-larry-widget-design.md): decisions and chats on the home screen, laid out like
+//  the watch app. It draws what the app last read, with its age, and every tap is a link straight to what was tapped.
 
 import ContextCore
 import SwiftUI

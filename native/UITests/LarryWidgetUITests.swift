@@ -1,6 +1,6 @@
-//  Stories 1781–1787, 2011–2014: the Larry widget, added through SpringBoard's own gallery, and where its links land: straight on
-//  the chat, the decision, Decisions or the new chat, with neither Grabber's home screen nor the chat list on the way.
-//  Its data is the fake Cockpit's (scripts/native/test-chat-ui.sh). Screenshots under GRABBER_SHOTS.
+//  Stories 1781–1787, 2011–2014: the Larry widget, added through SpringBoard's own gallery, and where its links land:
+//  straight on the chat, the decision, Decisions or the new chat, with neither Grabber's home screen nor the chat list
+//  on the way. Its data is the fake Cockpit's (scripts/native/test-chat-ui.sh). Screenshots under GRABBER_SHOTS.
 
 import XCTest
 
