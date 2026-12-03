@@ -67,7 +67,8 @@ final class ChatFileUITests: XCTestCase {
     while rows.count < 2 && Date() < deadline { Thread.sleep(forTimeInterval: 0.5) }
     let labels = rows.allElementsBoundByIndex.map(\.label)
     XCTAssertEqual(labels.count, 2, "the PDF and the download are rows: \(labels)")
-    XCTAssertTrue(labels.contains { $0.contains("Lease") && $0.contains("PDF") }, "\(labels)")
+    // The message's words aren't the PDF's name, so it shows the name the Cockpit minted (story 1125).
+    XCTAssertTrue(labels.contains { $0 == "0000000000000633.pdf, PDF" }, "\(labels)")
     XCTAssertTrue(labels.contains { $0.contains("Trip.zip") && $0.contains("ZIP file · 2.4 MB") }, "\(labels)")
     let shot = XCTAttachment(screenshot: app.screenshot())
     shot.name = "A picture, a PDF and a download in one message"

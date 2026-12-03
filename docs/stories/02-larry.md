@@ -4915,7 +4915,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1762:
 
 - **Summary:** Any other file in a thread shows as a download row with its name and size, never a broken picture
-- **Status:** native app only: in progress
+- **Status:** native app only: implemented in [96869a9b9](https://github.com/idvorkin/context-grabber/commit/96869a9b9); verified by `ChatTests` (host: the Cockpit's GET /chat rows with `attachment_files`, one odd entry costing only itself, sizes as the web chat writes them), `FoundationLiteTests`, `ChatFileUITests` on the iPhone 17 simulator (rung 2: a picture, a PDF and *Trip.zip, ZIP file · 2.4 MB* in one message) and Larry's wasm build and checks; a real download on the phone still for Igor
 - **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
 - **Spec:** [Native chat — Any other file](../superpowers/specs/2026-10-25-native-chat-design.md)
 
