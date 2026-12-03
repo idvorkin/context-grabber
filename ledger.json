@@ -8,13 +8,6 @@
    "until": "2026-12-03T23:45:21Z"
   },
   {
-   "id": 1762,
-   "journey": "02-larry.md",
-   "branch": "native/chat-file-chip-1605",
-   "at": 1796257435.417195,
-   "until": "2026-12-04T00:23:55Z"
-  },
-  {
    "id": 1763,
    "journey": "02-larry.md",
    "branch": "?",
@@ -43,34 +36,6 @@
    "until": "2026-12-04T00:37:15Z"
   },
   {
-   "id": 1767,
-   "journey": "02-larry.md",
-   "branch": "native/chat-file-chip-1605",
-   "at": 1796259958.643401,
-   "until": "2026-12-04T01:05:58Z"
-  },
-  {
-   "id": 1768,
-   "journey": "02-larry.md",
-   "branch": "native/chat-file-chip-1605",
-   "at": 1796259958.643401,
-   "until": "2026-12-04T01:05:58Z"
-  },
-  {
-   "id": 1769,
-   "journey": "02-larry.md",
-   "branch": "native/chat-file-chip-1605",
-   "at": 1796259958.643401,
-   "until": "2026-12-04T01:05:58Z"
-  },
-  {
-   "id": 1770,
-   "journey": "02-larry.md",
-   "branch": "native/chat-file-chip-1605",
-   "at": 1796259958.643401,
-   "until": "2026-12-04T01:05:58Z"
-  },
-  {
    "id": 1771,
    "journey": "02-larry.md",
    "branch": "native/chat-file-chip-1605",
@@ -97,6 +62,13 @@
    "branch": "native/chat-file-chip-1605",
    "at": 1796259966.132919,
    "until": "2026-12-04T01:06:06Z"
+  },
+  {
+   "id": 1775,
+   "journey": "02-larry.md",
+   "branch": "native/watch-stuck-count",
+   "at": 1796263670.978394,
+   "until": "2026-12-04T02:07:50Z"
   }
  ]
 }
