@@ -59,8 +59,8 @@ protocol WatchTransport: Sendable {
   Slice 2 adds the thread request and `WatchMessage`: the speaker from `ChatSpeaker`, the last ten messages without
   system rows and openers, each clipped at a word near 600 characters. Slice 4 adds ask payloads. The shared ask
   payload puts `recommendationKey`'s option first and carries both marks, since `ChatAsk.marked` gives only one.
-- **Phone** uses `App/Watch/WatchBridge.swift`, a `WCSessionDelegate` activated at launch. A Chats request uses the
-  result of its own `ChatModel` list read, independent of iPhone banner timing and Decisions.
+- **Phone** uses `App/Watch/WatchBridge.swift`, a `WCSessionDelegate` activated at launch. A Chats request makes its
+  own `ChatModel` list read, independent of Decisions, ordered with the phone's own reads ([Chat](../specs/2026-10-25-native-chat-design.md), *How old a list is*).
   In slice 2 a thread request reads that thread whole through its own `ChatThreadPoll`, leaving the phone's open thread,
   polls and seen marks alone. Both reads give up after 9 seconds, inside the watch's 12.
   In slice 3, replies go through the phone's existing outbox. A reply carries

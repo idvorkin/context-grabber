@@ -5291,7 +5291,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ### User Story 2000:
 
-- **Summary:** A chat read anywhere lowers the unread count on my watch face
+- **Summary:** A chat read on the phone or the laptop lowers the unread count on my watch face
 - **Status:** built in ce7980413; the push rule host-tested (WatchGlanceFeedTests); not yet seen on a phone and watch
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-lv6d (Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)"; reading on the watch left as it is: Larry, 2026-12-03)
@@ -5311,7 +5311,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2001:
 
 - **Summary:** A late, older chat read never leaves an old unread count
-- **Status:** built in ce7980413; the read order and the face host-tested together (ChatReadClockTests, WatchGlanceFeedTests); the overlapping reads themselves not yet seen in the app
+- **Status:** built in ce7980413; the read order and the face host-tested together (ChatReadClockTests, WatchGlanceFeedTests); since 20d561b11 a phone refresh overtaken by the watch's read still reads the decisions and goes on retrying (no host test); the overlapping reads themselves not yet seen in the app
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-lv6d (Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)")
 

@@ -18,7 +18,8 @@ hands it whatever it needs.
 - Reply to a thread by speaking (the watch's own dictation) or with a quick reply.
 - Start a new chat with Larry by speaking its first message (Igor, 2026-12-02, through Larry: "a New chat button").
 - See the open Inbox asks and answer one with one tap on an option, the recommended one first.
-- Watch-face complications (Igor, 2026-12-02: "All but (d)"): the decisions waiting, and *New chat* one tap away.
+- Watch-face complications (Igor, 2026-12-02: "All but (d)"): the decisions waiting, the unread chats, and *New chat*
+  one tap away.
 - Arrive with every Grabber install, with the same build number as the phone app.
 
 ## Non-goals
