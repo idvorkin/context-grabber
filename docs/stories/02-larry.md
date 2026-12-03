@@ -4926,7 +4926,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** A late older count, then a current one
 - **Given:** the face shows 3, and a slower read that began before that count then finishes with 2
 - **When:** the iPhone next reads the decisions and finds 2
-- **Then:** the face shows 2; the iPhone pushes only on change, plus a correcting push (Larry, 2026-12-02; story 1776)
+- **Then:** the face shows 2
 
 ### User Story 1776:
 
