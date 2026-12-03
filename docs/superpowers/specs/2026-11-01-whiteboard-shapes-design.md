@@ -743,7 +743,7 @@ A picture of a tall board shrinks the handwriting to a few pixels; the strokes d
   and closes the mic; a tap in the moment the list is being read does nothing, and the session log says why.
 - **The pick is kept** for the next opening, on any board, and after a relaunch. It is the same pick as Chat's and the
   problem report's microphone. A picked microphone that is no longer connected falls back to *Automatic* when the
-  list is next read.
+  list is next read or the mic next opens.
 - **Nothing moves for it**: the name and the bar sit in the note's line, which keeps its height.
 - **The session log says** how many microphones each opening and each *Find microphones* listed and which one the mic
   hears, and each pick: whether it was *Automatic* and whether the mic was open.
