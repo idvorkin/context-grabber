@@ -153,7 +153,7 @@ run() {  # <env assignments...> -- <ladder arguments...>
     XCODEBUILD_IDLE_POLL=1 SMOKE_LOCK_PROBE="$fakes/unlocked" SIM_DEVICES_DIR="$tmp/devices" ${vars[@]+"${vars[@]}"} "$ladder" "$@" >"$out" 2>&1
 }
 
-chat_all="AskDraftUITests ChatArchiveUITests ChatAskSearchUITests ChatCallLiveHeartRateUITests ChatCockpitDownUITests ChatDecisionUITests ChatEnterUITests ChatFileUITests ChatImageUITests ChatMoveUITests ChatNewChatAgainUITests ChatNewThreadUITests ChatReactionUITests ChatSkillThreadUITests ChatThreadPiecesUITests ChatThreadSearchUITests LarryWidgetUITests"
+chat_all="AskDraftUITests ChatArchiveUITests ChatAskSearchUITests ChatCallLiveHeartRateUITests ChatCockpitDownUITests ChatDecisionUITests ChatEnterUITests ChatFileUITests ChatImageUITests ChatMoveUITests ChatNewChatAgainUITests ChatNewThreadUITests ChatReactionUITests ChatSkillThreadUITests ChatThreadPiecesUITests ChatThreadSearchUITests LarryWidgetUITests ShareCardUITests"
 # Every whiteboard UI test file's class, in name order (story 1502): the ladder's list, read from the suite's script, has to
 # name them all.
 board_all=$(cd native/UITests && ls Whiteboard*UITests.swift | sed 's/\.swift$//' | LC_ALL=C sort | paste -sd ' ' -)
@@ -167,6 +167,12 @@ says "chat code: chat's classes" "rung 2 UI tests (chat, fake Cockpit and bridge
 never "chat code: no class runs apart" "rung 2 UI tests: "
 never "chat code: no whiteboard" "Whiteboard"
 never "chat code: no suite without --full" "rung 2 full"
+
+for share_path in native/Share/ShareViewController.swift native/UITests/ShareCardUITests.swift; do
+  dry --changed "$share_path"
+  says "$share_path: share card gets the fake Cockpit" "rung 2 UI tests (chat, fake Cockpit and bridge): ShareCardUITests"
+  never "$share_path: no class runs apart" "rung 2 UI tests: "
+done
 
 dry --changed native/App/Whiteboard/PaperBoard.swift
 says "whiteboard code: its classes" "rung 2 UI tests (whiteboard, on the iPad, fake Cockpit): $board_all"

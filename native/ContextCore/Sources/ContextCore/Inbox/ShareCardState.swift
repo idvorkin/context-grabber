@@ -12,15 +12,29 @@ public struct ShareCardState: Equatable, Sendable {
   public private(set) var recommended: String?
   /// How long the last read took.
   public private(set) var readMs: Int?
+  private var listFailed = false
 
   public init() {}
 
   public mutating func pick(_ key: String?) { thread = key }
 
-  public mutating func arrived(_ read: ShareThreads.Read, recommended: String?, ms: Int) {
-    self.recommended = recommended
-    self.read = read
+  @discardableResult
+  public mutating func recordRead(_ answer: ShareThreads.Read, ms: Int) -> Bool {
     readMs = ms
+    guard case .problem = answer else {
+      listFailed = false
+      return false
+    }
+    recommended = nil
+    read = answer
+    let firstFailure = !listFailed
+    listFailed = true
+    return firstFailure
+  }
+
+  public mutating func showChats(_ chats: [ChatSummary], recommended: String?) {
+    self.recommended = recommended
+    read = .threads(chats)
   }
 
   /// Retry on a list that could not be read: true when a read should start. One read at a time.

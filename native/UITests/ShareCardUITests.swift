@@ -21,14 +21,20 @@ final class ShareCardUITests: XCTestCase {
     add(shot)
   }
 
-  private func tell(_ cockpit: String, _ path: String, _ body: String) {
+  private func tell(_ cockpit: String, _ path: String, _ body: String, expecting field: String, _ value: Int) {
     var request = URLRequest(url: URL(string: cockpit + path)!)
     request.httpMethod = "POST"
     request.httpBody = Data(body.utf8)
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue(cockpit, forHTTPHeaderField: "Origin")
-    let done = expectation(description: path)
-    URLSession.shared.dataTask(with: request) { _, _, _ in done.fulfill() }.resume()
+    let done = expectation(description: "the fake Cockpit took \(path)")
+    URLSession.shared.dataTask(with: request) { data, response, error in
+      defer { done.fulfill() }
+      XCTAssertNil(error)
+      XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+      let fields = data.flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: NSNumber] }
+      XCTAssertEqual(fields?[field]?.doubleValue, Double(value))
+    }.resume()
     wait(for: [done], timeout: 10)
   }
 
@@ -59,17 +65,19 @@ final class ShareCardUITests: XCTestCase {
     return view.exists ? view : safari.textFields["Message"]
   }
 
+  private var larry: XCUIElement { safari.buttons["share-chat-igor2-88g.1268"] }
+
   func testTheCardOpensReadyToTypeAndALateListLeavesItAlone() throws {
     let cockpit = try cockpit()
-    tell(cockpit, "/fake/slow", #"{"list": 4}"#)
-    defer { tell(cockpit, "/fake/slow", "{}") }
+    tell(cockpit, "/fake/slow", #"{"list": 4}"#, expecting: "list", 4)
+    defer { tell(cockpit, "/fake/slow", "{}", expecting: "list", 0) }
     openCard(cockpit)
     XCTAssertTrue(safari.keyboards.firstMatch.waitForExistence(timeout: 5), "the keyboard is up with no tap")
     XCTAssertTrue(safari.buttons["Start a chat"].isEnabled, "Send does not wait for the list")
+    let pending = safari.descendants(matching: .any)["Reading your recent chats"].firstMatch
+    XCTAssertTrue(pending.exists, "the list is still pending while Send is enabled")
     safari.typeText("first ")
     shot("share-card-reading")
-    let larry = safari.buttons.matching(NSPredicate(format: "label CONTAINS 'ago' OR label CONTAINS 'Larry'"))
-      .firstMatch
     XCTAssertTrue(larry.waitForExistence(timeout: 12), safari.debugDescription)
     safari.typeText("second")
     XCTAssertEqual(message.value as? String, "first second")
@@ -79,20 +87,20 @@ final class ShareCardUITests: XCTestCase {
 
   func testAFailedListIsRetriedWithTheWordsKept() throws {
     let cockpit = try cockpit()
-    tell(cockpit, "/fake/down", #"{"status": 502}"#)
-    defer { tell(cockpit, "/fake/down", "{}") }
+    tell(cockpit, "/fake/down", #"{"status": 502}"#, expecting: "down", 502)
+    defer { tell(cockpit, "/fake/down", "{}", expecting: "down", 0) }
     openCard(cockpit)
     XCTAssertTrue(safari.keyboards.firstMatch.waitForExistence(timeout: 5))
     safari.typeText("kept")
     let retry = safari.buttons["Retry"]
     XCTAssertTrue(retry.waitForExistence(timeout: 12), safari.debugDescription)
+    XCTAssertTrue(safari.buttons["Copy"].exists)
+    XCTAssertTrue(safari.buttons["Start a chat"].isEnabled)
     shot("share-card-failed")
-    tell(cockpit, "/fake/down", "{}")
+    tell(cockpit, "/fake/down", "{}", expecting: "down", 0)
     if !retry.isHittable { safari.swipeUp() }
     retry.tap()
     XCTAssertTrue(retry.waitForNonExistence(timeout: 10))
-    let larry = safari.buttons.matching(NSPredicate(format: "label CONTAINS 'ago' OR label CONTAINS 'Larry'"))
-      .firstMatch
     XCTAssertTrue(larry.waitForExistence(timeout: 10), safari.debugDescription)
     XCTAssertEqual(message.value as? String, "kept")
   }

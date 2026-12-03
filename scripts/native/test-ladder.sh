@@ -55,7 +55,7 @@ json_list() { printf '%s\n' "$@" | jq -R . | jq -cs 'map(select(length > 0))'; }
 
 # The areas' classes. The suite scripts hold what each area runs in full. What an iPhone does with boards (story 746) is
 # the smoke's whiteboard section, on the phone's simulator (story 770): no class of its own, no second session.
-chat_area="AskDraftUITests ChatArchiveUITests ChatAskSearchUITests ChatCallLiveHeartRateUITests ChatCockpitDownUITests ChatDecisionUITests ChatEnterUITests ChatFileUITests ChatImageUITests ChatMoveUITests ChatNewChatAgainUITests ChatNewThreadUITests ChatReactionUITests ChatSkillThreadUITests ChatThreadPiecesUITests ChatThreadSearchUITests LarryWidgetUITests"
+chat_area="AskDraftUITests ChatArchiveUITests ChatAskSearchUITests ChatCallLiveHeartRateUITests ChatCockpitDownUITests ChatDecisionUITests ChatEnterUITests ChatFileUITests ChatImageUITests ChatMoveUITests ChatNewChatAgainUITests ChatNewThreadUITests ChatReactionUITests ChatSkillThreadUITests ChatThreadPiecesUITests ChatThreadSearchUITests LarryWidgetUITests ShareCardUITests"
 # The whiteboard's are its suite's, one a line there (story 1502): a new class is added in one place.
 whiteboard_area=$(grep -oE 'only-testing:[A-Za-z0-9]+UITests/[A-Za-z0-9]+' scripts/native/test-whiteboard-ui.sh | sed 's|.*/||' | LC_ALL=C sort | tr '\n' ' ')
 # #795: the other features' own classes, by directory. Only classes that run on the ladder's simulator and open that
@@ -135,6 +135,7 @@ for f in ${changed[@]+"${changed[@]}"}; do
     native/App/Chat/* | native/App/Inbox/* | native/ContextCore/Sources/ContextCore/Chat/* | \
       native/ContextCore/Sources/ContextCore/Inbox/* | scripts/native/test-chat-ui.sh | scripts/native/fake-bridge.py)
       add_classes $chat_area ;;
+    native/Share/*) add_classes ShareCardUITests ;;
     # The whiteboard's rules by what shows them (the timing study of 2026-11-10: any whiteboard file ran all 8 classes,
     # 9–11 min). The views, the hooks and the suite's script run them all; so does anything not named here.
     native/ContextCore/Sources/ContextCore/Whiteboard/WhiteboardPaste.swift)
@@ -222,7 +223,7 @@ for f in ${changed[@]+"${changed[@]}"}; do
         unknown+=("$f")  # a helper the tests share: which ones use it is a guess
       fi ;;
     native/UITests/* | native/App/* | native/ContextCore/Sources/* | native/ContextCore/Package.swift | \
-      native/Shared/* | native/Widgets/* | native/Share/* | native/project.yml)
+      native/Shared/* | native/Widgets/* | native/project.yml)
       unknown+=("$f") ;;
   esac
   # Story 1021: beside its own classes, a file that drives PaperKit runs the contract tests.
@@ -246,7 +247,7 @@ chat=() whiteboard=() places=() tablet=() other=()
 if [ "${#classes[@]}" -gt 0 ]; then
   while IFS= read -r c; do
     case $c in
-      Chat* | LarryWidget* | AskDraftUITests) chat+=("$c") ;;
+      Chat* | LarryWidget* | AskDraftUITests | ShareCardUITests) chat+=("$c") ;;
       Whiteboard*) whiteboard+=("$c") ;;
       PaperKit*) contracts=1 ;;  # the contract tests' own step, on the iPad (story 1021)
       Place*) places+=("$c") ;;

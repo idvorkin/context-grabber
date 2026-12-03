@@ -66,29 +66,21 @@ final class ShareViewController: UIViewController {
 
   @objc private func keyboardCameUp() {
     guard keyboardMs == nil else { return }
-    keyboardMs = sinceOpened()
-    reports?.log.event("share_card", ["action": "keyboard_up", "ms": .int(sinceOpened())])
+    let ms = sinceOpened()
+    keyboardMs = ms
+    reports?.log.event("share_card", ["action": "keyboard_up", "ms": .int(ms)])
   }
 
   /// The focus waits for the card to be on screen: a field focused before that gets no keyboard.
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
     recent.onScreen = true
-    reports?.log.event("share_card", ["action": "appeared", "ms": .int(sinceOpened())])
   }
 
   /// The list of chats, read beside the card: nothing on the card waits for it (#1620).
   private func readChats(again: Bool) {
     guard let reading else { return }
-    Task {
-      guard await recent.load(shared: shared, read: reading, again: again) else { return }
-      reports?.log.event(
-        "share_card",
-        [
-          "action": "chats_read", "ms": .int(recent.card.readMs ?? 0), "again": .bool(again),
-          "outcome": .string(ShareThreads.offered(recent.card.read, recommended: nil)),
-        ])
-    }
+    Task { await recent.load(shared: shared, read: reading, again: again, log: reports?.log) }
   }
 
   /// The host taking the card away, however it does: SwiftUI's onDisappear is not proven to fire then.
@@ -317,22 +309,38 @@ final class RecentChats: ObservableObject {
   @Published var card = ShareCardState()
   @Published var onScreen = false
 
-  /// `read`: what was shared being read. The list is not shown before it ends, since the link decides the first row.
-  /// False when no read was started.
-  func load(shared: Shared, read reading: Task<Void, Never>, again: Bool) async -> Bool {
-    if again, !card.retry() { return false }
+  func load(shared: Shared, read reading: Task<Void, Never>, again: Bool, log: SessionLog?) async {
+    if again, !card.retry() { return }
     let now = Date()
     let cockpit = Self.cockpit
     let answer = await ShareThreads.read(cockpit: cockpit) { try await URLSession.shared.data(for: $0) }
+    let ms = Int(Date().timeIntervalSince(now) * 1000)
+    let firstFailure = card.recordRead(answer, ms: ms)
+    guard case .threads(let live) = answer else {
+      if firstFailure {
+        log?.event(
+          "error",
+          [
+            "where": "share_card_chats_read", "message": .string(ShareThreads.offered(answer)),
+            "ms": .int(ms), "again": .bool(again),
+          ])
+      }
+      return
+    }
+    log?.event(
+      "share_card",
+      [
+        "action": "chats_read", "ms": .int(ms), "again": .bool(again),
+        "outcome": .string(ShareThreads.offered(answer)),
+      ])
     await reading.value
     var recommended: String?
-    if case .threads(let live) = answer, let url = shared.url {
+    if let url = shared.url {
       // The app recorded which chat each shared link started, beside the Inbox in the App Group.
       let starts = InboxStore.shared(cockpit: cockpit)?.linkStarts(now: now) ?? []
       recommended = ShareSameLink.recommended(url: url.absoluteString, starts: starts, live: live, now: now)
     }
-    card.arrived(answer, recommended: recommended, ms: Int(Date().timeIntervalSince(now) * 1000))
-    return true
+    card.showChats(live, recommended: recommended)
   }
 
   /// An extension gets no launch hooks, so a simulator's card reads from the address the app's last launch left in the
@@ -451,6 +459,7 @@ struct ShareCard: View {
       }
     }
     .accessibilityAddTraits(recent.card.thread == key ? .isSelected : [])
+    .accessibilityIdentifier(key.map { "share-chat-\($0)" } ?? "share-new-chat")
   }
 
   @ViewBuilder private var preview: some View {

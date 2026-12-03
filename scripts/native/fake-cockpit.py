@@ -821,6 +821,11 @@ class Handler(BaseHTTPRequestHandler):
         store = fake_cockpit_store.get(path, urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query))
         if store is not None:
             return self._json(*store)
+        if self.path == "/chat":
+            with LOCK:
+                list_delay = 0 if DOWN else SLOW_LIST
+            if list_delay:
+                time.sleep(list_delay)
         with LOCK:
             if path == "/asks":
                 return self._json(200, {"ok": True, "fetched_at": now(), "asks": list(ASKS.values())})
@@ -852,8 +857,6 @@ class Handler(BaseHTTPRequestHandler):
                 time.sleep(SLOW)
             if DOWN and (path == "/chat" or path.startswith("/chat/")):
                 return self._json(DOWN, {"ok": False, "error": "Bad Gateway"})
-            if SLOW_LIST and path == "/chat":
-                time.sleep(SLOW_LIST)
             if path == "/chat":
                 query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
                 if (query.get("q") or [""])[0].strip():
@@ -925,10 +928,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"ok": True, "status": SEARCH_DOWN})
         if path == "/fake/slow":
             global SLOW, SLOW_LIST
+            slow = float(data.get("seconds") or 0)
+            list_delay = float(data.get("list") or 0)
             with LOCK:
-                SLOW = float(data.get("seconds") or 0)
-                SLOW_LIST = float(data.get("list") or 0)
-            return self._json(200, {"ok": True, "slow": SLOW})
+                SLOW = slow
+                SLOW_LIST = list_delay
+            return self._json(200, {"ok": True, "slow": slow, "list": list_delay})
         if path == "/fake/down":
             global DOWN
             with LOCK:

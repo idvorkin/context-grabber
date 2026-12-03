@@ -715,12 +715,13 @@ gone. Sharing still never waits on the network:
 - **Send never waits for the chats.** While they are read, and when they can't be, it starts a new chat unless he has
   ticked one. It waits only for the shared thing itself to be read.
 - **Retry** stands beside *Copy* under the line that says why the chats can't be listed, and reads them again.
-- How long the list and the keyboard took goes in the log with the share, never its content.
+- The chat request's duration and the time until the keyboard appears go in the log with the share, without its content.
 - The card opens at once with *New chat* ticked and can be sent straight away; the recent chats are asked of the
-  Cockpit as it opens, and appear when they come. Their arrival never moves the tick. This one question is the only
-  thing the card asks the network; the shared thing itself is written to the phone and sent by the app, as before.
-- With the Cockpit out of reach, or answering with something else, within a few seconds the card offers *New chat*
-  alone and one quiet line says why, selectable and with *Copy* and *Retry*. In aeroplane mode this is how a share looks.
+  Cockpit as it opens, and appear once the shared item and the list are ready, with any same-link recommendation in
+  place. Their arrival never moves the tick. This one question is the only thing the card asks the network; the shared
+  thing itself is written to the phone and sent by the app, as before.
+- As soon as the list request fails, the card offers *New chat* alone and one quiet line says why, selectable and with
+  *Copy* and *Retry*, even if the shared item is still loading. In aeroplane mode this is how a share looks.
 - A chat with nothing to offer (a new install, every chat Done) is *New chat* alone, with no line.
 - A share into a chat the Cockpit no longer has is refused like any other: it is not resent, and it reads *Larry refused
   it* with the Cockpit's reason. A message into a chat the list does not hold stays visible in the list under *Not sent
@@ -1025,9 +1026,10 @@ asked him to confirm the build and he couldn't tell; only board pictures said).
 - A PDF sent from the paperclip shows in its thread as a file row with its name and *PDF*; tapping it opens the PDF in
   the system preview. A file the Cockpit no longer serves shows a copyable problem under the row, which can be tapped
   again.
-- The share card lists *New chat* (ticked) and up to five recent live chats, with title and age, as soon as the Cockpit
-  answers; a share into one lands as that chat's next message, once, with no new thread and no new title; with the
-  Cockpit out of reach the card offers *New chat* alone, says why, and still closes at once on sending.
+- The share card lists *New chat* (ticked) and up to five recent live chats, with title and age, once it has the shared
+  item and the successful list. A share into one lands as that chat's next message, once, with no new thread and no new
+  title. A failed list shows *New chat*, the reason, *Copy*, and *Retry* immediately. Send is available when the shared
+  item is ready.
 - The share card opens with the cursor in *Message* and the keyboard up, on iPhone and iPad, and can be sent before its
   chats are listed; a late list leaves the words, the cursor and the tick alone; a failed list can be retried.
 - A simulator launched with no address sends nothing to the Cockpit, whatever its outbox holds, reads nothing from it,
