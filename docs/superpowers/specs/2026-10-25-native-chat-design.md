@@ -546,8 +546,15 @@ name, as the phone sends it; otherwise the name the Cockpit gave it) and what it
 *Excel spreadsheet* or *PowerPoint presentation*. Tapping the row fetches the file from the Cockpit, with a spinner on
 the row while it comes, and opens it in the system's preview, where it can be read, shared or saved. A file that
 can't be fetched (the Cockpit away, or the file gone from it) leaves a copyable problem under the row giving the reason
-and the address, and the row can be tapped again. A picture is still drawn as a picture; an attachment that is neither
-a picture nor a document the Cockpit makes shows nothing, as before.
+and the address, and the row can be tapped again. A picture is still drawn as a picture, and only a picture's own kind (PNG, JPEG,
+GIF, WebP, HEIC) is drawn as one: no other file ever shows as a broken picture.
+
+**Any other file** (#1605). A file of a kind the Cockpit keeps without knowing (a zip, an audio file, a Pages
+document) shows as a download row of the same shape: a plain file symbol, the name its sender gave it, and its kind
+and size (*ZIP file · 2.4 MB*). Tapping it fetches the file and opens the system's preview, where it can be shared or
+saved even when it can't be shown; a fetch that fails leaves the same copyable problem as a document. When the
+Cockpit doesn't say the file's name, the row says *File* and the extension's kind, with no size. A message from
+before this change looks as it did.
 
 **A new chat** (#536). Igor, 2026-10-26: *"for the Plus, why don't we just make that a new chat versus having its own
 input dialog? That's probably a better UI."* The **+** opens an empty thread titled *New chat*, with the same bar every

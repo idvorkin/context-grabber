@@ -4909,3 +4909,33 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** the face shows 2
 - **When:** I open *Decisions* on the watch and it lists 1
 - **Then:** the face shows 1; a slow read that began before a newer count changes nothing
+
+---
+
+### User Story 1762:
+
+- **Summary:** Any other file in a thread shows as a download row with its name and size, never a broken picture
+- **Status:** native app only: in progress
+- **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
+- **Spec:** [Native chat — Any other file](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Igor, reading a thread where a zip, an audio file or a Pages document was shared
+- **I want** it shown as a file with its name and size that I can open, share or save
+- **so that** a file the Cockpit can't preview still reaches me and never draws as a broken picture
+
+#### Acceptance Criteria:
+- **Scenario:** A file the Cockpit kept as a download
+- **Given:** a message whose attachment is a kind the Cockpit doesn't preview, and the Cockpit names it *Trip.zip*, 2.4 MB
+- **When:** the thread shows it
+- **Then:** a file row reads *Trip.zip* and *ZIP file · 2.4 MB*, and tapping it fetches the file and opens the preview to share or save
+
+- **Scenario:** Only pictures draw as pictures
+- **Given:** a message with a PNG, a PDF and a zip
+- **When:** the thread shows it
+- **Then:** the PNG is a picture, the PDF a document row and the zip a download row
+
+- **Scenario:** The Cockpit doesn't name the file
+- **Given:** a message whose download has no name from the Cockpit
+- **When:** the thread shows it
+- **Then:** the row reads *File* and *ZIP file*, with no size
