@@ -223,6 +223,13 @@
    "branch": "native/read-freshness",
    "at": 1796314104.315038,
    "until": "2026-12-04T16:08:24Z"
+  },
+  {
+   "id": 1915,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/pull-logs-device",
+   "at": 1796316810.7397702,
+   "until": "2026-12-04T16:53:30Z"
   }
  ]
 }
