@@ -3,6 +3,7 @@
 
 #if DEBUG
   import BugKit
+  import ContextCore
   import SwiftUI
 
   #Preview("Chat list") {
