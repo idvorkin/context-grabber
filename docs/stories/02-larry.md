@@ -4079,7 +4079,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2016:
 
 - **Summary:** Words typed for a decision are there when I go back
-- **Status:** implemented in [e7d680e9b](https://github.com/idvorkin/context-grabber/commit/e7d680e9b) and [73ed370d7](https://github.com/idvorkin/context-grabber/commit/73ed370d7); simulator-verified on iPhone and iPad by `AskDraftUITests` (rung 2); rules host-verified by `ChatDecisionDraftsTests`; phone not verified
+- **Status:** implemented in [e7d680e9b](https://github.com/idvorkin/context-grabber/commit/e7d680e9b), [73ed370d7](https://github.com/idvorkin/context-grabber/commit/73ed370d7) and [70cc4371a](https://github.com/idvorkin/context-grabber/commit/70cc4371a); simulator-verified on iPhone and iPad by `AskDraftUITests` (rung 2), the thread card and back on iPhone only; rules host-verified by `ChatDecisionDraftsTests`; phone not verified
 - **Issues:** context-grabber-rr2y
 - **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 
@@ -4100,7 +4100,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2017:
 
 - **Summary:** Words are sent only for the decision they were typed on
-- **Status:** implemented in [e7d680e9b](https://github.com/idvorkin/context-grabber/commit/e7d680e9b) and [73ed370d7](https://github.com/idvorkin/context-grabber/commit/73ed370d7); the rule host-verified by `ChatDecisionDraftsTests`; the refusal is not reachable from the screens, so it is not simulator-verified
+- **Status:** implemented in [e7d680e9b](https://github.com/idvorkin/context-grabber/commit/e7d680e9b), [73ed370d7](https://github.com/idvorkin/context-grabber/commit/73ed370d7) and [70cc4371a](https://github.com/idvorkin/context-grabber/commit/70cc4371a); the rule host-verified by `ChatDecisionDraftsTests`; the refusal is not reachable from the screens, so it is not simulator-verified
 - **Issues:** context-grabber-rr2y
 - **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 
@@ -4118,7 +4118,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2018:
 
 - **Summary:** A close reason stays with its decision
-- **Status:** implemented in [e7d680e9b](https://github.com/idvorkin/context-grabber/commit/e7d680e9b) and [73ed370d7](https://github.com/idvorkin/context-grabber/commit/73ed370d7); host-verified by `ChatDecisionDraftsTests`; the close prompt itself is not simulator-verified
+- **Status:** implemented in [e7d680e9b](https://github.com/idvorkin/context-grabber/commit/e7d680e9b), [73ed370d7](https://github.com/idvorkin/context-grabber/commit/73ed370d7) and [70cc4371a](https://github.com/idvorkin/context-grabber/commit/70cc4371a); host-verified by `ChatDecisionDraftsTests`; the close prompt itself is not simulator-verified
 - **Issues:** context-grabber-rr2y
 - **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 
