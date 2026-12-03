@@ -5347,7 +5347,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2003:
 
 - **Summary:** A reply I saw never notifies again because of a slow read
-- **Status:** built in bd594cf52; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
+- **Status:** built in bd594cf52, e2c845004; the rule host-tested (ChatListCacheTests); the overlapping reads and the list opened from memory not yet seen in the app
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 - **Issues:** bead context-grabber-zzri
 
@@ -5362,10 +5362,15 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** that older read ends
 - **Then:** that reply notifies neither now nor at the next check
 
+- **Scenario:** The list opens from memory
+- **Given:** a read behind Home already brought a new reply, and a slower background read is on its way
+- **When:** I open the chat list and see that reply, then the background read ends
+- **Then:** that reply doesn't notify, even if the read started by opening the list hasn't finished or fails
+
 ### User Story 2004:
 
 - **Summary:** A slow background check still tells me about the newest reply
-- **Status:** built in bd594cf52; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
+- **Status:** built in bd594cf52, e2c845004; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 - **Issues:** bead context-grabber-zzri
 
@@ -5401,7 +5406,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2006:
 
 - **Summary:** The watch gets the newest chat list
-- **Status:** built in bd594cf52; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
+- **Status:** built in bd594cf52, e2c845004; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 - **Issues:** bead context-grabber-zzri
 
@@ -5416,6 +5421,10 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** the watch's read ends
 - **Then:** the watch gets the newer list
 
+- **Scenario:** A still newer read failed
+- **Given:** three reads, of which the newest failed and the middle one brought the list
+- **When:** the watch's read, the oldest, ends
+- **Then:** the watch gets the middle read's list
 
 ---
 
