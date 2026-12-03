@@ -2451,3 +2451,79 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** `DEVICE` names the phone in the shell
 - **When:** `just deploy --only ipad` installs on the iPad
 - **Then:** its check pulls the iPad's logs and no other device's; if it ends without a MATCH, the last pull's error is shown, with no device id
+
+---
+
+### User Story 1920:
+
+- **Summary:** Tracing is off until I set an address
+- **Status:** not implemented (bead context-grabber-6fhl)
+- **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
+
+#### Use Case:
+- **As someone** who wants slow steps found and fixed
+- **I want to** have tracing stay off until I set an address
+- **so that** the app never traces without my asking
+
+#### Acceptance Criteria:
+- **Scenario:** Tracing is off until I set an address
+- **Given:** no tracing address is set
+- **When:** I open the app and send a message
+- **Then:** no request goes to a collector
+
+---
+
+### User Story 1921:
+
+- **Summary:** A step I wait for shows in the trace viewer
+- **Status:** not implemented (bead context-grabber-6fhl)
+- **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
+
+#### Use Case:
+- **As someone** who wants slow steps found and fixed
+- **I want to** have the steps I wait for show in the trace viewer
+- **so that** the slow one can be found and fixed
+
+#### Acceptance Criteria:
+- **Scenario:** A step I wait for shows in the trace viewer
+- **Given:** a tracing address is set
+- **When:** I send a message and the Cockpit answers
+- **Then:** one send step goes to the collector with its time and the Cockpit's answer code
+
+---
+
+### User Story 1922:
+
+- **Summary:** A trace carries nothing I wrote
+- **Status:** not implemented (bead context-grabber-6fhl)
+- **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
+
+#### Use Case:
+- **As someone** who wants slow steps found and fixed
+- **I want to** have traces carry nothing I wrote
+- **so that** my words stay private
+
+#### Acceptance Criteria:
+- **Scenario:** A trace carries nothing I wrote
+- **Given:** a tracing address is set
+- **When:** I send a message with a file
+- **Then:** what goes to the collector holds none of the message's words, the file's name or the thread's key
+
+---
+
+### User Story 1923:
+
+- **Summary:** A collector out of reach changes nothing
+- **Status:** not implemented (bead context-grabber-6fhl)
+- **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
+
+#### Use Case:
+- **As someone** who wants slow steps found and fixed
+- **I want to** have the app work the same when the collector is out of reach
+- **so that** tracing never gets in my way
+
+#### Acceptance Criteria:
+- **Scenario:** A collector out of reach changes nothing
+- **Given:** a tracing address is set and the collector does not answer
+- **When:** I send a message
+- **Then:** the message goes as it does without tracing, and no error or report appears
