@@ -111,7 +111,8 @@ A slow read that began before a newer count never leaves the face wrong, and nev
 reaching it. The iPhone tells the watch when the count changes, and when the watch app, a complication or the
 connection to the watch becomes available. One exception is a correcting push (Larry, 2026-12-02): when a slow, older
 read ends with a different number, the iPhone sends the watch the current count once more, in case the watch kept the
-old one. An older read with the same number sends nothing.
+old one. An older read with the same number sends nothing. The time on the face is when the decisions
+were last read whole: answering one changes the number, not that time.
 
 **Notifications.** When the iPhone gets a "New decision" alert and Igor isn't using it, the watch shows the alert, as
 iOS mirrors it. Tapping it opens that ask on the watch, directly, with no other screen first.
@@ -186,4 +187,4 @@ and to fall back to the iPhone when it isn't.
 
 ## Stories
 
-[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749), [1755–1760](../../stories/02-larry.md#user-story-1755) and [1775–1780](../../stories/02-larry.md#user-story-1775) in *Feeding Larry*.
+[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749), [1755–1760](../../stories/02-larry.md#user-story-1755) and [1775–1780](../../stories/02-larry.md#user-story-1775), [1791–1793](../../stories/02-larry.md#user-story-1791) in *Feeding Larry*.

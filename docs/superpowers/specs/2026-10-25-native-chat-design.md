@@ -817,6 +817,11 @@ front, closing a thread, a send), and so is an open thread (its poll, a send, an
 newest read that finished. An older read that finishes after a newer one has shown its answer, or its problem, never
 puts its own back over it.
 
+**How old a list is** (bead context-grabber-sv12; Larry, 2026-12-03). The open decisions follow the same rule: a read that
+began earlier never replaces a newer one, with its answer or its problem. The time a list or a count was read is when its
+last full read began. Answering a decision, or marking a chat read, changes the list but never makes it look newly read,
+and never makes a full read already on its way look old.
+
 While the app is open and a message waits after a send that did not get through (the Cockpit away, or answering
 with a server error), it is tried again on its own: after 30 seconds,
 then a minute, two, four, and every five minutes after that. The wait starts over after a send that gets through, and

@@ -5018,6 +5018,60 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I install the watch app or add a Grabber complication, and the iPhone learns of it
 - **Then:** the iPhone sends the watch that count without waiting for it to change
 
+### User Story 1791:
+
+- **Summary:** An older decisions read never replaces a newer one
+- **Status:** not implemented
+- **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md), [Grabber on the Apple Watch](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-sv12
+
+#### Use Case:
+- **As** Igor, with two decisions open
+- **I want** a slow, older read to change nothing
+- **so that** answering one never hides the other
+
+#### Acceptance Criteria:
+- **Scenario:** A late older read
+- **Given:** a newer read shows two decisions, and a slower read that began before it
+- **When:** the slower read ends with only one
+- **Then:** both decisions still show
+
+### User Story 1792:
+
+- **Summary:** Answering a decision doesn't make the list look newly read
+- **Status:** not implemented
+- **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md), [Grabber on the Apple Watch](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-sv12
+
+#### Use Case:
+- **As** Igor, glancing at my watch face
+- **I want** the count's age to be when the decisions were last read
+- **so that** an old count never looks fresh
+
+#### Acceptance Criteria:
+- **Scenario:** Answering with an old list
+- **Given:** the decisions were last read 40 minutes ago
+- **When:** I answer one on the phone
+- **Then:** the number goes down by one, and its age is still 40 minutes
+
+### User Story 1793:
+
+- **Summary:** Marking a chat read doesn't hide a newer list
+- **Status:** not implemented
+- **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md), [Grabber on the Apple Watch](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-sv12
+
+#### Use Case:
+- **As** Igor, opening a chat while the list is being read
+- **I want** that read to still show its new chats
+- **so that** I never miss one
+
+#### Acceptance Criteria:
+- **Scenario:** A list read is on its way
+- **Given:** a list read that began before I opened a chat
+- **When:** it ends with a new chat
+- **Then:** the new chat shows, and the list's age is when that read began
+
 ---
 
 ### User Story 1762:
