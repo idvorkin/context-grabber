@@ -4913,7 +4913,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1775:
 
 - **Summary:** A slow, old count never leaves my watch face wrong
-- **Status:** not implemented
+- **Status:** built in 3d73446bb; host-tested (WatchGlanceFeedTests, failing on the old rule) with the watch's own keep rule; the iOS app builds for the simulator; the push itself needs a paired phone and watch (bead context-grabber-16dt)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-4yjb
 
