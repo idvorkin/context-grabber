@@ -9,7 +9,7 @@ in the environment for the cable install (`just ota` reads only the file; `pull-
 
 While the whiteboard work is in progress (Igor, 2026-11-22), nothing is deployed to the iPhone: the iPad only.
 
-| Path | Command | Build | Gets there | Logs back with `just pull-logs` |
+| Path | Command | Build | Gets there | Logs back with `just pull-logs` (the iPad: `just pull-logs ipad`) |
 |---|---|---|---|---|
 | Cable or network, one device | `just native-run-device` (`DEVICE=<udid>` for the iPad) | Debug, development-signed | about a minute after the build; the device unlocked, on the cable or the same network | yes |
 | Cable or network, every device | `just deploy --only <device>` (BugKit's `deploy-all.sh`) | Debug, development-signed, built once | the same | yes |
@@ -65,7 +65,7 @@ lands, so the "is Igor using it" check applies when the device comes back, not w
 Story 1511 ([spec](superpowers/specs/2026-11-22-device-build-check-design.md)). Every install is in the deploys ledger
 (`~/tmp/agent/notes/lead-times/deploys.jsonl`): `cable` from `just native-run-device`, `network` from `just deploy`,
 and `ota_posted` from `just ota` (an offer: the iPad installs it when Igor taps it). `just device-build-check [ipad|phone]`
-reads each device's newest pulled session log (`just pull-logs` first) and compares the build it names with the last
+reads each device's newest pulled session log (`just pull-logs phone ipad` first) and compares the build it names with the last
 install:
 
 - **MATCH**: the device runs the build last installed, or a build posted over the air after it.

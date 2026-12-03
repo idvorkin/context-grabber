@@ -28,6 +28,7 @@ if [ "${what% *}" = "list devices" ]; then
   echo '{"result":{"devices":[{"identifier":"Spare","hardwareProperties":{"reality":"physical","deviceType":"iPhone"}},{"identifier":"My Phone","hardwareProperties":{"reality":"physical","deviceType":"iPhone"}},{"identifier":"My iPad","hardwareProperties":{"reality":"physical","deviceType":"iPad"}}]}}' >"$json"
   exit 0
 fi
+if [ "$dev" = Nobody ]; then echo "ERROR: The specified device was not found. (Name: $dev)" >&2; exit 1; fi
 case "$dev $src" in
   "My iPad Documents/bugs.jsonl") echo '{"reported_at":"t","note":"from the iPad"}' >"$dst" ;;
   *" Documents/logs" | *" Documents/crashes" | "My iPad Documents/bugs")
@@ -49,7 +50,7 @@ pull() {  # DEVICE, then pull-logs.sh's arguments
   local device=$1; shift
   : >"$tmp/calls"
   env -u DEVICE -u IPAD HOME="$tmp/home" PATH="$tmp/bin:$PATH" FAKE_CALLS="$tmp/calls" \
-    PHONE_ID="My Phone" IPAD_ID="My iPad" ${device:+DEVICE="$device"} /bin/bash "$here/pull-logs.sh" "$@" >"$tmp/out" 2>&1
+    PHONE_ID="${BAD_PHONE:-My Phone}" IPAD_ID="My iPad" ${device:+DEVICE="$device"} /bin/bash "$here/pull-logs.sh" "$@" >"$tmp/out" 2>&1
 }
 
 pull ""
@@ -83,6 +84,14 @@ check "DEVICE naming a spare iPhone reads only it" "Spare" "$(read_from)"
 pull "Nobody"
 check "an unknown DEVICE fails" 1 "$([ $? -ne 0 ] && echo 1)"
 check "and says why" 1 "$(grep -c 'not found' "$tmp/out")"
+rm -rf "$logs/phone"; mkdir -p "$logs/phone/logs"; touch "$logs/phone/logs/old"
+BAD_PHONE=Nobody pull ""
+check "a phone that can't be reached fails" 1 "$([ $? -ne 0 ] && echo 1)"
+check "it isn't called a phone with no report" 0 "$(grep -c 'no report yet' "$tmp/out")"
+check "it is named as not reachable" 1 "$(grep -c '== phone: not reachable' "$tmp/out")"
+check "old files on the Mac aren't counted" 0 "$(grep -c ' logs, ' "$tmp/out")"
+pull "My iPad" ipad
+check "DEVICE and a word together are a usage error" 64 $?
 pull "" watch
 check "an unknown word is a usage error" 64 $?
 exit "$failed"

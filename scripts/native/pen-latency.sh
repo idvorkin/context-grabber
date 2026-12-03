@@ -3,7 +3,7 @@
 # logs pulled off the devices, oldest first: device and session, surface, count, p50, p90, slowest (ms) and the refresh
 # rate. Surfaces (story 1324): board (the board's own, one Pencil moment in four), native and web (Ink side by side's
 # two halves, per stroke, the web board's own definition, so those two compare with each other).
-# Usage: scripts/native/pen-latency.sh [logs-dir]   (default ~/tmp/agent/grabber-logs; run `just pull-logs` first)
+# Usage: scripts/native/pen-latency.sh [logs-dir]   (default ~/tmp/agent/grabber-logs; run `just pull-logs ipad` first)
 set -euo pipefail
 if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
   sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'

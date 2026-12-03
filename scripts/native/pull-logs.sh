@@ -29,7 +29,10 @@ copy() {  # device, source, destination
 why() { grep -m1 -i error "$tmp/err" | cut -c1-140; }
 
 # A file or folder the app never made (no report or crash yet) is no failure; devicectl says 7000 for it.
-missing() { grep -q -i -E 'not.*(found|exist)|No such file|Failed to retrieve the file node' "$tmp/err"; }
+# Only the file's own errors: "the specified device was not found" is a device that can't be reached.
+missing() {
+  ! grep -q -i 'device was not found' "$tmp/err" && grep -q -i -E 'No such file|Failed to retrieve the file node|error 7000' "$tmp/err"
+}
 
 pull() {  # folder, device
   local out=$root/$1 index=/dev/null name
@@ -41,11 +44,13 @@ pull() {  # folder, device
   else
     echo "== $1: not reachable ($(why))"; return 1
   fi
-  if ! copy "$2" Documents/logs "$out/logs"; then echo "   $1: logs not copied ($(why))"; failed=1; fi
+  local logs_ok=1
+  if ! copy "$2" Documents/logs "$out/logs"; then echo "   $1: logs not copied ($(why))"; failed=1 logs_ok=0; fi
   for name in bugs crashes; do
     copy "$2" "Documents/$name" "$out/$name" || missing || { echo "   $1: $name not copied ($(why))"; failed=1; }
   done
-  echo "== $1: $(ls "$out/logs" 2>/dev/null | wc -l | tr -d ' ') logs, $(ls "$out/crashes" 2>/dev/null | wc -l | tr -d ' ') crash files in ${out/#$HOME/~}"
+  # Old files on the Mac are never counted as this pull's.
+  [ "$logs_ok" = 0 ] || echo "== $1: $(ls "$out/logs" 2>/dev/null | wc -l | tr -d ' ') logs, $(ls "$out/crashes" 2>/dev/null | wc -l | tr -d ' ') crash files in ${out/#$HOME/~}"
   tail -3 "$index" | jq -c '{reported_at, note: ((.note // "")[0:70]), log, screen}' 2>/dev/null || true
   rm -f "$tmp/bugs.jsonl"
 }
@@ -55,6 +60,7 @@ for word in "$@"; do
 done
 failed=0
 if [ -n "${DEVICE:-}" ]; then
+  [ $# -eq 0 ] || { echo "pull-logs: name devices by DEVICE or by phone / ipad, not both" >&2; exit 64; }
   if ! xcrun devicectl device info details --device "$DEVICE" --json-output "$tmp/details.json" >/dev/null 2>"$tmp/err"; then
     echo "pull-logs: DEVICE $DEVICE: $(why)" >&2; exit 1
   fi

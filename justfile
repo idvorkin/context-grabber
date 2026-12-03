@@ -385,7 +385,7 @@ touch-fixture *args:
 pull-logs *devices:
     scripts/native/pull-logs.sh {{devices}}
 
-# Story 1311: the board's Pencil-to-frame latency lines from the pulled logs (just pull-logs first)
+# Story 1311: the board's Pencil-to-frame latency lines from the pulled logs (just pull-logs ipad first)
 pen-latency *args:
     scripts/native/pen-latency.sh {{args}}
 
@@ -399,7 +399,7 @@ deploy *args:
     scripts/native/deploy.sh {{args}}
 
 # Story 1511: is the build each device last reported (its newest pulled session log) the one we last installed? MATCH,
-# MISMATCH (exit 1), NO SESSION YET or UNKNOWN per device. Run just pull-logs first for the latest.
+# MISMATCH (exit 1), NO SESSION YET or UNKNOWN per device. Run just pull-logs phone ipad first for the latest.
 device-build-check *args:
     scripts/native/device-build-check.py {{args}}
 

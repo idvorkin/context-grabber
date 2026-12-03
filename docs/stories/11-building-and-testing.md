@@ -2369,17 +2369,85 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ### User Story 1915:
 
-- **Summary:** Pulling the logs reads only the device named
+- **Summary:** Pulling the logs with nothing named reads only the phone
 - **Status:** implemented in [ace4685f0](https://github.com/idvorkin/context-grabber/commit/ace4685f0); verified on the host rung: `scripts/native/test-pull-logs.sh` (a fake devicectl; the old script read all three devices) and `test-device-build-check.sh`. Not run on a real device
 - **Issues:** bead context-grabber-0um2 (since #1616 `just pull-logs` ignored `DEVICE`, read a paired iPad unasked, and a spare iPhone listed first took the phone's folder). Igor, 2026-12-02 (igor2-88g.2014, .2017), for Think a Card: the iPad is read only when asked for, into its own folder
 
 #### Use Case:
 - **As Igor,** with an iPhone, an iPad and sometimes a spare phone paired with the Mac
-- **I want** `just pull-logs` to read only the device it's told to, the phone when it's told nothing
-- **so that** one device's logs never pass for another's, and my iPad is left alone unless it's asked for
+- **I want** `just pull-logs` to read only my phone when it's told nothing
+- **so that** another device's logs never pass for my phone's, and my iPad is left alone
 
 #### Acceptance Criteria:
-- **Scenario:** A device is named, or none is
+- **Scenario:** Nothing is named
 - **Given:** a phone, an iPad and a spare iPhone are paired
-- **When:** `just pull-logs` runs with nothing named, with `ipad`, or with `DEVICE=<id>`
-- **Then:** only the phone, the configured iPad, or that device is read, and its logs, crashes and reports land in `phone/` or `ipad/` by its kind
+- **When:** `just pull-logs` runs
+- **Then:** only the phone is read, into `phone/`
+
+### User Story 1916:
+
+- **Summary:** Pulling a named device's logs reads only that device
+- **Status:** implemented in [ace4685f0](https://github.com/idvorkin/context-grabber/commit/ace4685f0); verified on the host rung: `scripts/native/test-pull-logs.sh` (a fake devicectl; the old script read all three devices) and `test-device-build-check.sh`. Not run on a real device
+- **Issues:** bead context-grabber-0um2 (since #1616 `just pull-logs` ignored `DEVICE`, read a paired iPad unasked, and a spare iPhone listed first took the phone's folder). Igor, 2026-12-02 (igor2-88g.2014, .2017), for Think a Card: the iPad is read only when asked for, into its own folder
+
+#### Use Case:
+- **As Igor,** with an iPhone, an iPad and sometimes a spare phone paired with the Mac
+- **I want** to name the device whose logs I want
+- **so that** its logs land in the right folder and no other device is touched
+
+#### Acceptance Criteria:
+- **Scenario:** A device is named
+- **Given:** a phone, an iPad and a spare iPhone are paired
+- **When:** `just pull-logs ipad` or `DEVICE=<id> just pull-logs` runs
+- **Then:** only that device is read, into `phone/` or `ipad/` by its kind; naming one both ways is refused
+
+### User Story 1917:
+
+- **Summary:** Logs and crashes come even when the device has no bug report
+- **Status:** implemented in [ace4685f0](https://github.com/idvorkin/context-grabber/commit/ace4685f0); verified on the host rung: `scripts/native/test-pull-logs.sh` (a fake devicectl; the old script read all three devices) and `test-device-build-check.sh`. Not run on a real device
+- **Issues:** bead context-grabber-0um2 (since #1616 `just pull-logs` ignored `DEVICE`, read a paired iPad unasked, and a spare iPhone listed first took the phone's folder). Igor, 2026-12-02 (igor2-88g.2014, .2017), for Think a Card: the iPad is read only when asked for, into its own folder
+
+#### Use Case:
+- **As Igor,** with an iPhone, an iPad and sometimes a spare phone paired with the Mac
+- **I want** the logs of a device that has never filed a report
+- **so that** a crash or a quiet bug can still be looked into
+
+#### Acceptance Criteria:
+- **Scenario:** No report yet
+- **Given:** a reachable phone with logs and crash files and no bug report
+- **When:** `just pull-logs` runs
+- **Then:** its logs and crash files are copied
+
+### User Story 1918:
+
+- **Summary:** Old files on the Mac never pass for this pull's
+- **Status:** implemented in [ace4685f0](https://github.com/idvorkin/context-grabber/commit/ace4685f0); verified on the host rung: `scripts/native/test-pull-logs.sh` (a fake devicectl; the old script read all three devices) and `test-device-build-check.sh`. Not run on a real device
+- **Issues:** bead context-grabber-0um2 (since #1616 `just pull-logs` ignored `DEVICE`, read a paired iPad unasked, and a spare iPhone listed first took the phone's folder). Igor, 2026-12-02 (igor2-88g.2014, .2017), for Think a Card: the iPad is read only when asked for, into its own folder
+
+#### Use Case:
+- **As Igor,** with an iPhone, an iPad and sometimes a spare phone paired with the Mac
+- **I want** a pull to show only what it copied
+- **so that** I'm never told about an old report or an old log as if it were new
+
+#### Acceptance Criteria:
+- **Scenario:** An old pull's files are still there
+- **Given:** files from an earlier pull, and a phone with no report file or that can't be reached
+- **When:** `just pull-logs` runs
+- **Then:** the old report isn't listed, the old logs aren't counted, and a phone that can't be reached is named as that
+
+### User Story 1919:
+
+- **Summary:** The check after an install reads only the devices that took the build
+- **Status:** implemented in [ace4685f0](https://github.com/idvorkin/context-grabber/commit/ace4685f0); verified on the host rung: `scripts/native/test-pull-logs.sh` (a fake devicectl; the old script read all three devices) and `test-device-build-check.sh`. Not run on a real device
+- **Issues:** bead context-grabber-0um2 (since #1616 `just pull-logs` ignored `DEVICE`, read a paired iPad unasked, and a spare iPhone listed first took the phone's folder). Igor, 2026-12-02 (igor2-88g.2014, .2017), for Think a Card: the iPad is read only when asked for, into its own folder
+
+#### Use Case:
+- **As Igor,** with an iPhone, an iPad and sometimes a spare phone paired with the Mac
+- **I want** `just deploy` to check the device it just installed on
+- **so that** it never waits on, or reads, another device
+
+#### Acceptance Criteria:
+- **Scenario:** An install on one device
+- **Given:** `DEVICE` names the phone in the shell
+- **When:** `just deploy --only ipad` installs on the iPad
+- **Then:** its check pulls the iPad's logs and no other device's

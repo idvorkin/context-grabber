@@ -542,7 +542,7 @@ What the native rungs can and cannot see of the Gym Timer:
 | The duck window's opening, holding and letting go | Host | `DuckWindowTests` with a hand-advanced clock |
 | The workout in the app's hands: cues on their seconds, one window per boundary, the session taken at START and let go at the end (through the last window, or at once for a finish found on coming back), a stop keeping the session, RESET letting go once, the card pushed per phase, the lit screen following the screen, yielding to breathing or a call (story 191), a workout surviving *Done* (story 188) | Host | `TimerSessionTests`, `TimerAndBreathingTests` with a fake phone and a hand-moved clock |
 | Who gives way over the audio session, and who has the microphone: a call takes it from chat's dictation or the report's, anyone else waits for whoever has it, a holder that stopped lets go ([spec](superpowers/specs/2026-11-10-microphone-floor-design.md)) | Host | `AudioFloorTests` (every pair of recorders has a row; a call refuses the timer and breathing the session, story 1071) |
-| Two recognizers on the real microphone: a call starting mid-recording, the report's mic during a chat recording; on an iPad, chat's mic beside a board's (after #821) | Phone only | record a message, start a call or shake, `just pull-logs`, read `mic_floor` / `chat_voice` |
+| Two recognizers on the real microphone: a call starting mid-recording, the report's mic during a chat recording; on an iPad, chat's mic beside a board's (after #821) | Phone only | record a message, start a call or shake, `just pull-logs phone ipad`, read `mic_floor` / `chat_voice` |
 | The Custom dials' arithmetic: drag and turn into whole steps, the flick multiplier, the ranges held, the arc's angles | Host | `TimerDialsTests` |
 | The drums (and the knobs and arc to try): their look, a swipe and a tap moving Work | Simulator | `GRABBER_TIMER_DIAL=<style>` screenshots; `GymTimerDialsUITests` (taps and a swipe on the Work drum). The haptic ticks are the phone's |
 | Custom preset snapping, the LED glyphs and geometry, the turn's margins, the stopwatch, the accessory log's SQL and grouping | Host | `CustomPresetTests`, `SevenSegmentTests`, `DeviceTurnTests`, `StopwatchTests`, `AccessoryLogTests` (real SQLite, in memory, in a pinned time zone) |
@@ -734,7 +734,7 @@ on the iPad is for Igor's eye. How faint the grid looks, and how it feels at 120
 A gesture bug on the iPad (a scratch-out that stayed ink, a shape that didn't snap, a margin hold that drew) is settled on
 the host against Igor's real stroke (stories 1104, 1105). The iPad's session log keeps each drawing touch's path
 (`board_touch` path) and the stroke each gesture judged (the `path` on `scratch`, `shape_snap`, `shape_snap_none` and
-`hold_stroke`; docs/debugging/whiteboard.md). After `just pull-logs`:
+`hold_stroke`; docs/debugging/whiteboard.md). After `just pull-logs ipad`:
 
 ```bash
 just touch-fixture ~/tmp/agent/grabber-logs/ipad/<log>.jsonl [--board <id>] [--all]
