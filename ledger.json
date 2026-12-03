@@ -482,6 +482,20 @@
    "branch": "native/chat-drafts-0gon",
    "at": 1796324369.477705,
    "until": "2026-12-04T18:59:29Z"
+  },
+  {
+   "id": 2025,
+   "journey": "02-larry.md",
+   "branch": "native/stale-chat-reads-zzri",
+   "at": 1796325145.811776,
+   "until": "2026-12-04T19:12:25Z"
+  },
+  {
+   "id": 2026,
+   "journey": "02-larry.md",
+   "branch": "native/stale-chat-reads-zzri",
+   "at": 1796325145.811776,
+   "until": "2026-12-04T19:12:25Z"
   }
  ]
 }
