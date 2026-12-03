@@ -79,8 +79,9 @@ final class ChatDecisionsModel: ObservableObject {
 
   /// What a read of the open asks came to.
   enum Read: Equatable {
+    /// The asks are as the Cockpit answered this read, or one that began after it.
     case fresh
-    /// Cancelled, or a verb here changed the asks meanwhile: nothing was taken from it.
+    /// Cancelled, or overtaken by a verb here or a newer read that failed: nothing was taken from it.
     case dropped
     /// The Cockpit down, or no way to it.
     case away
@@ -106,7 +107,7 @@ final class ChatDecisionsModel: ObservableObject {
       var request = try ChatDecisions.listRequest(cockpit: cockpit)
       if let timeout { request.timeoutInterval = timeout }
       let (data, response) = try await URLSession.shared.data(for: request)
-      guard !clock.isOvertaken(ticket), clock.mayShow(ticket) else { return .dropped }
+      guard clock.mayShow(ticket) else { return overtaken(ticket) }
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200, let read = ChatDecisions.asks(data) else {
         let said = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
@@ -125,11 +126,15 @@ final class ChatDecisionsModel: ObservableObject {
     } catch let error as URLError where error.code == .cancelled {
       return .dropped
     } catch {
-      // An older read failing after a newer one has shown never puts its problem back (story 1791).
-      guard clock.mayShow(ticket) else { return .dropped }
+      // A read overtaken by a newer one or by a verb never shows its problem (stories 1791, 1792).
+      guard clock.mayShow(ticket) else { return overtaken(ticket) }
       readFailed(error.localizedDescription, reason: reason)
       return .away
     }
+  }
+
+  private func overtaken(_ ticket: ChatReadClock.Ticket) -> Read {
+    clock.hasNewer(than: ticket) ? .fresh : .dropped
   }
 
   private func readFailed(_ why: String, reason: String) {

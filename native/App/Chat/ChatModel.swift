@@ -807,7 +807,7 @@ final class ChatModel: ObservableObject {
         log.event("chat", ["action": "seen_failed", "thread": key, "reason": "not 200"])
         return false
       }
-      if let i = threads.firstIndex(where: { $0.key == key }) { threads[i] = threads[i].read() }
+      threads = listOrder.seen(key, in: threads)
       return true
     } catch {
       log.event("chat", ["action": "seen_failed", "thread": key, "reason": error.localizedDescription])

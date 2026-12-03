@@ -818,9 +818,10 @@ newest read that finished. An older read that finishes after a newer one has sho
 puts its own back over it.
 
 **How old a list is** (bead context-grabber-sv12; Larry, 2026-12-03). The open decisions follow the same rule: a read that
-began earlier never replaces a newer one, with its answer or its problem. The time a list or a count was read is when its
-last full read began. Answering a decision, or marking a chat read, changes the list but never makes it look newly read,
-and never makes a full read already on its way look old.
+began earlier never replaces a newer one, with its answer or its problem. When a newer read has already supplied the open
+decisions, the phone's decision alert and the watch can use that list. The time a list or a count was read is when its
+last full read began. Answering a decision keeps that time and discards any decisions read already on its way, including
+its problem if it fails. Marking a chat read keeps the chat list's time and lets an in-flight chat list read land.
 
 While the app is open and a message waits after a send that did not get through (the Cockpit away, or answering
 with a server error), it is tried again on its own: after 30 seconds,

@@ -5033,8 +5033,8 @@ Part of the [user stories](README.md); persona and format are described there. T
 #### Acceptance Criteria:
 - **Scenario:** A late older read
 - **Given:** a newer read shows two decisions, and a slower read that began before it
-- **When:** the slower read ends with only one
-- **Then:** both decisions still show
+- **When:** the slower read ends with only one decision or fails
+- **Then:** the phone and watch can still use the newer list of both decisions
 
 ### User Story 1792:
 
@@ -5050,9 +5050,9 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 #### Acceptance Criteria:
 - **Scenario:** Answering with an old list
-- **Given:** the decisions were last read 40 minutes ago
+- **Given:** the decisions were last read 40 minutes ago and another read is on its way
 - **When:** I answer one on the phone
-- **Then:** the number goes down by one, and its age is still 40 minutes
+- **Then:** the number goes down by one at the same age, and the in-flight read can't restore the decision or show an error
 
 ### User Story 1793:
 
@@ -5070,7 +5070,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** A list read is on its way
 - **Given:** a list read that began before I opened a chat
 - **When:** it ends with a new chat
-- **Then:** the new chat shows, and the list's age is when that read began
+- **Then:** opening the chat clears its unread count at the old list's age, and the new chat shows at the new read's age
 
 ---
 

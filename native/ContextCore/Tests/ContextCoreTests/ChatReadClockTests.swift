@@ -26,24 +26,61 @@ final class ChatReadClockTests: XCTestCase {
     XCTAssertEqual(clock.readAt, at(10))
   }
 
-  func testAReadOnItsWayDuringAChangeIsOvertakenAndTheNextIsNot() {
+  func testAReadOnItsWayDuringAChangeShowsNothingAndTheNextDoes() {
     var clock = ChatReadClock()
     let before = clock.start(at: at(10))
     clock.changed()
-    XCTAssertTrue(clock.isOvertaken(before))
-    XCTAssertFalse(clock.isOvertaken(clock.start(at: at(20))))
+    XCTAssertFalse(clock.mayShow(before))
+    XCTAssertFalse(clock.hasNewer(than: before))
+    let next = clock.start(at: at(20))
+    XCTAssertTrue(clock.mayShow(next))
+    clock.landed(next)
+    XCTAssertTrue(clock.hasNewer(than: before))
+  }
+
+  func testAnOlderReadUsesTheNewerListThatLanded() {
+    var clock = ChatReadClock()
+    let older = clock.start(at: at(10))
+    let newer = clock.start(at: at(20))
+    XCTAssertTrue(clock.mayShow(newer))
+    clock.landed(newer)
+    XCTAssertFalse(clock.mayShow(older))
+    XCTAssertTrue(clock.hasNewer(than: older))
+    clock.changed()
+    XCTAssertFalse(clock.hasNewer(than: older))
+  }
+
+  func testAnOlderReadHasNoListWhenTheNewerOneFailedOrWasForgotten() {
+    var clock = ChatReadClock()
+    let older = clock.start(at: at(10))
+    let newer = clock.start(at: at(20))
+    XCTAssertTrue(clock.mayShow(newer))
+    XCTAssertFalse(clock.mayShow(older))
+    XCTAssertFalse(clock.hasNewer(than: older))
+    clock.landed(newer)
+    clock.forget()
+    XCTAssertFalse(clock.hasNewer(than: older))
   }
 
   func testMarkingAChatSeenLeavesAListReadOnItsWayToLand() {
+    func row(_ key: String, unread: Int) -> ChatSummary {
+      ChatSummary(key: key, title: key, lastTs: "", lastWho: "larry", lastText: "", unread: unread)
+    }
     var clock = ChatReadClock()
-    let shown = clock.start(at: at(10))
-    XCTAssertTrue(clock.mayShow(shown))
-    clock.landed(shown)
-    let onItsWay = clock.start(at: at(20))
-    // Marked seen here: the list changes, the clock isn't told.
-    XCTAssertTrue(clock.mayShow(onItsWay))
-    XCTAssertFalse(clock.isOvertaken(onItsWay))
-    clock.landed(onItsWay)
+    let first = clock.start(at: at(10))
+    XCTAssertTrue(clock.mayShow(first))
+    clock.landed(first)
+    var rows = [row("a", unread: 2), row("b", unread: 1)]
+    let held = clock.start(at: at(20))
+
+    rows = clock.seen("a", in: rows)
+    XCTAssertEqual(rows.map(\.unread), [0, 1])
+    XCTAssertEqual(clock.readAt, at(10))
+
+    XCTAssertTrue(clock.mayShow(held))
+    clock.landed(held)
+    rows = [row("new", unread: 1)] + rows
+    XCTAssertEqual(rows.map(\.key), ["new", "a", "b"])
     XCTAssertEqual(clock.readAt, at(20))
   }
 
