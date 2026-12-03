@@ -5021,7 +5021,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1791:
 
 - **Summary:** An older decisions read never replaces a newer one
-- **Status:** not implemented
+- **Status:** built in 23185a0f7; the rule host-tested (ChatReadClockTests); the overlapping reads themselves not yet seen in the app
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md), [Grabber on the Apple Watch](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-sv12
 
@@ -5039,7 +5039,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1792:
 
 - **Summary:** Answering a decision doesn't make the list look newly read
-- **Status:** not implemented
+- **Status:** built in 23185a0f7; the rule host-tested (ChatReadClockTests; WatchGlanceFeedTests); the overlapping reads themselves not yet seen in the app
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md), [Grabber on the Apple Watch](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-sv12
 
@@ -5057,7 +5057,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1793:
 
 - **Summary:** Marking a chat read doesn't hide a newer list
-- **Status:** not implemented
+- **Status:** built in 23185a0f7; the rule host-tested (ChatReadClockTests); the overlapping reads themselves not yet seen in the app
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md), [Grabber on the Apple Watch](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-sv12
 
