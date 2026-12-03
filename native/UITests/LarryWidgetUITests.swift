@@ -1,4 +1,4 @@
-//  Stories 1781–1787: the Larry widget, added through SpringBoard's own gallery, and where its links land: straight on
+//  Stories 1781–1787, 2011–2014: the Larry widget, added through SpringBoard's own gallery, and where its links land: straight on
 //  the chat, the decision, Decisions or the new chat, with neither Grabber's home screen nor the chat list on the way.
 //  Its data is the fake Cockpit's (scripts/native/test-chat-ui.sh). Screenshots under GRABBER_SHOTS.
 
@@ -157,6 +157,20 @@ final class LarryWidgetUITests: XCTestCase {
     let path = trace(app, "grabbernative://larry?open=new") { app.navigationBars["New chat"].isHittable }
     assertDirect(path, "a new chat after Decisions")
     assertDirect(trace(app, decisionsLink) { app.navigationBars["Decisions"].isHittable }, "Decisions over a new chat")
+  }
+
+  // Bead context-grabber-rr2y.
+  func testAnotherDecisionsCardOpensWithNothingTyped() throws {
+    let app = try launch(cockpit())
+    let other = "grabbernative://larry?open=ask&id=igor2-88g.879"
+    assertDirect(trace(app, askLink) { app.staticTexts[askTitle].exists }, "A", from: "Grabber's home")
+    typeUnderOther(app)
+    assertDirect(trace(app, other) { app.staticTexts["Renew the gym for a year?"].exists }, "B over A", from: "other")
+    assertFreshCard(app)
+    _ = trace(app, askLink) { app.staticTexts[askTitle].exists }
+    askToClose(app)
+    _ = trace(app, other) { app.staticTexts["Renew the gym for a year?"].exists }
+    assertCloseIsGone(app)
   }
 
   func testACardCoveredByItsChatComesBackToTheFront() throws {

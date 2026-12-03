@@ -100,6 +100,26 @@ final class AskAlertUITests: XCTestCase {
     XCTAssertFalse(seen.contains("home or a screen going"), "Chat never closed on the way: \(seen)")
   }
 
+  // Bead context-grabber-rr2y.
+  func testAnotherAsksCardOpensWithNothingTyped() throws {
+    let cockpit = try cockpit()
+    try post(cockpit, "/fake/asks", ["open": true])
+    let app = XCUIApplication.forTests()
+    app.launchEnvironment["GRABBER_CHAT_URL"] = cockpit
+    app.launchEnvironment["GRABBER_SILENT"] = "1"
+    app.launch()
+    openThroughSystem("grabbernative://ask?id=\(askID)")
+    XCTAssertEqual(watchUntilCard(app).last, "card")
+    typeUnderOther(app)
+    openThroughSystem("grabbernative://ask?id=igor2-88g.879")
+    assertFreshCard(app)
+    openThroughSystem("grabbernative://ask?id=\(askID)")
+    XCTAssertEqual(watchUntilCard(app).last, "card")
+    askToClose(app)
+    openThroughSystem("grabbernative://ask?id=igor2-88g.879")
+    assertCloseIsGone(app)
+  }
+
   func testAnAskNoLongerOpenSaysSo() throws {
     let cockpit = try cockpit()
     try post(cockpit, "/fake/asks", ["open": true])

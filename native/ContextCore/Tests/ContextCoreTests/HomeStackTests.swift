@@ -182,6 +182,7 @@ final class HomeStackTests: XCTestCase {
     XCTAssertEqual(go(route, up: [.chat], ownWindow: true), [.present(route)])
   }
 
+  // Story 2012.
   func testAWidgetsTapClosesASheetOverHomeToo() {
     let route = AppRoute.larryWidget(.decisions)
     for sheet in [Screen.eulogySong, .whatsNew, .homeSettings] {
@@ -191,7 +192,7 @@ final class HomeStackTests: XCTestCase {
     }
   }
 
-  // Igor's typed words in a report are never lost: Chat comes up behind, and the report and what is under it stay.
+  // Story 2013: Igor's typed words in a report are never lost: Chat comes up behind, and the report and what is under it stay.
   func testAWidgetsTapClosesNothingWhileAReportIsBeingWritten() {
     let route = AppRoute.larryWidget(.newChat)
     var state = State([.homeSettings, .timer])
@@ -204,7 +205,7 @@ final class HomeStackTests: XCTestCase {
       "other links are as before")
   }
 
-  // Half-written words in a chat under the report are never lost: only a hint shows.
+  // Story 2014: half-written words in a chat under the report are never lost: only a hint shows.
   func testAWidgetsTapOnlyHintsWhileAReportIsWrittenWithChatUp() {
     let route = AppRoute.larryWidget(.chat(thread: "t"))
     for up in [[Screen.chat], [.chat, .timer], [.chat, .homeSettings]] {

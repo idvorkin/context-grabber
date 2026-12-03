@@ -46,7 +46,8 @@ sheet himself. Other links leave those three up, as before.
 
 The tap also lands when its destination was already open with something over it: Decisions with a chat opened from a
 card, a card with its chat open, a chat with another chat over it. What covered it goes. A new chat already on screen
-with nothing sent is kept, and so is the chat list in front, its search and ticks included.
+with nothing sent is kept, and a card open on another decision gives way to the one tapped, which opens with nothing
+typed in it. Also kept is the chat list in front, its search and ticks included.
 
 While a problem report is being written, a tap closes nothing, so typed words are never lost. With Chat not open, it
 opens behind on what was tapped, and the report and the screen under it stay. The exception: with Chat open already (in
@@ -88,4 +89,4 @@ read keeps the last real reading and its age.
 
 ## Stories
 
-[1781–1787](../../stories/02-larry.md#user-story-1781) in *Feeding Larry*.
+[1781–1787](../../stories/02-larry.md#user-story-1781) and [2011–2014](../../stories/02-larry.md#user-story-2011) in *Feeding Larry*.

@@ -4043,8 +4043,9 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1714:
 
 - **Summary:** Tapping the alert lands on that decision's card, directly
-- **Status:** implemented in [94459cf7](https://github.com/idvorkin/context-grabber/commit/94459cf7); payload, link and routing host-verified by `AskPushTests`; the simulator checks are `AskAlertUITests` (rung 2); phone verification is pending the lead's install
+- **Status:** implemented in [94459cf7](https://github.com/idvorkin/context-grabber/commit/94459cf7); payload, link and routing host-verified by `AskPushTests`; the simulator checks are `AskAlertUITests` (rung 2); phone verification is pending the lead's install; the fix for words carried to another decision's card, bead context-grabber-rr2y, passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane
 - **Spec:** [Ask notifications — Decision](../superpowers/specs/2026-12-01-ask-notifications-design.md)
+- **Issues:** bead context-grabber-rr2y (words typed on one decision's card stayed when another's opened over it)
 
 #### Use Case:
 - **As** Igor, tapping a "New decision" alert
@@ -5111,9 +5112,9 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1783:
 
 - **Summary:** The decision on the widget opens its card
-- **Status:** built in 0d937a407; the tap tested on the iPhone simulator (LarryWidgetUITests); not yet on a device
+- **Status:** built in 0d937a407; the tap tested on the iPhone simulator (LarryWidgetUITests); not yet on a device; the fix for words carried to another decision's card, bead context-grabber-rr2y, passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
-- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-rr2y (words typed on one decision's card stayed when another's opened over it)
 
 #### Use Case:
 - **As** Igor, seeing the newest decision's title on the large Larry widget
@@ -5129,7 +5130,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1784:
 
 - **Summary:** The decisions count opens Decisions
-- **Status:** built in 0d937a407, the later scenarios in 7da387159; host-tested (HomeStackTests, ScreenOwnerTests); the tap tested on the iPhone simulator, the link on the iPad's, the later scenarios by link on the iPhone's (LarryWidgetUITests); not yet on a device. Every scenario after the first waits for a story of its own: `story-ids.py reserve 02-larry` has no free ID (2026-12-03)
+- **Status:** built in 0d937a407; host-tested; the tap tested on the iPhone simulator, the link on the iPad's (LarryWidgetUITests); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
@@ -5143,26 +5144,6 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** the Larry widget on my home screen
 - **When:** I tap *Decisions*
 - **Then:** the Decisions screen opens, and the chat list never shows on the way
-
-- **Scenario:** Decisions already open, covered
-- **Given:** I opened Decisions from the widget, then a card's chat over it
-- **When:** I tap *Decisions* on the widget again
-- **Then:** Decisions is in front, and the chat over it is gone
-
-- **Scenario:** Settings, What's new or the eulogy song's sheet is up
-- **Given:** one of them is open in Grabber
-- **When:** I tap *Decisions* on the widget
-- **Then:** it closes and Decisions is in front; the song plays on
-
-- **Scenario:** A report is being written
-- **Given:** a problem report with my words in it, over Settings
-- **When:** I tap *Decisions* on the widget
-- **Then:** the report, its words and Settings stay, and Decisions is open behind them
-
-- **Scenario:** A report is being written over Chat
-- **Given:** half-written words in a chat, and a problem report with my words in it over them
-- **When:** I tap *Decisions* on the widget
-- **Then:** "Finish the report first" shows briefly, and the report, the chat and the words in both stay
 
 ### User Story 1785:
 
@@ -5217,6 +5198,79 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** the Larry widget in its medium size, with chats in the Cockpit
 - **When:** I look at the home screen
 - **Then:** it shows *New chat*, *Decisions* with its count, and two chats
+
+### User Story 2011:
+
+- **Summary:** A widget tap lands when its destination is covered
+- **Status:** built in 7da387159, and e1cc1f74b for the screens' owners and the list in front; host-tested (ScreenOwnerTests); by link, for Decisions, a card and a chat, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, with Decisions, a decision's card or a chat open under another Chat screen
+- **I want** a widget tap on it to bring it to the front
+- **so that** I land where I tapped, not on what covered it
+
+#### Acceptance Criteria:
+- **Scenario:** The destination is open under a chat
+- **Given:** Decisions, a decision's card or a chat, opened from the widget, with another chat over it
+- **When:** I tap that same destination on the widget
+- **Then:** it is in front, and the chat over it is gone
+
+### User Story 2012:
+
+- **Summary:** A widget tap closes the sheet that is up
+- **Status:** built in 7da387159; each of the three host-tested (HomeStackTests); Settings only, by link, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; What's new, and the song and its sheet, not run on a simulator; not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, with Settings, What's new or the eulogy song's sheet open in Grabber
+- **I want** a widget tap to close it
+- **so that** what I tapped is what I see
+
+#### Acceptance Criteria:
+- **Scenario:** A sheet is up
+- **Given:** Settings, What's new or the eulogy song's sheet is open in Grabber
+- **When:** I tap *Decisions* on the widget
+- **Then:** it closes and Decisions is in front; a song that was playing plays on
+
+### User Story 2013:
+
+- **Summary:** A widget tap never loses a report being written
+- **Status:** built in 7da387159; host-tested (HomeStackTests); by link, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, part way through a problem report, with Chat not open
+- **I want** a widget tap to leave the report alone
+- **so that** I never lose what I typed
+
+#### Acceptance Criteria:
+- **Scenario:** A report is being written
+- **Given:** a problem report with my words in it, over Settings, and Chat not open
+- **When:** I tap *Decisions* on the widget
+- **Then:** the report, its words and Settings stay, and Decisions is open behind them
+
+### User Story 2014:
+
+- **Summary:** A widget tap while a report is over Chat only hints
+- **Status:** built in e1cc1f74b; host-tested (HomeStackTests); by link to another chat, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; VoiceOver and Chat in its own iPad window not run on a simulator; not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, part way through a problem report over a half-written chat
+- **I want** a widget tap to change nothing and say why
+- **so that** I lose neither the report's words nor the chat's
+
+#### Acceptance Criteria:
+- **Scenario:** A report is being written over Chat
+- **Given:** half-written words in a chat, and a problem report with my words in it over them
+- **When:** I tap another chat on the widget
+- **Then:** "Finish the report first" shows briefly, and the report, the chat and the words in both stay
+
 ---
 
 ### User Story 1762:

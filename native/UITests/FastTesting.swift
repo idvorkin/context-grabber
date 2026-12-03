@@ -125,3 +125,50 @@ enum SharedApp {
     return fresh
   }
 }
+
+/// Bead context-grabber-rr2y: what was typed on one decision's card, and the card that then opens over it, the fake
+/// Cockpit's igor2-88g.879.
+extension XCTestCase {
+  func typeUnderOther(_ app: XCUIApplication) {
+    let other = app.buttons["decision-other"]
+    XCTAssertTrue(other.appears(within: 15), app.debugDescription)
+    other.tap()
+    let words = otherWords(app)
+    XCTAssertTrue(words.appears(within: 5), app.debugDescription)
+    words.tap()
+    words.typeText("half an answer")
+    XCTAssertEqual(words.value as? String, "half an answer")
+  }
+
+  func askToClose(_ app: XCUIApplication) {
+    let menu = app.buttons["decision-menu"].firstMatch
+    XCTAssertTrue(menu.appears(within: 15), app.debugDescription)
+    menu.tap()
+    app.buttons["Close…"].tap()
+    let reason = app.alerts["Close this decision"].textFields.firstMatch
+    XCTAssertTrue(reason.appears(within: 5), app.debugDescription)
+    reason.typeText("half a reason")
+  }
+
+  /// B's card, with Other shut; opened, its field is empty.
+  func assertFreshCard(_ app: XCUIApplication) {
+    XCTAssertTrue(app.staticTexts["Renew the gym for a year?"].appears(within: 15), app.debugDescription)
+    XCTAssertFalse(app.staticTexts["Lunch on Friday: where?"].exists, "only B's card")
+    XCTAssertTrue(otherWords(app).waitForNonExistence(timeout: 2), "B's Other is shut")
+    app.buttons["decision-other"].tap()
+    let words = otherWords(app)
+    XCTAssertTrue(words.appears(within: 5), app.debugDescription)
+    let value = words.value as? String ?? ""
+    XCTAssertTrue(value.isEmpty || value == "Your own answer", "B's field is empty, not \(value)")
+  }
+
+  func assertCloseIsGone(_ app: XCUIApplication) {
+    XCTAssertTrue(app.alerts["Close this decision"].waitForNonExistence(timeout: 5), "B's Close is shut")
+    XCTAssertTrue(app.staticTexts["Renew the gym for a year?"].appears(within: 15), app.debugDescription)
+  }
+
+  private func otherWords(_ app: XCUIApplication) -> XCUIElement {
+    app.textViews["decision-other-words"].exists
+      ? app.textViews["decision-other-words"] : app.textFields["decision-other-words"]
+  }
+}
