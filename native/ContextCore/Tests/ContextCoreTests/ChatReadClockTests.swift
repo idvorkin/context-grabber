@@ -94,4 +94,19 @@ final class ChatReadClockTests: XCTestCase {
     clock.landed(clock.start(at: at(30)))
     XCTAssertEqual(clock.readAt, at(30))
   }
+
+  // Story 1761: the watch's Chats read takes its turn among the phone's.
+  func testAFinishedReadLandsUsesTheNewerListOrComesToNothing() {
+    var clock = ChatReadClock()
+    let older = clock.start(at: at(10))
+    let newer = clock.start(at: at(20))
+    XCTAssertEqual(clock.finish(newer), .lands)
+    XCTAssertEqual(clock.finish(older), .useShown)
+    XCTAssertEqual(clock.readAt, at(20))
+    let overtaken = clock.start(at: at(30))
+    let failed = clock.start(at: at(40))
+    XCTAssertTrue(clock.mayShow(failed), "the newest read may show its problem")
+    XCTAssertEqual(clock.finish(overtaken), .nothing)
+    XCTAssertEqual(clock.readAt, at(20))
+  }
 }

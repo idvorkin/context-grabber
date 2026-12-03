@@ -59,6 +59,7 @@ final class PhoneLink: NSObject {
     refreshID += 1
     let id = refreshID
     loading = true
+    let countedAt = Date()
     let routed = await send(.threads)
     guard id == refreshID else { return }
     loading = false
@@ -68,6 +69,8 @@ final class PhoneLink: NSObject {
       let fresh = Snapshot(threads: rows, updatedAt: Date())
       snapshot = fresh
       problem = nil
+      // The face's unread count follows the watch's own read (story 1761), as the iPhone's badge counts.
+      keep(WatchGlance(unreadIn: rows, countedAt: countedAt))
       if let data = try? JSONEncoder().encode(fresh) {
         try? data.write(to: Self.cache, options: [.atomic, .completeFileProtection])
       }
@@ -133,13 +136,16 @@ final class PhoneLink: NSObject {
   /// A count for the complications, kept unless a newer one is; the face redraws only when it changed.
   func keep(_ glance: WatchGlance) {
     guard WatchGlance.keep(glance, in: UserDefaults(suiteName: WatchGlance.appGroup)) else { return }
-    WidgetCenter.shared.reloadTimelines(ofKind: "watch-decisions")
-    log.info("glance decisions \(glance.decisions)")
+    WidgetCenter.shared.reloadTimelines(ofKind: glance.kind == .decisions ? "watch-decisions" : "watch-unread")
+    log.info("glance \(glance.kind.rawValue, privacy: .public) \(glance.count)")
   }
 
-  /// A tapped complication: its screen, directly (stories 1755, 1756).
+  /// A tapped complication: its screen, directly (stories 1755, 1756, 1761).
   func open(_ link: WatchLink) {
     switch link {
+    case .chats:
+      land(on: [])
+      Task { await refresh() }
     case .decisions:
       land(on: [.decisions])
       Task { await loadAsks() }
@@ -309,10 +315,11 @@ extension PhoneLink: WCSessionDelegate {
     Task { @MainActor in self.catchUp() }
   }
 
-  /// The iPhone's push when its decisions changed (story 1757), as complication user info or plain user info.
+  /// The iPhone's push when its counts changed (stories 1757, 1761), as complication user info or plain user info.
   nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
-    guard let glance = WatchGlance.from(userInfo: userInfo) else { return }
-    Task { @MainActor in self.keep(glance) }
+    let glances = WatchGlance.glances(from: userInfo)
+    guard !glances.isEmpty else { return }
+    Task { @MainActor in glances.forEach(self.keep) }
   }
 }
 

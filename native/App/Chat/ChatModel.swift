@@ -354,7 +354,15 @@ final class ChatModel: ObservableObject {
 
   func readWatchThreads(timeout: TimeInterval) async -> [ChatSummary]? {
     guard !inbox.offline, cockpit != ChatCockpit.nowhere else { return nil }
-    return try? await readList(timeout: timeout).rows
+    let ticket = listOrder.start()
+    guard let rows = try? await readList(timeout: timeout).rows else { return nil }
+    // In the order of the phone's own reads, so the watch never gets an older list than the phone has (story 1761).
+    switch listOrder.finish(ticket) {
+    case .lands: threads = shown(rows)
+    case .useShown: break
+    case .nothing: return nil
+    }
+    return threads
   }
 
   func refreshList(reason: String) async {

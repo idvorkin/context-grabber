@@ -5271,6 +5271,40 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I tap another chat on the widget
 - **Then:** "Finish the report first" shows briefly, and the report, the chat and the words in both stay
 
+### User Story 1761:
+
+- **Summary:** Unread chats with Larry, on my watch face
+- **Status:** not implemented
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-lv6d (Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)")
+
+#### Use Case:
+- **As** Igor, glancing at my watch
+- **I want to** see how many chats have a reply I haven't read
+- **so that** I know Larry answered without opening anything
+
+#### Acceptance Criteria:
+- **Scenario:** A count on the face
+- **Given:** the *Unread* complication on my face, and Larry replied in two chats I haven't opened
+- **When:** I look at my watch
+- **Then:** it shows 2; in the wide spot, "2 unread chats" and how long ago it was counted; a dash before any count
+
+- **Scenario:** Read elsewhere
+- **Given:** the face shows 2 and the iPhone is near
+- **When:** I read one of those chats on the phone, the laptop or the watch, and the iPhone's Grabber learns of it
+- **Then:** the face shows 1 within about a minute, or as soon as Apple's limit on face updates allows, and the
+  decisions count beside it keeps its own time
+
+- **Scenario:** The watch keeps an old count
+- **Given:** the face shows 3, and the iPhone finds 3 again while a slower Chats read for the watch is still running
+- **When:** the slower read ends with 2
+- **Then:** the face ends at 3
+
+- **Scenario:** Tapping it
+- **Given:** the complication on my face
+- **When:** I tap it
+- **Then:** the watch opens Chats directly
+
 ---
 
 ### User Story 1762:

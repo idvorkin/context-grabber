@@ -1,75 +1,136 @@
-//  Stories 1755–1757 (spec 2026-12-02-watch-app-design.md, *Complications*): what the watch face shows, and the links
-//  its complications open. The count comes from the iPhone, which pushes it when its decisions change, or from the
-//  watch's own read; the newest count wins, and none ever claims to be newer than it is.
+//  Stories 1755–1761 (spec 2026-12-02-watch-app-design.md, *Complications*): what the watch face shows, and the links
+//  its complications open. Each count (the decisions waiting, the unread chats) comes from the iPhone, which pushes
+//  both when either changes, or from the watch's own read; per count the newest wins, and none ever claims to be newer
+//  than it is.
 
 import Foundation
 
-/// The counts a face shows, and when they were counted.
+/// One count a face shows, and when it was counted.
 public struct WatchGlance: Codable, Equatable, Sendable {
-  /// Decisions waiting in the Inbox.
-  public var decisions: Int
+  public enum Kind: String, Codable, Sendable, CaseIterable {
+    /// Decisions waiting in the Inbox (story 1755).
+    case decisions
+    /// Chats with a reply Igor hasn't read, each counted once, as the iPhone's badge counts them (story 1761).
+    case unread
+  }
+
+  public let kind: Kind
+  public var count: Int
   public var countedAt: Date
 
-  public init(decisions: Int, countedAt: Date) {
-    self.decisions = max(0, decisions)
+  public init(_ kind: Kind, count: Int, countedAt: Date) {
+    self.kind = kind
+    self.count = max(0, count)
     self.countedAt = countedAt
+  }
+
+  /// The unread count of a Chats list, as the watch counts its own read.
+  public init(unreadIn threads: [WatchThread], countedAt: Date) {
+    self.init(.unread, count: threads.filter { $0.unread && !$0.done }.count, countedAt: countedAt)
+  }
+
+  public init(decisions: Int, countedAt: Date) {
+    self.init(.decisions, count: decisions, countedAt: countedAt)
+  }
+
+  private enum CodingKeys: String, CodingKey { case kind, count, decisions, countedAt }
+
+  // A glance kept before the unread count carries `decisions` and no kind.
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    let kind = try c.decodeIfPresent(Kind.self, forKey: .kind) ?? .decisions
+    let count = try c.decodeIfPresent(Int.self, forKey: .count) ?? c.decode(Int.self, forKey: .decisions)
+    self.init(kind, count: count, countedAt: try c.decode(Date.self, forKey: .countedAt))
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var c = encoder.container(keyedBy: CodingKeys.self)
+    try c.encode(kind, forKey: .kind)
+    try c.encode(count, forKey: .count)
+    try c.encode(countedAt, forKey: .countedAt)
   }
 
   /// The newer of what the face has and what just came: an older count arriving late changes nothing.
   public static func newest(_ held: WatchGlance?, _ incoming: WatchGlance) -> WatchGlance {
-    guard let held, held.countedAt > incoming.countedAt else { return incoming }
+    guard let held, held.kind == incoming.kind, held.countedAt > incoming.countedAt else { return incoming }
     return held
   }
 
-  /// The decisions count as a face shows it: a dash before any count, never a made-up 0.
+  /// A count as a face shows it: a dash before any count, never a made-up 0.
   public static func count(_ glance: WatchGlance?) -> String {
-    glance.map { String($0.decisions) } ?? "–"
+    glance.map { String($0.count) } ?? "–"
   }
 
-  /// The one-line form: "3 decisions", "1 decision", "No decisions"; "Decisions" before any count.
-  public static func line(_ glance: WatchGlance?) -> String {
-    guard let glance else { return "Decisions" }
-    switch glance.decisions {
-    case 0: return "No decisions"
-    case 1: return "1 decision"
-    default: return "\(glance.decisions) decisions"
+  /// The one-line form: "3 decisions", "1 decision", "No decisions", "2 unread chats"; the name before any count.
+  public static func line(_ glance: WatchGlance?, _ kind: Kind = .decisions) -> String {
+    guard let glance else { return kind == .decisions ? "Decisions" : "Unread" }
+    let (one, many) = glance.kind == .decisions ? ("decision", "decisions") : ("unread chat", "unread chats")
+    switch glance.count {
+    case 0: return "No \(many)"
+    case 1: return "1 \(one)"
+    default: return "\(glance.count) \(many)"
+    }
+  }
+
+  /// The words under the number in the wide spot: "decisions waiting", "unread chat".
+  public static func caption(_ glance: WatchGlance?, _ kind: Kind) -> String {
+    let one = glance?.count == 1
+    switch kind {
+    case .decisions: return one ? "decision waiting" : "decisions waiting"
+    case .unread: return one ? "unread chat" : "unread chats"
     }
   }
 
   // MARK: Carried from the iPhone
 
-  private static let userInfoKey = "glance"
+  /// Each count under its own key; the decisions count keeps the key it had before the unread count.
+  private static func key(_ kind: Kind) -> String { kind == .decisions ? "glance" : "glance_\(kind.rawValue)" }
 
-  /// The iPhone's push to the watch (WatchConnectivity user info): one JSON body under one key.
-  public func userInfo() throws -> [String: Any] {
-    [Self.userInfoKey: try Self.encoder.encode(self)]
+  /// The iPhone's push to the watch (WatchConnectivity user info): each count's JSON under its own key.
+  public static func userInfo(_ glances: [WatchGlance]) throws -> [String: Any] {
+    var info: [String: Any] = [:]
+    for glance in glances { info[key(glance.kind)] = try encoder.encode(glance) }
+    return info
   }
 
-  /// A pushed glance; nil when the user info carries none.
+  public func userInfo() throws -> [String: Any] { try Self.userInfo([self]) }
+
+  /// The counts a push carries; empty when it carries none.
+  public static func glances(from userInfo: [String: Any]) -> [WatchGlance] {
+    Kind.allCases.compactMap { kind in
+      (userInfo[key(kind)] as? Data).flatMap { try? decoder.decode(WatchGlance.self, from: $0) }
+        .flatMap { $0.kind == kind ? $0 : nil }
+    }
+  }
+
+  /// A pushed decisions count; nil when the user info carries none.
   public static func from(userInfo: [String: Any]) -> WatchGlance? {
-    guard let data = userInfo[userInfoKey] as? Data else { return nil }
-    return try? decoder.decode(WatchGlance.self, from: data)
+    glances(from: userInfo).first { $0.kind == .decisions }
   }
 
   // MARK: Kept for the complications
 
   /// The App Group the watch app and its complications share.
   public static let appGroup = "group.com.idvorkin.grabbernative"
-  private static let storeKey = "watch_glance"
+  private static func storeKey(_ kind: Kind) -> String {
+    kind == .decisions ? "watch_glance" : "watch_glance_\(kind.rawValue)"
+  }
 
-  public static func read(from defaults: UserDefaults?) -> WatchGlance? {
-    guard let data = defaults?.data(forKey: storeKey) else { return nil }
-    return try? decoder.decode(WatchGlance.self, from: data)
+  public static func read(_ kind: Kind = .decisions, from defaults: UserDefaults?) -> WatchGlance? {
+    guard let data = defaults?.data(forKey: storeKey(kind)),
+      let glance = try? decoder.decode(WatchGlance.self, from: data), glance.kind == kind
+    else { return nil }
+    return glance
   }
 
   /// Keep `incoming` unless a newer count is already kept; true when what the face shows changed.
   @discardableResult
   public static func keep(_ incoming: WatchGlance, in defaults: UserDefaults?) -> Bool {
     guard let defaults else { return false }
-    let held = read(from: defaults)
+    let held = read(incoming.kind, from: defaults)
     let next = newest(held, incoming)
     guard next != held, let data = try? encoder.encode(next) else { return false }
-    defaults.set(data, forKey: storeKey)
+    defaults.set(data, forKey: storeKey(incoming.kind))
     return true
   }
 
@@ -90,6 +151,8 @@ public struct WatchGlance: Codable, Equatable, Sendable {
 public enum WatchLink: String, Sendable, CaseIterable {
   case decisions
   case newChat = "new-chat"
+  /// The Chats list (story 1761).
+  case chats
 
   public static let scheme = "grabberwatch"
 

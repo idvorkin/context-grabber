@@ -2,6 +2,7 @@
 // nothing on the face and never stops the next current count from reaching it; one that differs sends a correction.
 // The watch is its own keep rule, on real defaults.
 
+import ContextCore
 import WatchRelayKit
 import XCTest
 
@@ -67,5 +68,69 @@ final class WatchGlanceFeedTests: XCTestCase {
     read(glance(1, at: 10), &feed)
     XCTAssertEqual(face, "1")
     XCTAssertEqual(WatchGlance.read(from: defaults), glance(1, at: 10))
+  }
+
+  // MARK: The unread count (story 1761): the phone's list, its read order, its feeds and the watch, together
+
+  private struct Phone {
+    var clock = ChatReadClock()
+    var feeds = WatchGlanceFeeds()
+    var unread = 0
+  }
+
+  private func at(_ t: TimeInterval) -> Date { Date(timeIntervalSince1970: t) }
+
+  private var unreadFace: String { WatchGlance.count(WatchGlance.read(.unread, from: defaults)) }
+
+  /// The phone's list changed to `n` unread, at its last full read's time, as WatchBridge hears it.
+  private func publish(_ n: Int, _ phone: inout Phone) {
+    phone.unread = n
+    guard let readAt = phone.clock.readAt else { return XCTFail("no read yet") }
+    guard phone.feeds.offer(WatchGlance(.unread, count: n, countedAt: readAt)) else { return }
+    phone.feeds.current.forEach { WatchGlance.keep($0, in: defaults) }
+  }
+
+  /// A read of the list ends with `n` unread; what whoever asked is given, nil for nothing.
+  private func end(_ ticket: ChatReadClock.Ticket, with n: Int, _ phone: inout Phone) -> Int? {
+    switch phone.clock.finish(ticket) {
+    case .lands: publish(n, &phone)
+    case .useShown: break
+    case .nothing: return nil
+    }
+    return phone.unread
+  }
+
+  private func watchKeeps(_ n: Int?, askedAt t: TimeInterval) {
+    if let n { WatchGlance.keep(WatchGlance(.unread, count: n, countedAt: at(t)), in: defaults) }
+  }
+
+  func testTheWatchsSlowChatsReadNeverLeavesAnOldUnreadCount() {
+    var phone = Phone()
+    XCTAssertEqual(end(phone.clock.start(at: at(10)), with: 3, &phone), 3)
+    let forWatch = phone.clock.start(at: at(20))
+    XCTAssertEqual(end(phone.clock.start(at: at(30)), with: 3, &phone), 3)
+    let answer = end(forWatch, with: 2, &phone)
+    XCTAssertEqual(answer, 3, "the watch is given the newer list")
+    watchKeeps(answer, askedAt: 19)
+    XCTAssertEqual(unreadFace, "3")
+  }
+
+  func testReadingAChatAfterTheWatchsReadLowersTheFace() {
+    var phone = Phone()
+    XCTAssertEqual(end(phone.clock.start(at: at(10)), with: 3, &phone), 3)
+    watchKeeps(end(phone.clock.start(at: at(20)), with: 2, &phone), askedAt: 19)
+    XCTAssertEqual(unreadFace, "2")
+    publish(1, &phone)
+    XCTAssertEqual(unreadFace, "1", "a chat read here keeps the list's time and still reaches the face")
+  }
+
+  func testAWatchsReadThatEndsBeforeANewerOneStillUpdates() {
+    var phone = Phone()
+    let forWatch = phone.clock.start(at: at(20))
+    let next = phone.clock.start(at: at(30))
+    watchKeeps(end(forWatch, with: 2, &phone), askedAt: 19)
+    XCTAssertEqual(unreadFace, "2")
+    XCTAssertEqual(end(next, with: 4, &phone), 4)
+    XCTAssertEqual(unreadFace, "4")
   }
 }

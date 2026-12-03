@@ -22,7 +22,7 @@ final class WatchGlanceTests: XCTestCase {
   }
 
   func testANegativeCountIsZero() {
-    XCTAssertEqual(glance(-2, at: 1).decisions, 0)
+    XCTAssertEqual(glance(-2, at: 1).count, 0)
   }
 
   func testTheNewestCountWinsAndALateOlderOneChangesNothing() {
@@ -50,7 +50,54 @@ final class WatchGlanceTests: XCTestCase {
     XCTAssertNil(WatchGlance.from(userInfo: ["other": 1]))
   }
 
+  // Story 1761: the unread count beside the decisions count, each with its own time.
+
+  private func unread(_ n: Int, at t: TimeInterval) -> WatchGlance {
+    WatchGlance(.unread, count: n, countedAt: Date(timeIntervalSince1970: t))
+  }
+
+  func testTheUnreadCountReadsAsWords() {
+    XCTAssertEqual(WatchGlance.line(nil, .unread), "Unread")
+    XCTAssertEqual(WatchGlance.line(unread(0, at: 1), .unread), "No unread chats")
+    XCTAssertEqual(WatchGlance.line(unread(1, at: 1), .unread), "1 unread chat")
+    XCTAssertEqual(WatchGlance.line(unread(2, at: 1), .unread), "2 unread chats")
+    XCTAssertEqual(WatchGlance.caption(unread(2, at: 1), .unread), "unread chats")
+    XCTAssertEqual(WatchGlance.caption(glance(1, at: 1), .decisions), "decision waiting")
+  }
+
+  func testEachCountKeepsItsOwnTimeSoAFreshOneNeverAgesTheOther() throws {
+    let suite = "WatchGlanceTests-\(UUID().uuidString)"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    XCTAssertTrue(WatchGlance.keep(glance(3, at: 10), in: defaults))
+    XCTAssertTrue(WatchGlance.keep(unread(2, at: 50), in: defaults))
+    XCTAssertTrue(WatchGlance.keep(glance(1, at: 20), in: defaults), "a newer unread count doesn't block decisions")
+    XCTAssertFalse(WatchGlance.keep(unread(9, at: 40), in: defaults))
+    XCTAssertEqual(WatchGlance.read(.decisions, from: defaults), glance(1, at: 20))
+    XCTAssertEqual(WatchGlance.read(.unread, from: defaults), unread(2, at: 50))
+  }
+
+  func testOnePushCarriesBothCounts() throws {
+    let info = try WatchGlance.userInfo([glance(3, at: 10), unread(2, at: 11)])
+    XCTAssertEqual(WatchGlance.glances(from: info), [glance(3, at: 10), unread(2, at: 11)])
+    XCTAssertEqual(WatchGlance.from(userInfo: info), glance(3, at: 10))
+    XCTAssertEqual(WatchGlance.glances(from: try unread(2, at: 11).userInfo()), [unread(2, at: 11)])
+  }
+
+  func testACountKeptBeforeTheUnreadCountStillReads() throws {
+    let suite = "WatchGlanceTests-\(UUID().uuidString)"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    // The shape #1614 kept and pushed: the decisions count, with no kind.
+    defaults.set(Data(#"{"decisions":4,"countedAt":100}"#.utf8), forKey: "watch_glance")
+    XCTAssertEqual(WatchGlance.read(.decisions, from: defaults), glance(4, at: 100))
+    XCTAssertNil(WatchGlance.read(.unread, from: defaults))
+    XCTAssertEqual(
+      WatchGlance.from(userInfo: ["glance": Data(#"{"decisions":4,"countedAt":100}"#.utf8)]), glance(4, at: 100))
+  }
+
   func testEachComplicationsLinkLandsOnItsScreen() {
+    XCTAssertEqual(WatchLink.chats.url.absoluteString, "grabberwatch://chats")
     XCTAssertEqual(WatchLink.decisions.url.absoluteString, "grabberwatch://decisions")
     XCTAssertEqual(WatchLink.newChat.url.absoluteString, "grabberwatch://new-chat")
     for link in WatchLink.allCases { XCTAssertEqual(WatchLink(link.url), link) }
