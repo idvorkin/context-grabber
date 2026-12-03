@@ -107,6 +107,9 @@ The count stays current without Igor opening anything: whenever the iPhone's Gra
 within about a minute. The watch's own reads update it too. Apple limits how often a face may change, so a count can
 lag on a busy day; it never claims to be newer than it is, as the wide spot says when it was counted.
 
+A slow read that began before a newer count changes nothing on the face, and never stops the next current count from
+reaching it.
+
 **Notifications.** When the iPhone gets a "New decision" alert and Igor isn't using it, the watch shows the alert, as
 iOS mirrors it. Tapping it opens that ask on the watch, directly, with no other screen first.
 An ask that is no longer open says so, shows its recorded answer when the Cockpit has one, and offers *Decisions*. When
@@ -180,4 +183,4 @@ and to fall back to the iPhone when it isn't.
 
 ## Stories
 
-[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749) and [1755–1760](../../stories/02-larry.md#user-story-1755) in *Feeding Larry*.
+[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749), [1755–1760](../../stories/02-larry.md#user-story-1755) and [1775](../../stories/02-larry.md#user-story-1775) in *Feeding Larry*.

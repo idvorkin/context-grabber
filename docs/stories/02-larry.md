@@ -4910,6 +4910,24 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I open *Decisions* on the watch and it lists 1
 - **Then:** the face shows 1; a slow read that began before a newer count changes nothing
 
+### User Story 1775:
+
+- **Summary:** A slow, old count never leaves my watch face wrong
+- **Status:** not implemented
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-4yjb
+
+#### Use Case:
+- **As** Igor, glancing at my watch while the iPhone's reads overlap
+- **I want** the face to recover from a count that arrives late
+- **so that** a wrong number never stays until the count happens to change again
+
+#### Acceptance Criteria:
+- **Scenario:** A late older count, then a current one
+- **Given:** the face shows 3, and a slower read that began before that count then finishes with 2
+- **When:** the iPhone next reads the decisions and finds 2
+- **Then:** the face shows 2
+
 ---
 
 ### User Story 1762:
