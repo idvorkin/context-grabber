@@ -1,4 +1,5 @@
-//  Story 1775 (spec 2026-12-02-watch-app-design.md, *Complications*): which of the iPhone's counts go to the watch face.
+//  Stories 1775, 1776 (spec 2026-12-02-watch-app-design.md, *Complications*): when the iPhone sends its newest count to
+//  the watch face.
 
 /// The iPhone's side of the face's count.
 public struct WatchGlanceFeed: Equatable, Sendable {
@@ -7,12 +8,12 @@ public struct WatchGlanceFeed: Equatable, Sendable {
 
   public init() {}
 
-  /// A count just read; true when it goes to the watch.
+  /// A count just read; true when `current` goes to the watch: its value changed, or this older read differs from it
+  /// and the watch may have kept that older one itself, so it is corrected (story 1776).
   public mutating func offer(_ glance: WatchGlance) -> Bool {
-    // A read that began before the held count is old news: the watch would reject it, so it is never held as sent.
     let held = current
-    let newest = WatchGlance.newest(held, glance)
-    current = newest
-    return newest.decisions != held?.decisions
+    // A read that began before the held count is old news: dropped here, never sent.
+    current = WatchGlance.newest(held, glance)
+    return glance.decisions != held?.decisions
   }
 }

@@ -18,9 +18,10 @@
     private let database: AppDatabase
     private var activationFailed = false
     private var replyFailed = false
-    /// The decisions count, pushed to the watch face whenever it changes (story 1757).
+    /// The decisions count, pushed to the watch face whenever it changes (story 1757), and again as a correcting push
+    /// when an older read disagreed with it (story 1776).
     private var glanceWatch: AnyCancellable?
-    /// The count to push, kept to push once the session activates (story 1775).
+    /// Holds the newest count: the one every push sends, also once the session activates (story 1775).
     private var feed = WatchGlanceFeed()
     private var watchInstalled = false
     private var complicationOnFace = false
