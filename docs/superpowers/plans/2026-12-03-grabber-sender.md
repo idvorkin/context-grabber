@@ -120,8 +120,14 @@ with a slow upload, memory measured on a 100 MB file before and after. Phone: on
 - **Tracing** will add a header to Cockpit requests in Grabber. It touches the same transport: PR 1 first or tracing
   first, not both at once. Its Cockpit-only header rule and the redirect check should be one piece of code.
 
-## Questions
+## Decided (Larry, engineering, 2026-12-03)
 
-1. Take option A and close `ffmo` as "not adopted"? Recommended.
-2. Refuse redirects on uploads in PR 1? Recommended: yes, if nothing on the Cockpit's address redirects.
-3. Larry: correct the 409 note in `idempotency.py`, and mark "still running" so other routes could use keys later?
+- Option A. `ffmo` is closed as not adopted.
+- Uploads refuse redirects, in PR 1: the Cockpit never redirects there, and one could carry a credential elsewhere.
+- The Cockpit's "still running" 409 will carry `"code": "in_flight"`. **Not in cockpit main at `945726b`.** PR 2 matches
+  that code alone and starts only once it is there.
+- Any other 409 is a refusal, and no 409 may lose the file. Today a refused **file** stays with *Send again*, but a
+  refused **image** has no *Send again* (`canSendAgain` is files only). So PR 2 also gives an image refused by a 409
+  *Send again*.
+- PR 1 starts after #1620 merges. A 100 MB file's memory is measured before and after. PR 3 only if that justifies it.
+- A new lane, unsent words (`context-grabber-0gon`), also works in chat: check its files before PR 1.
