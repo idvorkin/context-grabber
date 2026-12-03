@@ -5075,7 +5075,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1781:
 
 - **Summary:** My decisions and chats on a large widget
-- **Status:** built in 4c3615cfa; host-tested (LarryWidgetSnapshotTests); seen on the iPhone and iPad simulators, light and dark (LarryWidgetUITests); not yet on a device
+- **Status:** built in 0d937a407; host-tested (LarryWidgetSnapshotTests); seen on the iPhone and iPad simulators, light and dark (LarryWidgetUITests); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
@@ -5093,7 +5093,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1782:
 
 - **Summary:** A chat on the widget opens that chat
-- **Status:** built in 4c3615cfa; host-tested; the tap and its link tested on the iPhone simulator, the link on the iPad's (LarryWidgetUITests); not yet on a device
+- **Status:** built in 0d937a407; host-tested; the tap and its link tested on the iPhone simulator, the link on the iPad's (LarryWidgetUITests); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
@@ -5111,7 +5111,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1783:
 
 - **Summary:** The decision on the widget opens its card
-- **Status:** built in 4c3615cfa; the tap tested on the iPhone simulator (LarryWidgetUITests); not yet on a device
+- **Status:** built in 0d937a407; the tap tested on the iPhone simulator (LarryWidgetUITests); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
@@ -5129,7 +5129,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1784:
 
 - **Summary:** The decisions count opens Decisions
-- **Status:** built in 4c3615cfa; host-tested; the tap tested on the iPhone simulator, the link on the iPad's (LarryWidgetUITests); not yet on a device
+- **Status:** built in 0d937a407; host-tested; the tap tested on the iPhone simulator, the link on the iPad's (LarryWidgetUITests); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
@@ -5147,7 +5147,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1785:
 
 - **Summary:** A new chat from the Larry widget
-- **Status:** built in 4c3615cfa; the tap tested on the iPhone simulator (LarryWidgetUITests); not yet on a device
+- **Status:** built in 0d937a407; the tap tested on the iPhone simulator (LarryWidgetUITests); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
@@ -5165,7 +5165,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1786:
 
 - **Summary:** The Larry widget never shows a made-up 0
-- **Status:** built in 4c3615cfa; host-tested (LarryWidgetSnapshotTests); not yet on a device
+- **Status:** built in 0d937a407; host-tested (LarryWidgetSnapshotTests); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
@@ -5183,7 +5183,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1787:
 
 - **Summary:** A trimmed Larry widget in medium
-- **Status:** built in 4c3615cfa; host-tested; seen on the iPhone and iPad simulators, light and dark (LarryWidgetUITests); not yet on a device
+- **Status:** built in 0d937a407; host-tested; seen on the iPhone and iPad simulators, light and dark (LarryWidgetUITests); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
