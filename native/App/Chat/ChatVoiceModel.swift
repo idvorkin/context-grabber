@@ -99,11 +99,12 @@ final class ChatVoiceModel: ObservableObject {
 
   /// What the dictation could not do (a permission off, the recognizer stopping, an interruption), copyable.
   func problem(context: String = "ChatThreadView.voice") -> BugProblem? {
-    guard let message = dictation.problem else { return nil }
-    var extra = dictation.problemState
+    let interrupted = dictation.problem == nil
+    guard let message = dictation.problem ?? dictation.micTakenLine else { return nil }
+    var extra = interrupted ? ["where": .string("mic_taken")] : dictation.problemState
     extra["thread"] = .string(thread)
     extra["call_live"] = .bool(callLive)
-    return .grabber(message, context: context, extra: extra)
+    return .grabber(message, context: context, extra: extra, autoFile: !interrupted)
   }
 
   // MARK: - which microphone (the problem report's pick, shared through NoteDictation's saved choice)
@@ -304,4 +305,11 @@ final class ChatVoiceModel: ObservableObject {
     dictation.stop(why: why)
     log.event("chat_voice", ["action": "dropped", "thread": thread, "why": why])
   }
+}
+
+extension NoteDictation {
+  static let micTakenProblem = "The microphone was interrupted by another app. Tap the mic to go on."
+
+  /// Another app took the microphone: shown copyable wherever this dictation is, and never filed as a bug.
+  var micTakenLine: String? { notice == nil ? nil : Self.micTakenProblem }
 }
