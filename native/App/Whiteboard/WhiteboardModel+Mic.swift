@@ -46,12 +46,19 @@ extension WhiteboardModel {
       }
     }
     .store(in: &dictationWatches)
+    dictation.$notice.sink { [weak self] notice in
+      MainActor.assumeIsolated {
+        guard let self, notice != nil else { return }
+        self.micProblem(NoteDictation.micTakenProblem, ["where": "mic_taken"], autoFile: false)
+      }
+    }
+    .store(in: &dictationWatches)
     return dictation
   }
 
-  private func micProblem(_ message: String, _ state: [String: JSONValue]) {
+  private func micProblem(_ message: String, _ state: [String: JSONValue], autoFile: Bool = true) {
     let extra = state.merging(["board": .string(board.id), "call_live": .bool(callLive())]) { _, new in new }
-    problem = .grabber(message, context: "WhiteboardView.mic", extra: extra)
+    problem = .grabber(message, context: "WhiteboardView.mic", extra: extra, autoFile: autoFile)
   }
 
   /// Opens the board's mic, or closes it and sends what's still unsent.

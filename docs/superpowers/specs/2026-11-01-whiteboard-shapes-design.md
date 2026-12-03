@@ -716,7 +716,8 @@ A picture of a tall board shrinks the handwriting to a few pixels; the strokes d
 - Words that only revise what was already sent don't start a turn.
 - The bar shows the last words heard. See *Who answers the pause* above for how spoken words reach the board's responder.
 - When the mic can't start, the bar shows a copyable problem, including during a call with Larry, which has the
-  microphone. The board's mic stops when a call starts, and when a shake report opens, so words meant for the report
+  microphone. When another app takes the microphone (a phone call, Siri), the mic stops and a copyable line says it was
+  interrupted; that files no problem report. The board's mic stops when a call starts, and when a shake report opens, so words meant for the report
   don't go to the Cockpit; he taps it again to go on. A stopped mic takes a moment to finish its last words, and
   its button waits for that.
 - Words are heard by Apple's dictation, on the device when it can, and the words go to the Cockpit with the picture.
@@ -742,7 +743,7 @@ A picture of a tall board shrinks the handwriting to a few pixels; the strokes d
   and closes the mic; a tap in the moment the list is being read does nothing, and the session log says why.
 - **The pick is kept** for the next opening, on any board, and after a relaunch. It is the same pick as Chat's and the
   problem report's microphone. A picked microphone that is no longer connected falls back to *Automatic* when the
-  list is next read.
+  list is next read or the mic next opens.
 - **Nothing moves for it**: the name and the bar sit in the note's line, which keeps its height.
 - **The session log says** how many microphones each opening and each *Find microphones* listed and which one the mic
   hears, and each pick: whether it was *Automatic* and whether the mic was open.
