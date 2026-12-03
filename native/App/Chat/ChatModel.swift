@@ -28,6 +28,11 @@ final class ChatModel: ObservableObject {
   var askScreenUp = false
   /// Story 1784: Decisions, opened by its link, with nothing before it.
   @Published var linkDecisions = false
+  /// Decisions is on screen, however it was opened.
+  var decisionsOnScreen = false
+  /// The new chat on screen, by its screen's own id: nil while something covers it.
+  private var newChatScreenID: String?
+  var newChatOnScreen: Bool { newChatScreenID != nil }
   /// The + (#536): a new, empty thread is on screen, its first Send starts it.
   @Published var newChatOpen = false
   /// Which new chat is on screen: a fresh one replaces, in place, one whose first message has gone (#1578).
@@ -883,17 +888,17 @@ final class ChatModel: ObservableObject {
     }
   }
 
-  /// Bumped to bring Chat back to its list, whatever is open on it (the Larry widget's background).
+  /// Bumped to bring Chat back to its list, whatever is open on it (a tap on the Larry widget).
   @Published private(set) var listVisit = 0
 
-  /// The chat list with nothing over it.
+  /// The chat list with nothing over it, its stack built again.
   func showList() {
     leaveNewChatRoot()
     newChatOpen = false
     linkThread = nil
     linkAsk = nil
     linkDecisions = false
-    if !listOnScreen { listVisit += 1 }
+    listVisit += 1
   }
 
   /// Story 1784: Decisions, straight away, as `openAsk` opens an ask.
@@ -965,8 +970,13 @@ final class ChatModel: ObservableObject {
   private var newChatShownFor = 0
 
   /// A new chat's screen came on screen (or went): logged, and the last + counted as answered.
-  func newChatScreen(shown: Bool, landed: String?) {
-    if shown { newChatShownFor = newChatTap }
+  func newChatScreen(_ id: String, shown: Bool, landed: String?) {
+    if shown {
+      newChatShownFor = newChatTap
+      newChatScreenID = id
+    } else if newChatScreenID == id {
+      newChatScreenID = nil
+    }
     log.event(
       "chat",
       [

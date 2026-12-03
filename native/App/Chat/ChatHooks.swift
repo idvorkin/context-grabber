@@ -57,36 +57,41 @@ extension AppModel {
   }
 
   /// Stories 1782–1785: a tap on the Larry widget, in one update with no animation, so what it names is what comes up.
+  /// Unless that is already in front in Chat, Chat's stack is built again under it, so nothing left open covers it.
   func openLarryWidget(_ target: LarryWidgetTarget, from source: String) {
     var instant = Transaction()
     instant.disablesAnimations = true
     withTransaction(instant) {
+      let inFront = widgetTargetInFront(target)
+      if !inFront { chat.showList() }
       switch target {
-      case .list:
-        openInbox(from: source)
-        chat.showList()
-      case .newChat:
-        chat.linkDecisions = false
-        newChat(from: source)
-      case .decisions:
-        openInbox(from: source)
-        chat.openDecisions(from: source)
+      case .newChat: newChat(from: source)
       case .ask(let id): openAsk(id, from: source)
-      case .chat(let thread): openWidgetChat(thread, from: source)
+      case .list, .decisions, .chat:
+        if inFront {
+          log.event(
+            "ui", ["action": "larry_widget_tap", "from": source, "thread": chat.openThread ?? "", "already": true])
+          _ = bringForward(.chat, from: source)
+          return
+        }
+        if case .chat(let thread) = target { return openInbox(from: source, thread: thread) }
+        openInbox(from: source)
+        if target == .decisions { chat.openDecisions(from: source) }
       }
     }
   }
 
-  /// The chat already on screen, in the home window or Chat's own, stays as it is with what is being written in it.
-  private func openWidgetChat(_ thread: String, from source: String) {
-    if chat.openThread == thread, showInbox || windowHolding(.chat) {
-      log.event("ui", ["action": "open_chat", "from": source, "thread": thread, "already": true])
-      _ = bringForward(.chat, from: source)
-      return
+  /// The list is always built again. A chat or a new chat in front keeps what is being written in it. A decision's card in front becomes the one asked
+  /// for, in place. A chat slid in over a whiteboard is not Chat's.
+  private func widgetTargetInFront(_ target: LarryWidgetTarget) -> Bool {
+    guard showInbox || windowHolding(.chat) else { return false }
+    switch target {
+    case .list: return false
+    case .newChat: return chat.newChatOnScreen
+    case .decisions: return chat.decisionsOnScreen
+    case .ask: return chat.askOnScreen != nil
+    case .chat(let thread): return chat.openThread == thread && !showWhiteboard
     }
-    chat.linkDecisions = false
-    chat.linkAsk = nil
-    openInbox(from: source, thread: thread)
   }
 
   /// #745, stories 734-735: whether the Mac's New Chat can open one without closing what is in front.

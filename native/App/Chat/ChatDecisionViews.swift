@@ -285,7 +285,11 @@ struct ChatDecisionsView: View {
     .onChange(of: search.answeredToo) { search.changed() }
     .refreshable { await decisions.refresh(reason: "pull") }
     .task { await decisions.refresh(reason: "decisions") }
-    .onDisappear { decisions.leftDecisions() }
+    .onAppear { chat.decisionsOnScreen = true }
+    .onDisappear {
+      chat.decisionsOnScreen = false
+      decisions.leftDecisions()
+    }
     .chatTextSize()
   }
 

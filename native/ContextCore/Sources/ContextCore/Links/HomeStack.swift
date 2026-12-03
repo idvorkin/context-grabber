@@ -126,14 +126,15 @@ public enum HomeStack {
   /// starts nothing; the call screen stays either way (a live call is brought forward, not restarted), and so does
   /// Chat for a new chat, which it opens in place (#1578). Home has
   /// nothing to bring up, so a link home closes what is in front and waits for nothing (#818).
-  public static func go(to route: AppRoute, up: Set<Screen>, ownWindow: Bool) -> [Step] {
+  /// `reporting`: a problem report is being written, so a widget's tap closes nothing.
+  public static func go(to route: AppRoute, up: Set<Screen>, ownWindow: Bool, reporting: Bool = false) -> [Step] {
     // The supermix is another app: nothing here needs to move.
     guard let screen = Screen(route: route) else { return [.present(route)] }
     // #634: its own window comes forward, and whatever the home window shows stays.
     if ownWindow { return [.present(route)] }
     // Stories 1782–1785: a widget's tap puts Chat up under what is in front, then takes that away, so home never shows.
     if case .larryWidget = route {
-      let over = order.filter { up.contains($0) && $0.routeName != nil && $0 != .chat }
+      let over = reporting ? [] : order.filter { up.contains($0) && $0 != .chat }
       return [.showHomeWindow, .present(route)] + over.map(Step.close)
     }
     if front(of: up) == screen {

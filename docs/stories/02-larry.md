@@ -5144,6 +5144,21 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I tap *Decisions*
 - **Then:** the Decisions screen opens, and the chat list never shows on the way
 
+- **Scenario:** Decisions already open, covered
+- **Given:** I opened Decisions from the widget, then a card's chat over it
+- **When:** I tap *Decisions* on the widget again
+- **Then:** Decisions is in front, and the chat over it is gone; a covered card or chat comes back the same way
+
+- **Scenario:** Settings, What's new or the eulogy song's sheet is up
+- **Given:** one of them is open in Grabber
+- **When:** I tap *Decisions* on the widget
+- **Then:** it closes and Decisions is in front; the song plays on
+
+- **Scenario:** A report is being written
+- **Given:** a problem report with my words in it, over Settings
+- **When:** I tap *Decisions* on the widget
+- **Then:** the report, its words and Settings stay, and Decisions is open behind them
+
 ### User Story 1785:
 
 - **Summary:** A new chat from the Larry widget

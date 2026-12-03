@@ -411,7 +411,7 @@ final class AppModel: ObservableObject {
       return
     }
     let ownWindow = WindowScreen(route: route).map { windowHolding($0) } ?? false
-    apply(screens.open(route, from: source, ownWindow: ownWindow))
+    apply(screens.open(route, from: source, ownWindow: ownWindow, reporting: reporter.flow.isPresented))
   }
 
   /// The effects of a change to `screens`, and nothing else.

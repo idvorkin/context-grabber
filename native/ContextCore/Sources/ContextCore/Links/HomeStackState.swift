@@ -90,12 +90,14 @@ extension HomeStack {
     /// Who wins: the newest link. One that arrives while an earlier one waits replaces it, so the earlier screen
     /// never comes up. It keeps the wait already running when it has nothing new to close; a link home, to a
     /// window of its own or to the supermix shows at once and the waiting screen is dropped.
-    public mutating func open(_ route: AppRoute, from source: String, ownWindow: Bool) -> [Effect] {
+    public mutating func open(
+      _ route: AppRoute, from source: String, ownWindow: Bool, reporting: Bool = false
+    ) -> [Effect] {
       let waiting = pending
       pending = nil
       var effects: [Effect] = []
       var closed = waiting?.going ?? []
-      for step in HomeStack.go(to: route, up: Set(stack), ownWindow: ownWindow) {
+      for step in HomeStack.go(to: route, up: Set(stack), ownWindow: ownWindow, reporting: reporting) {
         switch step {
         case .showHomeWindow: effects.append(.showHomeWindow)
         case .close(let screen):

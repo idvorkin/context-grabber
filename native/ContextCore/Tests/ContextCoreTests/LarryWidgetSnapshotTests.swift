@@ -89,11 +89,6 @@ final class LarryWidgetSnapshotTests: XCTestCase {
     XCTAssertNil(LarryWidgetSnapshot.Chats(threads: [thread("e", count: 0)], readAt: at(1)).rows[0].lastAt)
   }
 
-  func testARowsLinkOpensThatChat() {
-    let row = LarryWidgetSnapshot.Chats(threads: [thread("igor2-88g.9/odd&key")], readAt: at(1)).rows[0]
-    XCTAssertEqual(AppLink.parse(row.link).route, .larryWidget(.chat(thread: "igor2-88g.9/odd&key")))
-  }
-
   func testReadsEveryTenMinutesKeepAnUnchanged0Current() {
     var s = LarryWidgetSnapshot()
     for minute in stride(from: 0, through: 120, by: 10) {

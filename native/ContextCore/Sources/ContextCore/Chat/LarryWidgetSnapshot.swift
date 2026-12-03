@@ -54,9 +54,6 @@ public struct LarryWidgetSnapshot: Codable, Equatable, Sendable {
       lastAt = summary.count > 0 ? summary.lastAt : nil
       unread = summary.unread > 0
     }
-
-    /// The chat's link: straight to it (story 1782).
-    public var link: String { AppLink.link(for: .larryWidget(.chat(thread: key))) }
   }
 
   public struct Chats: Codable, Equatable, Sendable {

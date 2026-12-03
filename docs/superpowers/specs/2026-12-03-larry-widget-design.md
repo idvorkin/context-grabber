@@ -40,7 +40,16 @@ with Grabber closed:
 - A chat: that chat.
 - Anywhere else: the chat list, whatever chat was open.
 
-This holds whatever Grabber screen was in front, a running Gym Timer included: Grabber's home never shows between.
+This holds whatever Grabber screen was in front, a running Gym Timer included: Grabber's home never shows between. The eulogy song's sheet,
+What's new and Settings close too; the song plays on in the mini player, as when Igor closes its sheet himself. Other
+links leave those three up, as before.
+
+The tap also lands when its destination was already open with something over it: Decisions with a chat opened from a
+card, a card with its chat open, a chat with another chat over it. What covered it goes. A new chat already on screen
+with nothing sent is kept.
+
+While a problem report is being written, a tap closes nothing, so typed words are never lost: Chat opens behind on
+what was tapped, and the report and the screen under it stay.
 
 Only the widget's own chat rows open this way; a chat link from anywhere else, a notification included, opens as before.
 Tapping the chat already on screen leaves it as it is, unsent words included. Opening another chat leaves this one, and
@@ -67,6 +76,9 @@ read keeps the last real reading and its age.
 - With decisions open and chats in the Cockpit, a large widget shows the count, the newest decision's title and up to
   four chats; a medium one the count and two chats. Both read well in light and dark.
 - Each tap lands as listed, and neither the chat list nor the home screen shows on the way.
+- The same with Settings, What's new or the eulogy song's sheet up (the song plays on), and with the destination open
+  under another Chat screen.
+- A tap while a report is being written leaves the report, its words and the screen under it as they are.
 - Before any read, and once a 0 is over an hour old, the count is a dash.
 - No 0 is written by going offline or by a failed read.
 

@@ -182,6 +182,28 @@ final class HomeStackTests: XCTestCase {
     XCTAssertEqual(go(route, up: [.chat], ownWindow: true), [.present(route)])
   }
 
+  func testAWidgetsTapClosesASheetOverHomeToo() {
+    let route = AppRoute.larryWidget(.decisions)
+    for sheet in [Screen.eulogySong, .whatsNew, .homeSettings] {
+      XCTAssertEqual(go(route, up: [sheet]), [.showHomeWindow, .present(route), .close(sheet)])
+      XCTAssertEqual(go(route, up: [sheet, .chat]), [.showHomeWindow, .present(route), .close(sheet)])
+      XCTAssertEqual(go(.chat(thread: "t"), up: [sheet]), [.showHomeWindow, .present(.chat(thread: "t"))])
+    }
+  }
+
+  // Igor's typed words in a report are never lost: Chat comes up behind, and the report and what is under it stay.
+  func testAWidgetsTapClosesNothingWhileAReportIsBeingWritten() {
+    let route = AppRoute.larryWidget(.newChat)
+    var state = State([.homeSettings, .timer])
+    XCTAssertEqual(
+      state.open(route, from: "link", ownWindow: false, reporting: true),
+      [.showHomeWindow, .present(route, from: "link")])
+    XCTAssertTrue(state.isUp(.homeSettings) && state.isUp(.timer))
+    XCTAssertEqual(
+      HomeStack.go(to: .places, up: [.timer], ownWindow: false, reporting: true), go(.places, up: [.timer]),
+      "other links are as before")
+  }
+
   // #1578, story 577: no multi-hop. A new-chat link with Chat in front opens the new chat in place: Chat is not
   // closed, the home screen never shows, and nothing waits.
   func testANewChatLinkWithChatInFrontOpensItInPlace() {

@@ -45,13 +45,15 @@ final class LarryWidgetUITests: XCTestCase {
     try? picture.pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))
   }
 
-  private func launch(_ cockpit: String) throws -> XCUIApplication {
-    try post(cockpit, "/fake/asks", ["open": true])
+  private func launch(_ cockpit: String, _ extra: [String: String] = [:]) throws -> XCUIApplication {
+    try post(cockpit, "/fake/asks", ["open": true, "thread_link": "larry://inbox/igor2-88g.629"])
     let app = XCUIApplication.forTests()
     app.launchEnvironment["GRABBER_CHAT_URL"] = cockpit
     app.launchEnvironment["GRABBER_SILENT"] = "1"
+    app.launchEnvironment.merge(extra) { _, new in new }
     app.launch()
-    XCTAssertTrue(app.buttons["home-new-chat"].appears(within: 15), app.debugDescription)
+    let up = extra["GRABBER_HOME"] == nil ? app.buttons["home-new-chat"] : app.navigationBars["Home screen"]
+    XCTAssertTrue(up.appears(within: 15), app.debugDescription)
     return app
   }
 
@@ -142,6 +144,77 @@ final class LarryWidgetUITests: XCTestCase {
     _ = trace(app, chatLink, within: 5) { false }
     XCTAssertEqual(bar.value as? String, "half written", "the same chat stays as it was")
     shot("link-words-kept")
+  }
+
+  func testDecisionsCoveredByAChatComesBackToTheFront() throws {
+    let app = try launch(cockpit())
+    assertDirect(trace(app, decisionsLink) { app.navigationBars["Decisions"].exists }, "first", from: "Grabber's home")
+    openChat(app, "decision-open-chat-igor2-88g.881")
+    assertDirect(trace(app, decisionsLink) { app.navigationBars["Decisions"].isHittable }, "Decisions again")
+    XCTAssertFalse(app.navigationBars[askTitle].exists, "the chat over it is gone")
+    shot("link-covered-decisions")
+    openChat(app, "decision-open-chat-igor2-88g.881")
+    let path = trace(app, "grabbernative://larry?open=new") { app.navigationBars["New chat"].isHittable }
+    assertDirect(path, "a new chat after Decisions")
+    assertDirect(trace(app, decisionsLink) { app.navigationBars["Decisions"].isHittable }, "Decisions over a new chat")
+  }
+
+  func testACardCoveredByItsChatComesBackToTheFront() throws {
+    let app = try launch(cockpit())
+    assertDirect(trace(app, askLink) { app.navigationBars["Decision"].exists }, "first", from: "Grabber's home")
+    openChat(app, "ask-open-chat")
+    assertDirect(trace(app, askLink) { app.navigationBars["Decision"].isHittable }, "the card again")
+    XCTAssertTrue(app.staticTexts[askTitle].appears(within: 10), "that decision's card")
+    XCTAssertFalse(app.navigationBars[askTitle].exists, "the chat over it is gone")
+    shot("link-covered-card")
+  }
+
+  func testAChatCoveredByAnotherChatComesBackToTheFront() throws {
+    let app = try launch(cockpit())
+    let lunch = "grabbernative://larry?open=chat&id=igor2-88g.878"
+    let path = trace(app, lunch) { app.navigationBars["Lunch on Friday"].exists }
+    assertDirect(path, "first", from: "Grabber's home")
+    let jump = app.buttons["chat-link-chip"].firstMatch
+    XCTAssertTrue(jump.appears(within: 15), app.debugDescription)
+    jump.tap()
+    XCTAssertTrue(app.navigationBars["Larry asks"].appears(within: 10), app.debugDescription)
+    assertDirect(trace(app, lunch) { app.navigationBars["Lunch on Friday"].isHittable }, "the chat again")
+    XCTAssertFalse(app.navigationBars["Larry asks"].exists, "the chat over it is gone")
+    shot("link-covered-chat")
+  }
+
+  func testALinkFromSettingsLandsDirectly() throws {
+    let app = try launch(cockpit(), ["GRABBER_HOME": "settings"])
+    let path = trace(app, chatLink) { app.navigationBars["Larry asks"].isHittable }
+    assertDirect(path, "a chat from Settings")
+    XCTAssertTrue(app.navigationBars["Home screen"].waitForNonExistence(timeout: 5), "Settings is gone")
+    shot("link-from-settings")
+  }
+
+  func testALinkWhileAReportIsWrittenLosesNothing() throws {
+    let app = try launch(cockpit(), ["GRABBER_HOME": "settings", "GRABBER_SHAKE_AFTER": "4"])
+    let report = app.navigationBars["Report a problem"]
+    XCTAssertTrue(report.appears(within: 15), app.debugDescription)
+    let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+    field.typeText("half a report")
+    _ = trace(app, decisionsLink, within: 5) { false }
+    XCTAssertTrue(report.exists, "the report stays")
+    XCTAssertEqual(field.value as? String, "half a report")
+    shot("link-report-kept")
+    report.buttons["Cancel"].tap()
+    XCTAssertTrue(report.waitForNonExistence(timeout: 5))
+    let settings = app.navigationBars["Home screen"]
+    XCTAssertTrue(settings.isHittable, "Settings is still under it")
+    settings.buttons["Done"].tap()
+    XCTAssertTrue(app.navigationBars["Decisions"].appears(within: 10), "Chat opened behind")
+  }
+
+  private func openChat(_ app: XCUIApplication, _ id: String) {
+    let open = app.descendants(matching: .any)[id].firstMatch
+    XCTAssertTrue(open.appears(within: 20), app.debugDescription)
+    for _ in 0..<5 where !open.isHittable { app.swipeUp() }
+    open.tap()
+    XCTAssertTrue(app.navigationBars[askTitle].appears(within: 10), app.debugDescription)
   }
 
   // MARK: The widget

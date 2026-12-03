@@ -346,7 +346,7 @@ def open_asks(on, other=False, board=None, long=False, link=False, wordy=False, 
                                  "answer": "Go to the downtown agency", "created_at": at, "updated_at": at}
     lunch_message = "Where should we eat on Friday?"
     if thread_link:
-        lunch_message += " https://example.com/lunch"
+        lunch_message += " " + (thread_link if isinstance(thread_link, str) else "https://example.com/lunch")
     THREADS["igor2-88g.878"] = {"title": "Lunch on Friday", "seen": "", "messages": [
         row("igor2-88g.878", "larry", lunch_message)]}
     THREADS["igor2-88g.880"] = {"title": "The review", "seen": "", "messages": [
@@ -984,7 +984,7 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 open_asks(bool(data.get("open")), other=bool(data.get("other")), board=data.get("board"),
                           long=bool(data.get("long")), link=bool(data.get("link")), wordy=bool(data.get("wordy")),
-                          thread_link=bool(data.get("thread_link")))
+                          thread_link=data.get("thread_link"))
             return self._json(200, {"ok": True, "asks": len(ASKS)})
         if path in ("/act", "/close", "/snooze"):
             self._report({"body": data, "origin": self.headers.get("Origin")})
