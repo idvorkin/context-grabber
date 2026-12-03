@@ -135,8 +135,7 @@ final class ChatModel: ObservableObject {
   /// "Chats load slow" (2026-11-25, cockpit story 346): each thread's cursor, ETag and raw rows, so a poll asks only
   /// for what changed; the list's ETag and its last rows, so an unchanged list is a 304.
   private var threadPolls: [String: ChatThreadPoll] = [:]
-  private var listPoll = ChatListPoll()
-  private var listRows: [ChatSummary]?
+  private var listCache = ChatListCache()
   /// Polls answered "no change" since the thread opened, and the bytes all its reads brought: logged when it closes.
   private var quietPolls: [String: (count: Int, bytes: Int)] = [:]
 
@@ -388,7 +387,7 @@ final class ChatModel: ObservableObject {
     }
     let ticket = listOrder.start()
     do {
-      let (read, status) = try await readList()
+      let (read, _, status) = try await readList()
       // An older read finishing after a newer one has shown never puts its answer or problem back (exg6).
       guard listOrder.mayShow(ticket) else {
         return await refreshOvertaken(ticket, reason: reason)
@@ -404,10 +403,10 @@ final class ChatModel: ObservableObject {
       threads = shown(rows)
       listReadLanded()
       if reason == "pull" { archiveProblem = nil }
-      // #878: the rows' *Decision waiting* and the Decisions row come from the open asks.
-      await decisions.refresh(reason: reason)
       // On screen is seen: a reply shown in the list never notifies later. A refresh behind Home does not count.
       if listOnScreen { recordShown(rows) }
+      // #878: the rows' *Decision waiting* and the Decisions row come from the open asks.
+      await decisions.refresh(reason: reason)
       log.event(
         "chat",
         [
@@ -446,32 +445,27 @@ final class ChatModel: ObservableObject {
     if reason == "retry", !Task.isCancelled, !listOrder.hasNewer(than: ticket) { retryList() }
   }
 
-  /// The Cockpit's list with this phone's archive changes over it, nil when it could not be read. The caller publishes
-  /// it with no await in between.
-  private func readList(timeout: TimeInterval? = nil) async throws -> (rows: [ChatSummary]?, status: Int) {
+  /// The Cockpit's list with this phone's archive changes over it, nil when it could not be read, and the newest read's
+  /// (bead context-grabber-zzri). The caller publishes it with no await in between.
+  private func readList(
+    timeout: TimeInterval? = nil
+  ) async throws -> (rows: [ChatSummary]?, newest: [ChatSummary]?, status: Int) {
     let epoch = archiver.epoch
-    let poll = listPoll
-    let held = listRows
-    var request = try poll.request(cockpit: cockpit)
+    let ticket = listCache.start()
+    var request = try ticket.poll.request(cockpit: cockpit)
     if let timeout { request.timeoutInterval = timeout }
     let (data, response) = try await URLSession.shared.data(for: request)
     let http = response as? HTTPURLResponse
     let status = http?.statusCode ?? 0
     // A 304 is the list held, unchanged: the rows last read, with this phone's archive changes over them.
-    if status == 304, poll.etag != nil, let held {
-      if listPoll == poll { listPoll.answered(status: 304, etag: http?.value(forHTTPHeaderField: "ETag")) }
-      if !archiver.isCurrent(epoch) { return try await readList(timeout: timeout) }
-      return (archiver.overlaid(held), 200)
-    }
-    guard status == 200, let rows = ChatWire.summaries(data) else {
-      listPoll.answered(status: status == 304 ? 0 : status, etag: nil)
-      return (nil, status)
-    }
-    listPoll.answered(status: 200, etag: http?.value(forHTTPHeaderField: "ETag"))
-    listRows = rows
+    guard
+      let answer = listCache.answered(
+        ticket, status: status, etag: http?.value(forHTTPHeaderField: "ETag"),
+        decoded: status == 200 ? ChatWire.summaries(data) : nil)
+    else { return (nil, nil, status) }
     // Started before an archive change or its answer, it would put the thread back where it was: read again.
     if !archiver.isCurrent(epoch) { return try await readList(timeout: timeout) }
-    return (archiver.overlaid(rows), status)
+    return (archiver.overlaid(answer.rows), archiver.overlaid(answer.newest), 200)
   }
 
   private static let listFailure = "Could not read the chats from the Cockpit"
@@ -794,7 +788,7 @@ final class ChatModel: ObservableObject {
       let delivered = inbox.items.filter { $0.status == .sent && $0.chatThread == key && known.contains($0.id) }
       if !delivered.isEmpty { inbox.forget(delivered) }
       // What is on screen is shown: it never notifies later.
-      if let last = rows.last, !last.ts.isEmpty { notified[key] = last.ts }
+      if let last = rows.last { notified = ChatNotify.record(key, last.ts, into: notified) }
       // A new reply on screen is read here and on the laptop.
       let reply = rows.last.map { $0.id != before && !$0.fromIgor && !$0.isSystem } ?? false
       if markSeen || (before != nil && reply) {
@@ -1132,20 +1126,22 @@ final class ChatModel: ObservableObject {
   func backgroundCheck() async -> Bool {
     let ticket = listOrder.start()
     do {
-      guard let rows = try await readList().rows else {
+      let read = try await readList()
+      guard let rows = read.rows else {
         // No list shows this failure: it moves nothing, so an older read may still land (story 2001).
         log.event("chat", ["action": "background_check", "ok": false])
         return false
       }
-      // A newer list already shown stays (exg6); what is due is still worked out from this read.
+      // A newer list already shown stays (exg6), and what is due comes from the newest list read (zzri).
       if listOrder.mayShow(ticket) {
         listOrder.landed(ticket)
         threads = shown(rows)
         listReadLanded()
       }
-      let due = ChatNotify.due(rows, notified: notified)
+      let newest = read.newest ?? rows
+      let due = ChatNotify.due(newest, notified: notified)
       for summary in due { await notify(summary) }
-      notified = ChatNotify.record(rows, into: notified)
+      notified = ChatNotify.record(newest, into: notified)
       log.event("chat", ["action": "background_check", "ok": true, "threads": rows.count, "notified": due.count])
       return true
     } catch {
