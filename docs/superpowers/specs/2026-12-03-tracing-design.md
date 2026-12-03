@@ -1,7 +1,7 @@
 # Tracing: see which step was slow, from the app into the Cockpit
 
 From Igor (2026-12-03, Cockpit thread igor2-88g.2026). The library is BugKit 0.4.0's tracing, off unless an address is
-set. Bead context-grabber-6fhl. Draft: not agreed with Igor yet.
+set. Bead context-grabber-6fhl. Agreed by Larry for Igor, 2026-12-03.
 
 ## Goals
 - Opening the app and talking to Larry show as timed steps in the trace viewer.
@@ -13,6 +13,9 @@ set. Bead context-grabber-6fhl. Draft: not agreed with Igor yet.
 
 ## What Igor sees
 - Settings has a **Tracing** row: *Off*, or *On* when an address is set, with the address field. Empty means off.
+- Igor's own builds start with his address, from a private file that is never committed. It is inside the built app, so
+  whoever has the app file can read it. Any other build starts empty.
+- An address Igor clears stays cleared across updates.
 - A wrong address leaves tracing off, and the row says so.
 - A change takes effect at the next launch. The row says that.
 - With the collector out of reach, nothing else in the app changes.

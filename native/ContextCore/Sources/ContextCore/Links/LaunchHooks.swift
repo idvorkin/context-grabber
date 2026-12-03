@@ -86,6 +86,8 @@ public struct LaunchHooks: Equatable, Sendable {
   public var cockpitURL: String?
   public var usageURL: String?
   public var chatURL: String?
+  /// `GRABBER_TRACE_URL`: the trace collector for this launch, as a test's own on this device (story 1921).
+  public var traceCollector: String?
   /// `GRABBER_COCKPIT=browser`: the Cockpit opened, and its first page handed to the browser (story 326).
   public var cockpitOpenInBrowser: Bool
 
@@ -104,6 +106,7 @@ public struct LaunchHooks: Equatable, Sendable {
     cockpitURL = env["GRABBER_COCKPIT_URL"]
     usageURL = env["GRABBER_USAGE_URL"]
     chatURL = env["GRABBER_CHAT_URL"]
+    traceCollector = env["GRABBER_TRACE_URL"]
     cockpitOpenInBrowser = env["GRABBER_COCKPIT"] == "browser"
   }
 

@@ -455,7 +455,7 @@ final class ChatModel: ObservableObject {
     let ticket = listCache.start()
     var request = try ticket.poll.request(cockpit: cockpit)
     if let timeout { request.timeoutInterval = timeout }
-    let (data, response) = try await URLSession.shared.data(for: request)
+    let (data, response) = try await AppTracing.data(for: request, step: .chatList)
     let http = response as? HTTPURLResponse
     let status = http?.statusCode ?? 0
     // A 304 is the list held, unchanged: the rows last read, with this phone's archive changes over them.
@@ -739,7 +739,7 @@ final class ChatModel: ObservableObject {
     do {
       // The first read of an open is whole (markSeen is true until it lands); later polls ask only for changes.
       let request = try (threadPolls[key] ?? ChatThreadPoll()).request(key, cockpit: cockpit, opening: markSeen)
-      let (data, response) = try await URLSession.shared.data(for: request)
+      let (data, response) = try await AppTracing.data(for: request, step: markSeen ? .chatThread : nil)
       // A poll, a send and an answered card can read at once: only the newest finished read shows (exg6).
       guard threadOrder[key, default: ChatReadOrder()].mayShow(ticket) else {
         log.event("chat", ["action": "thread_read_dropped", "thread": key, "reason": "stale"])

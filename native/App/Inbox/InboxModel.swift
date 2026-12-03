@@ -44,7 +44,10 @@ final class InboxModel: ObservableObject {
         return Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
       },
       schedule: InboxTaskTimer.schedule, log: { [log] type, fields in log.event(type, fields) },
-      transport: { try await URLSession.shared.data(for: $0) })
+      transport: {
+        // Story 1921: a message and its file are timed; anything else this sends goes as it did.
+        try await AppTracing.data(for: $0, step: .sending(method: $0.httpMethod, path: $0.url?.path))
+      })
     outbox.waitingCount = { [weak self] in self?.waitingCount ?? 0 }
     outbox.refresh = { [weak self] reason in self?.refresh(reason: reason) }
     outbox.finished = { [weak self] report in

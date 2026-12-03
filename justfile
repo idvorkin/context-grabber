@@ -187,6 +187,7 @@ native-test-host:
     scripts/native/test-ota.sh
     # Story 1903 (#1585): every build carries the commit count as its build number and names its commit.
     scripts/native/test-stamp-build-number.sh
+    scripts/native/test-bundle-tracing.sh
     # #943: URL loading on Linux needs FoundationNetworking. Bead cmk: check Apple-only imports against Linux branches,
     # including #if canImport and #if os, on the Mac host rung.
     scripts/native/test-linux-imports.sh
