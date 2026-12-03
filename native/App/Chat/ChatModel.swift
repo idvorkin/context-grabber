@@ -111,7 +111,9 @@ final class ChatModel: ObservableObject {
   /// The row's last activity each thread's links were read for: read again only when it changes.
   private var rowLinksAt: [String: String] = [:]
   /// Bead context-grabber-exg6: the list's reads, and each thread's, in order; only the newest finished one shows.
-  private var listOrder = ChatReadOrder()
+  private var listOrder = ChatReadClock()
+  /// When `threads` was last read whole; nil before any read, so an empty list then is no count (story 1793).
+  var listCountedAt: Date? { listOrder.readAt }
   private var threadOrder: [String: ChatReadOrder] = [:]
   /// "Chats load slow" (2026-11-25, cockpit story 346): each thread's cursor, ETag and raw rows, so a poll asks only
   /// for what changed; the list's ETag and its last rows, so an unchanged list is a 304.
@@ -361,6 +363,7 @@ final class ChatModel: ObservableObject {
         return listFailed(
           "the Cockpit answered HTTP \(status)", reason: reason, kind: CockpitOutage.kind(status: status))
       }
+      listOrder.landed(ticket)
       threads = shown(rows)
       readGotThrough()
       listDown.answered(now: Self.nowMs)
@@ -1041,7 +1044,10 @@ final class ChatModel: ObservableObject {
         return false
       }
       // A newer list already shown stays (exg6); what is due is still worked out from this read.
-      if listOrder.mayShow(ticket) { threads = shown(rows) }
+      if listOrder.mayShow(ticket) {
+        listOrder.landed(ticket)
+        threads = shown(rows)
+      }
       let due = ChatNotify.due(rows, notified: notified)
       for summary in due { await notify(summary) }
       notified = ChatNotify.record(rows, into: notified)

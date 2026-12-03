@@ -59,4 +59,13 @@ final class WatchGlanceFeedTests: XCTestCase {
     XCTAssertEqual(face, "3", "the correcting push puts the face right")
     XCTAssertEqual(WatchGlance.read(from: defaults), glance(3, at: 30))
   }
+
+  // Story 1792: answering keeps the read's time, and the new number still reaches the face.
+  func testAnAnswerHereReachesTheFaceWithTheReadsTime() {
+    var feed = WatchGlanceFeed()
+    read(glance(2, at: 10), &feed)
+    read(glance(1, at: 10), &feed)
+    XCTAssertEqual(face, "1")
+    XCTAssertEqual(WatchGlance.read(from: defaults), glance(1, at: 10))
+  }
 }
