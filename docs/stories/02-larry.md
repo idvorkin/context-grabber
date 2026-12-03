@@ -5344,6 +5344,79 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I tap it
 - **Then:** the watch opens Chats directly
 
+### User Story 2003:
+
+- **Summary:** A reply I saw never notifies again because of a slow read
+- **Status:** built in bd594cf52; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
+- **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
+- **Issues:** bead context-grabber-zzri
+
+#### Use Case:
+- **As** Igor, hearing back from Larry
+- **I want** each reply to notify me at most once
+- **so that** a notification always means something new
+
+#### Acceptance Criteria:
+- **Scenario:** A background check's read ends late
+- **Given:** a background read that began before the chat list showed me Larry's newest reply
+- **When:** that older read ends
+- **Then:** that reply notifies neither now nor at the next check
+
+### User Story 2004:
+
+- **Summary:** A slow background check still tells me about the newest reply
+- **Status:** built in bd594cf52; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
+- **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
+- **Issues:** bead context-grabber-zzri
+
+#### Use Case:
+- **As** Igor, away from Grabber
+- **I want** the check to use the newest list read
+- **so that** a reply isn't held back by a slow read
+
+#### Acceptance Criteria:
+- **Scenario:** A newer list arrived behind Home
+- **Given:** a background read on its way, and a newer read behind Home that found a reply I haven't seen
+- **When:** the older read ends
+- **Then:** that newest reply notifies
+
+### User Story 2005:
+
+- **Summary:** A late answer or failure never sets the chat list back
+- **Status:** built in bd594cf52; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
+- **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
+- **Issues:** bead context-grabber-zzri
+
+#### Use Case:
+- **As** Igor, opening my chats
+- **I want** the next read to start from the newest list
+- **so that** an old list never comes back
+
+#### Acceptance Criteria:
+- **Scenario:** An older read ends last
+- **Given:** a newer read has already brought the list
+- **When:** an older read ends with an old list or a failure
+- **Then:** the next read that finds nothing changed still shows the newer list
+
+### User Story 2006:
+
+- **Summary:** The watch gets the newest chat list
+- **Status:** built in bd594cf52; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
+- **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
+- **Issues:** bead context-grabber-zzri
+
+#### Use Case:
+- **As** Igor, reading my chats on the watch
+- **I want** the newest list the phone has
+- **so that** a slow read doesn't show me old chats
+
+#### Acceptance Criteria:
+- **Scenario:** The watch's read ends after a newer one
+- **Given:** the watch asked for the chats, and a read begun later has already got through
+- **When:** the watch's read ends
+- **Then:** the watch gets the newer list
+
+
 ---
 
 ### User Story 1762:
