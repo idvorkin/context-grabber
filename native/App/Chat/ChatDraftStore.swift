@@ -55,12 +55,12 @@ final class ChatDraftStore {
     problem?(place, "\(error.domain) \(error.code)")
   }
 
-  /// What a bar coming up at `place` shows; nil when nothing is kept (the hook's `off`).
-  func take(at place: ChatDrafts.Place, firstMessages: Set<String>, refused: Set<String>) -> String? {
-    guard file != nil else { return nil }
+  /// What a bar at `place` shows; nil when nothing is kept (the hook's `off`) or a recording writes it.
+  func take(at place: ChatDrafts.Place, firstMessages: Set<String>, refused: Set<String>, recording: Bool) -> String? {
+    guard file != nil, !recording else { return nil }
     read(again: true)
     let before = drafts
-    let words = drafts.take(at: place, firstMessages: firstMessages, refused: refused)
+    let words = drafts.take(at: place, firstMessages: firstMessages, refused: refused, recording: recording)
     if drafts != before { writeSoon() }
     return words
   }
@@ -81,11 +81,11 @@ final class ChatDraftStore {
     writeSoon()
   }
 
-  func moved(from old: ChatDrafts.Place, to new: ChatDrafts.Place, words: String) -> String {
+  func moved(from old: ChatDrafts.Place, to new: ChatDrafts.Place, words: String, recording: Bool) -> String {
     guard file != nil else { return words }
     read()
     defer { writeSoon() }
-    return drafts.moved(from: old, to: new, words: words)
+    return drafts.moved(from: old, to: new, words: words, recording: recording)
   }
 
   /// Typing writes the file a moment after it stops; leaving the chat or the app writes it at once.

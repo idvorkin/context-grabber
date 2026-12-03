@@ -2137,7 +2137,7 @@ private struct ComposeBar: View {
           .onKeyPress(.return, phases: .down) { returnKey($0) }
           .macPastesImage { paste(from: "mac_paste") }
           .id(field)
-        MicButton(voice: voice, thread: thread, draft: draft.text)
+        MicButton(voice: voice, thread: thread, draft: draft.text, willTap: { takeKept() })
         Button(action: send) {
           Image(systemName: "arrow.up.circle.fill").font(.title)
             .frame(minWidth: 44, minHeight: 44)
@@ -2157,8 +2157,7 @@ private struct ComposeBar: View {
     .modifier(
       ChatDraftKeeping(
         text: $draft.text, place: place, firstMessages: firstMessages,
-        recording: voice.recording && voice.thread == thread,
-        willWrite: { enters.willWrite($0) }, chat: chat)
+        recording: { recordingHere }, willWrite: { enters.willWrite($0) }, takeSpoken: { takeWords() }, chat: chat)
     )
     .onChange(of: quoting) { _, message in
       if let message { take(quote: message) }
@@ -2167,8 +2166,7 @@ private struct ComposeBar: View {
       takeWords()
       // The voice button's new chat records as it opens (#637); the bar's own tap, so words and refusals land here.
       if ChatNewThread.takesVoiceOnOpen(target), chat.takeNewChatVoice() {
-        voice.startNewChat(
-          thread: thread, draft: draft.text.isEmpty ? chat.keptWords(at: place) ?? "" : draft.text)
+        voice.startNewChat(thread: thread, draft: takeKept())
       }
       // A new chat opens with the keyboard up (spec "A new chat", story 262), unless he is talking.
       if ChatNewThread.focusesOnOpen(target, recording: voice.recording) { focused = true }
@@ -2190,6 +2188,20 @@ private struct ComposeBar: View {
     guard let words = voice.take(thread: thread) else { return }
     enters.willWrite(words)
     draft.text = words
+  }
+
+  private var recordingHere: Bool { voice.recording && voice.thread == thread }
+
+  /// The words a recording adds to: the bar's, with any kept for it and not shown yet.
+  private func takeKept() -> String {
+    guard let words = chat.keptWords(at: place, firstMessages: firstMessages, recording: recordingHere),
+      !words.isEmpty
+    else { return draft.text }
+    if words != draft.text {
+      enters.willWrite(words)
+      draft.text = words
+    }
+    return words
   }
 
   /// A recording writes over the bar from where it began, so it stops first, its words so far kept (story 541).
@@ -2352,10 +2364,12 @@ struct MicButton: View {
   let thread: String
   let draft: String
   var identifier = "chat-mic"
+  /// The words the tap starts from, when they are not just `draft`.
+  var willTap: (() -> String)?
 
   var body: some View {
     Button {
-      voice.tap(thread: thread, draft: draft)
+      voice.tap(thread: thread, draft: willTap?() ?? draft)
     } label: {
       Group {
         switch voice.phase {

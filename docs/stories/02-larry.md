@@ -5882,7 +5882,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1797:
 
 - **Summary:** Unsent words survive the app closing, on this device only
-- **Status:** implemented in [443a384e3](https://github.com/idvorkin/context-grabber/commit/443a384e3) and [3cfc76bb4](https://github.com/idvorkin/context-grabber/commit/3cfc76bb4); verified on the host rung (`ChatDraftsTests`) and the simulator (`ChatDraftUITests`, iPhone 17 and iPad Pro 11-inch; on the iPad some runs stalled waiting for XCTest's idle signal while the app sat at 0% CPU, cause unknown). Not on a device
+- **Status:** implemented in [443a384e3](https://github.com/idvorkin/context-grabber/commit/443a384e3) and [3cfc76bb4](https://github.com/idvorkin/context-grabber/commit/3cfc76bb4), then [7fdc35814](https://github.com/idvorkin/context-grabber/commit/7fdc35814) (the file on its own); verified on the host rung (`ChatDraftsTests`, `ChatDraftFileTests`) and the simulator (`ChatDraftUITests`, iPhone 17 and iPad Pro 11-inch; on the iPad some runs stalled waiting for XCTest's idle signal while the app sat at 0% CPU, cause unknown). Not on a device
 - **Issues:** bead context-grabber-0gon (2026-12-03, found while testing the Larry widget: words typed and not sent were lost on leaving a chat)
 
 #### Use Case:
@@ -5933,7 +5933,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2021:
 
 - **Summary:** A damaged file of unsent words is set aside
-- **Status:** implemented on this branch, in the commit that adds `ChatDraftFile`; verified on the host rung (`ChatDraftFileTests`). Not on the simulator or a device
+- **Status:** implemented in [7fdc35814](https://github.com/idvorkin/context-grabber/commit/7fdc35814); verified on the host rung (`ChatDraftFileTests`). Not on the simulator or a device
 - **Issues:** bead context-grabber-0gon (2026-12-03, its review)
 
 #### Use Case:
@@ -5950,7 +5950,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2022:
 
 - **Summary:** Unsent words that can't be read now wait until they can
-- **Status:** implemented on this branch, in the commit that adds `ChatDraftFile`; verified on the host rung (`ChatDraftFileTests`). Not on the simulator or a device
+- **Status:** implemented in [7fdc35814](https://github.com/idvorkin/context-grabber/commit/7fdc35814); verified on the host rung (`ChatDraftFileTests`). Not on the simulator or a device
 - **Issues:** bead context-grabber-0gon (2026-12-03, its review)
 
 #### Use Case:
@@ -5963,3 +5963,37 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** kept words that can't be read
 - **When:** I type in that chat, and come back to it once they can be read
 - **Then:** nothing was written over them, and the bar has the kept words, then what I typed on a new line
+
+### User Story 2023:
+
+- **Summary:** A recording adds to the words already kept
+- **Status:** implemented in this PR's third review round (its commit is named here once it exists); verified on the host rung (`ChatDraftsTests`) and compiled in the Mac build. No recording was made, on the simulator or a device
+- **Issues:** bead context-grabber-0gon (2026-12-03, its review)
+
+#### Use Case:
+- **As Igor,** writing to Larry in pieces between other things
+- **I want** what I say to go after the words I left in that chat
+- **so that** speaking never erases what I wrote
+
+#### Acceptance Criteria:
+- **Scenario:** Speaking into a chat with kept words
+- **Given:** a chat with kept words, in its bar or not shown there yet
+- **When:** I tap the mic and speak
+- **Then:** the bar has the kept words, then what I said
+
+### User Story 2024:
+
+- **Summary:** Words that arrive during a recording wait for its end
+- **Status:** implemented in this PR's third review round (its commit is named here once it exists); verified on the host rung (`ChatDraftsTests`) and compiled in the Mac build. No recording was made, on the simulator or a device
+- **Issues:** bead context-grabber-0gon (2026-12-03, its review)
+
+#### Use Case:
+- **As Igor,** writing to Larry in pieces between other things
+- **I want** words that come back to a chat while I speak to wait until I stop
+- **so that** neither what I say nor what I wrote is lost
+
+#### Acceptance Criteria:
+- **Scenario:** Words come back while I speak
+- **Given:** a recording in a chat's bar
+- **When:** words kept for that chat come back to it, and then the recording ends
+- **Then:** the bar has what I said, then those words on a new line

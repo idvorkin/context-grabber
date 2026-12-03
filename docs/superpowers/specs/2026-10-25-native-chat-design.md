@@ -912,6 +912,10 @@ leaves waiting never goes to Larry ([#680](2026-11-03-native-mac-app-design.md))
 - A new chat nothing was sent from keeps its words for the next new chat. Words written after its first message, before
   Larry has it, belong to the thread that message starts. If that message is refused or deleted, they are back in the
   next new chat opened, on a new line after any words the new chat already had.
+- Dictated words add to saved words, never replace them. A recording starts after the bar's words and any kept for that
+  chat and not shown yet. Words that would join the bar while it records wait, and come after what was spoken once the
+  recording ends.
+- Two bars open on the same chat at once (two iPad windows) keep the last one written: a known limit.
 - Sent words, and words taken out, are gone. A picture or file not sent is not kept.
 - They stay on the device: not in the exported database, backups, reports' logs or the session log.
 - Kept words the app can't make sense of are set aside on the device, out of backups, and never written over. Kept words
