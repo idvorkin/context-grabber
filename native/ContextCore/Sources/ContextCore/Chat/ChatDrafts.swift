@@ -64,6 +64,11 @@ public struct ChatDrafts: Codable, Equatable, Sendable {
     set("", at: .following(first: id))
   }
 
+  /// Words kept earlier, each chat's before any it has here.
+  mutating func merge(after kept: ChatDrafts) {
+    entries = kept.entries.merging(entries) { $0 + "\n" + $1 }
+  }
+
   private mutating func append(_ words: String, to place: Place) {
     set([text(at: place), words].filter { !$0.isEmpty }.joined(separator: "\n"), at: place)
   }

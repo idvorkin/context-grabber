@@ -914,6 +914,8 @@ leaves waiting never goes to Larry ([#680](2026-11-03-native-mac-app-design.md))
   next new chat opened, on a new line after any words the new chat already had.
 - Sent words, and words taken out, are gone. A picture or file not sent is not kept.
 - They stay on the device: not in the exported database, backups, reports' logs or the session log.
+- Kept words the app can't make sense of are set aside on the device, out of backups, and never written over. Kept words
+  that can't be read just now are left alone until they can be; words typed meanwhile then come after them.
 
 ## Every post says which build sent it
 

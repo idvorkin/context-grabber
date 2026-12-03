@@ -5865,7 +5865,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1796:
 
 - **Summary:** Sent words don't come back
-- **Status:** implemented in [443a384e3](https://github.com/idvorkin/context-grabber/commit/443a384e3) and [3cfc76bb4](https://github.com/idvorkin/context-grabber/commit/3cfc76bb4); verified on the host rung (`ChatDraftsTests`) and the simulator (`ChatDraftUITests`, iPhone 17 and iPad Pro 11-inch; on the iPad some runs stalled waiting for XCTest's idle signal while the app sat at 0% CPU, cause unknown). Not on a device
+- **Status:** implemented in [443a384e3](https://github.com/idvorkin/context-grabber/commit/443a384e3) and [3cfc76bb4](https://github.com/idvorkin/context-grabber/commit/3cfc76bb4), then [637b35b35](https://github.com/idvorkin/context-grabber/commit/637b35b35) (a covered bar on the same chat; compiled in the Mac build, not run); verified on the host rung (`ChatDraftsTests`) and the simulator (`ChatDraftUITests`, iPhone 17 and iPad Pro 11-inch; on the iPad some runs stalled waiting for XCTest's idle signal while the app sat at 0% CPU, cause unknown). Not on a device
 - **Issues:** bead context-grabber-0gon (2026-12-03, found while testing the Larry widget: words typed and not sent were lost on leaving a chat)
 
 #### Use Case:
@@ -5916,7 +5916,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2020:
 
 - **Summary:** A first message that starts no thread gives its words back
-- **Status:** implemented by this branch's review fix; verified on the host rung (`ChatDraftsTests`). Not on the simulator or a device
+- **Status:** implemented in [637b35b35](https://github.com/idvorkin/context-grabber/commit/637b35b35); verified on the host rung (`ChatDraftsTests`). Not on the simulator or a device
 - **Issues:** bead context-grabber-0gon (2026-12-03, its review)
 
 #### Use Case:
@@ -5929,3 +5929,37 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** words typed after a first message that has not reached Larry, and other words unsent in a new chat
 - **When:** that first message is refused or I delete it, and I open a new chat
 - **Then:** its bar has the new chat's own words, then the returned words on a new line
+
+### User Story 2021:
+
+- **Summary:** A damaged file of unsent words is set aside
+- **Status:** implemented on this branch, in the commit that adds `ChatDraftFile`; verified on the host rung (`ChatDraftFileTests`). Not on the simulator or a device
+- **Issues:** bead context-grabber-0gon (2026-12-03, its review)
+
+#### Use Case:
+- **As Igor,** writing to Larry in pieces between other things
+- **I want** unsent words the app can't make sense of left whole on the phone
+- **so that** a problem with the file never erases what I wrote
+
+#### Acceptance Criteria:
+- **Scenario:** The file is damaged
+- **Given:** kept words the app can't make sense of
+- **When:** I open a chat and type
+- **Then:** the damaged words are set aside out of backups, never written over, and what I type now is kept
+
+### User Story 2022:
+
+- **Summary:** Unsent words that can't be read now wait until they can
+- **Status:** implemented on this branch, in the commit that adds `ChatDraftFile`; verified on the host rung (`ChatDraftFileTests`). Not on the simulator or a device
+- **Issues:** bead context-grabber-0gon (2026-12-03, its review)
+
+#### Use Case:
+- **As Igor,** writing to Larry in pieces between other things
+- **I want** unsent words left alone while the phone can't read them
+- **so that** a problem with the file never erases what I wrote
+
+#### Acceptance Criteria:
+- **Scenario:** The file can't be read just now
+- **Given:** kept words that can't be read
+- **When:** I type in that chat, and come back to it once they can be read
+- **Then:** nothing was written over them, and the bar has the kept words, then what I typed on a new line

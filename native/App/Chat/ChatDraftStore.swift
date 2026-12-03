@@ -10,12 +10,14 @@ final class ChatDraftStore {
 
   /// `GRABBER_CHAT_DRAFTS=off`: nothing is read or kept, so a UI test starts with an empty bar; `fresh`: the kept words
   /// are dropped at launch. On the simulator only.
-  private let file: URL?
+  private var file: ChatDraftFile?
   /// Read when first needed, not at launch: a launch before the first unlock can't read the file.
-  private lazy var drafts = read()
+  private var drafts = ChatDrafts()
   private var writing: Task<Void, Never>?
   /// Where the file failed and how; the words themselves never reach it.
   var problem: ((_ where: String, _ message: String) -> Void)?
+  /// A read failed and none has worked since: said once.
+  private var readFailing = false
   /// A write failed and none has worked since: said once.
   private var writeFailing = false
 
@@ -25,25 +27,27 @@ final class ChatDraftStore {
     #else
       let hook: String? = nil
     #endif
-    let off = hook == "off"
-    file =
-      off
-      ? nil
-      : FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+    guard hook != "off",
+      let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
         .appendingPathComponent("chat-drafts.json")
-    if hook == "fresh", let file { try? FileManager.default.removeItem(at: file) }
+    else { return }
+    if hook == "fresh" { try? FileManager.default.removeItem(at: url) }
+    file = ChatDraftFile(url: url)
   }
 
-  private func read() -> ChatDrafts {
-    guard let file else { return ChatDrafts() }
-    do {
-      return try JSONDecoder().decode(ChatDrafts.self, from: Data(contentsOf: file))
-    } catch CocoaError.fileReadNoSuchFile {
-      return ChatDrafts()
-    } catch {
-      say(error, in: "chat_drafts_read")
-      return ChatDrafts()
+  /// A read that failed is tried again only where the bar then takes what it finds (`again`).
+  private func read(again: Bool = false) {
+    guard var file, !file.isRead, again || !readFailing else { return }
+    switch file.read(into: &drafts) {
+    case .read: readFailing = false
+    case .setAside(let error):
+      readFailing = false
+      say(error, in: "chat_drafts_set_aside")
+    case .failed(let error):
+      if !readFailing { say(error, in: "chat_drafts_read") }
+      readFailing = true
     }
+    self.file = file
   }
 
   private func say(_ error: Error, in place: String) {
@@ -54,6 +58,7 @@ final class ChatDraftStore {
   /// What a bar coming up at `place` shows; nil when nothing is kept (the hook's `off`).
   func take(at place: ChatDrafts.Place, firstMessages: Set<String>, refused: Set<String>) -> String? {
     guard file != nil else { return nil }
+    read(again: true)
     let before = drafts
     let words = drafts.take(at: place, firstMessages: firstMessages, refused: refused)
     if drafts != before { writeSoon() }
@@ -63,6 +68,7 @@ final class ChatDraftStore {
   /// A first message deleted before Larry had it.
   func firstMessageDeleted(_ id: String) {
     guard file != nil else { return }
+    read()
     let before = drafts
     drafts.giveBack(first: id)
     if drafts != before { write() }
@@ -70,12 +76,14 @@ final class ChatDraftStore {
 
   func set(_ text: String, at place: ChatDrafts.Place) {
     guard file != nil else { return }
+    read()
     drafts.set(text, at: place)
     writeSoon()
   }
 
   func moved(from old: ChatDrafts.Place, to new: ChatDrafts.Place, words: String) -> String {
     guard file != nil else { return words }
+    read()
     defer { writeSoon() }
     return drafts.moved(from: old, to: new, words: words)
   }
@@ -92,15 +100,9 @@ final class ChatDraftStore {
 
   func write() {
     writing?.cancel()
-    guard var file = file else { return }
+    guard let file else { return }
     do {
-      try FileManager.default.createDirectory(
-        at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-      try JSONEncoder().encode(drafts).write(
-        to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-      var keptHere = URLResourceValues()
-      keptHere.isExcludedFromBackup = true
-      try file.setResourceValues(keptHere)
+      try file.write(drafts)
       writeFailing = false
     } catch {
       if !writeFailing { say(error, in: "chat_drafts_write") }
