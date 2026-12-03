@@ -4910,6 +4910,42 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I open *Decisions* on the watch and it lists 1
 - **Then:** the face shows 1; a slow read that began before a newer count changes nothing
 
+### User Story 1775:
+
+- **Summary:** A slow, old count never leaves my watch face wrong
+- **Status:** built in 3d73446bb and the same PR's test fix; host-tested (WatchGlanceFeedTests, failing on the old rule) with the watch's own keep rule; the iOS app builds for the simulator; the push itself needs a paired phone and watch (bead context-grabber-16dt)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-4yjb
+
+#### Use Case:
+- **As** Igor, glancing at my watch while the iPhone's reads overlap
+- **I want** the face to recover from a count that arrives late
+- **so that** a wrong number never stays until the count happens to change again
+
+#### Acceptance Criteria:
+- **Scenario:** A late older count, then a current one
+- **Given:** the face shows 3, and a slower read that began before that count then finishes with 2
+- **When:** the iPhone next reads the decisions and finds 2
+- **Then:** the face shows 2
+
+### User Story 1776:
+
+- **Summary:** My watch's own slow read never leaves the face wrong
+- **Status:** built in the same PR as story 1775; host-tested (WatchGlanceFeedTests, failing without the correcting push) with the watch's own keep rule; the push itself needs a paired phone and watch (bead context-grabber-16dt)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-4yjb
+
+#### Use Case:
+- **As** Igor, opening *Decisions* on my watch while the iPhone is also reading
+- **I want** the face put right when my watch kept an old count
+- **so that** it doesn't stay wrong while the real count stays the same
+
+#### Acceptance Criteria:
+- **Scenario:** The watch keeps an old count
+- **Given:** the face shows 3, and the iPhone finds 3 again while a slower read for the watch is still running
+- **When:** the slower read ends with 2
+- **Then:** the face ends at 3, through one correcting push (Larry, 2026-12-02)
+
 ---
 
 ### User Story 1762:
