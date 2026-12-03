@@ -2560,7 +2560,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1905:
 
 - **Summary:** A saved view edit shows in the running simulator app in about two seconds
-- **Status:** implemented in the "Hot reload" commit; verified on the host rung by `scripts/native/test-hot.sh`; tried on the iPhone 17 simulator (2026-12-03)
+- **Status:** implemented in [084c13af7](https://github.com/idvorkin/context-grabber/commit/084c13af7); verified on the host rung by `scripts/native/test-hot.sh`; tried on the iPhone 17 simulator (2026-12-03)
 - **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
 
 #### Use Case:
@@ -2577,7 +2577,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1906:
 
 - **Summary:** An edit that does not compile says where
-- **Status:** implemented in the "Hot reload" commit; verified on the host rung by `scripts/native/test-hot.sh`; tried on the iPhone 17 simulator (2026-12-03)
+- **Status:** implemented in [084c13af7](https://github.com/idvorkin/context-grabber/commit/084c13af7); verified on the host rung by `scripts/native/test-hot.sh`; tried on the iPhone 17 simulator (2026-12-03)
 - **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
 
 #### Use Case:
@@ -2594,7 +2594,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1907:
 
 - **Summary:** An edit hot reload cannot show asks for a rebuild
-- **Status:** implemented in the "Hot reload" commit; verified on the host rung by `scripts/native/test-hot.sh`; tried on the iPhone 17 simulator (2026-12-03)
+- **Status:** implemented in [084c13af7](https://github.com/idvorkin/context-grabber/commit/084c13af7); verified on the host rung by `scripts/native/test-hot.sh`; tried on the iPhone 17 simulator (2026-12-03)
 - **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
 
 #### Use Case:
@@ -2611,7 +2611,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1908:
 
 - **Summary:** Ending hot reload leaves nothing running
-- **Status:** implemented in the "Hot reload" commit; verified on the host rung by `scripts/native/test-hot.sh`
+- **Status:** implemented in [084c13af7](https://github.com/idvorkin/context-grabber/commit/084c13af7); verified on the host rung by `scripts/native/test-hot.sh`
 - **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
 
 #### Use Case:
@@ -2628,7 +2628,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1909:
 
 - **Summary:** No device or upload build carries hot reload
-- **Status:** implemented in the "Hot reload" commit; verified on the host rung by `scripts/native/test-hot.sh`; run on the hot app (fails) and on a normal simulator build, a device build and a kept archive (pass)
+- **Status:** implemented in [084c13af7](https://github.com/idvorkin/context-grabber/commit/084c13af7); verified on the host rung by `scripts/native/test-hot.sh`; run on the hot app (fails) and on a normal simulator build, a device build and a kept archive (pass)
 - **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
 
 #### Use Case:

@@ -34,6 +34,7 @@ line of its own here and in the recipe; `scripts/native/test-testing-lists.sh` f
 - `scripts/native/test-sim-slim.sh`: a lane simulator is slimmed (simslim) once, with the kept categories, and its reboot waited for (one that doesn't come back fails); a slim simulator, a Mac without simslim, `SIM_SLIM=0` or a failed slim never fail the run (story 1627)
 - `scripts/native/test-release-check.sh`: `just pre-merge`'s Release build of ContextCore runs when the branch as pushed changes it, skips otherwise, a failing build ends in a FAIL line and exit 1, and a checkout behind the pushed branch fails without building (story 1519, context-grabber-6ocd). The Release build itself only runs in pre-merge: about 25 s to a minute in a slot, two minutes cold
 - `scripts/native/test-merged-tip-check.sh`: `just pre-merge` compiles the app on the branch as pushed merged onto main as the remote has it now, in a scratch worktree under `native/Build/merged-tip/` (never the checkout or the branch): two branches that each compile alone but break the build together fail the second one with a FAIL line naming the compile error, a docs-and-scripts-only branch skips the compile (`MERGED_TIP_CHECK=1` forces it), and a branch that doesn't merge cleanly fails (story 1629). The compile is the Debug build for the iOS simulator with none booted: about 40 s the first time in a slot, under 10 s to catch a break warm, about 30 s for a warm passing build
+- `scripts/native/test-hot.sh`: hot reload's wait and stop on a log in the app's format, and the check that keeps it out of device and archive builds, on libraries linked both ways (stories 1905-1909)
 - `scripts/native/test-wasm-essentials-check.sh` (testing `wasm-essentials-check.sh`, which `just test` also runs): the board wasm's own sources use no Foundation-only types such as `NSNumber`, which FoundationEssentials lacks; read JSON numbers with BoardCore's `JSONNumber`. Such a type builds on the Mac and only breaks the wasm build on Larry's VM, where the wasm is built and tested (2026-11-24, `bw_store_clash`)
 - The board-store goldens' sums, `scripts/native/board-store-goldens.py` (which `just test` also runs): the shared board-store goldens (`Fixtures/board-store/`: one `bw_store_clash` or `bw_store_encode` input and answer each, and the shared stroke record, run by `StoreClashGoldenTests`) match their `SHA256SUMS`, which the Cockpit's sha-pinned copy checks; `--write` updates the sums after a deliberate change, and Larry is told the new ones (cockpit-8kh)
 - `scripts/native/test-ui-timings.sh`: the UI test timing digest against a real run's log
@@ -801,6 +802,24 @@ private thread rows (0) and message bubbles (1) are at the end of `ChatViews.swi
 "no Cockpit address" problem, on purpose, so a picture that looks broken is told apart from one that is. The
 whiteboard's menus and hold menu need a live board model and PaperKit, so they have none yet. For another screen, add
 a `#Preview` to its file, on `PreviewFixtures`.
+
+## Seeing an edit at once: `just hot` (stories 1905–1909)
+
+`just hot` builds the app for the simulator, launches it and keeps it up, holding a build lane until `just hot-stop`.
+Save a Swift file under `native/App`, `native/Shared` or `native/ContextCore/Sources`, then run `just hot-wait`
+(`--timeout`, 30 s by default; `--file` for one file): 0, the app has drawn it; 1, it doesn't compile (file:line); 2,
+nothing to wait for or out of time; 3, it needs a rebuild: `just hot-stop`, then `just hot`. Edit to screen is about 2 s
+against 15 s for a build, install and launch.
+
+**It never replaces a clean build before a merge.** It is for looking: run the ladder as ever. A reload starts the screen
+over (a sheet closes). What reloads and what doesn't is in the
+[spec](superpowers/specs/2026-12-03-simulator-hot-reload-design.md); after a 3, don't retry the same edit, the app may
+abort. Edits to BugKit or Think a Card aren't picked up.
+
+The library is [InjectionLite](https://github.com/johnno1962/InjectionLite) (MIT) with our shim (`scripts/native/hot/`),
+each dependency pinned to a commit that was read before it was run; a bump is read again. simctl loads it into the app;
+no project links it. The build is apart, in `native/Build/hot`, and its settings are only on `hot.py`'s command line.
+`hot.py check` fails `just ota`, `just testflight` and `just deploy` on a binary that carries either.
 
 ## The board's rules as WebAssembly: `just wasm`, `just wasm-test` (story 1503)
 
