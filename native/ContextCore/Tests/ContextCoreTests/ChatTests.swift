@@ -448,7 +448,7 @@ final class ChatTests: XCTestCase {
     XCTAssertEqual(ChatWire.documentName(pdf, text: ""), "0123456789abcdef.pdf")
   }
 
-  /// Story 1766: the local copy's name is one path component the file system takes.
+  /// Story 1770: the local copy's name is one path component the file system takes.
   func testADeliveredFilesLocalCopyHasAUsableName() {
     let ref = "2026-12-02/0123456789abcdef.m4a"
     XCTAssertEqual(ChatWire.localName(ref, name: "Trip.m4a"), "Trip.m4a")

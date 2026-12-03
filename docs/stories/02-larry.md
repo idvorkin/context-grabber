@@ -4930,7 +4930,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** the thread shows it
 - **Then:** a file row reads *Trip.zip* and *ZIP file · 2.4 MB*
 
-### User Story 1763:
+### User Story 1767:
 
 - **Summary:** Only a picture's own kind draws as a picture
 - **Status:** native app only. Implemented in [96869a9b9](https://github.com/idvorkin/context-grabber/commit/96869a9b9). Classification and reference validation are covered by `ChatTests` and `FoundationLiteTests` on the host. `ChatFileUITests` on the iPhone 17 simulator (rung 2, [e0689d6bb](https://github.com/idvorkin/context-grabber/commit/e0689d6bb)) captured the mixed message and checked its two file rows.
@@ -4948,7 +4948,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** the thread shows it
 - **Then:** the PNG is a picture, the PDF a document row and the zip a download row
 
-### User Story 1764:
+### User Story 1768:
 
 - **Summary:** A download the Cockpit doesn't name still shows as a row
 - **Status:** native app only: implemented in [96869a9b9](https://github.com/idvorkin/context-grabber/commit/96869a9b9); verified by `ChatTests` (host)
@@ -4966,7 +4966,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** the thread shows it
 - **Then:** the row reads *File* and *ZIP file*, with no size
 
-### User Story 1765:
+### User Story 1769:
 
 - **Summary:** Tapping a download opens it in the system's preview
 - **Status:** native app only. Implemented in [96869a9b9](https://github.com/idvorkin/context-grabber/commit/96869a9b9) with local storage updated in [ba2f19da5](https://github.com/idvorkin/context-grabber/commit/ba2f19da5). Story 1125 covers opening a PDF in the system preview. Opening and sharing or saving a download on the phone remain unverified.
@@ -4984,7 +4984,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I tap the row
 - **Then:** the file is fetched and the preview opens it as *Trip.zip*, to share or save
 
-### User Story 1766:
+### User Story 1770:
 
 - **Summary:** A download whose name can't be a file name still opens
 - **Status:** native app only. Implemented in [ba2f19da5](https://github.com/idvorkin/context-grabber/commit/ba2f19da5). `ChatTests` on the host covers slashes, colons, dot paths, control characters, long names and missing names. The resulting copy in the phone's preview remains unverified.

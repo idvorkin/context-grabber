@@ -408,7 +408,7 @@ public enum ChatWire {
     files[ref]?.name ?? "File"
   }
 
-  /// Keep the display name for chat and use a single safe path component for the local copy (story 1766).
+  /// Keep the display name for chat and use a single safe path component for the local copy (story 1770).
   public static func localName(_ ref: String, name: String?) -> String {
     let minted = String(ref.split(separator: "/").last ?? Substring(ref))
     var safe = String.UnicodeScalarView()
