@@ -32,8 +32,7 @@ context-grabber-9d1). POST
 /whiteboard/events takes the events a tap on one of his controls sends at once (stories 845, 846). GET /fake/ops says
 what each board message reported back (its rev and op_result) and every events post. Every request is a JSON line in
 REPORT.
-POST /attachments takes pictures, PDFs and plain text, and answers anything else with a 400 (#633). Only this stand-in
-refuses: the real one also takes Word, Excel and PowerPoint (Cockpit story 167) and keeps any other file as a download (#1605).
+See docs/TESTING.md (GRABBER_CHAT_URL) for POST /attachments upload support in this fixture.
 FAKE_COCKPIT_NEW_DELAY=<seconds> holds each POST /chat that long first, so a new chat's waiting state can be seen.
 POST /chat/move {"thread", "message_id"} moves one of Igor's messages to a new thread, leaving a system row with moved_to
 where it was (404 for no such message, 409 for one of Larry's), and Larry answers it there.

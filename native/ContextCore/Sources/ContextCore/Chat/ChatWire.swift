@@ -335,15 +335,14 @@ public enum ChatWire {
     threads.filter { !$0.done && picked.contains($0.key) }.map(\.key)
   }
 
-  /// Where an attachment is served; nil for a ref that is not one the Cockpit mints (a picture, or since Cockpit
-  /// story 167 a document, #633).
+  /// Validate the Cockpit reference before using it as an attachment path.
   public static func attachmentURL(_ ref: String, cockpit: String) -> URL? {
     guard attachment(ref) != nil else { return nil }
     return URL(string: cockpit.trimmingSuffix("/") + "/attachments/" + ref)
   }
 
-  /// What a minted ref holds: a picture to draw, or a document to show as a file row (spec "A delivered file in the
-  /// thread"). The Cockpit names the type by the bytes, so the ref's extension is the truth.
+  /// The minted extension controls whether chat shows a picture, a document or a download. The original filename
+  /// can claim a different type (#1605).
   public enum Attachment: Equatable, Sendable {
     case image
     case document(ext: String, label: String)
@@ -409,8 +408,7 @@ public enum ChatWire {
     files[ref]?.name ?? "File"
   }
 
-  /// The name a delivered file's copy on this device takes: `name`, each `/`, `:` and control character a dash, else
-  /// the name the Cockpit minted when there is none, it is a dot path, or it is too long to be a file's (story 1766).
+  /// Keep the display name for chat and use a single safe path component for the local copy (story 1766).
   public static func localName(_ ref: String, name: String?) -> String {
     let minted = String(ref.split(separator: "/").last ?? Substring(ref))
     var safe = String.UnicodeScalarView()
@@ -450,8 +448,8 @@ public enum ChatWire {
     #endif
   }
 
-  /// The name a delivered document shows, and opens under (`localName`): the message's first line when that is a file name of the
-  /// same type (the phone sends the name first, `ChatSend.text(for:)`), else the name the Cockpit minted.
+  /// `ChatSend.text(for:)` puts the original name on the first line. Use it as the document's display name when it
+  /// matches the minted type. `localName` checks what can be used on disk.
   public static func documentName(_ ref: String, text: String) -> String {
     let minted = String(ref.split(separator: "/").last ?? Substring(ref))
     let ext = pathExtension(minted).lowercased()
@@ -470,7 +468,7 @@ public enum ChatWire {
     #endif
   }
 
-  /// Why a delivered document's fetch can't open, or nil when it can: an answer other than 200, or nothing in it.
+  /// The copyable error for a failed attachment fetch. An empty HTTP 200 response is also a failure.
   public static func documentProblem(name: String, status: Int?, bytes: Int, error: String? = nil) -> String? {
     if let error { return "\(name) could not be fetched from the Cockpit: \(error)" }
     guard let status else { return "\(name) could not be fetched from the Cockpit: no answer" }

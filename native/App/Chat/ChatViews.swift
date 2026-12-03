@@ -1530,8 +1530,7 @@ private struct PendingBubble: View {
   }
 }
 
-/// A delivered document (#633, spec "A delivered file in the thread"): a row that fetches it and opens the system's
-/// preview, with a copyable problem under it when the fetch fails.
+/// Documents and opaque downloads share Quick Look and a copyable fetch error (#633, #1605).
 private struct ChatDocument: View {
   let url: URL
   let ref: String
@@ -1596,7 +1595,7 @@ private struct ChatDocument: View {
       var reason = ChatWire.documentProblem(name: name, status: status, bytes: data.count, error: failure)
       var local: URL?
       if reason == nil {
-        // A folder per ref, so two files of one name never meet, and the preview shows the file's own name.
+        // Keep distinct attachments with the same display name from replacing one another.
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("chat-files", isDirectory: true)
           .appendingPathComponent(ref, isDirectory: true)
         let file = folder.appendingPathComponent(localName)

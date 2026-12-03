@@ -4914,8 +4914,8 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ### User Story 1762:
 
-- **Summary:** Any other file in a thread shows as a download row with its name and size, never a broken picture
-- **Status:** native app only: implemented in [96869a9b9](https://github.com/idvorkin/context-grabber/commit/96869a9b9); verified by `ChatTests` (host: the Cockpit's GET /chat rows with `attachment_files`, one odd entry costing only itself, sizes as the web chat writes them), `ChatFileUITests` on the iPhone 17 simulator (rung 2: a picture, a PDF and *Trip.zip, ZIP file · 2.4 MB* in one message) and Larry's wasm build and checks
+- **Summary:** A named download shows its name, kind and size in chat
+- **Status:** native app only. Implemented in [96869a9b9](https://github.com/idvorkin/context-grabber/commit/96869a9b9). Verified by `ChatTests` on the host and by `ChatFileUITests` on the iPhone 17 simulator (rung 2, *Trip.zip, ZIP file · 2.4 MB* on [e0689d6bb](https://github.com/idvorkin/context-grabber/commit/e0689d6bb)). Larry built and tested wasm on `96869a9b9`.
 - **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
 - **Spec:** [Native chat — Any other file](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -4933,7 +4933,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1763:
 
 - **Summary:** Only a picture's own kind draws as a picture
-- **Status:** native app only: implemented in [96869a9b9](https://github.com/idvorkin/context-grabber/commit/96869a9b9); verified by `ChatTests` and `FoundationLiteTests` (host) and `ChatFileUITests` on the iPhone 17 simulator (rung 2)
+- **Status:** native app only. Implemented in [96869a9b9](https://github.com/idvorkin/context-grabber/commit/96869a9b9). Classification and reference validation are covered by `ChatTests` and `FoundationLiteTests` on the host. `ChatFileUITests` on the iPhone 17 simulator (rung 2, [e0689d6bb](https://github.com/idvorkin/context-grabber/commit/e0689d6bb)) captured the mixed message and checked its two file rows.
 - **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
 - **Spec:** [Native chat — Any other file](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -4969,7 +4969,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1765:
 
 - **Summary:** Tapping a download opens it in the system's preview
-- **Status:** native app only: implemented on branch native/chat-file-chip-1605; the row and its tap are a document's (story 1125); a real download opened, shared and saved on the phone still for Igor
+- **Status:** native app only. Implemented in [96869a9b9](https://github.com/idvorkin/context-grabber/commit/96869a9b9) with local storage updated in [ba2f19da5](https://github.com/idvorkin/context-grabber/commit/ba2f19da5). Story 1125 covers opening a PDF in the system preview. Opening and sharing or saving a download on the phone remain unverified.
 - **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
 - **Spec:** [Native chat — Any other file](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -4987,7 +4987,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1766:
 
 - **Summary:** A download whose name can't be a file name still opens
-- **Status:** native app only: implemented on branch native/chat-file-chip-1605; verified by `ChatTests` (host: slashes, colons, dot paths, control characters, too long, no name); on the phone still for Igor
+- **Status:** native app only. Implemented in [ba2f19da5](https://github.com/idvorkin/context-grabber/commit/ba2f19da5). `ChatTests` on the host covers slashes, colons, dot paths, control characters, long names and missing names. The resulting copy in the phone's preview remains unverified.
 - **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
 - **Spec:** [Native chat — Any other file](../superpowers/specs/2026-10-25-native-chat-design.md)
 

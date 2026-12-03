@@ -204,7 +204,7 @@ public enum LiteText {
     return out
   }
 
-  /// The regex `^\d{4}-\d{2}-\d{2}/[0-9a-f]{16}\.[a-z0-9]{1,10}$`, by hand (`\d` taken as ASCII digits).
+  /// The FoundationEssentials counterpart to `ChatWire.isAttachmentRef`, using ASCII digits for the date.
   public static func isAttachmentRef(_ ref: String) -> Bool {
     let s = Array(ref.utf8)
     let digit = { (c: UInt8) in (48...57).contains(c) }
