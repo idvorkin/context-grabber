@@ -55,7 +55,7 @@ json_list() { printf '%s\n' "$@" | jq -R . | jq -cs 'map(select(length > 0))'; }
 
 # The areas' classes. The suite scripts hold what each area runs in full. What an iPhone does with boards (story 746) is
 # the smoke's whiteboard section, on the phone's simulator (story 770): no class of its own, no second session.
-chat_area="AskDraftUITests ChatArchiveUITests ChatAskSearchUITests ChatCallLiveHeartRateUITests ChatCockpitDownUITests ChatDecisionUITests ChatEnterUITests ChatFileUITests ChatImageUITests ChatMoveUITests ChatNewChatAgainUITests ChatNewThreadUITests ChatReactionUITests ChatSkillThreadUITests ChatThreadPiecesUITests ChatThreadSearchUITests LarryWidgetUITests ShareCardUITests"
+chat_area="AskDraftUITests ChatArchiveUITests ChatAskSearchUITests ChatCallLiveHeartRateUITests ChatCockpitDownUITests ChatDecisionUITests ChatEnterUITests ChatFileUITests ChatImageUITests ChatMoveUITests ChatNewChatAgainUITests ChatNewThreadUITests ChatReactionUITests ChatSkillThreadUITests ChatThreadPiecesUITests ChatThreadSearchUITests LarryWidgetUITests"
 # The whiteboard's are its suite's, one a line there (story 1502): a new class is added in one place.
 whiteboard_area=$(grep -oE 'only-testing:[A-Za-z0-9]+UITests/[A-Za-z0-9]+' scripts/native/test-whiteboard-ui.sh | sed 's|.*/||' | LC_ALL=C sort | tr '\n' ' ')
 # #795: the other features' own classes, by directory. Only classes that run on the ladder's simulator and open that
@@ -132,6 +132,8 @@ for f in ${changed[@]+"${changed[@]}"}; do
     native/UITests/PaperKitTouchContractUITests.swift | native/App/Whiteboard/PaperTouchStage.swift | \
       native/ContextCore/Sources/ContextCore/Whiteboard/PaperStageHook.swift | native/ContractTests/*) ;;
     "$replay" | native/ContextCore/Sources/BoardOpsHarness/*) ;;  # #1036: the host's replay fixtures, above
+    native/ContextCore/Sources/ContextCore/Chat/ShareThreads.swift | \
+      native/ContextCore/Sources/ContextCore/Inbox/ShareCardState.swift) add_classes $chat_area ShareCardUITests ;;
     native/App/Chat/* | native/App/Inbox/* | native/ContextCore/Sources/ContextCore/Chat/* | \
       native/ContextCore/Sources/ContextCore/Inbox/* | scripts/native/test-chat-ui.sh | scripts/native/fake-bridge.py)
       add_classes $chat_area ;;
@@ -193,7 +195,7 @@ for f in ${changed[@]+"${changed[@]}"}; do
     native/App/Whiteboard/PaperKitBoard.swift | native/App/DiagnosticsView.swift) add_classes IPadPaperKitBoardUITests ;;
     native/App/Whiteboard/* | native/ContextCore/Sources/ContextCore/Whiteboard/* | scripts/native/test-whiteboard-ui.sh)
       add_classes $whiteboard_area ;;
-    scripts/native/fake-cockpit.py) add_classes $chat_area $whiteboard_area ;;
+    scripts/native/fake-cockpit.py) add_classes $chat_area $whiteboard_area ShareCardUITests ;;
     native/BoardLab/*) add_classes $board_lab_classes ;;
     native/App/Gym/* | native/ContextCore/Sources/ContextCore/Gym/*) add_classes $gym_area ;;
     native/App/Breathe/* | native/ContextCore/Sources/ContextCore/Breathe/*) add_classes $breathe_area ;;

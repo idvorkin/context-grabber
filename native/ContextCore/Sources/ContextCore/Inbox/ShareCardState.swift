@@ -41,7 +41,6 @@ public struct ShareCardState: Equatable, Sendable {
   public mutating func retry() -> Bool {
     guard case .problem = read else { return false }
     read = nil
-    readMs = nil
     return true
   }
 

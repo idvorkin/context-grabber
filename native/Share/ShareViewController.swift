@@ -313,8 +313,7 @@ final class RecentChats: ObservableObject {
     if again, !card.retry() { return }
     let now = Date()
     let cockpit = Self.cockpit
-    let answer = await ShareThreads.read(cockpit: cockpit) { try await URLSession.shared.data(for: $0) }
-    let ms = Int(Date().timeIntervalSince(now) * 1000)
+    let (answer, ms) = await Self.timedRead(cockpit: cockpit)
     let firstFailure = card.recordRead(answer, ms: ms)
     guard case .threads(let live) = answer else {
       if firstFailure {
@@ -341,6 +340,13 @@ final class RecentChats: ObservableObject {
       recommended = ShareSameLink.recommended(url: url.absoluteString, starts: starts, live: live, now: now)
     }
     card.showChats(live, recommended: recommended)
+  }
+
+  @concurrent
+  private nonisolated static func timedRead(cockpit: String) async -> (ShareThreads.Read, Int) {
+    let started = ContinuousClock.now
+    let answer = await ShareThreads.read(cockpit: cockpit) { try await URLSession.shared.data(for: $0) }
+    return (answer, Int((ContinuousClock.now - started) / .milliseconds(1)))
   }
 
   /// An extension gets no launch hooks, so a simulator's card reads from the address the app's last launch left in the
@@ -459,7 +465,7 @@ struct ShareCard: View {
       }
     }
     .accessibilityAddTraits(recent.card.thread == key ? .isSelected : [])
-    .accessibilityIdentifier(key.map { "share-chat-\($0)" } ?? "share-new-chat")
+    .accessibilityIdentifier("share-chat-\(key ?? "")", isEnabled: key != nil)
   }
 
   @ViewBuilder private var preview: some View {

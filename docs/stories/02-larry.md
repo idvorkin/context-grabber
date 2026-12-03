@@ -1946,7 +1946,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 497:
 
 - **Summary:** With the Cockpit out of reach, the card offers New chat alone and says why
-- **Status:** native app only: implemented in [c362df7](https://github.com/idvorkin/context-grabber/commit/c362df7), with Retry in [9ed35b14e](https://github.com/idvorkin/context-grabber/commit/9ed35b14e). `ShareThreadsTests` covers failure responses and timeouts on the host. `ShareCardUITests` exercised Retry after a 502 for a Safari link on iPhone 17 and iPad Pro 11-inch simulators. Aeroplane mode, text, picture and file shares on screen, and devices remain unverified.
+- **Status:** native app only: implemented in [c362df7](https://github.com/idvorkin/context-grabber/commit/c362df7), with Retry in [9ed35b14e](https://github.com/idvorkin/context-grabber/commit/9ed35b14e) and immediate failure display in [e6d8b2cd](https://github.com/idvorkin/context-grabber/commit/e6d8b2cd). `ShareThreadsTests` covers failure responses and timeouts on the host. `ShareCardUITests` exercised Retry after a 502 for a Safari link on iPhone 17 and iPad Pro 11-inch simulators. Aeroplane mode, text, picture and file shares on screen, and devices remain unverified.
 - **Issues:** [#587](https://github.com/idvorkin/context-grabber/issues/587), [#1620](https://github.com/idvorkin/context-grabber/issues/1620)
 - **Spec:** [Chat with Larry in Grabber Native — Sharing into a chat that is already going](../superpowers/specs/2026-10-25-native-chat-design.md)
 

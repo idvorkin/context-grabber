@@ -715,7 +715,8 @@ gone. Sharing still never waits on the network:
 - **Send never waits for the chats.** While they are read, and when they can't be, it starts a new chat unless he has
   ticked one. It waits only for the shared thing itself to be read.
 - **Retry** stands beside *Copy* under the line that says why the chats can't be listed, and reads them again.
-- The chat request's duration and the time until the keyboard appears go in the log with the share, without its content.
+- The latest completed chat request's duration and the time until the keyboard appears go in the log with the share,
+  without its content. Sending during a retry keeps the previous request's duration until the retry finishes.
 - The card opens at once with *New chat* ticked and can be sent straight away; the recent chats are asked of the
   Cockpit as it opens, and appear once the shared item and the list are ready, with any same-link recommendation in
   place. Their arrival never moves the tick. This one question is the only thing the card asks the network; the shared
