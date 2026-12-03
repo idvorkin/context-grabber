@@ -5,7 +5,7 @@ the over-the-air build and the watcher that makes one after each merge batch, si
 device, and what would make it faster. The test ladder that comes before any of this is [TESTING.md](TESTING.md);
 TestFlight, the lane beside these, is its "TestFlight" section. Device ids never go in the repository (it is public):
 they live in the gitignored `scripts/native/phone-udid.local` and `scripts/native/ipad-udid.local`, or `DEVICE`
-in the environment for the cable install (`just ota` reads only the file; `pull-logs` uses the same ids: the phone's, or the iPad's when named).
+in the environment for the cable install (`just ota` reads only the file; `pull-logs` uses the same ids, or `PHONE_ID` / `IPAD_ID`: the phone's, or the iPad's when named).
 
 While the whiteboard work is in progress (Igor, 2026-11-22), nothing is deployed to the iPhone: the iPad only.
 
@@ -76,7 +76,7 @@ install:
 
 `just deploy` runs it itself after an install, pulling the logs until the session its launch starts shows up (up to
 `DEPLOY_CHECK_WAIT`, 120 s; a mismatch is polled through too, since an older session can be pulled first), and exits 1
-if it still mismatches at the deadline. **Before telling Igor or Larry which build a device is on,
+if it still mismatches at the deadline. If it ends without a MATCH, it also prints the last log pull's error, if any. **Before telling Igor or Larry which build a device is on,
 run it** rather than relying on memory.
 
 ## Over the air: `just ota`

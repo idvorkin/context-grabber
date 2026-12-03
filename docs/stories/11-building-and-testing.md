@@ -2421,7 +2421,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1918:
 
 - **Summary:** Old files on the Mac never pass for this pull's
-- **Status:** implemented in [ace4685f0](https://github.com/idvorkin/context-grabber/commit/ace4685f0) and [8476598ac](https://github.com/idvorkin/context-grabber/commit/8476598ac); verified on the host rung: `scripts/native/test-pull-logs.sh` (a fake devicectl; the old script read all three devices) and `test-device-build-check.sh`. Not run on a real device
+- **Status:** implemented in [ace4685f0](https://github.com/idvorkin/context-grabber/commit/ace4685f0), [8476598ac](https://github.com/idvorkin/context-grabber/commit/8476598ac) and [56262121c](https://github.com/idvorkin/context-grabber/commit/56262121c); verified on the host rung: `scripts/native/test-pull-logs.sh` (a fake devicectl; the old script read all three devices) and `test-device-build-check.sh`. Not run on a real device
 - **Issues:** bead context-grabber-0um2 (since #1616 `just pull-logs` ignored `DEVICE`, read a paired iPad unasked, and a spare iPhone listed first took the phone's folder). Igor, 2026-12-02 (igor2-88g.2014, .2017), for Think a Card: the iPad is read only when asked for, into its own folder
 
 #### Use Case:
@@ -2438,7 +2438,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1919:
 
 - **Summary:** The check after an install reads only the devices that took the build
-- **Status:** implemented in [ace4685f0](https://github.com/idvorkin/context-grabber/commit/ace4685f0) and [8476598ac](https://github.com/idvorkin/context-grabber/commit/8476598ac); verified on the host rung: `scripts/native/test-pull-logs.sh` (a fake devicectl; the old script read all three devices) and `test-device-build-check.sh`. Not run on a real device
+- **Status:** implemented in [ace4685f0](https://github.com/idvorkin/context-grabber/commit/ace4685f0), [8476598ac](https://github.com/idvorkin/context-grabber/commit/8476598ac) and [56262121c](https://github.com/idvorkin/context-grabber/commit/56262121c); verified on the host rung: `scripts/native/test-pull-logs.sh` (a fake devicectl; the old script read all three devices) and `test-device-build-check.sh`. Not run on a real device
 - **Issues:** bead context-grabber-0um2 (since #1616 `just pull-logs` ignored `DEVICE`, read a paired iPad unasked, and a spare iPhone listed first took the phone's folder). Igor, 2026-12-02 (igor2-88g.2014, .2017), for Think a Card: the iPad is read only when asked for, into its own folder
 
 #### Use Case:
