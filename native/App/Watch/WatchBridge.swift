@@ -20,8 +20,8 @@
     private var replyFailed = false
     /// The decisions count, pushed to the watch face whenever it changes (story 1757).
     private var glanceWatch: AnyCancellable?
-    /// The last count read here, kept to push once the session activates.
-    private var glance: WatchGlance?
+    /// The count to push, kept to push once the session activates (story 1775).
+    private var feed = WatchGlanceFeed()
     private var watchInstalled = false
     private var complicationOnFace = false
 
@@ -38,10 +38,9 @@
         .compactMap { asks in
           chat.decisions.countedAt.map { WatchGlance(decisions: asks.count, countedAt: $0) }
         }
-        .removeDuplicates { $0.decisions == $1.decisions }
         .sink { [weak self] glance in
-          self?.glance = glance
-          self?.pushGlance()
+          guard let self, self.feed.offer(glance) else { return }
+          self.pushGlance()
         }
     }
 
@@ -49,7 +48,8 @@
     /// allows 50 a day, and it wakes the watch app), else as plain user info, delivered when the watch app next runs.
     private func pushGlance() {
       let session = WCSession.default
-      guard let glance, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
+      guard let glance = feed.current, session.activationState == .activated, session.isPaired,
+        session.isWatchAppInstalled,
         let info = try? glance.userInfo()
       else { return }
       let complication = session.isComplicationEnabled && session.remainingComplicationUserInfoTransfers > 0
