@@ -336,11 +336,10 @@ when the bead closes. A run asked to repeat a passing case (`-test-iterations N`
 The host rung has no report suites to skip: nothing in `native/ContextCore/Tests` prints (checked 2026-11-05, 985
 tests).
 
-The phone recipes (`native-run-device`, `pull-logs`) need the iPhone's hardware UDID: `DEVICE=<udid>`
+`native-run-device` needs the iPhone's hardware UDID: `DEVICE=<udid>`
 in the environment, or one line in `scripts/native/phone-udid.local`, which is gitignored because the repo is
-public (`xcrun devicectl list devices` shows the id). Without either they stop with a line saying so. (`bugs-check`
-is BugKit's and finds every plugged-in iPhone and iPad itself, no ids.) `pull-logs` covers the iPad too: its id is `IPAD=<udid>` or one line in the gitignored
-`scripts/native/ipad-udid.local`. Each device's logs, reports and screenshots land in
+public (`xcrun devicectl list devices` shows the id). Without either it stops with a line saying so. `bugs-check`
+and `pull-logs` need no ids: BugKit's script finds every paired iPhone and iPad itself. Each pulled device's logs, reports and screenshots land in
 `~/tmp/agent/grabber-logs/<phone|ipad>/`. A device
 that is not plugged in or reachable is named and skipped. `native-run-device` builds under the Mac's one signing lock
 (`~/tmp/agent/locks/xcode-signing.lock`, shared with every app and agent), so it waits while another signing build

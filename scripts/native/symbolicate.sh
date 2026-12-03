@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Symbolicates a MetricKit crash JSON (Documents/crashes/*.json, pulled by `just pull-logs`) against the native
 # app's dSYM from the last `just native-build-device`. Prints each crashed thread's frames as "binary symbol".
-# Usage: scripts/native/symbolicate.sh ~/tmp/agent/grabber-logs/crashes/<stamp>.json
+# Usage: scripts/native/symbolicate.sh ~/tmp/agent/grabber-logs/<phone|ipad>/crashes/<stamp>.json
 set -euo pipefail
 FILE=$1
 PRODUCTS=native/Build/Build/Products/Debug-iphoneos

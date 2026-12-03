@@ -379,7 +379,7 @@ touch-fixture *args:
     swift run --quiet --package-path "{{justfile_directory()}}/native/ContextCore" touch-replay "$@"
 
 # Copy the native app's session logs, bug reports (with screenshots) and crash files from the phone and the iPad to
-# ~/tmp/agent/grabber-logs/<phone|ipad>/ (the iPad's id: IPAD=<udid> or scripts/native/ipad-udid.local)
+# ~/tmp/agent/grabber-logs/<phone|ipad>/ (no ids: BugKit's pull-reports.sh finds every paired iPhone and iPad)
 pull-logs:
     scripts/native/pull-logs.sh
 

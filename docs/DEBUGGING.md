@@ -33,11 +33,11 @@ log from a build before the fix proves nothing about the fix.
   app's own file is the only report (BugKit 0.3.16): the Mac writes no `.ips` and shows no crash dialog for it.
 
 ```bash
-just pull-logs                  # phone → ~/tmp/agent/grabber-logs/ (logs/, bugs.jsonl, bugs/<stamp>/, crashes/); the phone's id: DEVICE=<udid> or scripts/native/phone-udid.local
+just pull-logs                  # every reachable iPhone and iPad → ~/tmp/agent/grabber-logs/<phone|ipad>/ (logs/, bugs.jsonl, bugs/<stamp>/, crashes/), through BugKit's pull-reports.sh --roles
 just pull-logs-sim              # simulator → ~/tmp/agent/grabber-logs/sim/
 just log-summary <file.jsonl>
 jq -c 'select(.t > 57000 and .t < 60000)' <file>     # around a moment (a report's session_t_ms)
-just symbolicate ~/tmp/agent/grabber-logs/crashes/<stamp>.json
+just symbolicate ~/tmp/agent/grabber-logs/phone/crashes/<stamp>.json
 ```
 
 | Area | Events (key fields) |
