@@ -8,7 +8,8 @@ import Foundation
 final class ChatDraftStore {
   static let shared = ChatDraftStore()
 
-  /// `GRABBER_CHAT_DRAFTS=off`: nothing is read or kept, so a UI test starts with an empty bar.
+  /// `GRABBER_CHAT_DRAFTS=off`: nothing is read or kept, so a UI test starts with an empty bar; `fresh`: the kept words
+  /// are dropped at launch. On the simulator only.
   private let file: URL?
   private var drafts = ChatDrafts()
   private var writing: Task<Void, Never>?
@@ -16,12 +17,18 @@ final class ChatDraftStore {
   var problem: ((Error) -> Void)?
 
   private init() {
-    let off = ProcessInfo.processInfo.environment["GRABBER_CHAT_DRAFTS"] == "off"
+    #if targetEnvironment(simulator)
+      let hook = ProcessInfo.processInfo.environment["GRABBER_CHAT_DRAFTS"]
+    #else
+      let hook: String? = nil
+    #endif
+    let off = hook == "off"
     file =
       off
       ? nil
       : FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
         .appendingPathComponent("chat-drafts.json")
+    if hook == "fresh", let file { try? FileManager.default.removeItem(at: file) }
     if let file, let data = try? Data(contentsOf: file),
       let kept = try? JSONDecoder().decode(ChatDrafts.self, from: data)
     {

@@ -10,12 +10,13 @@ final class ChatDraftUITests: XCTestCase {
   private let thread = "igor2-88g.900"
   private let other = "igor2-88g.1268"
 
-  private func launch() throws -> XCUIApplication {
+  /// `fresh`: no words kept from an earlier test or try.
+  private func launch(fresh: Bool = true) throws -> XCUIApplication {
     guard let cockpit = ProcessInfo.processInfo.environment["GRABBER_FAKE_COCKPIT"], !cockpit.isEmpty else {
       throw XCTSkip("needs the fake Cockpit: run scripts/native/test-chat-ui.sh")
     }
     let app = XCUIApplication.forTests()
-    app.launchEnvironment["GRABBER_CHAT_DRAFTS"] = nil
+    app.launchEnvironment["GRABBER_CHAT_DRAFTS"] = fresh ? "fresh" : "on"
     app.launchEnvironment["GRABBER_CHAT_URL"] = cockpit
     app.launchEnvironment["GRABBER_INBOX"] = "open"
     app.launchEnvironment["GRABBER_SILENT"] = "1"
@@ -52,14 +53,14 @@ final class ChatDraftUITests: XCTestCase {
   private func clear(_ bar: XCUIElement) {
     let count = words(bar).count
     guard count > 0 else { return }
-    bar.tap()
+    // At the end of the words: a tap in their middle would leave those after it.
+    bar.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
     bar.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: count))
   }
 
   func testUnsentWordsStayInTheirOwnChatAcrossARelaunch() throws {
     var app = try launch()
     var bar = open(thread, app)
-    clear(bar)
     bar.tap()
     bar.typeText("not sent yet")
     back(app)
@@ -68,7 +69,7 @@ final class ChatDraftUITests: XCTestCase {
     XCTAssertEqual(words(open(thread, app)), "not sent yet", "the words are back")
 
     app.terminate()
-    app = try launch()
+    app = try launch(fresh: false)
     bar = open(thread, app)
     XCTAssertEqual(words(bar), "not sent yet", "and after a relaunch")
 
@@ -84,7 +85,6 @@ final class ChatDraftUITests: XCTestCase {
     app.buttons["inbox-add"].tap()
     var bar = field(app)
     XCTAssertTrue(bar.appears(within: 10), app.debugDescription)
-    clear(bar)
     bar.tap()
     bar.typeText("a new thought")
     back(app)
