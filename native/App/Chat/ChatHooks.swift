@@ -81,16 +81,16 @@ extension AppModel {
     }
   }
 
-  /// The list is always built again. A chat or a new chat in front keeps what is being written in it. A decision's card in front becomes the one asked
-  /// for, in place. A chat slid in over a whiteboard is not Chat's.
+  /// What is in front stays as it is: the list's search and ticks, what is being written in a chat or a new chat. A
+  /// decision's card in front becomes the one asked for, in place. A chat slid in over a whiteboard is not Chat's.
   private func widgetTargetInFront(_ target: LarryWidgetTarget) -> Bool {
     guard showInbox || windowHolding(.chat) else { return false }
     switch target {
-    case .list: return false
-    case .newChat: return chat.newChatOnScreen
-    case .decisions: return chat.decisionsOnScreen
+    case .list: return chat.listInFront
+    case .newChat: return chat.newChatOnScreen.isUp
+    case .decisions: return chat.decisionsScreen.isUp
     case .ask: return chat.askOnScreen != nil
-    case .chat(let thread): return chat.openThread == thread && !showWhiteboard
+    case .chat(let thread): return chat.showsInChat(thread)
     }
   }
 

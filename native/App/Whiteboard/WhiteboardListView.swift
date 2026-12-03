@@ -83,12 +83,14 @@ struct WhiteboardListView: View {
         }
       }
       .navigationDestination(for: String.self) { id in
-        if let board = store.index.board(id) { WhiteboardView(board: board, store: store, app: app) }
+        if let board = store.index.board(id) {
+          WhiteboardView(board: board, store: store, app: app, under: BoardsUnder(inWhiteboard: true))
+        }
       }
       .navigationDestination(item: $listChat) { jump in
         ChatThreadView(
           chat: app.chat, voice: app.chatVoice, key: jump.thread, title: app.chat.title(of: jump.thread),
-          logger: app.bugLogger)
+          logger: app.bugLogger, under: BoardsUnder(inWhiteboard: true))
       }
     }
     .accessibilityIdentifier("whiteboard-list")

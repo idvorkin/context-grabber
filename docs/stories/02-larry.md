@@ -5129,7 +5129,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1784:
 
 - **Summary:** The decisions count opens Decisions
-- **Status:** built in 0d937a407; host-tested; the tap tested on the iPhone simulator, the link on the iPad's (LarryWidgetUITests); not yet on a device
+- **Status:** built in 0d937a407, the later scenarios in 7da387159; host-tested (HomeStackTests, ScreenOwnerTests); the tap tested on the iPhone simulator, the link on the iPad's, the later scenarios by link on the iPhone's (LarryWidgetUITests); not yet on a device. Every scenario after the first waits for a story of its own: `story-ids.py reserve 02-larry` has no free ID (2026-12-03)
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
@@ -5147,7 +5147,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Decisions already open, covered
 - **Given:** I opened Decisions from the widget, then a card's chat over it
 - **When:** I tap *Decisions* on the widget again
-- **Then:** Decisions is in front, and the chat over it is gone; a covered card or chat comes back the same way
+- **Then:** Decisions is in front, and the chat over it is gone
 
 - **Scenario:** Settings, What's new or the eulogy song's sheet is up
 - **Given:** one of them is open in Grabber
@@ -5158,6 +5158,11 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** a problem report with my words in it, over Settings
 - **When:** I tap *Decisions* on the widget
 - **Then:** the report, its words and Settings stay, and Decisions is open behind them
+
+- **Scenario:** A report is being written over Chat
+- **Given:** half-written words in a chat, and a problem report with my words in it over them
+- **When:** I tap *Decisions* on the widget
+- **Then:** "Finish the report first" shows briefly, and the report, the chat and the words in both stay
 
 ### User Story 1785:
 

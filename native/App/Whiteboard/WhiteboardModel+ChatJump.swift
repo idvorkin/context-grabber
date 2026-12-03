@@ -44,6 +44,10 @@ extension WhiteboardModel {
 /// Story 1223: the boards set aside under a screen, each told when that screen comes and goes.
 struct BoardsUnder {
   private var boards: [WhiteboardModel] = []
+  /// The stack is the Whiteboard's, not Chat's.
+  let inWhiteboard: Bool
+
+  init(inWhiteboard: Bool = false) { self.inWhiteboard = inWhiteboard }
 
   func adding(_ model: WhiteboardModel) -> BoardsUnder {
     var under = self

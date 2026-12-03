@@ -209,6 +209,47 @@ final class LarryWidgetUITests: XCTestCase {
     XCTAssertTrue(app.navigationBars["Decisions"].appears(within: 10), "Chat opened behind")
   }
 
+  func testALinkWhileAReportIsWrittenOverAChatOnlyHints() throws {
+    let app = try launch(cockpit(), ["GRABBER_SHAKE_AFTER": "25"])
+    assertDirect(trace(app, chatLink) { app.navigationBars["Larry asks"].exists }, "chat", from: "Grabber's home")
+    let bar = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+    XCTAssertTrue(bar.appears(within: 10), app.debugDescription)
+    bar.tap()
+    bar.typeText("half written")
+    let report = app.navigationBars["Report a problem"]
+    XCTAssertTrue(report.appears(within: 30), app.debugDescription)
+    let words = app.descendants(matching: .any).matching(
+      NSPredicate(format: "(elementType == 49 OR elementType == 52) AND hasKeyboardFocus == true")
+    ).firstMatch
+    XCTAssertTrue(words.appears(within: 5), app.debugDescription)
+    words.typeText("half a report")
+    let hint = app.staticTexts["Finish the report first"]
+    let path = trace(app, "grabbernative://larry?open=chat&id=igor2-88g.878") { hint.exists }
+    XCTAssertEqual(path.last, "there", "the hint shows: \(path)")
+    shot("link-report-over-chat-hint")
+    XCTAssertTrue(hint.waitForNonExistence(timeout: 6), "and goes")
+    XCTAssertTrue(report.exists, "the report stays")
+    XCTAssertEqual(words.value as? String, "half a report")
+    words.typeText(" more")
+    XCTAssertEqual(words.value as? String, "half a report more", "the keyboard and focus stay")
+    report.buttons["Cancel"].tap()
+    XCTAssertTrue(report.waitForNonExistence(timeout: 5))
+    XCTAssertTrue(app.navigationBars["Larry asks"].exists, "the same chat")
+    XCTAssertEqual(bar.value as? String, "half written")
+  }
+
+  func testTheBackgroundsLinkKeepsTheListsSearch() throws {
+    let app = try launch(cockpit())
+    let list = "grabbernative://larry?open=list"
+    _ = trace(app, list) { app.navigationBars["Chat"].isHittable }
+    let search = app.searchFields.firstMatch
+    XCTAssertTrue(search.appears(within: 10), app.debugDescription)
+    search.tap()
+    search.typeText("lunch")
+    _ = trace(app, list, within: 5) { false }
+    XCTAssertEqual(search.value as? String, "lunch")
+  }
+
   private func openChat(_ app: XCUIApplication, _ id: String) {
     let open = app.descendants(matching: .any)[id].firstMatch
     XCTAssertTrue(open.appears(within: 20), app.debugDescription)

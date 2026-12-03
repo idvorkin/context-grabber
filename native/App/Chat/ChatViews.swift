@@ -17,6 +17,7 @@ struct ChatListView: View {
   let logger: BugLogger
   /// The `listVisit` this list was made for.
   private let visit: Int
+  @State private var screenID = UUID().uuidString
   @State private var doneOpen = false
   /// #736: an iPad at full width and the Mac show each row's newest links; an iPhone's list is unchanged.
   @Environment(\.horizontalSizeClass) private var widthClass
@@ -265,11 +266,11 @@ struct ChatListView: View {
       }
     }
     .onAppear {
-      chat.listOnScreen = true
+      chat.listScreen.appeared(screenID)
       openKey = nil
     }
     .onDisappear {
-      chat.listOnScreen = false
+      chat.listScreen.left(screenID)
       chat.viewGone()
     }
     .task(id: listRefs) { await chat.watchPRStates(listRefs, from: "list") }
@@ -1170,17 +1171,19 @@ struct ChatThreadView: View {
     .onAppear {
       under.appeared(screenID)
       if fixedKey == nil { chat.newChatScreen(screenID, shown: true, landed: key) }
-      if let key { chat.open(key) }
+      if let key { chat.open(key, screen: screenID, inChat: !under.inWhiteboard) }
     }
     .onDisappear {
       if fixedKey == nil { chat.newChatScreen(screenID, shown: false, landed: key) }
-      if let key { chat.close(key) }
+      if let key { chat.close(key, screen: screenID) }
       chat.viewGone()
       under.left(screenID)
     }
     // A new chat becomes its thread once the Cockpit has the first message: the same screen, now live.
     .onChange(of: first?.chatThread) { _, thread in
-      if let landed = newThread.firstMoved(to: thread) { chat.open(landed) }
+      if let landed = newThread.firstMoved(to: thread) {
+        chat.open(landed, screen: screenID, inChat: !under.inWhiteboard)
+      }
     }
     .onChange(of: messages.last?.id, initial: true) { runHoldHook() }
     .navigationDestination(item: $jumpTo) { target in

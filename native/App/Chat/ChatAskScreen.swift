@@ -12,6 +12,7 @@ struct ChatAskScreen: View {
   let id: String
   let voice: ChatVoiceModel
   let logger: BugLogger
+  @State private var screenID = UUID().uuidString
   /// Whether this screen's own read has finished, however it went.
   @State private var finished = false
   /// Whether the Cockpit answered it: only then can an ask that isn't there be called not open.
@@ -75,8 +76,8 @@ struct ChatAskScreen: View {
     .navigationTitle("Decision")
     .navigationBarTitleDisplayMode(.inline)
     .accessibilityIdentifier("ask-screen")
-    .onAppear { chat.askScreenUp = true }
-    .onDisappear { chat.askScreenUp = false }
+    .onAppear { chat.askScreen.appeared(screenID) }
+    .onDisappear { _ = chat.askScreen.left(screenID) }
     .task(id: id) { await load(reason: "ask") }
     .refreshable { await load(reason: "ask_pull") }
     .chatTextSize()

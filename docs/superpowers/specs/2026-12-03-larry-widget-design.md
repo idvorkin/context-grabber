@@ -40,16 +40,19 @@ with Grabber closed:
 - A chat: that chat.
 - Anywhere else: the chat list, whatever chat was open.
 
-This holds whatever Grabber screen was in front, a running Gym Timer included: Grabber's home never shows between. The eulogy song's sheet,
-What's new and Settings close too; the song plays on in the mini player, as when Igor closes its sheet himself. Other
-links leave those three up, as before.
+This holds whatever Grabber screen was in front, a running Gym Timer included: Grabber's home never shows between. The
+eulogy song's sheet, What's new and Settings close too; the song plays on in the mini player, as when Igor closes its
+sheet himself. Other links leave those three up, as before.
 
 The tap also lands when its destination was already open with something over it: Decisions with a chat opened from a
 card, a card with its chat open, a chat with another chat over it. What covered it goes. A new chat already on screen
-with nothing sent is kept.
+with nothing sent is kept, and so is the chat list in front, its search and ticks included.
 
-While a problem report is being written, a tap closes nothing, so typed words are never lost: Chat opens behind on
-what was tapped, and the report and the screen under it stay.
+While a problem report is being written, a tap closes nothing, so typed words are never lost. With Chat not open, it
+opens behind on what was tapped, and the report and the screen under it stay. The exception: with Chat open already (in
+front, under another screen, or in its own window) the tap changes nothing in Chat either, since a chat there may hold
+half-written words. A brief hint says "Finish the report first", over the report, without touching its words, focus or
+keyboard. Bead context-grabber-lsu3 opens the tap behind there too, once context-grabber-0gon merges.
 
 Only the widget's own chat rows open this way; a chat link from anywhere else, a notification included, opens as before.
 Tapping the chat already on screen leaves it as it is, unsent words included. Opening another chat leaves this one, and
@@ -78,7 +81,8 @@ read keeps the last real reading and its age.
 - Each tap lands as listed, and neither the chat list nor the home screen shows on the way.
 - The same with Settings, What's new or the eulogy song's sheet up (the song plays on), and with the destination open
   under another Chat screen.
-- A tap while a report is being written leaves the report, its words and the screen under it as they are.
+- A tap while a report is being written leaves the report, its words and the screen under it as they are. With Chat
+  open, the hint shows and Chat's own half-written words stay too.
 - Before any read, and once a 0 is over an hour old, the count is a dash.
 - No 0 is written by going offline or by a failed read.
 
