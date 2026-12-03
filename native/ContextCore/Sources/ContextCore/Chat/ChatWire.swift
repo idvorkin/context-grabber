@@ -152,6 +152,9 @@ public struct ChatMessage: Decodable, Equatable, Sendable, Identifiable {
   public let who: String
   public let text: String
   public let attachments: [String]
+  /// The Cockpit's name and size for each download among `attachments` (#1605, `attachment_files`); empty on a row
+  /// without one, and on any row from before it.
+  public let attachmentFiles: [String: ChatWire.AttachmentFile]
   public let receipt: Receipt
   /// Larry's note when he marked it done.
   public let doneNote: String?
@@ -191,8 +194,9 @@ public struct ChatMessage: Decodable, Equatable, Sendable, Identifiable {
   public var authorInitial: String? { author?.first.map { $0.uppercased() } }
 
   public init(
-    id: String, ts: String, who: String, text: String, attachments: [String] = [], receipt: Receipt = .sent,
-    doneNote: String? = nil, board: String? = nil, author: String? = nil, isError: Bool = false, movedTo: String? = nil,
+    id: String, ts: String, who: String, text: String, attachments: [String] = [],
+    attachmentFiles: [String: ChatWire.AttachmentFile] = [:], receipt: Receipt = .sent, doneNote: String? = nil,
+    board: String? = nil, author: String? = nil, isError: Bool = false, movedTo: String? = nil,
     waiting: Waiting? = nil
   ) {
     self.id = id
@@ -200,6 +204,7 @@ public struct ChatMessage: Decodable, Equatable, Sendable, Identifiable {
     self.who = who
     self.text = text
     self.attachments = attachments
+    self.attachmentFiles = attachmentFiles
     self.receipt = receipt
     self.doneNote = doneNote
     self.board = board
@@ -211,6 +216,7 @@ public struct ChatMessage: Decodable, Equatable, Sendable, Identifiable {
 
   enum CodingKeys: String, CodingKey {
     case id, ts, who, text, attachments, receipt, board, author, error
+    case attachmentFiles = "attachment_files"
     // The moved row's new chat, as cockpit-x3s ships it (chat_store._moved_row).
     case movedTo = "moved_to"
   }
@@ -250,6 +256,8 @@ public struct ChatMessage: Decodable, Equatable, Sendable, Identifiable {
     who = (try? c.decode(String.self, forKey: .who)) ?? ""
     text = (try? c.decode(String.self, forKey: .text)) ?? ""
     attachments = (try? c.decode([String].self, forKey: .attachments)) ?? []
+    attachmentFiles = ChatWire.attachmentFiles(
+      try? c.decode([String: ChatWire.FileBody].self, forKey: .attachmentFiles))
     let body = try? c.decode(ReceiptBody.self, forKey: .receipt)
     receipt = body?.state.map { Receipt(rawValue: $0) ?? .received } ?? .sent
     doneNote = body?.note
@@ -339,7 +347,48 @@ public enum ChatWire {
   public enum Attachment: Equatable, Sendable {
     case image
     case document(ext: String, label: String)
+    /// A file the Cockpit keeps as a download whatever its bytes (#1605): its kind from the extension.
+    case file(ext: String, label: String)
   }
+
+  /// A download's name and size, as the row's `attachment_files` gives them (#1605).
+  public struct AttachmentFile: Equatable, Sendable {
+    public let name: String
+    public let bytes: Int?
+
+    public init(name: String, bytes: Int?) {
+      self.name = name
+      self.bytes = bytes
+    }
+  }
+
+  /// One `attachment_files` entry, read field by field: it never throws, so one odd entry costs only itself.
+  struct FileBody: Decodable {
+    let name: String?
+    let bytes: Double?
+
+    enum CodingKeys: String, CodingKey { case name, bytes }
+
+    init(from decoder: Decoder) throws {
+      let c = try? decoder.container(keyedBy: CodingKeys.self)
+      name = try? c?.decode(String.self, forKey: .name)
+      bytes = try? c?.decode(Double.self, forKey: .bytes)
+    }
+  }
+
+  /// Each entry on its own: one without a name is left out, never costing the row (story 1762).
+  static func attachmentFiles(_ raw: [String: FileBody]?) -> [String: AttachmentFile] {
+    var out: [String: AttachmentFile] = [:]
+    for (ref, body) in raw ?? [:] {
+      let name = body.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+      guard !name.isEmpty else { continue }
+      let bytes = body.bytes.flatMap { $0 >= 0 && $0 < 1e15 ? Int($0) : nil }
+      out[ref] = AttachmentFile(name: name, bytes: bytes)
+    }
+    return out
+  }
+
+  static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "gif", "webp", "heic"]
 
   static let documentLabels: [String: String] = [
     "pdf": "PDF", "txt": "Text", "docx": "Word document", "xlsx": "Excel spreadsheet",
@@ -351,18 +400,40 @@ public enum ChatWire {
       isAttachmentRef(ref), let ext = ref.split(separator: ".").last.map(String.init)
     else { return nil }
     if let label = documentLabels[ext] { return .document(ext: ext, label: label) }
-    return .image
+    if imageExtensions.contains(ext) { return .image }
+    return .file(ext: ext, label: ext == "bin" ? "File" : ext.uppercased() + " file")
   }
 
-  /// A delivered file's ref: `yyyy-mm-dd/` and sixteen lower-case hex digits, then one of the known extensions.
+  /// A download row's name: the Cockpit's when it gives one (`attachment_files`), else *File* (story 1762).
+  public static func fileName(_ ref: String, files: [String: AttachmentFile]) -> String {
+    files[ref]?.name ?? "File"
+  }
+
+  /// A download row's second line: its kind, and its size when the Cockpit gives one (*ZIP file · 2.4 MB*).
+  public static func fileDetail(_ label: String, bytes: Int?) -> String {
+    guard let bytes else { return label }
+    return label + " · " + sizeLabel(bytes)
+  }
+
+  /// A size in decimal units, as the Cockpit's web chat writes it: *812 B*, *34 KB*, *2.4 MB*, *1 GB*.
+  public static func sizeLabel(_ n: Int) -> String {
+    if n < 1000 { return "\(n) B" }
+    if n < 1_000_000 { return "\((n + 500) / 1000) KB" }
+    func tenths(_ unit: Int) -> String {
+      let t = (n * 10 + unit / 2) / unit
+      return t % 10 == 0 ? "\(t / 10)" : "\(t / 10).\(t % 10)"
+    }
+    if n < 1_000_000_000 { return tenths(1_000_000) + " MB" }
+    return tenths(1_000_000_000) + " GB"
+  }
+
+  /// A delivered file's ref: `yyyy-mm-dd/` and sixteen lower-case hex digits, then a lower-case extension of one to
+  /// ten letters or digits (the Cockpit's `REF_RE`, which since #1605 mints any extension for a download).
   static func isAttachmentRef(_ ref: String) -> Bool {
     #if FOUNDATION_ESSENTIALS_ONLY
       return LiteText.isAttachmentRef(ref)
     #else
-      return ref.range(
-        of: #"^\d{4}-\d{2}-\d{2}/[0-9a-f]{16}\.(png|jpg|gif|webp|pdf|txt|docx|xlsx|pptx)$"#, options: .regularExpression
-      )
-        != nil
+      return ref.range(of: #"^\d{4}-\d{2}-\d{2}/[0-9a-f]{16}\.[a-z0-9]{1,10}$"#, options: .regularExpression) != nil
     #endif
   }
 

@@ -43,4 +43,35 @@ final class ChatFileUITests: XCTestCase {
     add(opened)
     XCTAssertTrue(preview.exists || titled.count >= 2, "the preview opened: \(app.debugDescription)")
   }
+
+  /// Story 1762 (#1605): in one message a picture draws as a picture, a PDF as its row, and a download the Cockpit
+  /// names (Trip.zip, 2.4 MB) as a file row, never a broken picture.
+  func testADownloadIsAFileRowWithItsNameAndSize() throws {
+    guard let cockpit = ProcessInfo.processInfo.environment["GRABBER_FAKE_COCKPIT"], !cockpit.isEmpty else {
+      throw XCTSkip("needs the fake Cockpit: run scripts/native/test-chat-ui.sh")
+    }
+    var request = URLRequest(url: try XCTUnwrap(URL(string: cockpit + "/fake/mixed-file-thread")))
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.httpBody = Data("{}".utf8)
+    let done = expectation(description: "the fake Cockpit adds the thread")
+    URLSession.shared.dataTask(with: request) { _, _, _ in done.fulfill() }.resume()
+    wait(for: [done], timeout: 10)
+
+    let app = XCUIApplication.forTests()
+    app.launchEnvironment["GRABBER_CHAT_URL"] = cockpit
+    app.launchEnvironment["GRABBER_LINK"] = "grabbernative://chat?thread=igor2-88g.1605"
+    app.launch()
+    let rows = app.buttons.matching(identifier: "chat-file")
+    let deadline = Date().addingTimeInterval(20)
+    while rows.count < 2 && Date() < deadline { Thread.sleep(forTimeInterval: 0.5) }
+    let labels = rows.allElementsBoundByIndex.map(\.label)
+    XCTAssertEqual(labels.count, 2, "the PDF and the download are rows: \(labels)")
+    XCTAssertTrue(labels.contains { $0.contains("Lease") && $0.contains("PDF") }, "\(labels)")
+    XCTAssertTrue(labels.contains { $0.contains("Trip.zip") && $0.contains("ZIP file · 2.4 MB") }, "\(labels)")
+    let shot = XCTAttachment(screenshot: app.screenshot())
+    shot.name = "A picture, a PDF and a download in one message"
+    shot.lifetime = .keepAlways
+    add(shot)
+  }
 }

@@ -213,8 +213,9 @@ public enum LiteText {
     guard s.count > 28, s[0..<4].allSatisfy(digit), s[4] == 45, s[5..<7].allSatisfy(digit), s[7] == 45,
       s[8..<10].allSatisfy(digit), s[10] == 47, s[11..<27].allSatisfy(hex), s[27] == 46
     else { return false }
-    let ext = String(decoding: s[28...], as: UTF8.self)
-    return ["png", "jpg", "gif", "webp", "pdf", "txt", "docx", "xlsx", "pptx"].contains(ext)
+    let ext = s[28...]
+    let lowerOrDigit = { (c: UInt8) in (48...57).contains(c) || (97...122).contains(c) }
+    return (1...10).contains(ext.count) && ext.allSatisfy(lowerOrDigit)
   }
 
   /// `EEE h:mm a` in en_US_POSIX: `Mon 3:07 PM`, at `timeZone`'s offset for that moment.

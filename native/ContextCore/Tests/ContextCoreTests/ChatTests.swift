@@ -372,6 +372,59 @@ final class ChatTests: XCTestCase {
     XCTAssertNil(ChatWire.attachmentURL("../../etc/passwd", cockpit: cockpit))
   }
 
+  /// Story 1762 (#1605): only a picture's own extension draws as a picture; any other minted ref is a download row
+  /// named and sized from the row's `attachment_files`. The row is the Cockpit's GET /chat shape (cockpit 586e312,
+  /// serve.with_attachment_files and attachments.files_for).
+  func testAnOpaqueFileIsADownloadRowNamedAndSizedByTheCockpit() throws {
+    let body = #"""
+      {"ok": true, "messages": [
+        {"id": "f1", "ts": "2026-12-02T15:00:00-08:00", "who": "igor", "text": "Trip.zip",
+         "attachments": ["2026-12-02/0123456789abcdef.png", "2026-12-02/1123456789abcdef.pdf",
+                         "2026-12-02/2123456789abcdef.zip", "2026-12-02/3123456789abcdef.bin"],
+         "attachment_files": {"2026-12-02/2123456789abcdef.zip": {"name": "Trip.zip", "bytes": 2400000},
+                              "2026-12-02/3123456789abcdef.bin": {"name": "  ", "bytes": 5},
+                              "2026-12-02/9999999999999999.m4a": "not an object"}},
+        {"id": "f2", "ts": "2026-12-02T15:01:00-08:00", "who": "larry", "text": "old row",
+         "attachments": ["2026-12-02/4123456789abcdef.m4a"]}
+      ]}
+      """#
+    let messages = try XCTUnwrap(ChatWire.messages(Data(body.utf8)))
+    XCTAssertEqual(messages.count, 2, "an odd attachment_files entry never costs the row")
+    let refs = messages[0].attachments
+    XCTAssertEqual(ChatWire.attachment(refs[0]), .image)
+    XCTAssertEqual(ChatWire.attachment(refs[1]), .document(ext: "pdf", label: "PDF"))
+    XCTAssertEqual(ChatWire.attachment(refs[2]), .file(ext: "zip", label: "ZIP file"))
+    XCTAssertEqual(ChatWire.attachment(refs[3]), .file(ext: "bin", label: "File"))
+    XCTAssertEqual(
+      ChatWire.attachmentURL(refs[2], cockpit: cockpit)?.absoluteString, "\(cockpit)/attachments/\(refs[2])")
+    let files = messages[0].attachmentFiles
+    XCTAssertEqual(files[refs[2]], ChatWire.AttachmentFile(name: "Trip.zip", bytes: 2_400_000))
+    XCTAssertNil(files[refs[3]], "a blank name is no name")
+    XCTAssertEqual(ChatWire.fileName(refs[2], files: files), "Trip.zip")
+    XCTAssertEqual(ChatWire.fileDetail("ZIP file", bytes: files[refs[2]]?.bytes), "ZIP file · 2.4 MB")
+    XCTAssertEqual(ChatWire.fileName(refs[3], files: files), "File")
+    XCTAssertEqual(ChatWire.fileDetail("File", bytes: nil), "File")
+    // A row from before #1605 has no attachment_files: the download still shows, as File.
+    XCTAssertEqual(messages[1].attachmentFiles, [:])
+    XCTAssertEqual(ChatWire.attachment(messages[1].attachments[0]), .file(ext: "m4a", label: "M4A file"))
+    // Still never a path or anything the Cockpit didn't mint.
+    XCTAssertNil(ChatWire.attachment("2026-12-02/0123456789abcdef.ZIP"))
+    XCTAssertNil(ChatWire.attachment("2026-12-02/0123456789abcdef.abcdefghijk"))
+    XCTAssertNil(ChatWire.attachment("2026-12-02/0123456789abcdef.zip/../x"))
+  }
+
+  /// The sizes match the Cockpit web chat's `attachmentSize` (cockpit_core.js), worked by hand from its rules.
+  func testFileSizesReadAsTheWebChatWritesThem() {
+    XCTAssertEqual(ChatWire.sizeLabel(0), "0 B")
+    XCTAssertEqual(ChatWire.sizeLabel(999), "999 B")
+    XCTAssertEqual(ChatWire.sizeLabel(34_400), "34 KB")
+    XCTAssertEqual(ChatWire.sizeLabel(999_499), "999 KB")
+    XCTAssertEqual(ChatWire.sizeLabel(2_000_000), "2 MB")
+    XCTAssertEqual(ChatWire.sizeLabel(2_450_000), "2.5 MB")
+    XCTAssertEqual(ChatWire.sizeLabel(100_000_000), "100 MB")
+    XCTAssertEqual(ChatWire.sizeLabel(1_200_000_000), "1.2 GB")
+  }
+
   /// #633, story 1125: a document the Cockpit minted (Cockpit story 167) is served and drawn as a file row.
   func testADeliveredDocumentIsAFileRowNamedFromTheMessage() {
     let pdf = "2026-11-21/0123456789abcdef.pdf"
@@ -380,7 +433,7 @@ final class ChatTests: XCTestCase {
     XCTAssertEqual(ChatWire.attachment("2026-11-21/0123456789abcdef.txt"), .document(ext: "txt", label: "Text"))
     XCTAssertEqual(
       ChatWire.attachment("2026-11-21/0123456789abcdef.xlsx"), .document(ext: "xlsx", label: "Excel spreadsheet"))
-    XCTAssertNil(ChatWire.attachment("2026-11-21/0123456789abcdef.zip"))
+    XCTAssertEqual(ChatWire.attachment("2026-11-21/0123456789abcdef.zip"), .file(ext: "zip", label: "ZIP file"))
     XCTAssertNil(ChatWire.attachment("2026-11-21/0123456789abcdef.pdf.png/../x"))
     XCTAssertEqual(
       ChatWire.attachmentURL(pdf, cockpit: cockpit)?.absoluteString, "\(cockpit)/attachments/\(pdf)")

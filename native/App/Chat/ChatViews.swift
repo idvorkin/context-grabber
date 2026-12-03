@@ -1424,7 +1424,13 @@ private struct MessageBubble: View {
               ChatDocument(
                 url: url, name: ChatWire.documentName(ref, text: message.text), ext: ext, label: label,
                 message: message.id, logger: logger)
-            default:
+            case .file(let ext, let label):
+              // Story 1762 (#1605): a download, named and sized by the Cockpit, never drawn as a picture.
+              ChatDocument(
+                url: url, name: ChatWire.fileName(ref, files: message.attachmentFiles), ext: ext,
+                label: ChatWire.fileDetail(label, bytes: message.attachmentFiles[ref]?.bytes), message: message.id,
+                logger: logger)
+            case .image, nil:
               ChatImage(url: url, message: message.id, board: message.board, chat: chat, logger: logger)
             }
           }
@@ -1539,7 +1545,7 @@ private struct ChatDocument: View {
     VStack(alignment: .leading, spacing: 4) {
       Button(action: open) {
         HStack(spacing: 10) {
-          Image(systemName: ext == "pdf" ? "doc.richtext" : "doc.text").font(.title2).foregroundStyle(.secondary)
+          Image(systemName: Self.symbol(ext)).font(.title2).foregroundStyle(.secondary)
           VStack(alignment: .leading, spacing: 2) {
             Text(name).font(.callout).lineLimit(2).multilineTextAlignment(.leading)
             Text(label).font(.caption).foregroundStyle(.secondary)
@@ -1558,6 +1564,15 @@ private struct ChatDocument: View {
       if let problem { BugProblemView(problem: problem, logger: logger) }
     }
     .quickLookPreview($preview)
+  }
+
+  /// A document's own symbol; a download (story 1762) a plain file.
+  static func symbol(_ ext: String) -> String {
+    switch ext {
+    case "pdf": return "doc.richtext"
+    case "txt", "docx", "xlsx", "pptx": return "doc.text"
+    default: return "doc"
+    }
   }
 
   private func open() {
