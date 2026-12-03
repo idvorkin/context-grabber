@@ -4,7 +4,7 @@ Igor stays on development builds (2026-11-22). This is the whole loop in one pla
 the over-the-air build and the watcher that makes one after each merge batch, signing and its renewal, adding a
 device, and what would make it faster. The test ladder that comes before any of this is [TESTING.md](TESTING.md);
 TestFlight, the lane beside these, is its "TestFlight" section. Device ids never go in the repository (it is public):
-they live in the gitignored `scripts/native/phone-udid.local` and `scripts/native/ipad-udid.local`, or `DEVICE` / `IPAD`
+they live in the gitignored `scripts/native/phone-udid.local` and `scripts/native/ipad-udid.local`, or `DEVICE`
 in the environment for the cable install (`just ota` reads only the file; `pull-logs` needs no ids: BugKit's pull-reports.sh finds each paired iPhone and iPad itself).
 
 While the whiteboard work is in progress (Igor, 2026-11-22), nothing is deployed to the iPhone: the iPad only.
