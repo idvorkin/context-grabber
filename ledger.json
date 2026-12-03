@@ -64,18 +64,32 @@
    "until": "2026-12-04T01:06:06Z"
   },
   {
-   "id": 1775,
+   "id": 1777,
    "journey": "02-larry.md",
-   "branch": "native/watch-stuck-count",
-   "at": 1796263670.978394,
-   "until": "2026-12-04T02:07:50Z"
+   "branch": "native/watch-story-wording",
+   "at": 1796274339.0788832,
+   "until": "2026-12-04T05:05:39Z"
   },
   {
-   "id": 1776,
+   "id": 1778,
    "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796266053.427024,
-   "until": "2026-12-04T02:47:33Z"
+   "branch": "native/watch-story-wording",
+   "at": 1796274339.0788832,
+   "until": "2026-12-04T05:05:39Z"
+  },
+  {
+   "id": 1779,
+   "journey": "02-larry.md",
+   "branch": "native/watch-story-wording",
+   "at": 1796274339.0788832,
+   "until": "2026-12-04T05:05:39Z"
+  },
+  {
+   "id": 1780,
+   "journey": "02-larry.md",
+   "branch": "native/watch-story-wording",
+   "at": 1796274339.0788832,
+   "until": "2026-12-04T05:05:39Z"
   }
  ]
 }
