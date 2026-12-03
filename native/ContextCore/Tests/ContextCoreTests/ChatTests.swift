@@ -448,6 +448,19 @@ final class ChatTests: XCTestCase {
     XCTAssertEqual(ChatWire.documentName(pdf, text: ""), "0123456789abcdef.pdf")
   }
 
+  /// Story 1766: the local copy's name is one path component the file system takes.
+  func testADeliveredFilesLocalCopyHasAUsableName() {
+    let ref = "2026-12-02/0123456789abcdef.m4a"
+    XCTAssertEqual(ChatWire.localName(ref, name: "Trip.m4a"), "Trip.m4a")
+    XCTAssertEqual(ChatWire.localName(ref, name: "Q3/Q4: notes.m4a"), "Q3-Q4- notes.m4a")
+    XCTAssertEqual(ChatWire.localName(ref, name: "../../x.m4a"), "..-..-x.m4a")
+    XCTAssertEqual(ChatWire.localName(ref, name: "a\u{0}b.m4a"), "a-b.m4a")
+    let tooLong = String(repeating: "語", count: 100) + ".m4a"
+    for unusable in [nil, "", ".", "..", tooLong] {
+      XCTAssertEqual(ChatWire.localName(ref, name: unusable), "0123456789abcdef.m4a")
+    }
+  }
+
   /// Story 1126: a fetch that can't open says why; a good one says nothing.
   func testADocumentThatCannotBeFetchedSaysWhy() {
     XCTAssertNil(ChatWire.documentProblem(name: "Lease.pdf", status: 200, bytes: 10))

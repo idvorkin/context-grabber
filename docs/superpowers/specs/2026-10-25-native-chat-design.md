@@ -553,7 +553,9 @@ GIF, WebP, HEIC) is drawn as one: no other file ever shows as a broken picture.
 document) shows as a download row of the same shape: a plain file symbol, the name its sender gave it, and its kind
 and size (*ZIP file · 2.4 MB*). Tapping it fetches the file and opens the system's preview, where it can be shared or
 saved even when it can't be shown; a fetch that fails leaves the same copyable problem as a document. When the
-Cockpit doesn't say the file's name, the row says *File* and the extension's kind, with no size. A message from
+Cockpit doesn't say the file's name, the row says *File* and the extension's kind, with no size. The copy that opens, and is shared or saved, keeps the
+row's name; characters a file name can't hold become dashes, and a file with no name, or one that can't be used, takes
+the name the Cockpit minted, with its extension. Two files of one name never replace each other. A message from
 before this change looks as it did.
 
 **A new chat** (#536). Igor, 2026-10-26: *"for the Plus, why don't we just make that a new chat versus having its own

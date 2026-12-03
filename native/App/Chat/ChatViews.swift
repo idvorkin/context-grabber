@@ -1421,13 +1421,15 @@ private struct MessageBubble: View {
           if let url = ChatWire.attachmentURL(ref, cockpit: chat.cockpit) {
             switch ChatWire.attachment(ref) {
             case .document(let ext, let label):
+              let name = ChatWire.documentName(ref, text: message.text)
               ChatDocument(
-                url: url, name: ChatWire.documentName(ref, text: message.text), ext: ext, label: label,
-                message: message.id, logger: logger)
+                url: url, ref: ref, name: name, localName: ChatWire.localName(ref, name: name), ext: ext,
+                label: label, message: message.id, logger: logger)
             case .file(let ext, let label):
               // Story 1762 (#1605): a download, named and sized by the Cockpit, never drawn as a picture.
               ChatDocument(
-                url: url, name: ChatWire.fileName(ref, files: message.attachmentFiles), ext: ext,
+                url: url, ref: ref, name: ChatWire.fileName(ref, files: message.attachmentFiles),
+                localName: ChatWire.localName(ref, name: message.attachmentFiles[ref]?.name), ext: ext,
                 label: ChatWire.fileDetail(label, bytes: message.attachmentFiles[ref]?.bytes), message: message.id,
                 logger: logger)
             case .image, nil:
@@ -1532,7 +1534,9 @@ private struct PendingBubble: View {
 /// preview, with a copyable problem under it when the fetch fails.
 private struct ChatDocument: View {
   let url: URL
+  let ref: String
   let name: String
+  let localName: String
   let ext: String
   let label: String
   let message: String
@@ -1592,10 +1596,10 @@ private struct ChatDocument: View {
       var reason = ChatWire.documentProblem(name: name, status: status, bytes: data.count, error: failure)
       var local: URL?
       if reason == nil {
-        // A folder per message, so two files of one name never meet, and the preview shows the file's own name.
+        // A folder per ref, so two files of one name never meet, and the preview shows the file's own name.
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("chat-files", isDirectory: true)
-          .appendingPathComponent(message, isDirectory: true)
-        let file = folder.appendingPathComponent(name)
+          .appendingPathComponent(ref, isDirectory: true)
+        let file = folder.appendingPathComponent(localName)
         do {
           try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
           try data.write(to: file, options: .atomic)

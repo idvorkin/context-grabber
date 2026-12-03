@@ -409,6 +409,19 @@ public enum ChatWire {
     files[ref]?.name ?? "File"
   }
 
+  /// The name a delivered file's copy on this device takes: `name`, each `/`, `:` and control character a dash, else
+  /// the name the Cockpit minted when there is none, it is a dot path, or it is too long to be a file's (story 1766).
+  public static func localName(_ ref: String, name: String?) -> String {
+    let minted = String(ref.split(separator: "/").last ?? Substring(ref))
+    var safe = String.UnicodeScalarView()
+    for c in (name ?? "").unicodeScalars {
+      safe.append(c == "/" || c == ":" || c.value < 32 || c.value == 127 ? "-" : c)
+    }
+    let local = String(safe)
+    guard !local.isEmpty, local != ".", local != "..", local.utf8.count <= 200 else { return minted }
+    return local
+  }
+
   /// A download row's second line: its kind, and its size when the Cockpit gives one (*ZIP file · 2.4 MB*).
   public static func fileDetail(_ label: String, bytes: Int?) -> String {
     guard let bytes else { return label }
@@ -437,7 +450,7 @@ public enum ChatWire {
     #endif
   }
 
-  /// The name a delivered document shows and opens under: the message's first line when that is a file name of the
+  /// The name a delivered document shows, and opens under (`localName`): the message's first line when that is a file name of the
   /// same type (the phone sends the name first, `ChatSend.text(for:)`), else the name the Cockpit minted.
   public static func documentName(_ ref: String, text: String) -> String {
     let minted = String(ref.split(separator: "/").last ?? Substring(ref))
