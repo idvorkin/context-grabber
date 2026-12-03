@@ -32,8 +32,7 @@ context-grabber-9d1). POST
 /whiteboard/events takes the events a tap on one of his controls sends at once (stories 845, 846). GET /fake/ops says
 what each board message reported back (its rev and op_result) and every events post. Every request is a JSON line in
 REPORT.
-POST /attachments takes pictures, PDFs and plain text, and answers anything else as the Cockpit does (400, #633; Cockpit
-story 167, whose Word, Excel and PowerPoint files this stand-in doesn't tell apart, so refuses).
+See docs/TESTING.md (GRABBER_CHAT_URL) for POST /attachments upload support in this fixture.
 FAKE_COCKPIT_NEW_DELAY=<seconds> holds each POST /chat that long first, so a new chat's waiting state can be seen.
 POST /chat/move {"thread", "message_id"} moves one of Igor's messages to a new thread, leaving a system row with moved_to
 where it was (404 for no such message, 409 for one of Larry's), and Larry answers it there.
@@ -46,7 +45,7 @@ the board offers Interrupt past 20 (stories 777, 805). POST /fake/board-stuck {"
 work for one thread and one picture: the newest board thread becomes one that marks (Igor's messages on it marked done,
 and Larry's answers there marking his picture done), and its next picture is held n seconds before the Cockpit takes
 it, so a test can see *Larry hasn't got the picture* and Retry (stories 775, 802).
-Thread igor2-88g.593 is one Larry marks as looking done (#599). Thread igor2-88g.1268 is the pinned one, listed with no messages and refusing an archive (#598). By default this is a Cockpit with no skill threads (story 516). POST /fake/file-thread adds igor2-88g.633, titled The lease, whose one message from Igor carries a one-page PDF (story 1125). POST /fake/skill-thread is a test's way to add one (#632, cockpit#90), igor2-88g.632: pinned under Larry's, listed with no messages, refusing an archive, its replies from "idvorkin"; a message saying "fail" gets a failure row instead, with Igor's messages marked done either way, as on the Cockpit. Thread igor2-88g.592 holds one picture from Larry, all white and twice as tall as wide: on an iPhone it fills the
+Thread igor2-88g.593 is one Larry marks as looking done (#599). Thread igor2-88g.1268 is the pinned one, listed with no messages and refusing an archive (#598). By default this is a Cockpit with no skill threads (story 516). POST /fake/file-thread adds igor2-88g.633, titled The lease, whose one message from Igor carries a one-page PDF (story 1125). POST /fake/mixed-file-thread adds igor2-88g.1605, titled Trip files, one message from Larry with a picture, that PDF and a download named Trip.zip, 2.4 MB, in its attachment_files (story 1762). POST /fake/skill-thread is a test's way to add one (#632, cockpit#90), igor2-88g.632: pinned under Larry's, listed with no messages, refusing an archive, its replies from "idvorkin"; a message saying "fail" gets a failure row instead, with Igor's messages marked done either way, as on the Cockpit. Thread igor2-88g.592 holds one picture from Larry, all white and twice as tall as wide: on an iPhone it fills the
 full-size view, under its Done (story 306).
 Threads igor2-88g.603 and .604 hold the same picture from a whiteboard: board-603 (the UI test makes it with GRABBER_BOARD_FIXTURE) and board-gone-603, which no device has (stories 317, 319, #603).
 Thread igor2-88g.1454 is the web ink board's: its board is ink-board-1454, which only the Cockpit's /ink page draws (story 569, #1454).
@@ -206,7 +205,11 @@ MINIMAL_PDF = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<<
                b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n")
 LEASE_PDF = "2026-11-21/0000000000000633.pdf"
 
-ATTACHMENT_TYPES = {"png": "image/png", "pdf": "application/pdf", "txt": "text/plain; charset=utf-8"}
+ATTACHMENT_TYPES = {"png": "image/png", "pdf": "application/pdf", "txt": "text/plain; charset=utf-8",
+                    "zip": "application/octet-stream"}
+# Story 1762 (#1605): a file the Cockpit keeps as a download, with the name and size its row's attachment_files gives.
+TRIP_ZIP = "2026-12-02/0000000000001605.zip"
+TRIP_ZIP_BYTES = b"PK\x05\x06" + b"\x00" * 18
 
 
 def now():
@@ -1058,6 +1061,17 @@ class Handler(BaseHTTPRequestHandler):
                 IMAGES[LEASE_PDF] = MINIMAL_PDF
                 THREADS["igor2-88g.633"] = {"title": "The lease", "seen": "", "messages": [
                     row("igor2-88g.633", "igor", "Lease.pdf\n\nread page 3", attachments=[LEASE_PDF])]}
+            return self._json(200, {"ok": True})
+        if path == "/fake/mixed-file-thread":
+            # Story 1762 (#1605): a picture, a PDF and a download in one message, as the Cockpit's GET /chat rows
+            # carry it since cockpit 586e312 (attachment_files for the download only).
+            with LOCK:
+                IMAGES[LEASE_PDF] = MINIMAL_PDF
+                IMAGES[TRIP_ZIP] = TRIP_ZIP_BYTES
+                r = row("igor2-88g.1605", "larry", "Here are the trip files",
+                        attachments=[WHITE_PICTURE, LEASE_PDF, TRIP_ZIP])
+                r["attachment_files"] = {TRIP_ZIP: {"name": "Trip.zip", "bytes": 2_400_000}}
+                THREADS["igor2-88g.1605"] = {"title": "Trip files", "seen": "", "messages": [r]}
             return self._json(200, {"ok": True})
         if path == "/fake/skill-thread":
             with LOCK:

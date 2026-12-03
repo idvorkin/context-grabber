@@ -94,10 +94,13 @@ final class FoundationLiteTests: XCTestCase {
   }
 
   func testAttachmentRefMatchesTheRegex() {
-    let regex = #"^\d{4}-\d{2}-\d{2}/[0-9a-f]{16}\.(png|jpg|gif|webp|pdf|txt|docx|xlsx|pptx)$"#
+    let regex = #"^\d{4}-\d{2}-\d{2}/[0-9a-f]{16}\.[a-z0-9]{1,10}$"#
     for ref in [
       "2026-11-23/0123456789abcdef.png", "2026-11-23/0123456789abcdef.pptx", "2026-11-23/0123456789ABCDEF.png",
       "2026-11-23/0123456789abcde.png", "2026-11-23/0123456789abcdef.exe", "2026-11-23/0123456789abcdef.png.png",
+      "2026-11-23/0123456789abcdef.ZIP", "2026-11-23/0123456789abcdef.abcdefghij",
+      "2026-11-23/0123456789abcdef.abcdefghijk",
+      "2026-11-23/0123456789abcdef.m4a",
       "26-11-23/0123456789abcdef.png", "2026-11-23/0123456789abcdef.", "x2026-11-23/0123456789abcdef.png", "",
     ] {
       XCTAssertEqual(LiteText.isAttachmentRef(ref), ref.range(of: regex, options: .regularExpression) != nil, ref)

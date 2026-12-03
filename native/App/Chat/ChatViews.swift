@@ -1421,10 +1421,18 @@ private struct MessageBubble: View {
           if let url = ChatWire.attachmentURL(ref, cockpit: chat.cockpit) {
             switch ChatWire.attachment(ref) {
             case .document(let ext, let label):
+              let name = ChatWire.documentName(ref, text: message.text)
               ChatDocument(
-                url: url, name: ChatWire.documentName(ref, text: message.text), ext: ext, label: label,
-                message: message.id, logger: logger)
-            default:
+                url: url, ref: ref, name: name, localName: ChatWire.localName(ref, name: name), ext: ext,
+                label: label, message: message.id, logger: logger)
+            case .file(let ext, let label):
+              // Story 1762 (#1605): a download, named and sized by the Cockpit, never drawn as a picture.
+              ChatDocument(
+                url: url, ref: ref, name: ChatWire.fileName(ref, files: message.attachmentFiles),
+                localName: ChatWire.localName(ref, name: message.attachmentFiles[ref]?.name), ext: ext,
+                label: ChatWire.fileDetail(label, bytes: message.attachmentFiles[ref]?.bytes), message: message.id,
+                logger: logger)
+            case .image, nil:
               ChatImage(url: url, message: message.id, board: message.board, chat: chat, logger: logger)
             }
           }
@@ -1522,11 +1530,12 @@ private struct PendingBubble: View {
   }
 }
 
-/// A delivered document (#633, spec "A delivered file in the thread"): a row that fetches it and opens the system's
-/// preview, with a copyable problem under it when the fetch fails.
+/// Documents and opaque downloads share Quick Look and a copyable fetch error (#633, #1605).
 private struct ChatDocument: View {
   let url: URL
+  let ref: String
   let name: String
+  let localName: String
   let ext: String
   let label: String
   let message: String
@@ -1539,7 +1548,7 @@ private struct ChatDocument: View {
     VStack(alignment: .leading, spacing: 4) {
       Button(action: open) {
         HStack(spacing: 10) {
-          Image(systemName: ext == "pdf" ? "doc.richtext" : "doc.text").font(.title2).foregroundStyle(.secondary)
+          Image(systemName: Self.symbol(ext)).font(.title2).foregroundStyle(.secondary)
           VStack(alignment: .leading, spacing: 2) {
             Text(name).font(.callout).lineLimit(2).multilineTextAlignment(.leading)
             Text(label).font(.caption).foregroundStyle(.secondary)
@@ -1560,6 +1569,15 @@ private struct ChatDocument: View {
     .quickLookPreview($preview)
   }
 
+  /// A document's own symbol; a download (story 1762) a plain file.
+  static func symbol(_ ext: String) -> String {
+    switch ext {
+    case "pdf": return "doc.richtext"
+    case "txt", "docx", "xlsx", "pptx": return "doc.text"
+    default: return "doc"
+    }
+  }
+
   private func open() {
     loading = true
     problem = nil
@@ -1577,10 +1595,10 @@ private struct ChatDocument: View {
       var reason = ChatWire.documentProblem(name: name, status: status, bytes: data.count, error: failure)
       var local: URL?
       if reason == nil {
-        // A folder per message, so two files of one name never meet, and the preview shows the file's own name.
+        // Keep distinct attachments with the same display name from replacing one another.
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("chat-files", isDirectory: true)
-          .appendingPathComponent(message, isDirectory: true)
-        let file = folder.appendingPathComponent(name)
+          .appendingPathComponent(ref, isDirectory: true)
+        let file = folder.appendingPathComponent(localName)
         do {
           try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
           try data.write(to: file, options: .atomic)

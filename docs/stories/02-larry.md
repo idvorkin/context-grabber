@@ -4909,3 +4909,95 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** the face shows 2
 - **When:** I open *Decisions* on the watch and it lists 1
 - **Then:** the face shows 1; a slow read that began before a newer count changes nothing
+
+---
+
+### User Story 1762:
+
+- **Summary:** A named download shows its name, kind and size in chat
+- **Status:** native app only. Implemented in [96869a9b9](https://github.com/idvorkin/context-grabber/commit/96869a9b9). Verified by `ChatTests` on the host and by `ChatFileUITests` on the iPhone 17 simulator (rung 2, *Trip.zip, ZIP file · 2.4 MB* on [e0689d6bb](https://github.com/idvorkin/context-grabber/commit/e0689d6bb)). Larry built and tested wasm on `96869a9b9`.
+- **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
+- **Spec:** [Native chat — Any other file](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Igor, reading a thread where a zip, an audio file or a Pages document was shared
+- **I want** it shown as a file with its name and size
+- **so that** a file the Cockpit can't preview still reaches me and never draws as a broken picture
+
+#### Acceptance Criteria:
+- **Scenario:** A file the Cockpit kept as a download
+- **Given:** a message whose attachment is a kind the Cockpit doesn't preview, and the Cockpit names it *Trip.zip*, 2.4 MB
+- **When:** the thread shows it
+- **Then:** a file row reads *Trip.zip* and *ZIP file · 2.4 MB*
+
+### User Story 1767:
+
+- **Summary:** Only a picture's own kind draws as a picture
+- **Status:** native app only. Implemented in [96869a9b9](https://github.com/idvorkin/context-grabber/commit/96869a9b9). Classification and reference validation are covered by `ChatTests` and `FoundationLiteTests` on the host. `ChatFileUITests` on the iPhone 17 simulator (rung 2, [e0689d6bb](https://github.com/idvorkin/context-grabber/commit/e0689d6bb)) captured the mixed message and checked its two file rows.
+- **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
+- **Spec:** [Native chat — Any other file](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Igor, reading a message that mixes pictures and other files
+- **I want** only the pictures drawn as pictures
+- **so that** no other file shows as a broken picture
+
+#### Acceptance Criteria:
+- **Scenario:** Only pictures draw as pictures
+- **Given:** a message with a PNG, a PDF and a zip
+- **When:** the thread shows it
+- **Then:** the PNG is a picture, the PDF a document row and the zip a download row
+
+### User Story 1768:
+
+- **Summary:** A download the Cockpit doesn't name still shows as a row
+- **Status:** native app only: implemented in [96869a9b9](https://github.com/idvorkin/context-grabber/commit/96869a9b9); verified by `ChatTests` (host)
+- **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
+- **Spec:** [Native chat — Any other file](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Igor, reading a thread with a file whose name didn't come with it
+- **I want** a row for it all the same
+- **so that** a missing name never hides the file
+
+#### Acceptance Criteria:
+- **Scenario:** The Cockpit doesn't name the file
+- **Given:** a message whose zip has no name from the Cockpit
+- **When:** the thread shows it
+- **Then:** the row reads *File* and *ZIP file*, with no size
+
+### User Story 1769:
+
+- **Summary:** Tapping a download opens it in the system's preview
+- **Status:** native app only. Implemented in [96869a9b9](https://github.com/idvorkin/context-grabber/commit/96869a9b9) with local storage updated in [ba2f19da5](https://github.com/idvorkin/context-grabber/commit/ba2f19da5). Story 1125 covers opening a PDF in the system preview. Opening and sharing or saving a download on the phone remain unverified.
+- **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
+- **Spec:** [Native chat — Any other file](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Igor, reading a thread with a download row
+- **I want** to open the file from its row
+- **so that** I can read, share or save it
+
+#### Acceptance Criteria:
+- **Scenario:** A download is tapped
+- **Given:** a download row for *Trip.zip*, which the Cockpit still has
+- **When:** I tap the row
+- **Then:** the file is fetched and the preview opens it as *Trip.zip*, to share or save
+
+### User Story 1770:
+
+- **Summary:** A download whose name can't be a file name still opens
+- **Status:** native app only. Implemented in [ba2f19da5](https://github.com/idvorkin/context-grabber/commit/ba2f19da5). `ChatTests` on the host covers slashes, colons, dot paths, control characters, long names and missing names. The resulting copy in the phone's preview remains unverified.
+- **Issues:** [#1605](https://github.com/idvorkin/context-grabber/issues/1605)
+- **Spec:** [Native chat — Any other file](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Igor, opening a download with an odd name, or none
+- **I want** its copy on the phone to take a name that works
+- **so that** the file opens, and a share or save keeps its type
+
+#### Acceptance Criteria:
+- **Scenario:** The name holds a slash
+- **Given:** a download row for *Q3/Q4 notes.zip*
+- **When:** I tap the row
+- **Then:** the preview opens it as *Q3-Q4 notes.zip*

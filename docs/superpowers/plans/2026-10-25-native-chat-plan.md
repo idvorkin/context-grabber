@@ -30,8 +30,9 @@ Title of a new thread: the note's first line, else the text's, else the link's s
 ## Reading (ContextCore `ChatWire`)
 
 `GET /chat` → summaries (`key, title, count, last_ts, last_who, last_text, unread, done, igor_receipt`).
-`GET /chat/<key>` → messages (`id, ts, who, text, source, attachments: [ref], board?, receipt {state, note}`).
-`POST /chat-seen {thread}` when a thread is opened. Images at `<cockpit>/attachments/<ref>`.
+`GET /chat/<key>` → [messages](../../../native/ContextCore/Sources/ContextCore/Chat/ChatWire.swift)
+decoded by `ChatMessage`. `POST /chat-seen {thread}` when a thread is opened.
+Attachments are served at `<cockpit>/attachments/<ref>`.
 
 A thread's screen merges the server's messages with this phone's outbox items for that thread whose id the server
 does not have yet (shown **Not sent yet**, or *Larry refused it*). A new thread not yet sent is a list row of its own, and so is an unsent message for a thread the list does not hold (#587).

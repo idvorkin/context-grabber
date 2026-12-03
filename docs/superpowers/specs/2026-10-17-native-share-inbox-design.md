@@ -42,10 +42,10 @@ shown on the card and made smaller if needed like any other. Closing the card, b
 no copy behind but the Inbox's. The card shows the file's name and size with a
 document icon, and *Start a chat* keeps it in the Inbox as it was, under its own name, without the card holding the
 whole file in memory. A file over 100 MB (the Cockpit's cap) is refused on the card before it is kept, saying its size
-and the cap; a file that cannot be read says why; both are selectable with *Copy*. The file goes to Larry the way a
-document attached in the chat goes, under its own name, so the Cockpit can keep a type it does not recognise as a
-download. A Cockpit that still refuses the type answers *The Cockpit can't take …*, and the file stays on the phone
-with *Send again*.
+and the cap; a file that cannot be read says why; both are selectable with *Copy*. The file goes to Larry under its
+own name through the [chat attachment flow](2026-10-25-native-chat-design.md#what-igor-sees), which also describes
+how the delivered file appears in the thread. A Cockpit that refuses the type answers *The Cockpit can't take …*,
+and the file stays on the phone with *Send again*.
 
 **The Inbox.** A launcher on the home screen, *Inbox*, with the number of items not yet sent to Larry on its tile. Its
 picture is the felt raccoon of the other tiles sliding an envelope and a photo into a blue mailbox with its flag

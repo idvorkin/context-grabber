@@ -529,13 +529,10 @@ with a file alone. It waits on the phone and lands once like any message.
 Limits are said when the file is picked, in a copyable problem, and the draft stays as it was: over 100 MB (the Cockpit's
 limit, raised from 10 MB on 2026-11-24, #1426), empty, or unreadable. Nothing is sent and the original file is untouched.
 
-**A file the Cockpit won't take.** Since 2026-11-20 the Cockpit takes PDFs, plain text, and Word, Excel and PowerPoint
-files as well as pictures, judging each by what it holds rather than by its name (Cockpit story 167). Other types, such
-as a zip, a web page or a Pages file, depend on the Cockpit: under #1605 it keeps a type it does not recognise as a
-download, and a Cockpit without that change refuses it. A file it refuses stays on the phone in
-the thread (or under *Not sent yet* for a new chat), and a copyable problem names the file and gives the Cockpit's own
-reason, with *Send again* beside it. *Send again* tries the same message once more, so once the Cockpit takes files
-nothing needs picking again. A file stays until it is delivered or Igor deletes it. In a new chat whose first message
+**A file the Cockpit won't take.** An older Cockpit can still refuse a file because of its type. A file it refuses stays
+on the phone in the thread (or under *Not sent yet* for a new chat). A copyable problem names the file and gives the
+Cockpit's own reason, with *Send again* beside it. *Send again* tries the same message once more, so once the Cockpit
+takes files nothing needs picking again. A file stays until it is delivered or Igor deletes it. In a new chat whose first message
 is a refused file, the bar says the file stays under *Not sent yet* and that a new message starts a separate chat
 without it. If the phone can no longer read the kept file, the problem says that instead and offers no *Send again*:
 no request went, and picking it again is the only way on.
@@ -546,8 +543,22 @@ name, as the phone sends it; otherwise the name the Cockpit gave it) and what it
 *Excel spreadsheet* or *PowerPoint presentation*. Tapping the row fetches the file from the Cockpit, with a spinner on
 the row while it comes, and opens it in the system's preview, where it can be read, shared or saved. A file that
 can't be fetched (the Cockpit away, or the file gone from it) leaves a copyable problem under the row giving the reason
-and the address, and the row can be tapped again. A picture is still drawn as a picture; an attachment that is neither
-a picture nor a document the Cockpit makes shows nothing, as before.
+and the address, and the row can be tapped again. A picture is still drawn as a picture, and only a picture's own kind (PNG, JPEG,
+GIF, WebP, HEIC) is drawn as one: no other file ever shows as a broken picture.
+
+**Any other file** (#1605). A zip, an audio file or a Pages document the Cockpit kept as a download shows as a row
+with a plain file symbol, the name from the Cockpit, and its kind and size (*ZIP file · 2.4 MB*, in decimal units).
+A `.bin` download has the kind *File*. If the name is missing, blank or supplied in a format other than text, the
+title says *File* and the size is omitted. If only the size is missing or invalid, the row keeps the name and kind.
+The other attachments in the message still show. Invalid attachment references, including paths that try to leave
+the attachments directory, produce no row.
+
+Tapping the row fetches the file and opens the system's preview, where it can be shared or saved even when the
+system has no preview for its contents. A failed fetch or local write leaves the same copyable problem as a
+document. The row keeps the Cockpit's display name. For the local copy, slashes, colons and ASCII control characters
+become dashes. When the name is missing, too long or consists of a single dot or two dots, the copy uses the
+Cockpit's stored name with its extension. Different attachments with the same display name open as separate local
+copies.
 
 **A new chat** (#536). Igor, 2026-10-26: *"for the Plus, why don't we just make that a new chat versus having its own
 input dialog? That's probably a better UI."* The **+** opens an empty thread titled *New chat*, with the same bar every
@@ -1039,17 +1050,11 @@ Two small changes there (a PR to idvorkin-ai-tools/cockpit), before the phone ha
 - Messages from the phone are recognised as the phone's, alongside the page, the command line and Telegram.
 - A message or new thread resent with the same id is recognised as one already taken, as Larry's inbox does today.
 
-Files (#633) needed one more, built in the Cockpit on 2026-11-20 (cockpit-hdz, Cockpit story 167); a file of a kind
-it still doesn't take is refused and kept, as above:
-
-- The Cockpit's attachments accept PDFs and other documents, not only pictures, under the same limit as pictures (100 MB since 2026-11-24) and the same
-  rule that it names what it stores; a message can name one, Larry is told where it is, and asking for it returns it.
-  The file's own name reaches Larry in the message's words, and since #1605 goes beside the uploaded bytes too, from the
-  paperclip and the share card alike, so the Cockpit can keep a type it does not recognise as a download. The Cockpit's web page shows such an attachment as something
-  to open, not as a broken picture.
-
-Showing a delivered file in the phone's thread, as a row that opens it, followed that change (see *A delivered file in
-the thread*).
+For files (#633, #1605), the Cockpit recognises pictures, PDF, plain text, Word, Excel and PowerPoint by their
+contents. It keeps other file types as downloads under the same 100 MB limit. If one of these downloads claims a
+recognised extension, the Cockpit stores it as `.bin`. The paperclip and share card both send the original name
+alongside the file and put it in the message text for Larry. The Cockpit supplies the download's original name and
+size with the chat message. The Cockpit's web chat also offers the file as a download.
 
 *Send to new chat* needs the Cockpit to move one of Igor's messages, given its chat and its id, into a new chat made the
 way any new chat is, and answer with the new chat and its title; to refuse a message that isn't Igor's or was already
