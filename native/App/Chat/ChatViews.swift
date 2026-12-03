@@ -317,8 +317,12 @@ struct ChatListView: View {
       isPresented: Binding(get: { chat.linkThread != nil }, set: { if !$0 { chat.linkThread = nil } })
     ) {
       if let key = chat.linkThread {
-        ChatThreadView(chat: chat, voice: voice, key: key, title: chat.title(of: key), logger: logger)
+        ChatThreadView(chat: chat, voice: voice, key: key, title: chat.title(of: key), logger: logger).id(key)
       }
+    }
+    // Story 1784: Decisions, opened by its link.
+    .navigationDestination(isPresented: $chat.linkDecisions) {
+      ChatDecisionsView(chat: chat, voice: voice, logger: logger)
     }
     // Story 1714: a "New decision" alert's ask, its card first.
     .navigationDestination(

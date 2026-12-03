@@ -26,6 +26,8 @@ final class ChatModel: ObservableObject {
   /// The ask whose card is on screen now: nil while a chat opened from it covers it.
   var askOnScreen: String? { askScreenUp ? linkAsk : nil }
   var askScreenUp = false
+  /// Story 1784: Decisions, opened by its link, with nothing before it.
+  @Published var linkDecisions = false
   /// The + (#536): a new, empty thread is on screen, its first Send starts it.
   @Published var newChatOpen = false
   /// Which new chat is on screen: a fresh one replaces, in place, one whose first message has gone (#1578).
@@ -875,7 +877,34 @@ final class ChatModel: ObservableObject {
       "ui", ["action": "open_ask", "ask": id, "from": source, "list": listOnScreen, "thread": openThread ?? ""])
     var instant = Transaction()
     instant.disablesAnimations = true
-    withTransaction(instant) { linkAsk = id }
+    withTransaction(instant) {
+      linkDecisions = false
+      linkAsk = id
+    }
+  }
+
+  /// Bumped to bring Chat back to its list, whatever is open on it (the Larry widget's background).
+  @Published private(set) var listVisit = 0
+
+  /// The chat list with nothing over it.
+  func showList() {
+    leaveNewChatRoot()
+    newChatOpen = false
+    linkThread = nil
+    linkAsk = nil
+    linkDecisions = false
+    if !listOnScreen { listVisit += 1 }
+  }
+
+  /// Story 1784: Decisions, straight away, as `openAsk` opens an ask.
+  func openDecisions(from source: String) {
+    log.event("ui", ["action": "open_decisions", "from": source, "list": listOnScreen, "thread": openThread ?? ""])
+    var instant = Transaction()
+    instant.disablesAnimations = true
+    withTransaction(instant) {
+      linkAsk = nil
+      linkDecisions = true
+    }
   }
 
   /// The + (#536): an empty thread with the ordinary bar, not a sheet. `voice`: the button beside it (#637), the same
@@ -1027,7 +1056,12 @@ final class ChatModel: ObservableObject {
 
   private func handle(_ task: BGTask) {
     scheduleBackgroundCheck()
-    let check = Task { [weak self] in await self?.backgroundCheck() ?? false }
+    let check = Task { [weak self] in
+      let ok = await self?.backgroundCheck() ?? false
+      // The Larry widget's decisions too, whatever the chat list said, and after its notifications (story 1781).
+      await self?.decisions.refresh(reason: "background")
+      return ok
+    }
     task.expirationHandler = { check.cancel() }
     Task {
       task.setTaskCompleted(success: await check.value)
@@ -1093,6 +1127,7 @@ final class ChatNotificationDelegate: NSObject, UNUserNotificationCenterDelegate
   /// Story 1714: a "New decision" alert's tap opens that ask's card; one arriving shows unless that card is on screen.
   var openAsk: (@MainActor (String) -> Void)?
   var askOnScreen: (@MainActor () -> String?)?
+  var askArrived: (@MainActor () -> Void)?
 
   // The completion-handler forms, not the async ones: returning from an async one calls UIKit's completion off the main
   // thread, which raises "Call must be made on main thread" and kills the app on a tapped notification (#610).
@@ -1120,6 +1155,7 @@ final class ChatNotificationDelegate: NSObject, UNUserNotificationCenterDelegate
     let call = notification.request.content.userInfo["call"] != nil
     let ask = AskPush.askID(from: notification.request.content.userInfo)
     Task { @MainActor in
+      if ask != nil { askArrived?() }
       let askShown = ask != nil && ask == askOnScreen?()
       completion(call || askShown || (thread != nil && thread == onScreen?()) ? [] : [.banner, .list, .sound])
     }

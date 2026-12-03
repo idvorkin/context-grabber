@@ -147,6 +147,28 @@ final class AppLinkTests: XCTestCase {
     XCTAssertEqual(AppLink.link(for: .timer(TimerLink(start: true))), "grabbernative://timer?autostart=1")
   }
 
+  /// Stories 1782–1785: the Larry widget's own links.
+  func testTheWidgetsLinksReadBack() {
+    let targets: [LarryWidgetTarget] = [
+      .list, .newChat, .decisions, .ask(id: "igor2-88g.881"), .chat(thread: "a b&c/d"),
+    ]
+    for target in targets {
+      let link = AppLink.link(for: .larryWidget(target))
+      XCTAssertEqual(AppLink.parse(link), .init(route: .larryWidget(target), understood: true), link)
+    }
+    for link in ["larry", "larry?open=nowhere", "larry?open=chat", "larry?open=list&id=x"] {
+      XCTAssertEqual(
+        AppLink.parse("grabbernative://\(link)"), .init(route: .chat(thread: nil), understood: false), link)
+    }
+    XCTAssertFalse(AppLink.catalog.contains { $0.link.contains("larry") })
+  }
+
+  func testOrdinaryChatLinksAreNotTheWidgets() {
+    XCTAssertEqual(route("grabbernative://chat?thread=t"), .chat(thread: "t"))
+    XCTAssertEqual(route("grabbernative://inbox?thread=t"), .chat(thread: "t"))
+    XCTAssertFalse(AppLink.parse("grabbernative://chat?thread=t&from=widget").understood)
+  }
+
   /// #603: a chat picture's Jump to board. A board link runs something (the boards in front still move to it).
   func testAWhiteboardLinkNamesItsBoard() {
     XCTAssertEqual(route("grabbernative://whiteboard"), .whiteboard(board: nil))

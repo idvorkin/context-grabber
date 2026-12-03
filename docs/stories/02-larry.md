@@ -5072,6 +5072,131 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** it ends with a new chat
 - **Then:** opening the chat clears its unread count at the old list's age, and the new chat shows at the new read's age
 
+### User Story 1781:
+
+- **Summary:** My decisions and chats on a large widget
+- **Status:** built in 4c3615cfa; host-tested (LarryWidgetSnapshotTests); seen on the iPhone and iPad simulators, light and dark (LarryWidgetUITests); not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, looking at my iPhone or iPad home screen
+- **I want** to see the waiting decisions and my recent chats
+- **so that** I know whether Larry needs me without opening anything
+
+#### Acceptance Criteria:
+- **Scenario:** The large widget
+- **Given:** two decisions open, the Larry widget in its large size, and Grabber has just read the Cockpit
+- **When:** I look at the home screen
+- **Then:** it shows 2 decisions, the newest one's title, and up to four chats with who spoke last and how long ago, the unread ones marked
+
+### User Story 1782:
+
+- **Summary:** A chat on the widget opens that chat
+- **Status:** built in 4c3615cfa; host-tested; the tap and its link tested on the iPhone simulator, the link on the iPad's (LarryWidgetUITests); not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, seeing a chat on the Larry widget
+- **I want** a tap on it to open that chat
+- **so that** I never find my way there from a list
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping a chat
+- **Given:** the Larry widget showing a chat
+- **When:** I tap it
+- **Then:** that chat opens, and neither the chat list nor the home screen of Grabber shows on the way
+
+### User Story 1783:
+
+- **Summary:** The decision on the widget opens its card
+- **Status:** built in 4c3615cfa; the tap tested on the iPhone simulator (LarryWidgetUITests); not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, seeing the newest decision's title on the large Larry widget
+- **I want** a tap on it to open that decision
+- **so that** I can answer at once
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping the decision
+- **Given:** the large Larry widget showing a decision's title
+- **When:** I tap it
+- **Then:** that decision's card opens directly
+
+### User Story 1784:
+
+- **Summary:** The decisions count opens Decisions
+- **Status:** built in 4c3615cfa; host-tested; the tap tested on the iPhone simulator, the link on the iPad's (LarryWidgetUITests); not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, with decisions waiting
+- **I want** a tap on the widget's count to open Decisions
+- **so that** I see them all
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping Decisions
+- **Given:** the Larry widget on my home screen
+- **When:** I tap *Decisions*
+- **Then:** the Decisions screen opens, and the chat list never shows on the way
+
+### User Story 1785:
+
+- **Summary:** A new chat from the Larry widget
+- **Status:** built in 4c3615cfa; the tap tested on the iPhone simulator (LarryWidgetUITests); not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, with something to tell Larry
+- **I want** *New chat* on the Larry widget
+- **so that** I can start typing in one tap
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping New chat
+- **Given:** the Larry widget on my home screen
+- **When:** I tap *New chat*
+- **Then:** a new, empty chat opens directly, the keyboard up
+
+### User Story 1786:
+
+- **Summary:** The Larry widget never shows a made-up 0
+- **Status:** built in 4c3615cfa; host-tested (LarryWidgetSnapshotTests); not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, glancing at the Larry widget
+- **I want** an unknown or old count to look unknown or old
+- **so that** a 0 means no decisions wait
+
+#### Acceptance Criteria:
+- **Scenario:** An old 0
+- **Given:** the widget last read 0 decisions, over an hour ago
+- **When:** I look at it
+- **Then:** the count is a dash, and how long ago it was read shows in orange
+
+### User Story 1787:
+
+- **Summary:** A trimmed Larry widget in medium
+- **Status:** built in 4c3615cfa; host-tested; seen on the iPhone and iPad simulators, light and dark (LarryWidgetUITests); not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, with less room on a home screen
+- **I want** the Larry widget in its medium size
+- **so that** I still see the count and my top chats
+
+#### Acceptance Criteria:
+- **Scenario:** The medium widget
+- **Given:** the Larry widget in its medium size, with chats in the Cockpit
+- **When:** I look at the home screen
+- **Then:** it shows *New chat*, *Decisions* with its count, and two chats
 ---
 
 ### User Story 1762:

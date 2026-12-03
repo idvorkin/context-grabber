@@ -3,6 +3,7 @@
 
 import ContextCore
 import Foundation
+import SwiftUI
 
 extension AppModel {
   /// Chat: "<thread>|<text>" written in that thread as the compose bar would ("new|<text>" starts one).
@@ -53,6 +54,39 @@ extension AppModel {
   func openAsk(_ id: String, from source: String) {
     openInbox(from: source)
     chat.openAsk(id, from: source)
+  }
+
+  /// Stories 1782–1785: a tap on the Larry widget, in one update with no animation, so what it names is what comes up.
+  func openLarryWidget(_ target: LarryWidgetTarget, from source: String) {
+    var instant = Transaction()
+    instant.disablesAnimations = true
+    withTransaction(instant) {
+      switch target {
+      case .list:
+        openInbox(from: source)
+        chat.showList()
+      case .newChat:
+        chat.linkDecisions = false
+        newChat(from: source)
+      case .decisions:
+        openInbox(from: source)
+        chat.openDecisions(from: source)
+      case .ask(let id): openAsk(id, from: source)
+      case .chat(let thread): openWidgetChat(thread, from: source)
+      }
+    }
+  }
+
+  /// The chat already on screen, in the home window or Chat's own, stays as it is with what is being written in it.
+  private func openWidgetChat(_ thread: String, from source: String) {
+    if chat.openThread == thread, showInbox || windowHolding(.chat) {
+      log.event("ui", ["action": "open_chat", "from": source, "thread": thread, "already": true])
+      _ = bringForward(.chat, from: source)
+      return
+    }
+    chat.linkDecisions = false
+    chat.linkAsk = nil
+    openInbox(from: source, thread: thread)
   }
 
   /// #745, stories 734-735: whether the Mac's New Chat can open one without closing what is in front.

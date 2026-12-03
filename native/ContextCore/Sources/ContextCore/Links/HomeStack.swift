@@ -131,6 +131,11 @@ public enum HomeStack {
     guard let screen = Screen(route: route) else { return [.present(route)] }
     // #634: its own window comes forward, and whatever the home window shows stays.
     if ownWindow { return [.present(route)] }
+    // Stories 1782–1785: a widget's tap puts Chat up under what is in front, then takes that away, so home never shows.
+    if case .larryWidget = route {
+      let over = order.filter { up.contains($0) && $0.routeName != nil && $0 != .chat }
+      return [.showHomeWindow, .present(route)] + over.map(Step.close)
+    }
     if front(of: up) == screen {
       if screen == .call { return [.showHomeWindow, .present(route)] }
       // #1578, story 577: no multi-hop. Chat opens a new chat where it is, rather than closing and opening again.

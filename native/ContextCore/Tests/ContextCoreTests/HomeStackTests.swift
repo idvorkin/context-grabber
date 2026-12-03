@@ -171,6 +171,17 @@ final class HomeStackTests: XCTestCase {
       go(thread, up: [.chat]), [.showHomeWindow, .close(.chat), .wait(milliseconds: 700), .present(thread)])
   }
 
+  // Stories 1782–1785: a widget's tap never closes Chat or waits, whatever is in front.
+  func testAWidgetsTapPutsChatUpBeforeWhatIsInFrontGoes() {
+    let route = AppRoute.larryWidget(.decisions)
+    XCTAssertEqual(go(route, up: []), [.showHomeWindow, .present(route)])
+    XCTAssertEqual(go(route, up: [.chat]), [.showHomeWindow, .present(route)])
+    XCTAssertEqual(go(route, up: [.timer]), [.showHomeWindow, .present(route), .close(.timer)])
+    XCTAssertEqual(
+      go(route, up: [.timer, .today, .chat]), [.showHomeWindow, .present(route), .close(.timer), .close(.today)])
+    XCTAssertEqual(go(route, up: [.chat], ownWindow: true), [.present(route)])
+  }
+
   // #1578, story 577: no multi-hop. A new-chat link with Chat in front opens the new chat in place: Chat is not
   // closed, the home screen never shows, and nothing waits.
   func testANewChatLinkWithChatInFrontOpensItInPlace() {
