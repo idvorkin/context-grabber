@@ -339,9 +339,9 @@ tests).
 `native-run-device` needs the iPhone's hardware UDID: `DEVICE=<udid>`
 in the environment, or one line in `scripts/native/phone-udid.local`, which is gitignored because the repo is
 public (`xcrun devicectl list devices` shows the id). Without either it stops with a line saying so. `bugs-check`
-and `pull-logs` need no ids: BugKit's script finds every paired iPhone and iPad itself. Each pulled device's logs, reports and screenshots land in
-`~/tmp/agent/grabber-logs/<phone|ipad>/`. A device
-that is not plugged in or reachable is named and skipped. `native-run-device` builds under the Mac's one signing lock
+needs no ids. `pull-logs` reads the phone alone (`DEVICE=<id>` names another device, `just pull-logs ipad` the iPad in
+`ipad-udid.local`); its logs, reports and screenshots land in `~/tmp/agent/grabber-logs/<phone|ipad>/`. A device that
+is not reachable is named. `native-run-device` builds under the Mac's one signing lock
 (`~/tmp/agent/locks/xcode-signing.lock`, shared with every app and agent), so it waits while another signing build
 runs; run it bare, not inside another `lockf` on that lock. Its xcodebuild runs through BugKit's `signing-guard.sh`
 (bug-kit#53, from the pinned SwiftPM checkout): it waits while the Mac is locked rather than start a provisioning

@@ -68,6 +68,7 @@ echo "== iphone-17-pro: install failed: error 1"
 F
 cat >"$dir/pull" <<F
 #!/usr/bin/env bash
+echo "\$*" >"$dir/pulled"
 mkdir -p "$logs/ipad/logs"
 sleep 1; printf '{"sha":"%s","started":"%s","type":"session_start"}\n' "${want:0:8}" "\$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$logs/ipad/logs/grabber-29991231-235959.jsonl"
 F
@@ -81,6 +82,8 @@ if grep -q "\"device\":\"ipad\",\"sha\":\"$want\",\"kind\":\"network\"" "$dir/de
 if grep -q '"device":"phone"' "$dir/deploys2.jsonl"; then cp "$dir/deploys2.jsonl" "$out"; bad "a refused install isn't recorded"; else ok "a refused install isn't recorded"; fi
 has "deploy then checks the device's next session" "ipad: MATCH ${want:0:8}"
 exits "a deploy that matches exits as deploy-all did" 0
+# Story 1915: the check reads only the devices that took the build.
+if [ "$(cat "$dir/pulled")" = ipad ]; then ok "deploy reads only the device it installed on"; else bad "deploy reads only the device it installed on"; fi
 
 # Bead context-grabber-hb5y: plain `just deploy` (no options) under macOS's bash 3.2, where set -u fails on an empty
 # array; it must reach deploy-all with nothing after the app's name.

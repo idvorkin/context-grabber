@@ -158,6 +158,8 @@ native-test-host:
     scripts/native/test-ladder-report.sh
     # Story 1511 (context-grabber-yfsz): the build a device reports against the last install, and just deploy's ledger.
     scripts/native/test-device-build-check.sh
+    # Story 1915 (context-grabber-0um2): pull-logs reads only the device named, against a fake devicectl.
+    scripts/native/test-pull-logs.sh
     # Story 1311 (context-grabber-7xv6): the pen-latency lines read off the pulled logs.
     scripts/native/test-pen-latency.sh
     # Story 1625 (context-grabber-7xme): render-preview names the file as Xcode's project does, without Xcode.
@@ -378,10 +380,10 @@ board-ops *args:
 touch-fixture *args:
     swift run --quiet --package-path "{{justfile_directory()}}/native/ContextCore" touch-replay "$@"
 
-# Copy the native app's session logs, bug reports (with screenshots) and crash files from the phone and the iPad to
-# ~/tmp/agent/grabber-logs/<phone|ipad>/ (no ids: BugKit's pull-reports.sh finds every paired iPhone and iPad)
-pull-logs:
-    scripts/native/pull-logs.sh
+# Copy the native app's session logs, bug reports (with screenshots) and crash files to ~/tmp/agent/grabber-logs/<phone|ipad>/:
+# the phone's, or `just pull-logs ipad`, `just pull-logs phone ipad`, or one device by DEVICE=<id>. No other device is read.
+pull-logs *devices:
+    scripts/native/pull-logs.sh {{devices}}
 
 # Story 1311: the board's Pencil-to-frame latency lines from the pulled logs (just pull-logs first)
 pen-latency *args:

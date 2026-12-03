@@ -2366,3 +2366,20 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a lane leases its slot with `scripts/native/lease-slot.sh <branch>`, and the build and host lanes run its commands
 - **When:** no slot frees up before the wait ends, the lease returns nothing, or the path it returns is the main checkout; or a build or host lane is asked to run from the main checkout while it's on a branch other than main, or a detached HEAD
 - **Then:** `lease-slot.sh` prints nothing and exits non-zero with a message saying why, and the lane run refuses with a message naming the main checkout and saying to lease a slot; a run from the main checkout on main, such as the lead's `just deploy`, and any run from a slot go ahead as before
+
+### User Story 1915:
+
+- **Summary:** Pulling the logs reads only the device named
+- **Status:** not implemented
+- **Issues:** bead context-grabber-0um2 (since #1616 `just pull-logs` ignored `DEVICE`, read a paired iPad unasked, and a spare iPhone listed first took the phone's folder). Igor, 2026-12-02 (igor2-88g.2014, .2017), for Think a Card: the iPad is read only when asked for, into its own folder
+
+#### Use Case:
+- **As Igor,** with an iPhone, an iPad and sometimes a spare phone paired with the Mac
+- **I want** `just pull-logs` to read only the device it's told to, the phone when it's told nothing
+- **so that** one device's logs never pass for another's, and my iPad is left alone unless it's asked for
+
+#### Acceptance Criteria:
+- **Scenario:** A device is named, or none is
+- **Given:** a phone, an iPad and a spare iPhone are paired
+- **When:** `just pull-logs` runs with nothing named, with `ipad`, or with `DEVICE=<id>`
+- **Then:** only the phone, the configured iPad, or that device is read, and its logs, crashes and reports land in `phone/` or `ipad/` by its kind

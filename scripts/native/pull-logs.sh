@@ -1,20 +1,72 @@
 #!/usr/bin/env bash
-# Copies Grabber Native's session logs, bug reports (with their screenshots) and crash files from each reachable
-# iPhone and iPad to ~/tmp/agent/grabber-logs/<phone|ipad>/, through BugKit's shared pull-reports.sh (bug-kit #159,
-# story 049 there): --roles names each device phone or ipad, so device-build-check, pen-latency and deploy keep
-# reading the same folders. A device that is not reachable is named and skipped.
-# The script is the pinned BugKit's (SwiftPM's checkout beside native/Build), else BUG_KIT or ~/gits/bug-kit.
+# Copies Grabber Native's session logs, bug reports (with their screenshots) and crash files from the device named, and
+# no other, to ~/tmp/agent/grabber-logs/<phone|ipad>/ (story 1915, bead context-grabber-0um2).
+# Usage: pull-logs.sh [phone] [ipad]      nothing named: the phone
+#   DEVICE=<id> pull-logs.sh              that one device, into the folder its kind says
+# Ids: PHONE_ID / IPAD_ID, else the gitignored phone-udid.local / ipad-udid.local.
+# ponytail: copies itself, as Think a Card's recipe does, because BugKit's pull-reports.sh can't be told which device to
+# read; go back to it when it can.
 set -uo pipefail
-repo=$(cd "$(dirname "$0")/../.." && pwd -P) || exit 1
-script=""
-for kit in "$repo/native/Build/SourcePackages/checkouts/bug-kit" "${BUG_KIT:-$HOME/gits/bug-kit}"; do
-  if [ -x "$kit/scripts/pull-reports.sh" ] && grep -q -- '--roles' "$kit/scripts/pull-reports.sh"; then
-    script="$kit/scripts/pull-reports.sh"
-    break
-  fi
-done
-[ -n "$script" ] || {
-  echo "pull-logs: no BugKit 0.3.22+ pull-reports.sh (update ~/gits/bug-kit or set BUG_KIT, or build once the pin is 0.3.22+)" >&2
-  exit 69
+here=$(cd "$(dirname "$0")" && pwd)
+root=$HOME/tmp/agent/grabber-logs
+bundle=com.idvorkin.grabbernative
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+configured() {  # phone|ipad
+  local id
+  if [ "$1" = phone ]; then id=${PHONE_ID:-}; else id=${IPAD_ID:-}; fi
+  [ -n "$id" ] || id=$(tr -d '[:space:]' <"$here/$1-udid.local" 2>/dev/null)
+  [ -n "$id" ] || { echo "pull-logs: no id for the $1: set DEVICE=<id> or write it to scripts/native/$1-udid.local" >&2; return 1; }
+  echo "$id"
 }
-exec "$script" --roles --dest "$HOME/tmp/agent/grabber-logs" context-grabber
+
+copy() {  # device, source, destination
+  xcrun devicectl device copy from --device "$1" --domain-type appDataContainer --domain-identifier "$bundle" \
+    --source "$2" --destination "$3" --timeout 90 >/dev/null 2>"$tmp/err"
+}
+
+why() { grep -m1 -i error "$tmp/err" | cut -c1-140; }
+
+# A file or folder the app never made (no report or crash yet) is no failure; devicectl says 7000 for it.
+missing() { grep -q -i -E 'not.*(found|exist)|No such file|Failed to retrieve the file node' "$tmp/err"; }
+
+pull() {  # folder, device
+  local out=$root/$1 index=/dev/null name
+  mkdir -p "$out"
+  if copy "$2" Documents/bugs.jsonl "$tmp/bugs.jsonl"; then
+    cp -f "$tmp/bugs.jsonl" "$out/bugs.jsonl"; index=$out/bugs.jsonl
+  elif missing; then
+    echo "== $1: no report yet"
+  else
+    echo "== $1: not reachable ($(why))"; return 1
+  fi
+  if ! copy "$2" Documents/logs "$out/logs"; then echo "   $1: logs not copied ($(why))"; failed=1; fi
+  for name in bugs crashes; do
+    copy "$2" "Documents/$name" "$out/$name" || missing || { echo "   $1: $name not copied ($(why))"; failed=1; }
+  done
+  echo "== $1: $(ls "$out/logs" 2>/dev/null | wc -l | tr -d ' ') logs, $(ls "$out/crashes" 2>/dev/null | wc -l | tr -d ' ') crash files in ${out/#$HOME/~}"
+  tail -3 "$index" | jq -c '{reported_at, note: ((.note // "")[0:70]), log, screen}' 2>/dev/null || true
+  rm -f "$tmp/bugs.jsonl"
+}
+
+for word in "$@"; do
+  case $word in phone | ipad) ;; *) echo "pull-logs: name phone or ipad, not $word" >&2; exit 64 ;; esac
+done
+failed=0
+if [ -n "${DEVICE:-}" ]; then
+  if ! xcrun devicectl device info details --device "$DEVICE" --json-output "$tmp/details.json" >/dev/null 2>"$tmp/err"; then
+    echo "pull-logs: DEVICE $DEVICE: $(why)" >&2; exit 1
+  fi
+  case $(jq -r .result.hardwareProperties.deviceType "$tmp/details.json") in
+    iPhone) pull phone "$DEVICE" || failed=1 ;;
+    iPad) pull ipad "$DEVICE" || failed=1 ;;
+    *) echo "pull-logs: DEVICE $DEVICE is not an iPhone or iPad" >&2; exit 1 ;;
+  esac
+  exit "$failed"
+fi
+[ $# -gt 0 ] || set -- phone
+for folder in "$@"; do
+  id=$(configured "$folder") && pull "$folder" "$id" || failed=1
+done
+exit "$failed"
