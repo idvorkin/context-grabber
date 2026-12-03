@@ -905,6 +905,15 @@ launch named, and from nowhere if it named none. A phone or an iPad behaves as i
 his phone does, unless a launch names another address or nowhere, and such a launch keeps its own outbox, so what it
 leaves waiting never goes to Larry ([#680](2026-11-03-native-mac-app-design.md)).
 
+## Words not sent yet
+
+- Words in a chat's bar that were not sent, typed or spoken, are there on coming back to that chat: after Back, a link, a
+  decision, another chat, or the app closed and opened. Each chat has its own; no chat ever shows another's.
+- A new chat nothing was sent from keeps its words for the next new chat. Words written after its first message, before
+  Larry has it, belong to the thread that message starts.
+- Sent words, and words taken out, are gone. A picture or file not sent is not kept.
+- They stay on the device: not in the exported database, backups, reports' logs or the session log.
+
 ## Every post says which build sent it
 
 Larry should be able to answer *"am I running it?"* from the message alone (bead context-grabber-esw3, 2026-11-22: Igor
@@ -966,6 +975,7 @@ asked him to confirm the build and he couldn't tell; only board pictures said).
 - The list shows every Cockpit chat thread, Done folded the same as the Cockpit; opening one marks it read on both.
 - A thread the Cockpit gives a chip shows it on its row; one with a link offers *Open* and *Copy link* on a long press;
   without them the row is unchanged (#1564).
+- Words typed and not sent are back on returning to their chat, also after a relaunch, and in no other chat.
 - A message typed or dictated in a thread appears at once, reads **Not sent yet** offline, and reaches the Cockpit
   once when the network returns; Larry's reply appears in the open thread within seconds without a manual refresh.
 - Sharing a Safari link, a Notes text and a Photos image makes three new threads with sensible titles, in aeroplane

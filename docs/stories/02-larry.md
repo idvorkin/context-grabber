@@ -5827,3 +5827,71 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** the card says the chats could not be read, and the Cockpit is back
 - **When:** I tap *Retry*
 - **Then:** the chats are listed and my words are still in *Message*
+
+### User Story 1794:
+
+- **Summary:** A chat's unsent words are there when I come back to it
+- **Status:** not implemented
+- **Issues:** bead context-grabber-0gon (2026-12-03, found while testing the Larry widget: words typed and not sent were lost on leaving a chat)
+
+#### Use Case:
+- **As Igor,** writing to Larry in pieces between other things
+- **I want** what I typed in a chat to wait there until I send it
+- **so that** I never write the same thing twice
+
+#### Acceptance Criteria:
+- **Scenario:** Leaving and coming back
+- **Given:** words typed in a thread's bar and not sent
+- **When:** I go Back, look at another chat, and open the thread again
+- **Then:** the words are in its bar, and the other chat's bar never showed them
+
+### User Story 1795:
+
+- **Summary:** A new chat's unsent words wait for the next new chat
+- **Status:** not implemented
+- **Issues:** bead context-grabber-0gon (2026-12-03, found while testing the Larry widget: words typed and not sent were lost on leaving a chat)
+
+#### Use Case:
+- **As Igor,** writing to Larry in pieces between other things
+- **I want** what I began in a new chat kept apart from every thread
+- **so that** a thought I left is still there, and lands in no other chat
+
+#### Acceptance Criteria:
+- **Scenario:** A new chat left unsent
+- **Given:** words typed in a new chat nothing was sent from
+- **When:** I leave it, open a thread, then open a new chat
+- **Then:** the new chat has the words and the thread does not
+
+### User Story 1796:
+
+- **Summary:** Sent words don't come back
+- **Status:** not implemented
+- **Issues:** bead context-grabber-0gon (2026-12-03, found while testing the Larry widget: words typed and not sent were lost on leaving a chat)
+
+#### Use Case:
+- **As Igor,** writing to Larry in pieces between other things
+- **I want** a bar that is empty once its words are sent
+- **so that** I never send the same thing twice
+
+#### Acceptance Criteria:
+- **Scenario:** Sending a kept message
+- **Given:** a thread whose bar holds words kept from before
+- **When:** I send them, leave and come back
+- **Then:** the bar is empty
+
+### User Story 1797:
+
+- **Summary:** Unsent words survive the app closing, on this device only
+- **Status:** not implemented
+- **Issues:** bead context-grabber-0gon (2026-12-03, found while testing the Larry widget: words typed and not sent were lost on leaving a chat)
+
+#### Use Case:
+- **As Igor,** writing to Larry in pieces between other things
+- **I want** my unsent words kept when the app is closed, and nowhere but my phone
+- **so that** a killed app loses nothing and nothing unsent leaves the device
+
+#### Acceptance Criteria:
+- **Scenario:** The app closed
+- **Given:** words typed in a thread and not sent
+- **When:** the app is closed and opened again
+- **Then:** the words are in that thread's bar, and no session log, export or backup holds them
