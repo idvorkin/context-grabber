@@ -118,6 +118,8 @@
         return await reply(text, to: thread, id: id)
       case .newChat(let id, let text):
         return await newChat(text, id: id)
+      case .seen(let thread, let upToID):
+        return await seen(thread, upToID: upToID)
       case .asks:
         if let unread = await readAsks(by: deadline) { return unread }
         return Answer(reply: .asks(chat.decisions.asks.map(WatchAsk.init)))
@@ -225,7 +227,7 @@
       if chat.messages[thread]?.contains(where: { $0.id == id }) == true { return sent }
       switch await read(thread) {
       case .unread(let answer): return answer
-      case .messages(let messages):
+      case .messages(let messages, _):
         if messages.contains(where: { $0.id == id }) { return sent }
         return Answer(reply: .delivery(id: id, .refused(reason: "Deleted on the iPhone")))
       }
@@ -318,18 +320,19 @@
       }
     }
 
-    /// A thread's last messages, read whole from the Cockpit on their own: the phone's open thread, its polls and
-    /// what it marks seen stay as they are (story 1718). The Cockpit down or away is the phone off the Cockpit
+    /// A thread's last messages, read whole from the Cockpit on their own: the phone's open thread and its polls stay
+    /// as they are (story 1718), and nothing is marked read until the watch says so (story 2027). The Cockpit down or away is the phone off the Cockpit
     /// (story 1738); another refusal is its answer.
     private func thread(_ key: String) async -> Answer {
       switch await read(key) {
-      case .messages(let messages): Answer(reply: .messages(key: key, WatchRelay.lastMessages(messages)))
+      case .messages(let messages, let seen):
+        Answer(reply: .messages(key: key, WatchRelay.lastMessages(messages, seen: seen)))
       case .unread(let answer): answer
       }
     }
 
     private enum ThreadRead {
-      case messages([ChatMessage])
+      case messages([ChatMessage], seen: String?)
       case unread(Answer)
     }
 
@@ -357,7 +360,7 @@
             Answer(
               reply: .failed(reason: "Couldn't read the Cockpit's answer for this chat"), failure: "unreadable"))
         }
-        return .messages(messages)
+        return .messages(messages, seen: WatchSeen.mark(in: data))
       } catch {
         return .unread(.offCockpit)
       }
@@ -385,10 +388,42 @@
       }
     #endif
 
+    /// The Cockpit marks the thread read up to the message the watch showed to its end (story 2027), then the phone's
+    /// list catches up, and with it the face.
+    private func seen(_ key: String, upToID: String) async -> Answer {
+      guard chat.cockpit != ChatCockpit.nowhere else {
+        return Answer(reply: .failed(reason: ChatCockpit.noAddress), failure: "no_address")
+      }
+      guard !upToID.isEmpty else {
+        return Answer(reply: .failed(reason: "No message to mark read"), failure: "no_message_id")
+      }
+      guard !chat.inbox.offline else { return .offCockpit }
+      do {
+        var request = try ChatWire.seenRequest(key, upToID: upToID, cockpit: chat.cockpit)
+        request.timeoutInterval = WatchRelay.cockpitTimeout
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if CockpitDown.isDown(status: status) || status == 0 { return .offCockpit }
+        if status == 409,
+          (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["code"] as? String == "same_second"
+        {
+          return Answer(reply: .failed(reason: "Another reply arrived in the same second"), failure: "same_second")
+        }
+        guard status == 200 else {
+          return Answer(
+            reply: .failed(reason: "Couldn't mark this chat read: HTTP \(status)"), failure: "http_\(status)")
+        }
+        Task { _ = await chat.readWatchThreads(timeout: WatchRelay.cockpitTimeout) }
+        return Answer(reply: .seen(thread: key, upToID: upToID))
+      } catch {
+        return .offCockpit
+      }
+    }
+
     private func logReply(_ request: WatchRequest?, answer: Answer, encoded: Bool) {
       let reason: String?
       switch answer.reply {
-      case .threads, .messages, .delivery, .started, .asks, .ask, .answered:
+      case .threads, .messages, .delivery, .started, .asks, .ask, .answered, .seen:
         reason = encoded ? answer.failure : "encoding"
       case .failed: reason = answer.failure
       case .unavailable(let unavailable): reason = unavailable.rawValue

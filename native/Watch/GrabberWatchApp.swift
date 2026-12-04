@@ -17,6 +17,8 @@ struct GrabberWatchApp: App {
         // Launch hook: the complications' faces, for a simulator screenshot (a face can't be edited from the CLI).
         if let gallery = ComplicationGallery(hook: ProcessInfo.processInfo.environment["GRABBER_WATCH_GALLERY"]) {
           gallery
+        } else if ProcessInfo.processInfo.environment["GRABBER_WATCH_SEEN_CHECK"] == "1" {
+          SeenCheck()
         } else {
           chats
         }
@@ -47,7 +49,10 @@ struct GrabberWatchApp: App {
             pending: phone.pending(in: thread.key),
             refresh: { await phone.open(thread.key) },
             openReply: { phone.composing = .reply(thread: thread.key) },
-            retry: { await phone.retry($0) }
+            retry: { await phone.retry($0) },
+            covered: phone.composing != nil || phone.linkedAsk != nil || phone.path.last != screen,
+            // Its own task: scrolling the reply away never cuts the mark short.
+            sawEnd: { message in Task { await phone.sawEnd(of: message, in: thread.key) } }
           )
           .task { await phone.open(thread.key) }
         case .decisions:

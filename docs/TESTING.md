@@ -131,16 +131,23 @@ same tests pass on Linux, but only the Mac's run says the app is right. Left out
 - **Host.** `just test` runs `WatchRelayKitTests` for the relay envelope, row metadata and order, a thread's
   last messages (which show, who wrote them, where long ones are cut), a reply's states and
   its id on *Retry*, a new chat's states, its id on *Retry* and when it holds *New chat* off, an ask's option order and marks, which ask read or answer lands, an alert's ask id, the moment an ask screen ignores taps after a different decision appears (story 1766), the complications' counts
-  (the newest of each wins, a dash before any), their order with the phone's overlapping reads, and links, and routing with scripted transports. The package's Linux rung also runs those tests.
+  (the newest of each wins, a dash before any), their links, ordered read marks, and routing with scripted transports.
+  `ChatReadClockTests` cover the rows returned after overlapping Chats reads, including a newer failure.
+  The package's Linux rung also runs those tests.
 - **Simulator.** On the Mac, check the Chats, thread, reply, new chat and Decisions layouts in their fixture previews and launch `GrabberWatch` on a watchOS
   simulator in a build lane to check the screen and its no-iPhone state. A Debug `GrabberWatch` launched with
   `GRABBER_WATCH_GALLERY=1` shows the complications' faces (all but the corner) to screenshot, and
   `cards` and `cards-empty` the Smart Stack card at its 46 mm size (current and old; none waiting and never counted): the command line can't
   put one on a watch face, and `simctl openurl` fails on watchOS (error 115), so their links are host-tested only.
+  Launch with `GRABBER_WATCH_SEEN_CHECK=1` to open a fixture thread of unread replies. Scroll quickly past a reply,
+  then hold the end of a regular reply and the cut reply's "… more on phone" line on screen for at least 0.6 seconds
+  each. Check the watch's `seen-check` log for the ends held on screen.
   The iOS simulator build and a device archive
   from `just testflight --archive-only` can establish embedding and a matching build number.
 - **Paired devices.** Use an iPhone and Apple Watch to check the relay with an isolated Cockpit, including pull to
-  refresh, a thread's messages and *Refresh*, a reply by dictation, scribble and quick reply (delivered, waiting on the
+  refresh, a thread's messages and *Refresh*, and reading consecutive replies on the watch (including a skipped reply,
+  replies in the same second, and retry after a Cockpit outage). Check that Chats and the unread count catch up.
+  Also check a reply by dictation, scribble and quick reply (delivered, waiting on the
   iPhone, deleted there, out of reach, and *Retry* posting once), a new chat (opening once made, waiting on the iPhone, deleted there, out of reach, landing with
   another screen open, and *Retry* making one thread), failure (the line in sight, with a hung Cockpit named as the Cockpit) and
   reconnect with a thread, *Decisions* or an ask open, answering a decision (done, refused, answered elsewhere, changed, unconfirmed, out of reach), a mirrored

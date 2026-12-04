@@ -488,6 +488,16 @@ final class ChatTests: XCTestCase {
     XCTAssertEqual(
       try ChatWire.threadRequest("auto:note:2026-10-25", cockpit: cockpit).url?.absoluteString,
       "\(cockpit)/chat/auto:note:2026-10-25")
+    XCTAssertNil(try json(request.httpBody)["up_to"], "without a stamp the whole thread is marked, as before")
+    XCTAssertNil(try json(request.httpBody)["up_to_id"])
+  }
+
+  func testAWatchMarkNamesTheMessageOnlyByID() throws {
+    let request = try ChatWire.seenRequest("auto:note:2026-10-25", upToID: "reply:123", cockpit: cockpit)
+    let body = try json(request.httpBody)
+    XCTAssertEqual(body["thread"] as? String, "auto:note:2026-10-25")
+    XCTAssertEqual(body["up_to_id"] as? String, "reply:123")
+    XCTAssertNil(body["up_to"])
   }
 
   // MARK: Hearing back

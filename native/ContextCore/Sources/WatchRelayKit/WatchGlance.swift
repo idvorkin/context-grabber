@@ -81,9 +81,13 @@ public struct WatchGlance: Codable, Equatable, Sendable {
   // A glance kept before the unread count carries `decisions` and no kind.
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
-    let kind = try c.decodeIfPresent(Kind.self, forKey: .kind) ?? .decisions
-    let count = try c.decodeIfPresent(Int.self, forKey: .count) ?? c.decode(Int.self, forKey: .decisions)
-    self.init(kind, count: count, countedAt: try c.decode(Date.self, forKey: .countedAt))
+    let countedAt = try c.decode(Date.self, forKey: .countedAt)
+    if c.contains(.kind) {
+      self.init(
+        try c.decode(Kind.self, forKey: .kind), count: try c.decode(Int.self, forKey: .count), countedAt: countedAt)
+    } else {
+      self.init(decisions: try c.decode(Int.self, forKey: .decisions), countedAt: countedAt)
+    }
     if kind == .decisions { top = try? c.decodeIfPresent(WatchTopAsk.self, forKey: .top) }
   }
 
@@ -138,19 +142,12 @@ public struct WatchGlance: Codable, Equatable, Sendable {
     return info
   }
 
-  public func userInfo() throws -> [String: Any] { try Self.userInfo([self]) }
-
   /// The counts a push carries; empty when it carries none.
   public static func glances(from userInfo: [String: Any]) -> [WatchGlance] {
     Kind.allCases.compactMap { kind in
       (userInfo[key(kind)] as? Data).flatMap { try? decoder.decode(WatchGlance.self, from: $0) }
         .flatMap { $0.kind == kind ? $0 : nil }
     }
-  }
-
-  /// A pushed decisions count; nil when the user info carries none.
-  public static func from(userInfo: [String: Any]) -> WatchGlance? {
-    glances(from: userInfo).first { $0.kind == .decisions }
   }
 
   // MARK: Kept for the complications

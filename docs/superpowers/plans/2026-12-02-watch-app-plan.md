@@ -62,7 +62,10 @@ protocol WatchTransport: Sendable {
 - **Phone** uses `App/Watch/WatchBridge.swift`, a `WCSessionDelegate` activated at launch. A Chats request makes its
   own `ChatModel` list read, independent of Decisions, ordered with the phone's own reads ([Chat](../specs/2026-10-25-native-chat-design.md), *How old a list is*).
   In slice 2 a thread request reads that thread whole through its own `ChatThreadPoll`, leaving the phone's open thread,
-  polls and seen marks alone. Both reads give up after 9 seconds, inside the watch's 12.
+  polls alone; it marks nothing read. The watch sends `.seen(thread:upToID:)` once the end of each unread reply was on
+  screen (stories 2027–2030). The phone posts `up_to_id`, so the Cockpit can refuse a cutoff that shares its second with
+  a later reply. Retry after a fresh thread read, with delays of 5, 15 and 45 seconds. A successful mark leads only to a
+  Chats read. Both reads and the mark give up after 9 seconds, inside the watch's 12.
   In slice 3, replies go through the phone's existing outbox. A reply carries
   a lowercase UUID the watch makes once and reuses on *Retry*; it becomes the `InboxItem` id, already the Cockpit's
   idempotency key. The bridge adds an id the store holds only once (`InboxStore.add` would overwrite it) and reports
