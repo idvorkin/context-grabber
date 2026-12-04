@@ -4136,7 +4136,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1763:
 
 - **Summary:** A tap aimed at the last decision never answers the one that replaced it
-- **Status:** not implemented
+- **Status:** implemented in [322f2fea8](https://github.com/idvorkin/context-grabber/commit/322f2fea8) and [b538a3433](https://github.com/idvorkin/context-grabber/commit/b538a3433); host-verified by `ChatDecisionDraftsTests`; simulator-verified on iPhone and iPad by `AskDraftUITests.testATapAsTheDecisionSwapsSendsNothing`, which with the guard off (`GRABBER_DECISION_TAP_GUARD=0`) sent an answer for the new decision on both tries; the test stretches the 0.6 s window to 3 s, as its taps are slower than a finger's; a tapped real alert and a phone are not verified
 - **Issues:** context-grabber-rr2y
 - **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 
