@@ -1970,6 +1970,29 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **When:** I write a line with the Pencil, my palm resting and sliding on the glass beside it
 - **Then:** the zoom is the same when I lift as when I started, and the log says the pinch was held off and why
 
+---
+
+### User Story 1371:
+
+- **Summary:** The log says a touch zoomed only when the zoom really changed
+- **Status:** not implemented
+- **Issues:** bead context-grabber-hxzv (2026-12-04: after story 1284, 28 Pencil strokes on the iPad, 11-24 to 11-26, were logged `zoomed`; their zoom was 1 before and after, and each landed in the app's own redraw nudge, a zoom of 1.002 and back)
+
+#### Use Case:
+- **As someone** checking from the iPad's log whether writing still zooms the board
+- **I want to** have a touch called zoomed only when the zoom itself changed, and the app's own redraw nudge named apart
+- **so that** a Pencil stroke never looks like a zoom it wasn't
+
+#### Acceptance Criteria:
+- **Scenario:** A stroke lands during the app's redraw nudge
+- **Given:** ink has just landed and the app is nudging the zoom to redraw it
+- **When:** the Pencil comes down, or the touch before it ends, while the nudge is going
+- **Then:** the touch's log line doesn't say `zoomed`, says the app nudged during it, and gives the zoom change in thousandths, 0
+- **And:** a pinch that changes the zoom, even by a hundredth, still says `zoomed`
+- **And:** nothing I see changes
+
+---
+
 ### User Story 1290:
 
 - **Summary:** A palm and a fingertip together never zoom the board

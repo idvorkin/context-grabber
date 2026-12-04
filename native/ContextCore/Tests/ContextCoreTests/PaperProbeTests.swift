@@ -168,3 +168,47 @@ final class PaperTouchTallyTests: XCTestCase {
     XCTAssertNil(PaperProbe.TouchTally().type, "nothing touched")
   }
 }
+
+/// Story 1371 (context-grabber-hxzv): the app's redraw nudge is never a touch's zoom.
+final class PaperZoomNudgeTests: XCTestCase {
+  private let nudge = PaperProbe.ZoomNudge(base: 1, nudged: 1.002)
+
+  func testAStrokeLandingInTheNudgeDidntZoom() {
+    // The iPad, 11-26: the Pencil came down mid-nudge (1.002) and lifted after it (1).
+    let from = PaperProbe.settledZoom(1.002, nudge: nudge)
+    let to = PaperProbe.settledZoom(1, nudge: nil)
+    XCTAssertFalse(PaperProbe.zoomed(from: from, to: to))
+    XCTAssertEqual(PaperProbe.zoomChange(from: from, to: to), 0)
+  }
+
+  func testTheTouchBeforeItEndingInTheNudgeDidntZoomEither() {
+    let to = PaperProbe.settledZoom(1.002, nudge: nudge)
+    XCTAssertFalse(PaperProbe.zoomed(from: 1, to: to))
+  }
+
+  func testWithoutTheSettledZoomItWouldHaveSaidZoomed() {
+    XCTAssertTrue(PaperProbe.zoomed(from: 1.002, to: 1), "what the log said before story 1371")
+  }
+
+  func testAPinchOfAHundredthStillZooms() {
+    XCTAssertTrue(PaperProbe.zoomed(from: 1, to: 1.01))
+    XCTAssertEqual(PaperProbe.zoomChange(from: 1, to: 1.01), 10)
+  }
+
+  func testAPinchDuringTheNudgeStillZooms() {
+    let from = PaperProbe.settledZoom(1.002, nudge: nudge)
+    XCTAssertTrue(PaperProbe.zoomed(from: from, to: 1.13))
+    XCTAssertEqual(PaperProbe.zoomChange(from: from, to: 1.13), 130)
+  }
+
+  func testAtTheTopOfTheRangeTheNudgeGoesDown() {
+    let top = PaperProbe.ZoomNudge(base: 3, nudged: 2.994)
+    XCTAssertEqual(PaperProbe.settledZoom(2.994, nudge: top), 3)
+    XCTAssertEqual(PaperProbe.settledZoom(2.5, nudge: top), 2.5, "a zoom away from the nudge's is read as it is")
+  }
+
+  func testAFrameNudgeLeavesTheZoomAlone() {
+    let frame = PaperProbe.ZoomNudge(base: 1.4, nudged: 1.4)
+    XCTAssertEqual(PaperProbe.settledZoom(1.4, nudge: frame), 1.4)
+  }
+}

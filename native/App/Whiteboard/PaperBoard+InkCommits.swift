@@ -293,6 +293,9 @@ extension PaperBoardController {
           "range_lo": range.lowerBound, "range_hi": range.upperBound, "visible": self.rect(place),
           "how": centred ? "frame" : "zoom", "step": Double(step),
         ])
+      // Story 1371: a touch going meanwhile reads past the nudge and is marked as nudged.
+      self.nudgeBegan(base: zoom, nudged: centred ? zoom : nudged)
+      defer { self.nudgeEnded() }
       if centred {
         // #833: centred, a point down and back instead, which draws the missed tile without setting the zoom.
         self.paper.contentVisibleFrame = place.offsetBy(dx: 0, dy: step)
