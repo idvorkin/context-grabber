@@ -68,8 +68,15 @@ public enum HomeStack {
       self = screen
     }
 
-    /// The screen a route lands on; nil for the supermix, which opens another app.
-    public init?(route: AppRoute) { self.init(routeName: route.name) }
+    /// The screen a route lands on; nil for the supermix, which opens another app. The call's card lands on the call
+    /// screen (stories 1803, 1804).
+    public init?(route: AppRoute) {
+      if route == .callCard {
+        self = .call
+        return
+      }
+      self.init(routeName: route.name)
+    }
 
     /// Its home tile's id, which gives the home window its title. Nil where there is no tile.
     public var tile: String? {

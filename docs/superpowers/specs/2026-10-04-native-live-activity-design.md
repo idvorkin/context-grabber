@@ -105,8 +105,10 @@ From the tap on Call until the call ends, the card is the call's (bead `context-
   card.
 - **Colour:** green, as a phone call.
 - **A tap** on the card or the island opens the call screen, from wherever the app was. It never places a call (a
-  card left over from an ended call opens the call screen as it is), and it leaves a counting Gym Timer counting:
-  only placing a call from inside the app pauses a workout.
+  card left over from an ended call opens the call screen as it is). Whatever screen was in front closes first. A
+  counting Gym Timer's screen closes but the workout keeps counting: only placing a call from inside the app pauses
+  a workout. A Box breathing session in front ends as Back ends it, and the minutes breathed so far go to Health
+  (under a minute, nothing).
 - **Hang up** acts only on the call the card was made for, and only while that call is going; on a card left over
   from an ended call it does nothing. It never touches the timer or breathing.
 - **When the call ends:** *Call ended* and its length (*Call ended · 12:34*) for a few seconds, then the card goes.
@@ -186,7 +188,8 @@ restart, never another preset.
 - With CallKit on, no call card appears.
 - At the tap on Call the card reads *Calling Larry…*; a call that fails, is cancelled or is never answered leaves no
   *Calling…* card behind, and whatever card was there comes back.
-- A tap on the call's card opens the call screen, never dials, and leaves a counting timer counting.
+- A tap on the call's card opens the call screen, never dials, and leaves a counting timer counting; breathing in
+  front ends as Back ends it and saves its minutes to Health.
 
 ## Known limits
 

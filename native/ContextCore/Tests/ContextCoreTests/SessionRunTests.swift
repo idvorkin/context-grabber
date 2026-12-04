@@ -581,6 +581,25 @@ final class BreathSessionTests: XCTestCase {
     XCTAssertEqual(host.phone.awake, [true, false])
   }
 
+  /// Story 1805: the call's card tapped mid-session takes the screen away; its minutes so far go to Health as Back's.
+  func testTheScreenGoingAwayMidSessionSavesItsMinutesSoFar() {
+    let session = make(.off)
+    session.begin(BreathPlan(breathSeconds: 5, cycles: 4))
+    host.run(70)
+    session.disappear()
+    XCTAssertEqual(saved.map(\.1), ["back"])
+    XCTAssertEqual(saved.last.map { ($0.0.end - $0.0.start) / 1000 } ?? 0, 70, accuracy: 0.1)
+  }
+
+  func testTheScreenGoingAwayUnderAMinuteSavesNothing() {
+    let session = make(.off)
+    session.begin(BreathPlan(breathSeconds: 5, cycles: 4))
+    host.run(40)
+    session.disappear()
+    XCTAssertTrue(saved.isEmpty)
+    XCTAssertEqual(host.logged("mindful_skipped").count, 1)
+  }
+
   func testAHookPausesBySelfAtItsSecond() {
     let session = make(.tone)
     session.begin(BreathPlan(breathSeconds: 2, cycles: 2), pauseAt: 3)
