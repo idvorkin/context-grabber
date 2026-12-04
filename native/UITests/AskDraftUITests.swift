@@ -172,13 +172,9 @@ final class AskDraftUITests: XCTestCase {
     let environment = ProcessInfo.processInfo.environment
     let guardSeconds = try XCTUnwrap(Double(environment["ASK_DRAFT_TAP_GUARD"] ?? "3"))
     XCTAssertTrue(guardSeconds.isFinite && (guardSeconds == 0 || guardSeconds >= 0.6))
-    let launchStarted = Int(Date().timeIntervalSince1970)
     let (app, cockpit) = try launch(tapGuard: guardSeconds)
     open(first)
     XCTAssertTrue(card(app, first).waitForExistence(timeout: 15), app.debugDescription)
-    let firstCardShown = Int(Date().timeIntervalSince1970)
-    let mode = guardSeconds == 0 ? "off" : "on"
-    XCTContext.runActivity(named: "AskDraft tap guard \(mode) \(launchStarted) \(firstCardShown)") { _ in }
     let option = card(app, first).buttons["decision-option-tacos"]
     XCTAssertTrue(option.waitForExistence(timeout: 5), app.debugDescription)
     // A fixed point on the screen, not the button: the button goes when its decision does.

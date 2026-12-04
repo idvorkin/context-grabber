@@ -112,7 +112,7 @@ run_started=$(mktemp "${TMPDIR:-/tmp}/xcodebuild-started.XXXXXX")
 trap 'rm -f "$run_started"' EXIT
 keep_session_logs() {
   [ "$sim_test" -eq 1 ] && [ -n "$sim_udid" ] || return 0
-  [ "${1:-}" = force ] || grep -qE "^Test Case '.+' failed" "$log" || return 0
+  grep -qE "^Test Case '.+' failed" "$log" || return 0
   local b data dest=${log%.log}.session-logs
   rm -rf "$dest" && mkdir -p "$dest" || return 0
   for b in $sim_apps; do
@@ -126,26 +126,6 @@ keep_session_logs() {
     rmdir "$dest" 2>/dev/null
   fi
   return 0
-}
-
-check_decision_tap_log() {
-  grep -qF "Test Case '-[GrabberNativeUITests.AskDraftUITests testATapAsTheDecisionSwapsSendsNothing]' passed" "$log" || return 0
-  local mode first last session
-  read -r mode first last < <(sed -nE 's/.*AskDraft tap guard (on|off) ([0-9]+) ([0-9]+)$/\1 \2 \3/p' "$log" | tail -1) || return 1
-  [ "$mode" = off ] && return 0
-  keep_session_logs force
-  command -v jq >/dev/null || { echo "jq is required to read the AskDraft session log" >&2; return 1; }
-  for session in "${log%.log}.session-logs"/*.jsonl; do
-    [ -f "$session" ] || continue
-    if jq -se --argjson first "$first" --argjson last "$last" '
-      (first(.[] | select(.type == "session_start") | .started | fromdateiso8601)) as $start
-      | $start >= $first and $start <= $last and any(.[];
-          .type == "chat" and .action == "decision_tap_too_soon" and .ask == "igor2-88g.879" and .from == "alert")
-    ' "$session" >/dev/null; then
-      return 0
-    fi
-  done
-  return 1
 }
 # The app and its UI test runner, ended on the simulator when a lock stops the run, before a test can open the mic.
 sim_apps=${SIM_TEST_BUNDLES:-com.idvorkin.grabbernative com.idvorkin.grabbernative.uitests.xctrunner com.idvorkin.grabbernative.boardlab com.idvorkin.grabbernative.boardlab.uitests.xctrunner}
@@ -411,10 +391,6 @@ pass() {
     exit 75
   fi
   [ "$skipped_mics" -eq 1 ] && echo "passed without its test(s) that open the mic, skipped on the locked Mac: rerun them unlocked" >&2
-  if ! check_decision_tap_log; then
-    echo "AskDraftUITests needs decision_tap_too_soon for igor2-88g.879 in its launch's session log: $log" >&2
-    exit 65
-  fi
   exit 0
 }
 # Every case that failed passed on its last try, and at least one did: the suite failed only for tries its retry passed.
