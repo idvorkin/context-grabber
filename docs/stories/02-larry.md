@@ -4325,7 +4325,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1766:
 
 - **Summary:** On the watch, a tap aimed at the last decision never answers the one a tapped alert put in its place
-- **Status:** implemented in [467d5a1e2](https://github.com/idvorkin/context-grabber/commit/467d5a1e2); `WatchTapGuardTests` passed on the host (rung 1) and the watch app builds for the watchOS simulator; the swap under a finger needs Igor's wrist (an alert can't be tapped on a watch simulator from the command line)
+- **Status:** implemented in [8cfdf8db](https://github.com/idvorkin/context-grabber/commit/8cfdf8db); `WatchTapGuardTests` passed on the host (rung 1) and the watch app builds for the watchOS simulator; the swap under a finger needs Igor's wrist (an alert can't be tapped on a watch simulator from the command line)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** context-grabber-sczt
 
@@ -4343,7 +4343,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1771:
 
 - **Summary:** On the watch, a decision that comes back to the ask screen answers the first tap
-- **Status:** implemented in [467d5a1e2](https://github.com/idvorkin/context-grabber/commit/467d5a1e2); `WatchTapGuardTests.testTheSameDecisionComingBackIsReadyAtOnce` passed on the host (rung 1)
+- **Status:** implemented in [8cfdf8db](https://github.com/idvorkin/context-grabber/commit/8cfdf8db); `WatchTapGuardTests.testTheSameDecisionComingBackIsReadyAtOnce` passed on the host (rung 1)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** context-grabber-sczt
 
