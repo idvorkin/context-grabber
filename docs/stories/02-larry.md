@@ -4061,7 +4061,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2015:
 
 - **Summary:** An alert's decision opens without the last one's words
-- **Status:** implemented in [e7d680e9b](https://github.com/idvorkin/context-grabber/commit/e7d680e9b) and [73ed370d7](https://github.com/idvorkin/context-grabber/commit/73ed370d7); simulator-verified on iPhone and iPad by `AskDraftUITests` (rung 2), which fails on the code before it; the alert's own tap and a phone are not verified
+- **Status:** implemented in [2d73965d](https://github.com/idvorkin/context-grabber/commit/2d73965d) and [23bffb64](https://github.com/idvorkin/context-grabber/commit/23bffb64); simulator-verified on iPhone and iPad by `AskDraftUITests` (rung 2), which fails on the code before it; the alert's own tap and a phone are not verified
 - **Issues:** context-grabber-rr2y
 - **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 
@@ -4079,7 +4079,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2016:
 
 - **Summary:** Words typed for a decision are there when I go back
-- **Status:** implemented in [e7d680e9b](https://github.com/idvorkin/context-grabber/commit/e7d680e9b), [73ed370d7](https://github.com/idvorkin/context-grabber/commit/73ed370d7) and [70cc4371a](https://github.com/idvorkin/context-grabber/commit/70cc4371a); simulator-verified on iPhone and iPad by `AskDraftUITests` (rung 2), including the thread card and Back on both; rules host-verified by `ChatDecisionDraftsTests`; phone not verified
+- **Status:** implemented in [2d73965d](https://github.com/idvorkin/context-grabber/commit/2d73965d), [23bffb64](https://github.com/idvorkin/context-grabber/commit/23bffb64) and [3ec272a7](https://github.com/idvorkin/context-grabber/commit/3ec272a7); simulator-verified on iPhone and iPad by `AskDraftUITests` (rung 2), including the thread card and Back on both; rules host-verified by `ChatDecisionDraftsTests`; phone not verified
 - **Issues:** context-grabber-rr2y
 - **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 
@@ -4101,7 +4101,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2017:
 
 - **Summary:** Words are sent only for the decision they were typed on
-- **Status:** implemented in [e7d680e9b](https://github.com/idvorkin/context-grabber/commit/e7d680e9b), [73ed370d7](https://github.com/idvorkin/context-grabber/commit/73ed370d7) and [70cc4371a](https://github.com/idvorkin/context-grabber/commit/70cc4371a); the rule host-verified by `ChatDecisionDraftsTests`; the refusal is not reachable from the screens, so it is not simulator-verified
+- **Status:** implemented in [2d73965d](https://github.com/idvorkin/context-grabber/commit/2d73965d), [23bffb64](https://github.com/idvorkin/context-grabber/commit/23bffb64) and [3ec272a7](https://github.com/idvorkin/context-grabber/commit/3ec272a7); the rule host-verified by `ChatDecisionDraftsTests`; the refusal is not reachable from the screens, so it is not simulator-verified
 - **Issues:** context-grabber-rr2y
 - **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 
@@ -4119,7 +4119,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2018:
 
 - **Summary:** A close reason stays with its decision
-- **Status:** implemented in [e7d680e9b](https://github.com/idvorkin/context-grabber/commit/e7d680e9b), [73ed370d7](https://github.com/idvorkin/context-grabber/commit/73ed370d7) and [70cc4371a](https://github.com/idvorkin/context-grabber/commit/70cc4371a); host-verified by `ChatDecisionDraftsTests`; the close prompt was simulator-verified on iPhone and iPad by `AskDraftUITests.testACloseReasonStaysWithItsDecision` (rung 2)
+- **Status:** implemented in [2d73965d](https://github.com/idvorkin/context-grabber/commit/2d73965d), [23bffb64](https://github.com/idvorkin/context-grabber/commit/23bffb64) and [3ec272a7](https://github.com/idvorkin/context-grabber/commit/3ec272a7); host-verified by `ChatDecisionDraftsTests`; the close prompt was simulator-verified on iPhone and iPad by `AskDraftUITests.testACloseReasonStaysWithItsDecision` (rung 2)
 - **Issues:** context-grabber-rr2y
 - **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 
@@ -4138,7 +4138,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1763:
 
 - **Summary:** A tap aimed at the last decision never answers the one that replaced it
-- **Status:** implemented in [322f2fea8](https://github.com/idvorkin/context-grabber/commit/322f2fea8), [b538a3433](https://github.com/idvorkin/context-grabber/commit/b538a3433) , [fb88f32d](https://github.com/idvorkin/context-grabber/commit/fb88f32d) and [6a2da70a](https://github.com/idvorkin/context-grabber/commit/6a2da70a). Three `ChatDecisionTapGuardTests` passed on the host (rung 1), covering immediate, boundary and later taps plus the simulator override rules. The original `AskDraftUITests.testATapAsTheDecisionSwapsSendsNothing` ran on iPhone and iPad (rung 2) with the window stretched to 3 s. With the guard off, it sent an answer for the new decision on both tries. The exact request assertions, including the zero-window control in [f5446938](https://github.com/idvorkin/context-grabber/commit/f5446938), await a simulator run. No test checks the `decision_tap_too_soon` event. The dim and haptic on an ignored tap (Larry, 2026-12-03) add the swap test's check of the card's refused-tap count, which awaits a simulator run; keying the window to a new decision in a card's place is story 1764. The real alert tap and phone are pending
+- **Status:** implemented in [b50d7058](https://github.com/idvorkin/context-grabber/commit/b50d7058), [e5a62246](https://github.com/idvorkin/context-grabber/commit/e5a62246) , [60dcbc9a](https://github.com/idvorkin/context-grabber/commit/60dcbc9a) and [6a2da70a](https://github.com/idvorkin/context-grabber/commit/6a2da70a). Three `ChatDecisionTapGuardTests` passed on the host (rung 1), covering immediate, boundary and later taps plus the simulator override rules. The original `AskDraftUITests.testATapAsTheDecisionSwapsSendsNothing` ran on iPhone and iPad (rung 2) with the window stretched to 3 s. With the guard off, it sent an answer for the new decision on both tries. The exact request assertions, including the zero-window control in [abf5d495](https://github.com/idvorkin/context-grabber/commit/abf5d495), await a simulator run. No test checks the `decision_tap_too_soon` event. The dim and haptic on an ignored tap (Larry, 2026-12-03) add the swap test's check of the card's refused-tap count, which awaits a simulator run; keying the window to a new decision in a card's place is story 1764. The real alert tap and phone are pending
 - **Issues:** context-grabber-rr2y
 - **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 
