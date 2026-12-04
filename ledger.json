@@ -314,6 +314,13 @@
    "branch": "?",
    "at": 1796364589.4924438,
    "until": "2026-12-05T06:09:49Z"
+  },
+  {
+   "id": 1924,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/ui-test-skip-animation-idle",
+   "at": 1796365246.5074618,
+   "until": "2026-12-05T06:20:46Z"
   }
  ]
 }
