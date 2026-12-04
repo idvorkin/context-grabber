@@ -132,6 +132,27 @@
    "branch": "native/chat-notify-agent-jqfr",
    "at": 1796395332.958966,
    "until": "2026-12-05T14:42:12Z"
+  },
+  {
+   "id": 1927,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/pipeline-spans-30h7",
+   "at": 1796396841.1729212,
+   "until": "2026-12-05T15:07:21Z"
+  },
+  {
+   "id": 1928,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/pipeline-spans-30h7",
+   "at": 1796396841.1729212,
+   "until": "2026-12-05T15:07:21Z"
+  },
+  {
+   "id": 1929,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/pipeline-spans-30h7",
+   "at": 1796396841.1729212,
+   "until": "2026-12-05T15:07:21Z"
   }
  ]
 }
