@@ -118,6 +118,13 @@
    "branch": "native/call-live-activity-pdf5",
    "at": 1796382272.0171242,
    "until": "2026-12-05T11:04:32Z"
+  },
+  {
+   "id": 1807,
+   "journey": "05-call.md",
+   "branch": "native/call-live-activity-pdf5",
+   "at": 1796382643.943207,
+   "until": "2026-12-05T11:10:43Z"
   }
  ]
 }
