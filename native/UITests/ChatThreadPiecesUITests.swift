@@ -23,7 +23,12 @@ final class ChatThreadPiecesUITests: XCTestCase {
       }
     }
     let row = app.buttons["chat-thread-\(key)"]
-    XCTAssertTrue(row.appears(within: 20), app.debugDescription)
+    // Beads context-grabber-ad0w, context-grabber-8m55: the fake Cockpit outlives a class, so the threads earlier
+    // classes made (a skill's pinned thread, new chats) sort above this one and push it below the fold, where the list
+    // hasn't built its row yet. Wait for the list, then scroll until the row is there.
+    XCTAssertTrue(app.buttons["chat-thread-igor2-88g.1268"].appears(within: 20), app.debugDescription)
+    for _ in 0..<8 where !row.exists { app.swipeUp() }
+    XCTAssertTrue(row.appears(within: 5), app.debugDescription)
     reveal(row, in: app)
 
     // Story 1707: both chips, in the Cockpit's order, on the row.

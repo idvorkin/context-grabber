@@ -3909,7 +3909,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 - **Summary:** A thread can wear several chips, in the Cockpit's order
 - **Status:** implemented in [5ce92004](https://github.com/idvorkin/context-grabber/commit/5ce92004) and [9e0f5f56](https://github.com/idvorkin/context-grabber/commit/9e0f5f56), the chips moved under the title in [97b8dd92](https://github.com/idvorkin/context-grabber/commit/97b8dd92); host-verified by `ChatThreadPiecesTests` and built on the Mac (rung 1.5); on the simulator by `ChatThreadPiecesUITests` against the fake Cockpit (rung 2); checked against the live Cockpit (cockpit main 35c4c1f): the app's decoder read all 496 rows of GET /chat, and each answer of POST /chat/<key>/action was exercised on a test thread; phone verification is pending the lead's install
-- **Issues:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564)
+- **Issues:** [#1564](https://github.com/idvorkin/context-grabber/issues/1564); context-grabber-ad0w and context-grabber-8m55 (its UI test looked for the row before scrolling, and failed whenever earlier classes' threads had pushed it below the fold)
 - **Spec:** [Native chat — A thread's chip and link](../superpowers/specs/2026-10-25-native-chat-design.md); [server-driven pieces plan, slice 1](../superpowers/plans/2026-11-30-server-driven-pieces-plan.md)
 
 #### Use Case:
