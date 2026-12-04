@@ -17,12 +17,38 @@ import XCTest
 enum AnimationIdleWait {
   /// Whether the app launched next skips the wait: `XCUIApplication.forTests()` sets it, off for an animated launch.
   nonisolated(unsafe) static var skip = false
-  private nonisolated(unsafe) static var installed = false
+  private nonisolated(unsafe) static var installed: Bool?
   /// The processes XCTest has asked about: the first answer for each is logged, so a run shows the skip is in use and
   /// where.
   private nonisolated(unsafe) static var asked: Set<String> = []
   /// Grabber's processes, the app and the Board Lab: theirs are the never-ending animations.
   private static let ownPrefix = "com.idvorkin.grabbernative"
+  /// Bead context-grabber-azis: the home screen skips it too while this is set, around its edit menu only.
+  private nonisolated(unsafe) static var springboardSkip = false
+  private static let springboard = "com.apple.springboard"
+
+  /// Bead context-grabber-azis: the home screen's long press and its *Edit Home Screen* waited 60 s each for an
+  /// animations-idle notice that never came (2 of 6 gallery runs), and the two alone spent a test's 2-minute allowance.
+  /// `steps` run with the home screen skipping that wait; the wait is back once they end, so the gallery's sheet, its
+  /// search field and the typing wait for their animations (the fg4h failure). A step after `steps` waits for its own
+  /// element (exists and hittable) rather than on idle.
+  static func skippingSpringboard(in test: XCTestCase, _ steps: () -> Void) {
+    guard installed == true else {
+      steps()
+      return
+    }
+    test.addTeardownBlock { restoreSpringboardWait() }
+    springboardSkip = true
+    defer { restoreSpringboardWait() }
+    print("story 1924: springboard skips the wait for the home screen's edit menu")
+    steps()
+  }
+
+  static func restoreSpringboardWait() {
+    guard springboardSkip else { return }
+    springboardSkip = false
+    print("story 1924: springboard waits for animations again")
+  }
 
   private static let className = "XCUIApplicationProcess"
   private static let selectorName = "_supportsAnimationsIdleNotifications"
@@ -30,8 +56,8 @@ enum AnimationIdleWait {
 
   /// Once per test run: `XCUIApplicationProcess._supportsAnimationsIdleNotifications` answers NO while `skip` is on.
   static func install() {
-    guard !installed else { return }
-    installed = true
+    guard installed == nil else { return }
+    installed = false
     // The control for a comparison run, or a way back if the skip ever misleads: `TEST_RUNNER_ANIMATION_IDLE_WAIT=keep`.
     if ProcessInfo.processInfo.environment["ANIMATION_IDLE_WAIT"] == "keep" {
       print("story 1924: ANIMATION_IDLE_WAIT=keep; XCTest waits for animations as before")
@@ -52,7 +78,7 @@ enum AnimationIdleWait {
       guard let object = process as? NSObject, object.responds(to: bundleSelector),
         let bundle = object.perform(bundleSelector)?.takeUnretainedValue() as? String
       else { return original(process, selector) }
-      let skips = skip && bundle.hasPrefix(ownPrefix)
+      let skips = (skip && bundle.hasPrefix(ownPrefix)) || (springboardSkip && bundle == springboard)
       if !asked.contains(bundle) {
         asked.insert(bundle)
         let answer = skips ? "NO (no wait for animations)" : "as XCTest would"
@@ -61,6 +87,7 @@ enum AnimationIdleWait {
       return skips ? false : original(process, selector)
     }
     method_setImplementation(method, imp_implementationWithBlock(replacement))
+    installed = true
     print("story 1924: swizzled \(className).\(selectorName): Grabber's launches without animations skip the wait")
   }
 }
