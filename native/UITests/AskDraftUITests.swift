@@ -180,10 +180,14 @@ final class AskDraftUITests: XCTestCase {
     let option = card(app, first.id).buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'decision-option-'"))
       .firstMatch
     XCTAssertTrue(option.waitForExistence(timeout: 5), app.debugDescription)
-    let spot = option.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    // A fixed point on the screen, not the button: the button goes when its decision does.
+    let frame = option.frame
+    let spot = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
     sleep(UInt32((Double(guardSeconds) ?? 0) + 1))
 
     XCUIDevice.shared.system.open(URL(string: "grabbernative://ask?id=\(second)")!)
+    let confirm = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+    if confirm.waitForExistence(timeout: 1) { confirm.tap() }
     let deadline = Date().addingTimeInterval(1.5)
     var taps = 0
     while Date() < deadline {
