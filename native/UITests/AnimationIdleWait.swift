@@ -26,6 +26,7 @@ enum AnimationIdleWait {
 
   private static let className = "XCUIApplicationProcess"
   private static let selectorName = "_supportsAnimationsIdleNotifications"
+  private static let bundleSelector = NSSelectorFromString("bundleID")
 
   /// Once per test run: `XCUIApplicationProcess._supportsAnimationsIdleNotifications` answers NO while `skip` is on.
   static func install() {
@@ -41,10 +42,16 @@ enum AnimationIdleWait {
       print("story 1924: \(className).\(selectorName) not found; XCTest waits for animations as before")
       return
     }
+    guard class_getInstanceMethod(cls, bundleSelector) != nil else {
+      print("story 1924: \(className).bundleID not found; XCTest waits for animations as before")
+      return
+    }
     typealias Getter = @convention(c) (AnyObject, Selector) -> Bool
     let original = unsafeBitCast(method_getImplementation(method), to: Getter.self)
     let replacement: @convention(block) (AnyObject) -> Bool = { process in
-      let bundle = (process as? NSObject)?.value(forKey: "bundleID") as? String ?? "unknown"
+      guard let object = process as? NSObject, object.responds(to: bundleSelector),
+        let bundle = object.perform(bundleSelector)?.takeUnretainedValue() as? String
+      else { return original(process, selector) }
       let skips = skip && bundle.hasPrefix(ownPrefix)
       if !asked.contains(bundle) {
         asked.insert(bundle)
