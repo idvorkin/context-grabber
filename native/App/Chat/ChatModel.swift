@@ -9,6 +9,12 @@ import Foundation
 import SwiftUI
 import UserNotifications
 
+/// A chat one of Chat's screens opened, with the title it opened under (bead context-grabber-ght3).
+struct ChatOpened: Equatable {
+  let key: String
+  let title: String
+}
+
 @MainActor
 final class ChatModel: ObservableObject {
   /// Settable for the archive (`ChatArchiver`), which moves a row at once and puts it back on a refusal.
@@ -28,6 +34,12 @@ final class ChatModel: ObservableObject {
   var askScreen = ScreenOwner()
   /// Story 1784: Decisions, opened by its link, with nothing before it.
   @Published var linkDecisions = false
+  /// Bead context-grabber-ght3: what Chat's own screens push, as state, so a widget tap can close them.
+  /// A decision's chat, from Decisions (its card's *Open chat*, or a search hit).
+  @Published var decisionsChat: ChatOpened?
+  /// A decision card's chat (*Open chat*), and its *Decisions*, from the card a link or an alert opened.
+  @Published var askChat: ChatOpened?
+  @Published var askDecisions = false
   /// Decisions is on screen, however it was opened.
   var decisionsScreen = ScreenOwner()
   /// The new chat on screen: not up while something covers it.
@@ -928,21 +940,40 @@ final class ChatModel: ObservableObject {
     instant.disablesAnimations = true
     withTransaction(instant) {
       linkDecisions = false
+      clearPushedOver()
       linkAsk = id
     }
   }
 
-  /// Bumped to bring Chat back to its list, whatever is open on it (a tap on the Larry widget).
-  @Published private(set) var listVisit = 0
+  /// DEBUG only: one widget tap's steps and the chat state at each, for bead context-grabber-ght3.
+  func trace(_ step: String, _ more: [String: Any] = [:]) {
+    #if DEBUG
+      var fields: [String: Any] = [
+        "step": step, "list": listOnScreen, "thread": openThread ?? "", "link": linkThread ?? "",
+        "ask": linkAsk ?? "", "dec": linkDecisions, "newChat": newChatOpen, "root": newChatAtRoot,
+      ]
+      fields.merge(more) { _, new in new }
+      log.event("widget_trace", fields)
+    #endif
+  }
 
-  /// The chat list with nothing over it, its stack built again.
+  /// The chat list with nothing over it (bead context-grabber-ght3): every screen Chat pushes is one of these, so
+  /// clearing them is SwiftUI closing each, in one update.
   func showList() {
     leaveNewChatRoot()
     newChatOpen = false
     linkThread = nil
     linkAsk = nil
     linkDecisions = false
-    listVisit += 1
+    clearPushedOver()
+  }
+
+  /// What a decision's card or Decisions pushed, gone with them: a new card or Decisions never opens under the last
+  /// one's chat (bead context-grabber-ght3).
+  private func clearPushedOver() {
+    decisionsChat = nil
+    askChat = nil
+    askDecisions = false
   }
 
   /// Story 1784: Decisions, straight away, as `openAsk` opens an ask.
@@ -952,6 +983,7 @@ final class ChatModel: ObservableObject {
     instant.disablesAnimations = true
     withTransaction(instant) {
       linkAsk = nil
+      clearPushedOver()
       linkDecisions = true
     }
   }

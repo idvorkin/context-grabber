@@ -154,23 +154,11 @@ final class LarryWidgetUITests: XCTestCase {
       let app = try launch(cockpit(), extra)
       openAChat(app)
       XCTAssertTrue(app.navigationBars[chat].appears(within: 10), "\(tap): \(app.debugDescription)")
-      // Bead context-grabber-ght3: the list tap leaves a chat a row or Decisions opened in front, until those open
-      // through state. Known, so it can't hide the other four taps; take this out with ght3's fix.
-      let known = tap == "list" ? XCTExpectedFailure.Options() : nil
-      known?.isStrict = false
-      let check = {
-        let path = self.trace(app, "grabbernative://larry?open=\(tap)") { app.navigationBars[title].isHittable }
-        XCTAssertEqual(path.last, "there", "\(tap): \(path)")
-        XCTAssertFalse(path.contains("Grabber's home"), "\(tap): \(path)")
-        if tap != "list" { XCTAssertFalse(path.contains("chat list"), "\(tap): \(path)") }
-        if title != chat { XCTAssertFalse(app.navigationBars[chat].exists, "\(tap): what was in front is gone") }
-      }
-      if let known {
-        XCTExpectFailure(
-          "context-grabber-ght3: the list tap leaves this chat in front", options: known, failingBlock: check)
-      } else {
-        check()
-      }
+      let path = trace(app, "grabbernative://larry?open=\(tap)") { app.navigationBars[title].isHittable }
+      XCTAssertEqual(path.last, "there", "\(tap): \(path)")
+      XCTAssertFalse(path.contains("Grabber's home"), "\(tap): \(path)")
+      if tap != "list" { XCTAssertFalse(path.contains("chat list"), "\(tap): \(path)") }
+      if title != chat { XCTAssertFalse(app.navigationBars[chat].exists, "\(tap): what was in front is gone") }
       app.terminate()
     }
   }
@@ -182,7 +170,7 @@ final class LarryWidgetUITests: XCTestCase {
   }
 
   /// From a decision's card, each other tap; the large widget's own taps go this way on the iPhone, where the iPad's
-  /// SpringBoard can't drive them (bead context-grabber-ght3).
+  /// SpringBoard can't drive them (bead context-grabber-505v).
   func testEachTapFromADecisionsCard() throws {
     try eachTap(from: "Decision") { app in
       _ = trace(app, askLink) { app.staticTexts[askTitle].exists }
@@ -208,18 +196,13 @@ final class LarryWidgetUITests: XCTestCase {
     try eachTap(from: "Lunch on Friday", ["GRABBER_WINDOW": "chat"]) { app in tapRow(app) }
   }
 
-  /// Bead context-grabber-ght3: a list tap within about a second of a chat tap can leave the chat in front (1–4 of 12
-  /// runs; none at 1 s or more). Known; take the expectation out with ght3's fix.
+  /// Bead context-grabber-ght3: a list tap within about a second of a chat tap left the chat in front.
   func testTheListTapRightAfterAChatTapShowsTheList() throws {
-    let known = XCTExpectedFailure.Options()
-    known.isStrict = false
     for _ in 1...5 {
       let app = try launch(cockpit())
       _ = trace(app, chatLink) { app.navigationBars["Larry asks"].exists }
-      XCTExpectFailure("context-grabber-ght3: a list tap right after a chat tap", options: known) {
-        let path = self.trace(app, "grabbernative://larry?open=list") { app.navigationBars["Chat"].isHittable }
-        XCTAssertEqual(path.last, "there", "\(path)")
-      }
+      let path = trace(app, "grabbernative://larry?open=list") { app.navigationBars["Chat"].isHittable }
+      XCTAssertEqual(path.last, "there", "\(path)")
       app.terminate()
     }
   }

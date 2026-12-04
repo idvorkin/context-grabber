@@ -165,6 +165,6 @@ private struct ChatWindowList: View {
   }
 
   var body: some View {
-    ChatListView(chat: chat, voice: model.chatVoice, logger: model.bugLogger).id(chat.listVisit)
+    ChatListView(chat: chat, voice: model.chatVoice, logger: model.bugLogger)
   }
 }

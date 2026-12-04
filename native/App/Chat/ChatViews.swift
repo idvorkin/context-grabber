@@ -15,8 +15,6 @@ struct ChatListView: View {
   @ObservedObject var decisions: ChatDecisionsModel
   let voice: ChatVoiceModel
   let logger: BugLogger
-  /// The `listVisit` this list was made for.
-  private let visit: Int
   @State private var screenID = UUID().uuidString
   @State private var doneOpen = false
   /// #736: an iPad at full width and the Mac show each row's newest links; an iPhone's list is unchanged.
@@ -30,7 +28,6 @@ struct ChatListView: View {
 
   init(chat: ChatModel, voice: ChatVoiceModel, logger: @escaping BugLogger) {
     self.chat = chat
-    self.visit = chat.listVisit
     self.inbox = chat.inbox
     self.decisions = chat.decisions
     self.voice = voice
@@ -59,11 +56,13 @@ struct ChatListView: View {
   /// #878: *Decisions (N)*, under Larry's pinned thread; none with no open ask, or while ticking.
   @ViewBuilder private var decisionsRow: some View {
     if !decisions.shown.isEmpty && !selection.selecting {
-      NavigationLink {
-        ChatDecisionsView(chat: chat, voice: voice, logger: logger)
+      Button {
+        chat.linkDecisions = true
       } label: {
-        ChatDecisionsRow(count: decisions.shown.count)
+        ChatDecisionsRow(count: decisions.shown.count).frame(maxWidth: .infinity, alignment: .leading)
+          .contentShape(.rect)
       }
+      .buttonStyle(.plain)
       .accessibilityIdentifier("chat-decisions")
       .listRowInsets(compactRowInsets)
     }
@@ -84,17 +83,13 @@ struct ChatListView: View {
   private var inboxFilter: ChatInboxFilter { ChatInboxFilter.restored(inboxSaved) }
   /// The chat open from this list: *New* keeps its row until the list is back on screen.
   @State private var openKey: String?
-  /// Story 1138 (#1258): the chat opened from a ticking row; the ticks stay as they were behind it.
-  @State private var peekKey: String?
   /// GRABBER_CHAT_SELECT=archive: once the list is read, *Review* and *Archive (N)* tap themselves, for the simulator.
   @State private var selectHook = LaunchHooks.current.chat.selectArchive
   @State private var threadLinkHook = LaunchHooks.current.chat.threadLinkAction
 
-  /// A screen over the list. A list being replaced (`showList`) no longer closes what the new one opens.
+  /// A screen over the list, as Chat's state says (bead context-grabber-ght3).
   private func open(_ up: @escaping (ChatModel) -> Bool, _ close: @escaping (ChatModel) -> Void) -> Binding<Bool> {
-    Binding(
-      get: { visit == chat.listVisit && up(chat) },
-      set: { if !$0, visit == chat.listVisit { close(chat) } })
+    Binding(get: { up(chat) }, set: { if !$0 { close(chat) } })
   }
 
   var body: some View {
@@ -267,10 +262,12 @@ struct ChatListView: View {
     }
     .onAppear {
       chat.listScreen.appeared(screenID)
+      chat.trace("list appeared")
       openKey = nil
     }
     .onDisappear {
       chat.listScreen.left(screenID)
+      chat.trace("list left")
       chat.viewGone()
     }
     .task(id: listRefs) { await chat.watchPRStates(listRefs, from: "list") }
@@ -316,13 +313,6 @@ struct ChatListView: View {
     }
     .navigationDestination(isPresented: open({ $0.newChatOpen }, { $0.newChatOpen = false })) {
       ChatThreadView(newChat: chat, voice: voice, logger: logger).id(chat.newChatID)
-    }
-    .navigationDestination(
-      isPresented: Binding(get: { peekKey != nil }, set: { if !$0 { peekKey = nil } })
-    ) {
-      if let key = peekKey {
-        ChatThreadView(chat: chat, voice: voice, key: key, title: chat.title(of: key), logger: logger)
-      }
     }
     .navigationDestination(
       isPresented: open({ $0.linkThread != nil }, { $0.linkThread = nil })
@@ -424,17 +414,16 @@ struct ChatListView: View {
   /// Story 1138 (#1258): a ticking row's chat, opened as from the list; Back returns to the same ticks.
   private func peek(_ thread: ChatSummary, from: String) {
     openKey = thread.key
-    peekKey = thread.key
+    chat.linkThread = thread.key
     chat.logAction("select_open_chat", ["thread": thread.key, "from": from, "ticked": selection.ticked(thread.key)])
   }
 
   private func threadLink(_ thread: ChatSummary, terms: [String] = []) -> some View {
-    NavigationLink {
-      ChatThreadView(chat: chat, voice: voice, key: thread.key, title: thread.title, logger: logger)
-        .onAppear {
-          openKey = thread.key
-          if !terms.isEmpty { search.opened(thread.key) }
-        }
+    // Bead context-grabber-ght3: as state, not a link with its own screen, so a widget tap can close it.
+    Button {
+      openKey = thread.key
+      if !terms.isEmpty { search.opened(thread.key) }
+      chat.linkThread = thread.key
     } label: {
       VStack(alignment: .leading, spacing: 6) {
         ThreadRow(
@@ -446,7 +435,11 @@ struct ChatListView: View {
         }
       }
       .task(id: "\(thread.lastTs) \(inbox.offline)") { if widthClass == .regular { await chat.readRowLinks(thread) } }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .contentShape(.rect)
     }
+    // Drawn as the link it was: the row's own colours, the whole row a target, the chips still their own.
+    .buttonStyle(.plain)
     .accessibilityIdentifier("chat-thread-\(thread.key)")
     // #1579, story 1712: no chevron; a row opening its thread goes without saying, and the width goes to the text.
     .navigationLinkIndicatorVisibility(.hidden)
@@ -1173,10 +1166,12 @@ struct ChatThreadView: View {
     .onAppear {
       under.appeared(screenID)
       if fixedKey == nil { chat.newChatScreen(screenID, shown: true, landed: key) }
+      chat.trace("thread appeared", ["key": key ?? "new"])
       if let key { chat.open(key, screen: screenID, inChat: !under.inWhiteboard) }
     }
     .onDisappear {
       if fixedKey == nil { chat.newChatScreen(screenID, shown: false, landed: key) }
+      chat.trace("thread left", ["key": key ?? "new"])
       if let key { chat.close(key, screen: screenID) }
       chat.viewGone()
       under.left(screenID)

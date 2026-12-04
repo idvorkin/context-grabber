@@ -12,7 +12,7 @@ struct ChatFirstScreen: View {
     if chat.newChatAtRoot {
       ChatThreadView(newChat: chat, voice: voice, logger: logger).id(chat.newChatID)
     } else {
-      ChatListView(chat: chat, voice: voice, logger: logger).id(chat.listVisit)
+      ChatListView(chat: chat, voice: voice, logger: logger)
     }
   }
 }

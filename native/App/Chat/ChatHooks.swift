@@ -62,8 +62,19 @@ extension AppModel {
   func openLarryWidget(_ target: LarryWidgetTarget, from source: String) {
     var instant = Transaction()
     instant.disablesAnimations = true
+    chat.trace("tap: \(target.word)", ["id": target.id ?? ""])
+    #if DEBUG
+      Task { @MainActor [weak self] in
+        for ms in [50, 150, 400, 1000] {
+          try? await Task.sleep(for: .milliseconds(ms))
+          self?.chat.trace("after \(ms) ms")
+        }
+      }
+    #endif
     withTransaction(instant) {
       let inFront = widgetTargetInFront(target)
+      chat.trace("in front: \(inFront)")
+      let wasThread = chat.linkThread
       if !inFront { chat.showList() }
       switch target {
       case .newChat: newChat(from: source)
@@ -75,7 +86,20 @@ extension AppModel {
           _ = bringForward(.chat, from: source)
           return
         }
-        if case .chat(let thread) = target { return openInbox(from: source, thread: thread) }
+        if case .chat(let thread) = target {
+          guard wasThread == thread else { return openInbox(from: source, thread: thread) }
+          // The same chat under something it opened (another chat, a board): set again in this update, the state
+          // wouldn't change and what covers it would stay. It closes here and opens next turn (bead
+          // context-grabber-ght3).
+          Task { @MainActor [weak self] in
+            await Task.yield()
+            var again = Transaction()
+            again.disablesAnimations = true
+            withTransaction(again) { self?.openInbox(from: source, thread: thread) }
+            self?.chat.trace("reopened", ["key": thread])
+          }
+          return
+        }
         openInbox(from: source)
         if target == .decisions { chat.openDecisions(from: source) }
       }

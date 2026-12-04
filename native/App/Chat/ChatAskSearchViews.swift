@@ -51,9 +51,9 @@ struct ChatAskSearchResults: View {
     let opens = ChatAskSearch.opens(hit, asks: chat.decisions.shown, known: Set(chat.threads.map(\.key)))
     switch opens {
     case .thread(let key):
-      NavigationLink {
-        ChatThreadView(chat: chat, voice: voice, key: key, title: hit.title, logger: logger)
-          .onAppear { search.opened(hit, opens) }
+      Button {
+        search.opened(hit, opens)
+        chat.decisionsChat = ChatOpened(key: key, title: hit.title)
       } label: {
         ChatAskHitRow(hit: hit, terms: terms)
       }
