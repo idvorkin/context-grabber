@@ -23,13 +23,38 @@ final class TraceSettingTests: XCTestCase {
     }
   }
 
-  func testOnlyTheMessageAndItsFileAreTimedOnTheWayOut() {
-    XCTAssertEqual(TraceStep.sending(method: "POST", path: "/chat"), .chatSend)
-    XCTAssertEqual(TraceStep.sending(method: "POST", path: "/chat/a-thread"), .chatSend)
-    XCTAssertEqual(TraceStep.sending(method: "POST", path: "/attachments"), .upload)
-    for path in ["/whiteboard/strokes", "/chats", "/", nil] {
-      XCTAssertNil(TraceStep.sending(method: "POST", path: path))
+  func testOnlyTheMessageAndItsFileAreTimedOnTheWayOut() throws {
+    for cockpit in ["https://cockpit.example", "https://cockpit.example/", "https://cockpit.example:8443/larry"] {
+      let item = InboxItem(kind: .text, sharedAt: 0, text: "hello")
+      XCTAssertEqual(
+        try TraceStep.sending(ChatSend.messageRequest(item, attachment: nil, cockpit: cockpit), cockpit: cockpit),
+        .chatSend, cockpit)
+      var reply = item
+      reply.thread = "a-thread"
+      XCTAssertEqual(
+        try TraceStep.sending(ChatSend.messageRequest(reply, attachment: nil, cockpit: cockpit), cockpit: cockpit),
+        .chatSend, cockpit)
+      XCTAssertEqual(
+        try TraceStep.sending(
+          ChatSend.uploadRequest(image: Data([0xFF, 0xD8, 0xFF]), cockpit: cockpit), cockpit: cockpit), .upload, cockpit
+      )
+      XCTAssertEqual(
+        try TraceStep.sending(
+          ChatSend.uploadRequest(file: Data("x".utf8), name: "a.pdf", cockpit: cockpit), cockpit: cockpit), .upload,
+        cockpit)
     }
-    XCTAssertNil(TraceStep.sending(method: "GET", path: "/chat"))
+    func post(_ address: String) -> URLRequest {
+      var request = URLRequest(url: URL(string: address)!)
+      request.httpMethod = "POST"
+      return request
+    }
+    let cockpit = "https://cockpit.example"
+    for other in [
+      "https://cockpit.example/whiteboard/strokes", "https://cockpit.example/chats", "https://elsewhere.example/chat",
+      "http://cockpit.example/chat", "https://cockpit.example:444/chat",
+    ] {
+      XCTAssertNil(TraceStep.sending(post(other), cockpit: cockpit), other)
+    }
+    XCTAssertNil(TraceStep.sending(URLRequest(url: URL(string: "https://cockpit.example/chat")!), cockpit: cockpit))
   }
 }

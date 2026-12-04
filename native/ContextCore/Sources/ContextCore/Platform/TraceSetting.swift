@@ -2,6 +2,10 @@
 
 import Foundation
 
+#if canImport(FoundationNetworking)
+  import FoundationNetworking
+#endif
+
 /// The trace collector's address: what Igor set, else what his own build came with. An address he cleared stays
 /// cleared, so nothing saved (nil) and an empty one differ.
 public enum TraceSetting {
@@ -29,9 +33,16 @@ public enum TraceSetting {
 public enum TraceStep: Equatable, Sendable {
   case chatList, chatThread, chatSend, upload
 
-  /// What an item on its way to Larry is: the message, or the file before it.
-  public static func sending(method: String?, path: String?) -> TraceStep? {
-    guard method == "POST", let path else { return nil }
+  /// What an item on its way to Larry is: the message, or the file before it. The path is read under the Cockpit's
+  /// own, so a Cockpit at a sub-path is timed too; a request to anywhere else is not.
+  public static func sending(_ request: URLRequest, cockpit: String) -> TraceStep? {
+    guard request.httpMethod == "POST", let url = request.url, let base = URL(string: cockpit),
+      url.scheme?.lowercased() == base.scheme?.lowercased(), url.host?.lowercased() == base.host?.lowercased(),
+      url.port == base.port
+    else { return nil }
+    let root = base.path.hasSuffix("/") ? String(base.path.dropLast()) : base.path
+    guard url.path.hasPrefix(root) else { return nil }
+    let path = String(url.path.dropFirst(root.count))
     if path == "/attachments" { return .upload }
     // A new chat is /chat; a message in one is /chat/<key>.
     return path == "/chat" || path.hasPrefix("/chat/") ? .chatSend : nil

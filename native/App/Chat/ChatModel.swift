@@ -388,7 +388,7 @@ final class ChatModel: ObservableObject {
     }
     let ticket = listOrder.start()
     do {
-      let (read, _, status) = try await readList()
+      let (read, _, status) = try await readList(traced: true)
       // An older read finishing after a newer one has shown never puts its answer or problem back (exg6).
       guard listOrder.mayShow(ticket) else {
         return await refreshOvertaken(ticket, reason: reason)
@@ -447,15 +447,16 @@ final class ChatModel: ObservableObject {
   }
 
   /// The Cockpit's list with this phone's archive changes over it, nil when it could not be read, and the newest read's
-  /// (bead context-grabber-zzri). The caller publishes it with no await in between.
+  /// (bead context-grabber-zzri). The caller publishes it with no await in between. `traced`: only a read Igor waits
+  /// for is timed (story 1921), never the watch's or the background check's.
   private func readList(
-    timeout: TimeInterval? = nil
+    timeout: TimeInterval? = nil, traced: Bool = false
   ) async throws -> (rows: [ChatSummary]?, newest: [ChatSummary]?, status: Int) {
     let epoch = archiver.epoch
     let ticket = listCache.start()
     var request = try ticket.poll.request(cockpit: cockpit)
     if let timeout { request.timeoutInterval = timeout }
-    let (data, response) = try await AppTracing.data(for: request, step: .chatList)
+    let (data, response) = try await AppTracing.data(for: request, step: traced ? .chatList : nil)
     let http = response as? HTTPURLResponse
     let status = http?.statusCode ?? 0
     // A 304 is the list held, unchanged: the rows last read, with this phone's archive changes over them.
@@ -465,7 +466,7 @@ final class ChatModel: ObservableObject {
         decoded: status == 200 ? ChatWire.summaries(data) : nil)
     else { return (nil, nil, status) }
     // Started before an archive change or its answer, it would put the thread back where it was: read again.
-    if !archiver.isCurrent(epoch) { return try await readList(timeout: timeout) }
+    if !archiver.isCurrent(epoch) { return try await readList(timeout: timeout, traced: traced) }
     return (archiver.overlaid(answer.rows), archiver.overlaid(answer.newest), 200)
   }
 

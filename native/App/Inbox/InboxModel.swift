@@ -46,7 +46,7 @@ final class InboxModel: ObservableObject {
       schedule: InboxTaskTimer.schedule, log: { [log] type, fields in log.event(type, fields) },
       transport: {
         // Story 1921: a message and its file are timed; anything else this sends goes as it did.
-        try await AppTracing.data(for: $0, step: .sending(method: $0.httpMethod, path: $0.url?.path))
+        try await AppTracing.data(for: $0, step: TraceStep.sending($0, cockpit: cockpit))
       })
     outbox.waitingCount = { [weak self] in self?.waitingCount ?? 0 }
     outbox.refresh = { [weak self] reason in self?.refresh(reason: reason) }
