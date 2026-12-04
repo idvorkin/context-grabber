@@ -77,9 +77,10 @@ How it goes (the Cockpit's side shipped 2026-10-18, cockpit#63):
 - **A big file costs the phone almost no memory to send** (context-grabber-vdhu, story 1772). A shared or picked file
   goes from where the phone keeps it, a piece at a time, so sending a 100 MB video takes about the memory of a small
   one.
-- **A waiting file whose contents are gone is refused** (story 1774, *could not be read from this phone*), including when the
-  contents disappear during the upload. Its message never posts, and the items behind it still go. If I delete the
-  Inbox item itself during an upload, its message never posts and the app records no send result for it.
+- **A waiting file whose contents are gone is refused** (*could not be read from this phone*): before its upload
+  starts (story 492), or when they disappear during the upload, whatever the Cockpit then answers (story 1774). Its
+  message never posts, and the items behind it still go. If I delete the Inbox item itself during an upload, its
+  message never posts and the app records no send result for it.
 - **An empty file says so** (story 2037). A waiting file that is still on the phone but has nothing in it is not
   sent: it reads *the file is empty, so there is nothing to send*, copyably, with no *Send again* (sending it again
   would find it empty again). The share card and the picker already refuse an empty file before it is kept, so this

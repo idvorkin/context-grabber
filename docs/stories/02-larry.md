@@ -4847,21 +4847,22 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ### User Story 1774:
 
-- **Summary:** A missing Inbox file is refused as unreadable
+- **Summary:** A file that disappears while it uploads is refused as unreadable, and no message goes
 - **Status:** native app only: implemented in [347260fd](https://github.com/idvorkin/context-grabber/commit/347260fd) and corrected in [4bd4c8a5](https://github.com/idvorkin/context-grabber/commit/4bd4c8a5) (a vanished file is refused) and [175b0032](https://github.com/idvorkin/context-grabber/commit/175b0032) (an item deleted mid-send gets no outcome); host coverage in `InboxUploadLiveTests` (a missing file makes no request) and `ChatFileTests` (an upload reply arrives after its file disappears or its item is deleted)
 - **Issues:** context-grabber-vdhu
 - **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
 
 #### Use Case:
-- **As** Larry's client sending a file from the Inbox
-- **I want** the app to tell me when it can no longer read the file
-- **so that** I can pick the file again and the items behind it can still go
+- **As** Larry's client whose file went from the phone while it was going up
+- **I want** the app to treat it as gone, whatever the Cockpit answers, rather than post a message about it
+- **so that** Larry never gets a message naming a file I no longer have, and the items behind it still go
 
 #### Acceptance Criteria:
-- **Scenario:** A waiting file no longer exists
-- **Given:** an Inbox item whose file is missing before or during an upload
-- **When:** the app tries to send the item
-- **Then:** it is refused as *could not be read from this phone*, no message goes, and the items behind it still go
+- **Scenario:** The file disappears during its upload
+- **Given:** an Inbox file whose upload has started (a file already missing before it starts is story 492)
+- **When:** its file disappears before the Cockpit's answer arrives, and the answer is a ref, a refusal or nothing
+- **Then:** it is refused as *could not be read from this phone*, no message goes, and the items behind it still go;
+  if the item itself was deleted meanwhile, nothing is recorded for it
 
 ---
 
