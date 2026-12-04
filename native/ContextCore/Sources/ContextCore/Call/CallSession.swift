@@ -254,6 +254,7 @@ public final class CallSession {
   private var bytesReceived = 0
   private var lastAudioAt = 0.0
   private var lastTextAt = 0.0
+  private var awaitingResumedAudio = false
   /// #567: Larry's last finished row, and whether an interruption since then may bring it back as text.
   private var lastLarryRow = ""
   private var cutOffPending = false
@@ -350,22 +351,26 @@ public final class CallSession {
       ])
     emit()
     guard snapshot.state == .connecting else { return }
-    if afterRefusal {
+    if afterRefusal, snapshot.held || micGeneration != nil {
       connect(backend: backend, frame: (fields.voice, fields.model, sttField))
       return
     }
+    prepareAudio { call in
+      call.connect(backend: backend, frame: (fields.voice, fields.model, sttField))
+    }
+  }
+
+  private func prepareAudio(_ ready: @escaping (CallSession) -> Void) {
     let call = generation
     deps.audio.prepare { [weak self] error in
-      guard let self, call == self.generation else { return }
+      guard let self, call == self.generation, self.snapshot.isActive else { return }
       if let error {
         self.log("call_prepare", ["ok": false, "message": describe(error)])
         self.finish("microphone unavailable: \(describe(error))", badly: true)
         return
       }
       self.log("call_prepare", ["ok": true])
-      // A stop() during prepare lands here.
-      guard self.snapshot.state == .connecting else { return }
-      self.connect(backend: backend, frame: (fields.voice, fields.model, sttField))
+      ready(self)
     }
   }
 
@@ -493,6 +498,7 @@ public final class CallSession {
     framesReceived += 1
     bytesReceived += data.count
     lastAudioAt = deps.scheduler.now
+    if data.count >= 2 { awaitingResumedAudio = false }
     if framesReceived == 1 {
       log("call_rx", ["action": "first_audio", "bytes": data.count])
     }
@@ -501,6 +507,14 @@ public final class CallSession {
 
   private func onSocketGone(_ why: String) {
     guard snapshot.isActive else { return }
+    let now = deps.scheduler.now
+    func since(_ at: Double) -> Double { at > 0 ? (now - at).rounded() : -1 }
+    log(
+      "call_socket",
+      [
+        "action": "lost", "message": why, "since_rx_ms": since(lastRxAt), "since_tx_ms": since(lastTxAt),
+        "live_ms": since(snapshot.startedAt ?? 0),
+      ])
     if reconnect != nil {
       log("call_resume", ["action": "try_lost", "message": why])
       detachSocket()
@@ -514,14 +528,6 @@ public final class CallSession {
       finish(why, badly: true)
       return
     }
-    let now = deps.scheduler.now
-    func since(_ at: Double) -> Double { at > 0 ? (now - at).rounded() : -1 }
-    log(
-      "call_socket",
-      [
-        "action": "lost", "message": why, "since_rx_ms": since(lastRxAt), "since_tx_ms": since(lastTxAt),
-        "live_ms": since(snapshot.startedAt ?? 0),
-      ])
     // #440, #575: the phone moving the call between cellular and Wi-Fi takes the socket with it (0.2 s after the
     // path moved, 2026-10-29). Lost that soon after a change, the call dials again on its own. #1417: a change since
     // the last redial began (each start forgets older ones) may redial again, up to three times a minute.
@@ -571,10 +577,7 @@ public final class CallSession {
     switch m {
     case .ready(let outRate, let backend, let session, let token, let resumed, let lastReplyComplete, let transport):
       if reconnect != nil {
-        guard resumed, session == resumable?.session, transport == "websocket" else {
-          refuseResume("unexpected ready")
-          return
-        }
+        guard resumed, session == resumable?.session, transport == "websocket" else { return }
         onResumed(session: session, token: token, lastReplyComplete: lastReplyComplete)
         return
       }
@@ -582,7 +585,7 @@ public final class CallSession {
       if let token, !session.isEmpty { resumable = (session, token) }
       onReady(outRate: outRate, backend: backend, session: session)
     case .resumeFailed:
-      if reconnect != nil { refuseResume("bridge refused") }
+      if reconnect != nil { refuseResume() }
     case _ where reconnect != nil:
       return
     case .micAck(let token):
@@ -607,7 +610,7 @@ public final class CallSession {
         // Larry answering means the vendor decided Igor's turn was over.
         if cutOffPending && CallWatchdog.repeatsCutOff(text, cutOff: lastLarryRow) {
           log("call_bridge", ["kind": "cut_off_resend", "chars": text.count])
-        } else {
+        } else if !awaitingResumedAudio {
           lastTextAt = deps.scheduler.now
         }
         cutOffPending = false
@@ -673,26 +676,32 @@ public final class CallSession {
   }
 
   private func onReady(outRate: Double, backend: String, session: String) {
-    let continuedAudio = freshAfterRefusal
+    let afterRefusal = freshAfterRefusal
+    let continuedAudio = afterRefusal && micGeneration != nil
     freshAfterRefusal = false
-    if continuedAudio { micCaptureAfter = deps.audio.micCaptureTime }
+    if afterRefusal { micCaptureAfter = deps.audio.micCaptureTime }
     log("call_ready", ["out_rate": outRate, "backend": backend, "session": session])
+    self.outRate = outRate
     update {
       $0.state = .live
       $0.startedAt = deps.scheduler.now
     }
-    self.outRate = outRate
-    deps.audio.openPlayback(outRate: outRate)
+    if !snapshot.held { deps.audio.openPlayback(outRate: outRate) }
     scheduleStats()
     send(CallProtocol.sttStartFrame(), frame: "stt_start")
-    if continuedAudio {
-      // Story 1811: the bridge had lost the conversation; a fresh one is live, and Igor is told.
+    if afterRefusal {
       send(CallProtocol.micFrame(muted: snapshot.muted), frame: "mic", ["muted": snapshot.muted])
+    }
+    if snapshot.held {
+      if !CallHold.holds(appState: deps.appState()) { appBecameActive() }
+    } else if continuedAudio {
       armFirstFrameWatch()
-      deps.audio.playCue(.back)
-      addResumeNote("Reconnected as a new call")
     } else {
       openMic()
+    }
+    if afterRefusal, snapshot.state == .live {
+      deps.audio.playCue(.back)
+      addResumeNote("Reconnected as a new call")
     }
   }
 
@@ -841,7 +850,7 @@ public final class CallSession {
   }
 
   private func onMicBuffer(_ samples: [Float], _ sampleRate: Double, capturedAt: UInt64?) {
-    guard snapshot.state == .live else { return }
+    guard snapshot.state == .live, let socket = callSocket else { return }
     if let micCaptureAfter {
       guard let capturedAt, capturedAt > micCaptureAfter else { return }
     }
@@ -859,7 +868,6 @@ public final class CallSession {
     // Heard even while muted: "is my mic working" and "am I muted" are different questions.
     onLevel?(PCM.micLevel(samples))
     micSound.add(samples, sampleRate: sampleRate)  // muted too: the floor is still worth knowing
-    guard let socket = callSocket else { return }
     let restartWasSpent = micRestarted
     watchForZeros(samples)
     // This buffer is the old graph's: the one that made the zero watch restart the mic sends no probe.
@@ -1027,16 +1035,23 @@ public final class CallSession {
     case .startMic:
       endHold()
       log("call_resumed", ["held_ms": (deps.scheduler.now - since).rounded(), "why": "app_active"])
-      if deps.audio.stats() == nil { deps.audio.openPlayback(outRate: outRate) }
-      openMic()
+      if micGeneration == nil {
+        prepareAudio { call in
+          call.deps.audio.openPlayback(outRate: call.outRate)
+          call.openMic()
+        }
+      } else {
+        if deps.audio.stats() == nil { deps.audio.openPlayback(outRate: outRate) }
+        openMic()
+      }
     }
   }
 
   /// Five minutes with no app: the call ends as a hang-up does, and nothing redials.
   private func onHoldCeiling() {
-    guard snapshot.state == .live, let since = snapshot.heldSince else { return }
+    guard snapshot.isActive, let since = snapshot.heldSince else { return }
     log("call_held_timeout", ["held_ms": (deps.scheduler.now - since).rounded()])
-    if socket != nil {
+    if snapshot.state == .live, socket != nil {
       sendDiagnostics(why: "held timeout")
       send(CallProtocol.sttStopFrame(), frame: "stt_stop")
       send(CallProtocol.stopFrame(), frame: "stop")
@@ -1201,6 +1216,7 @@ public final class CallSession {
     // A voice-model call does not record a leftover Direct pick (#556).
     next.stt = CallSTT.hasPick(backend) ? stt : .default
     next.muted = snapshot.muted
+    next.heldSince = snapshot.heldSince
     // Story 1078: a handoff redial is the same call to Igor, so it keeps the call's thread.
     if redial { next.thread = snapshot.thread }
     snapshot = next
@@ -1221,6 +1237,7 @@ public final class CallSession {
     bytesReceived = 0
     lastAudioAt = 0
     lastTextAt = 0
+    awaitingResumedAudio = false
     lastLarryRow = ""
     cutOffPending = false
     lastRxAt = 0
@@ -1236,9 +1253,7 @@ public final class CallSession {
     micBuffers = 0
     firstFrameTimer?.cancel()
     firstFrameTimer = nil
-    holdTimer?.cancel()
-    holdTimer = nil
-    holdNoticePosted = false
+    if !next.held { holdNoticePosted = false }
   }
 
   // MARK: - reconnecting (bead context-grabber-udt4, stories 1810–1813)
@@ -1253,6 +1268,9 @@ public final class CallSession {
     firstFrameTimer?.cancel()
     firstFrameTimer = nil
     zeroRun = 0
+    lastTextAt = 0
+    awaitingResumedAudio = true
+    setProblems { $0.audioNotArriving = false }
     closeLarryRow()
     promoteIgor()
     clearHeard()
@@ -1332,18 +1350,23 @@ public final class CallSession {
     send(CallProtocol.sttStartFrame(), frame: "stt_start")
     send(CallProtocol.micFrame(muted: snapshot.muted), frame: "mic", ["muted": snapshot.muted])
     if let location { setLocation(location) }
+    if let meta = deps.meta() {
+      routeChanged(meta.route, audio: meta.audio, reason: "resume")
+      if let network = meta.network { networkPathChanged(network) }
+    }
     if !snapshot.held { armFirstFrameWatch() }
     if lastReplyComplete == false { addResumeNote("Larry was cut off") }
   }
 
   /// Story 1811: the bridge no longer has the conversation: a fresh call at once, on the same backend and voice.
-  private func refuseResume(_ reason: String) {
-    log("call_resume", ["action": "refused", "message": reason])
+  private func refuseResume() {
+    log("call_resume", ["action": "refused", "message": "bridge refused"])
     guard let backend = snapshot.backend else { return finish(CallProtocol.connectionLost, badly: true) }
     let voice = snapshot.voice
     let stt = snapshot.stt
     log("call_resume", ["action": "fresh"])
-    finish(CallProtocol.connectionLost, badly: true, redialing: true, keepAudio: true)
+    let keepAudio = !snapshot.held && micBuffers > 0 && snapshot.problems.audio != CallWatchdog.micStopped
+    finish(CallProtocol.connectionLost, badly: true, redialing: true, keepAudio: keepAudio, keepHold: snapshot.held)
     start(backend, voice: voice, stt: stt, afterRefusal: true)
   }
 
@@ -1364,7 +1387,9 @@ public final class CallSession {
     socket.close()
   }
 
-  private func finish(_ reason: String, badly: Bool, redialing: Bool = false, keepAudio: Bool = false) {
+  private func finish(
+    _ reason: String, badly: Bool, redialing: Bool = false, keepAudio: Bool = false, keepHold: Bool = false
+  ) {
     guard snapshot.isActive else { return }
     reconnect?.timer?.cancel()
     closeLarryRow()
@@ -1390,7 +1415,7 @@ public final class CallSession {
     clearProbe()
     firstFrameTimer?.cancel()
     firstFrameTimer = nil
-    endHold()
+    if !keepHold { endHold() }
     detachSocket()
     reconnect = nil
     update {

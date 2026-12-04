@@ -255,11 +255,16 @@ final class CallResumeTests: XCTestCase {
     second.open()
     let location = CallLocation(lat: 47.6, lon: -122.3, accuracyM: 12, at: "2026-12-04T12:00:00Z", place: "Home")
     let route = CallRoute(input: CallRoutePort(name: "Earbuds", type: "Bluetooth"), outputs: [])
+    let network = CallNetworkPath(status: "satisfied", interfaces: ["cellular"], expensive: true, constrained: false)
+    t.meta = CallMeta(
+      device: CallDevice(model: "iPhone", system: "iOS"), route: route,
+      audio: CallAudioState(
+        category: "playAndRecord", mode: "voiceChat", sampleRate: 48000, ioBufferMs: 5,
+        voiceProcessing: true),
+      network: network)
     t.session.setLocation(location)
     t.session.routeChanged(route, audio: nil, reason: "test")
-    t.session.networkPathChanged(
-      CallNetworkPath(
-        status: "satisfied", interfaces: ["cellular"], expensive: true, constrained: false))
+    t.session.networkPathChanged(network)
     t.audio.mic(value: 0.1)
     t.session.setMuted(true)
     second.speak()
@@ -269,11 +274,13 @@ final class CallResumeTests: XCTestCase {
     XCTAssertTrue(t.audio.played.isEmpty)
     XCTAssertTrue(t.texts.isEmpty)
     resumed(second)
-    XCTAssertEqual(second.types, ["resume", "stt_start", "mic", "location"])
+    XCTAssertEqual(second.types, ["resume", "stt_start", "mic", "location", "route", "network"])
     XCTAssertEqual(second.frames[2]["muted"] as? Bool, true)
     XCTAssertEqual(second.frames[3]["place"] as? String, "Home")
+    XCTAssertEqual((second.frames[4]["input"] as? [String: String])?["name"], "Earbuds")
+    XCTAssertEqual(second.frames[5]["interfaces"] as? String, "cellular")
     t.session.routeChanged(route, audio: nil, reason: "test")
-    XCTAssertEqual(second.types.last, "route")
+    XCTAssertEqual(second.types.filter { $0 == "route" }.count, 1)
     t.session.stop()
     XCTAssertEqual(Array(second.types.suffix(3)), ["diagnostics", "stt_stop", "stop"])
   }
@@ -298,6 +305,8 @@ final class CallResumeTests: XCTestCase {
     let second = t.nextSocket()
     t.socket.drop()
     second.open()
+    t.audio.mic(value: 0.1)
+    XCTAssertTrue(second.binaries.isEmpty)
     t.clock.advance(1_999)
     XCTAssertTrue(t.session.snapshot.reconnecting)
     XCTAssertEqual(t.audio.restarts, 0)
@@ -306,6 +315,46 @@ final class CallResumeTests: XCTestCase {
     XCTAssertEqual(t.audio.restarts, 0)
     t.clock.advance(1)
     XCTAssertEqual(t.audio.restarts, 1)
+  }
+
+  func testReplayCaptionsDoNotTriggerAnAudioReportAndTheWatchResumesAfterPCM() {
+    let t = CallHarness()
+    goLiveResumable(t)
+    t.socket.speak()
+    let retries = (0..<6).map { _ in t.nextSocket() }
+    t.socket.drop()
+    t.clock.advance(10_000)
+    guard let second = retries.last else { return XCTFail("Expected a retry socket") }
+    second.open()
+    resumed(second)
+    t.clock.advance(4_999)
+    second.say(["type": "transcript", "who": "larry", "text": "A held reply"])
+    t.clock.advance(1)
+    XCTAssertEqual(t.texts.last, "larry:A held reply")
+    XCTAssertNil(t.session.snapshot.problem)
+    XCTAssertFalse(CallEventLog.hadTrouble(t.events.map { CallEvent(t: 0, type: $0.0, fields: $0.1) }))
+
+    second.speak()
+    t.clock.advance(9_999)
+    second.say(["type": "transcript", "who": "larry", "text": "A new reply"])
+    t.clock.advance(1)
+    XCTAssertEqual(t.session.snapshot.problem, CallWatchdog.audioNotArriving)
+    XCTAssertTrue(CallEventLog.hadTrouble(t.events.map { CallEvent(t: 0, type: $0.0, fields: $0.1) }))
+  }
+
+  func testAResumableDropLogsSocketTiming() {
+    let t = CallHarness()
+    goLiveResumable(t)
+    t.clock.advance(1_000)
+    t.socket.speak()
+    t.clock.advance(100)
+    t.nextSocket()
+    t.socket.drop()
+    let loss = t.last("call_socket")
+    XCTAssertEqual(loss?["action"] as? String, "lost")
+    XCTAssertEqual(loss?["since_rx_ms"] as? Double, 100)
+    XCTAssertEqual(loss?["since_tx_ms"] as? Double, 1_100)
+    XCTAssertEqual(loss?["live_ms"] as? Double, 1_100)
   }
 
   func testOldProbeAndSilentBuffersCannotSpendTheMicRestartDuringResume() {
@@ -355,17 +404,84 @@ final class CallResumeTests: XCTestCase {
       let second = t.nextSocket()
       t.socket.drop()
       second.open()
-      let fresh = t.nextSocket()
+      let retry = t.nextSocket()
       let ready: [String: Any] = ["type": "ready", "session": "s1", "resumed": true, "transport": "websocket"]
       second.say(ready.merging(mismatch) { _, replacement in replacement })
-      XCTAssertEqual(t.session.snapshot.state, .connecting, "\(mismatch)")
+      XCTAssertTrue(t.session.snapshot.reconnecting, "\(mismatch)")
+      XCTAssertEqual(t.session.snapshot.state, .live)
+      XCTAssertEqual(t.connects.count, 2)
       XCTAssertEqual(second.types, ["resume"])
-      fresh.open()
-      XCTAssertEqual(fresh.types, ["start"])
+      t.clock.advance(2_000)
+      XCTAssertTrue(second.closed)
+      retry.open()
+      XCTAssertEqual(retry.types, ["resume"])
+      resumed(retry)
+      XCTAssertFalse(t.session.snapshot.reconnecting)
     }
   }
 
   // MARK: story 1811
+
+  func testRefusalCarriesTheMicHoldUntilTheAppCanPrepareAudio() {
+    for entersWhileDialing in [false, true] {
+      let t = CallHarness()
+      t.appState = "background"
+      t.audio.startMicError = Boom("microphone unavailable while locked")
+      goLiveResumable(t, withMic: false)
+      let heldSince = t.session.snapshot.heldSince
+      XCTAssertNotNil(heldSince)
+      t.clock.advance(2_000)
+      let second = t.nextSocket()
+      t.socket.drop()
+      second.open()
+      let fresh = t.nextSocket()
+      second.say(["type": "error", "code": "resume_failed"])
+      XCTAssertEqual(t.session.snapshot.state, .connecting)
+      XCTAssertEqual(t.session.snapshot.heldSince, heldSince)
+      XCTAssertEqual(t.notices, [.post])
+      XCTAssertEqual(t.audio.stops, 1)
+      if entersWhileDialing {
+        t.appState = "active"
+        t.audio.startMicError = nil
+        t.session.appBecameActive()
+      }
+      XCTAssertEqual(t.audio.calls, ["prepare", "startMic"])
+      fresh.open()
+      fresh.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s2"])
+      if !entersWhileDialing {
+        XCTAssertEqual(t.session.snapshot.heldSince, heldSince)
+        XCTAssertEqual(t.notices, [.post])
+        XCTAssertEqual(t.audio.calls, ["prepare", "startMic"])
+        t.appState = "active"
+        t.audio.startMicError = nil
+        t.session.appBecameActive()
+      }
+      XCTAssertFalse(t.session.snapshot.held)
+      XCTAssertEqual(t.notices, [.post, .remove])
+      XCTAssertEqual(t.audio.calls, ["prepare", "startMic", "prepare", "startMic"])
+      t.audio.mic(value: 0.1)
+      XCTAssertEqual(fresh.binaries.count, 1)
+    }
+  }
+
+  func testTheOriginalMicHoldTimesOutEvenWhileTheFreshCallDials() {
+    let t = CallHarness()
+    t.appState = "background"
+    t.audio.startMicError = Boom("microphone unavailable while locked")
+    goLiveResumable(t, withMic: false)
+    t.clock.advance(CallHold.ceilingMs - 1_000)
+    let second = t.nextSocket()
+    t.socket.drop()
+    second.open()
+    let fresh = t.nextSocket()
+    second.say(["type": "error", "code": "resume_failed"])
+    fresh.open()
+    t.clock.advance(1_000)
+    XCTAssertEqual(t.session.snapshot.endedReason, CallHold.timedOut)
+    XCTAssertEqual(t.notices, [.post, .remove])
+    XCTAssertEqual(fresh.types, ["start"])
+    XCTAssertTrue(fresh.closed)
+  }
 
   func testARefusedResumeStartsAFreshCallAndSaysSo() {
     let t = CallHarness()

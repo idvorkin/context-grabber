@@ -688,23 +688,27 @@ screen's, and they do not care which client is connected.
   for any reason: losing the network, a handoff between networks, the tailnet re-homing. The call doesn't end:
   - The screen says *Reconnecting…* under the call line; the call's timer and its card on the lock screen keep
     going, and Larry's audio that was playing stops. Speech captured before the connection is accepted is
-    discarded even if it arrives later.
+    discarded even if it arrives later. A buffer from the gap also cannot satisfy the microphone startup check.
   - **A soft tone** plays as reconnecting starts, and **a different soft tone** when the call is back, so Igor hears
     it on earbuds with the phone in his pocket. The tones mix into the call's own audio (bundled sound files, as
     the Gym Timer's cues are), quiet enough not to talk over anyone. When the audio is coming back after a
     route change or interruption, the tones wait and play in order.
   - The phone tries immediately, then every 2 seconds for the first 10 seconds and every 5 seconds after that,
     measured from the drop. An unanswered attempt gives way to the next one. Until accepted, the phone sends only
-    the resume request; hanging up ends the call locally.
+    the resume request; hanging up ends the call locally. A reply that fails to confirm the pending conversation
+    leaves the retries running until the deadline. Only an explicit refusal starts a fresh call.
   - **Back:** the same conversation carries on, the microphone on as Igor left it (muted stays muted). Anything Larry
     held by the bridge appears in the captions once, oldest first, including words that happen to repeat.
-    Pre-drop captions are settled before held transcripts, context or consult updates appear. The
+    The bridge receives the current audio route and network after acceptance. Pre-drop captions are settled
+    before held transcripts, context or consult updates appear. Larry's captions do not count as evidence of
+    missing audio until his first PCM frame comes through on the new connection. The
     bridge holds only frames its old socket never accepted. A frame lost after the old socket accepted it may leave
     a gap in the captions; the bridge's `last_reply_complete` flag tells whether to show *Larry was cut off*.
     An unknown flag leaves the line out. Report any actual replay duplicate to Larry for event sequencing.
   - **The bridge no longer has the conversation** (it refused to resume): the phone starts a fresh call at once,
-    using the audio and microphone already running, including when the phone is locked. It plays the "back" tone
-    when the audio can play it, and a caption line says *Reconnected as a new call*.
+    using the audio and microphone already working, including when the phone is locked. A call waiting for the
+    app keeps its notice and original five-minute deadline. Its audio starts when Igor brings Grabber forward.
+    The call plays the "back" tone when the audio can play it, and a caption line says *Reconnected as a new call*.
     The lock-screen card keeps counting from the original call. The new call's chat link waits for its own thread.
   - **Nothing for 90 seconds:** the call ends *connection lost*, as before; a fresh tap starts a fresh call.
   - A call that isn't live yet, or a bridge too old to keep conversations, behaves as before: a handoff redials

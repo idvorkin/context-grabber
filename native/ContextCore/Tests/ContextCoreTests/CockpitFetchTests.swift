@@ -3,6 +3,7 @@
 
 #if canImport(Network)
   import ContextCore
+  import CryptoKit
   import Foundation
   import Network
 
@@ -45,21 +46,31 @@
     }
 
     func testAWebSocketHandshakeDoesNotFollowARedirect() async throws {
-      var address = try XCTUnwrap(URLComponents(url: server.url("/redirect/307"), resolvingAgainstBaseURL: false))
-      address.scheme = "ws"
       let configuration = URLSessionConfiguration.ephemeral
       configuration.timeoutIntervalForRequest = 2
-      let session = URLSession(configuration: configuration, delegate: CockpitRedirectRefusal(), delegateQueue: nil)
-      defer { session.invalidateAndCancel() }
-      let socket = session.webSocketTask(with: try XCTUnwrap(address.url))
-      socket.resume()
+      let refusal = URLSession(configuration: configuration, delegate: CockpitRedirectRefusal(), delegateQueue: nil)
+      let following = URLSession(configuration: configuration)
+      defer {
+        refusal.invalidateAndCancel()
+        following.invalidateAndCancel()
+      }
+      let address = server.webSocketURL("/socket/redirect")
+      let blocked = refusal.webSocketTask(with: address)
+      blocked.resume()
       do {
-        _ = try await socket.receive()
+        _ = try await blocked.receive()
         XCTFail("The handshake should fail when the Cockpit redirects it")
       } catch {
-        XCTAssertEqual(server.hits("/redirect/307"), 1)
-        XCTAssertEqual(server.hits("/elsewhere"), 0)
+        XCTAssertEqual(server.hits("/socket/redirect"), 1)
+        XCTAssertEqual(server.hits("/socket/accept"), 0)
       }
+      let allowed = following.webSocketTask(with: address)
+      allowed.resume()
+      let message = try await allowed.receive()
+      guard case .string(let greeting) = message else { return XCTFail("Expected the destination's greeting") }
+      XCTAssertEqual(greeting, "ok")
+      XCTAssertEqual(server.hits("/socket/redirect"), 2)
+      XCTAssertEqual(server.hits("/socket/accept"), 1)
     }
 
     func testAReadOfAnAddressDoesNotFollowEither() async throws {
@@ -186,6 +197,7 @@
     }
 
     func url(_ path: String) -> URL { URL(string: "http://127.0.0.1:\(port)\(path)")! }
+    func webSocketURL(_ path: String) -> URL { URL(string: "ws://127.0.0.1:\(port)\(path)")! }
     func stop() { listener.cancel() }
     func hits(_ path: String) -> Int { lock.withLock { seen.filter { $0.path == path }.count } }
     func bodies(_ path: String) -> [String] { lock.withLock { seen.filter { $0.path == path }.map(\.body) } }
@@ -212,19 +224,30 @@
     private func answer(_ request: Request, on connection: NWConnection) {
       lock.withLock { seen.append((request.path, request.body)) }
       let reply: String
-      if request.path.hasPrefix("/redirect/"), let status = Int(request.path.dropFirst("/redirect/".count)) {
+      var frame = Data()
+      if request.path == "/socket/redirect" {
+        reply =
+          "HTTP/1.1 307 Redirect\r\nLocation: \(webSocketURL("/socket/accept"))\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      } else if request.path == "/socket/accept", let key = request.webSocketKey {
+        let challenge = Data((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").utf8)
+        let accept = Data(Insecure.SHA1.hash(data: challenge)).base64EncodedString()
+        reply =
+          "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: \(accept)\r\n\r\n"
+        frame = Data([0x81, 0x02]) + Data("ok".utf8)
+      } else if request.path.hasPrefix("/redirect/"), let status = Int(request.path.dropFirst("/redirect/".count)) {
         reply =
           "HTTP/1.1 \(status) Redirect\r\nLocation: \(url("/elsewhere"))\r\nContent-Length: 0\r\n"
           + "Connection: close\r\n\r\n"
       } else {
         reply = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
       }
-      connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
+      connection.send(content: Data(reply.utf8) + frame, completion: .contentProcessed { _ in connection.cancel() })
     }
 
     private struct Request {
       let path: String
       let body: String
+      let webSocketKey: String?
 
       /// Nil until the head and the whole body have arrived.
       init?(_ data: Data) {
@@ -243,6 +266,12 @@
         guard body.count >= length else { return nil }
         path = String(parts[1])
         self.body = String(decoding: body.prefix(length), as: UTF8.self)
+        webSocketKey =
+          lines.dropFirst().compactMap { line -> String? in
+            let pair = line.split(separator: ":", maxSplits: 1)
+            guard pair.count == 2, pair[0].lowercased() == "sec-websocket-key" else { return nil }
+            return pair[1].trimmingCharacters(in: .whitespaces)
+          }.first
       }
     }
 
