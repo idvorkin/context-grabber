@@ -358,13 +358,12 @@ final class ChatModel: ObservableObject {
     let rows: [ChatSummary]
     do {
       guard let read = try await readList(timeout: timeout).rows else {
-        listOrder.failed(ticket, shown: false)
+        // Only the watch hears this failure: it moves nothing, so an older phone read may still land (story 2001).
         return nil
       }
       rows = read
     } catch {
-      // Only the watch hears this failure, so an older phone read may still land (story 2001).
-      if !ChatReadOrder.isCancellation(error) { listOrder.failed(ticket, shown: false) }
+      // Only the watch hears this failure: it moves nothing, so an older phone read may still land (story 2001).
       return nil
     }
     // In the order of the phone's own reads, so the watch never gets an older list than the phone has (story 2001).
@@ -1134,7 +1133,7 @@ final class ChatModel: ObservableObject {
     let ticket = listOrder.start()
     do {
       guard let rows = try await readList().rows else {
-        listOrder.failed(ticket, shown: false)
+        // No list shows this failure: it moves nothing, so an older read may still land (story 2001).
         log.event("chat", ["action": "background_check", "ok": false])
         return false
       }
@@ -1150,7 +1149,7 @@ final class ChatModel: ObservableObject {
       log.event("chat", ["action": "background_check", "ok": true, "threads": rows.count, "notified": due.count])
       return true
     } catch {
-      if !ChatReadOrder.isCancellation(error) { listOrder.failed(ticket, shown: false) }
+      // No list shows this failure: it moves nothing, so an older read may still land (story 2001).
       log.event("chat", ["action": "background_check", "ok": false, "reason": error.localizedDescription])
       return false
     }

@@ -54,12 +54,6 @@ public struct ChatReadClock: Equatable, Sendable {
     return .lands
   }
 
-  /// A read that failed for a reason other than being stopped. Only a failure the phone's list shows outranks older
-  /// reads; one only the watch or the background check heard leaves an older success free to land, since that is still
-  /// the newest list anyone has (story 2001). True when the failure may show.
-  @discardableResult
-  public mutating func failed(_ ticket: Ticket, shown: Bool) -> Bool { shown ? mayShow(ticket) : false }
-
   /// A change made here that a read already on its way can't have seen. The time stays.
   public mutating func changed() { overtaken = order.started }
 
