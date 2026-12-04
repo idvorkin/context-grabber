@@ -253,34 +253,6 @@
    "until": "2026-12-04T18:26:48Z"
   },
   {
-   "id": 2015,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796322630.247338,
-   "until": "2026-12-04T18:30:30Z"
-  },
-  {
-   "id": 2016,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796322630.247338,
-   "until": "2026-12-04T18:30:30Z"
-  },
-  {
-   "id": 2017,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796322630.247338,
-   "until": "2026-12-04T18:30:30Z"
-  },
-  {
-   "id": 2018,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796322630.247338,
-   "until": "2026-12-04T18:30:30Z"
-  },
-  {
    "id": 2019,
    "journey": "02-larry.md",
    "branch": "native/chat-drafts-0gon",
@@ -365,25 +337,18 @@
    "until": "2026-12-04T19:24:29Z"
   },
   {
-   "id": 1763,
-   "journey": "02-larry.md",
-   "branch": "native/answer-bound-to-decision",
-   "at": 1796352736.979656,
-   "until": "2026-12-05T02:52:16Z"
-  },
-  {
-   "id": 1764,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796358479.771789,
-   "until": "2026-12-05T04:27:59Z"
-  },
-  {
    "id": 1765,
    "journey": "02-larry.md",
    "branch": "native/widget-list-tap-ght3",
    "at": 1796362826.951093,
    "until": "2026-12-05T05:40:26Z"
+  },
+  {
+   "id": 1766,
+   "journey": "02-larry.md",
+   "branch": "native/watch-tap-guard",
+   "at": 1796363860.267827,
+   "until": "2026-12-05T05:57:40Z"
   }
  ]
 }
