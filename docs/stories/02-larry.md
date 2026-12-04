@@ -4868,7 +4868,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2034:
 
 - **Summary:** A file or picture whose upload answer was lost goes up once
-- **Status:** in progress (context-grabber-vdhu)
+- **Status:** native app only: implemented in [fd7d2e8d2](https://github.com/idvorkin/context-grabber/commit/fd7d2e8d2); verified by `InboxUploadKeyTests` (host: each upload carries its item's key and a message none, a retry after a lost answer keeps the key and a replay is sent and logged without the key, Send again starts a fresh key that survives a reread, an older item reads as its first try); the Cockpit's replay is its side of the contract (cockpit idempotency.py)
 - **Issues:** context-grabber-vdhu
 - **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
 
@@ -4889,7 +4889,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2035:
 
 - **Summary:** An upload the Cockpit is still taking waits instead of failing
-- **Status:** in progress (context-grabber-vdhu)
+- **Status:** native app only: implemented in [fd7d2e8d2](https://github.com/idvorkin/context-grabber/commit/fd7d2e8d2); verified by `InboxUploadKeyTests` (host: the Cockpit's in_flight 409 waits and holds the items behind it, any other or unmarked 409 refuses and keeps the file)
 - **Issues:** context-grabber-vdhu
 - **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
 
@@ -4910,7 +4910,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2036:
 
 - **Summary:** A picture the Cockpit refuses stays on the phone with Send again
-- **Status:** in progress (context-grabber-vdhu)
+- **Status:** native app only: implemented in [fd7d2e8d2](https://github.com/idvorkin/context-grabber/commit/fd7d2e8d2); verified by `InboxUploadKeyTests` (host: a refused picture keeps its bytes, says so, and goes again as the same message under a fresh key; a picture the phone can't read has no Send again)
 - **Issues:** context-grabber-vdhu
 - **Spec:** [Chat with Larry in Grabber Native — A file the Cockpit won't take](../superpowers/specs/2026-10-25-native-chat-design.md)
 
