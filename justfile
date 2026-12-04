@@ -119,6 +119,9 @@ native-test-host:
     set -euo pipefail
     # Stories 795, 797, 798: in one of the host slots, whose waiting line stays outside the filtered pipe.
     scripts/native/host-lane.sh run bash -c "set -o pipefail; cd native/ContextCore && swift test 2>&1 | grep -E \"Test Suite 'All tests'|Executed|failed|error\" | tail -20" || exit 1
+    # ContextCore's tests compiled for the iOS simulator, not run: an API iOS lacks (Process, 2026-12-04) fails here, not
+    # first on the Linux rung's iOS cross-builds. Its own build folder, so it never waits on swift test's.
+    scripts/native/test-ios-cross-build.sh
     # The device build's signing path, with fakes: BugKit's screen-lock guard and "No Accounts" (bug-kit#53).
     scripts/native/test-signing-guard.sh
     # #279: every breathing clip ends in silence, not on a click.
