@@ -56,4 +56,5 @@ Again with the wait for the display (2026-12-04, iPhone 17 simulator), from the 
 new screen already showing: 8 runs, median 1.93 s, 1.72–2.49 s.
 
 A second session in a checkout reloads files as well as the first: the compile commands of a full build are kept, and
-a full build is made again when the build settings, Xcode, the project or the list of source files change.
+a full build is made again when the build settings, Xcode, the project, the list of source files or the way the shared
+code is split into modules change.

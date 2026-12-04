@@ -347,12 +347,14 @@ def up(state):
                 "COMPILATION_CACHE_ENABLE_CACHING=NO"]
     # The reloader finds a file's compile command in a build log, and an incremental build logs only what it compiled;
     # Xcode also prunes its logs. So a full build's log is kept beside the latest for these settings, this Xcode, this
-    # project and these source files: each compile command names every file of its module.
+    # project, ContextCore's modules and these source files: each compile command names every file of its module.
     code, xcode = run("xcodebuild", "-version", capture=True)
     if code:
         die("no Xcode: " + xcode, BROKEN)
-    project = hashlib.sha256((ROOT / "native/project.yml").read_bytes()).hexdigest()
-    stamp = hashlib.sha256("\n".join([*settings, xcode, project, *state["known"]]).encode()).hexdigest()[:12]
+    # ContextCore's manifest decides which of its modules compiles each file, so a file moved between them changes it.
+    manifests = [hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+                 for path in ("native/project.yml", "native/ContextCore/Package.swift")]
+    stamp = hashlib.sha256("\n".join([*settings, xcode, *manifests, *state["known"]]).encode()).hexdigest()[:12]
     full = COMMANDS / f"full-{stamp}.xcactivitylog"
     logged("build", "BUILD SUCCEEDED", "xcodebuild", "-project", "native/GrabberNative.xcodeproj", "-scheme",
            "GrabberNative", "-configuration", "Debug", "-derivedDataPath", HOT, "-destination",
