@@ -5831,7 +5831,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1794:
 
 - **Summary:** A chat's unsent words are there when I come back to it
-- **Status:** implemented in [443a384e3](https://github.com/idvorkin/context-grabber/commit/443a384e3) and [3cfc76bb4](https://github.com/idvorkin/context-grabber/commit/3cfc76bb4); verified on the host rung (`ChatDraftsTests`) and the simulator (`ChatDraftUITests`, iPhone 17 and iPad Pro 11-inch; on the iPad some runs stalled waiting for XCTest's idle signal while the app sat at 0% CPU, cause unknown). Not on a device
+- **Status:** implemented in [443a384e3](https://github.com/idvorkin/context-grabber/commit/443a384e3) and [3cfc76bb4](https://github.com/idvorkin/context-grabber/commit/3cfc76bb4); verified on the host rung (`ChatDraftsTests`) and the simulator (`ChatDraftUITests`, iPhone 17 and iPad Pro 11-inch; passed on both again at 010c60ab with no stalled waits; earlier iPad runs that stalled 60 s waiting for XCTest's idle signal after Back were the test tool under a busy Mac, not this change: the stalls came only in busy rounds, a build with the draft store off stalled too, and builds without this code stall the same way, bead context-grabber-qnpz). Not on a device
 - **Issues:** bead context-grabber-0gon (2026-12-03, found while testing the Larry widget: words typed and not sent were lost on leaving a chat)
 
 #### Use Case:
@@ -5848,7 +5848,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1795:
 
 - **Summary:** A new chat's unsent words wait for the next new chat
-- **Status:** implemented in [443a384e3](https://github.com/idvorkin/context-grabber/commit/443a384e3) and [3cfc76bb4](https://github.com/idvorkin/context-grabber/commit/3cfc76bb4); verified on the host rung (`ChatDraftsTests`) and the simulator (`ChatDraftUITests`, iPhone 17 and iPad Pro 11-inch; on the iPad some runs stalled waiting for XCTest's idle signal while the app sat at 0% CPU, cause unknown). Not on a device
+- **Status:** implemented in [443a384e3](https://github.com/idvorkin/context-grabber/commit/443a384e3) and [3cfc76bb4](https://github.com/idvorkin/context-grabber/commit/3cfc76bb4); verified on the host rung (`ChatDraftsTests`) and the simulator (`ChatDraftUITests`, iPhone 17 and iPad Pro 11-inch; passed on both again at 010c60ab with no stalled waits; earlier iPad runs that stalled 60 s waiting for XCTest's idle signal after Back were the test tool under a busy Mac, not this change: the stalls came only in busy rounds, a build with the draft store off stalled too, and builds without this code stall the same way, bead context-grabber-qnpz). Not on a device
 - **Issues:** bead context-grabber-0gon (2026-12-03, found while testing the Larry widget: words typed and not sent were lost on leaving a chat)
 
 #### Use Case:
@@ -5865,7 +5865,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1796:
 
 - **Summary:** Sent words don't come back
-- **Status:** implemented in [443a384e3](https://github.com/idvorkin/context-grabber/commit/443a384e3) and [3cfc76bb4](https://github.com/idvorkin/context-grabber/commit/3cfc76bb4), then [637b35b35](https://github.com/idvorkin/context-grabber/commit/637b35b35) (a covered bar on the same chat; compiled in the Mac build, not run); verified on the host rung (`ChatDraftsTests`) and the simulator (`ChatDraftUITests`, iPhone 17 and iPad Pro 11-inch; on the iPad some runs stalled waiting for XCTest's idle signal while the app sat at 0% CPU, cause unknown). Not on a device
+- **Status:** implemented in [443a384e3](https://github.com/idvorkin/context-grabber/commit/443a384e3) and [3cfc76bb4](https://github.com/idvorkin/context-grabber/commit/3cfc76bb4), then [637b35b35](https://github.com/idvorkin/context-grabber/commit/637b35b35) (a covered bar on the same chat; compiled in the Mac build, not run); verified on the host rung (`ChatDraftsTests`) and the simulator (`ChatDraftUITests`, iPhone 17 and iPad Pro 11-inch; passed on both again at 010c60ab with no stalled waits; earlier iPad runs that stalled 60 s waiting for XCTest's idle signal after Back were the test tool under a busy Mac, not this change: the stalls came only in busy rounds, a build with the draft store off stalled too, and builds without this code stall the same way, bead context-grabber-qnpz). Not on a device
 - **Issues:** bead context-grabber-0gon (2026-12-03, found while testing the Larry widget: words typed and not sent were lost on leaving a chat)
 
 #### Use Case:
@@ -5882,7 +5882,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1797:
 
 - **Summary:** Unsent words survive the app closing, on this device only
-- **Status:** implemented in [443a384e3](https://github.com/idvorkin/context-grabber/commit/443a384e3) and [3cfc76bb4](https://github.com/idvorkin/context-grabber/commit/3cfc76bb4), then [7fdc35814](https://github.com/idvorkin/context-grabber/commit/7fdc35814) (the file on its own); verified on the host rung (`ChatDraftsTests`, `ChatDraftFileTests`) and the simulator (`ChatDraftUITests`, iPhone 17 and iPad Pro 11-inch; on the iPad some runs stalled waiting for XCTest's idle signal while the app sat at 0% CPU, cause unknown). Not on a device
+- **Status:** implemented in [443a384e3](https://github.com/idvorkin/context-grabber/commit/443a384e3) and [3cfc76bb4](https://github.com/idvorkin/context-grabber/commit/3cfc76bb4), then [7fdc35814](https://github.com/idvorkin/context-grabber/commit/7fdc35814) (the file on its own); verified on the host rung (`ChatDraftsTests`, `ChatDraftFileTests`) and the simulator (`ChatDraftUITests`, iPhone 17 and iPad Pro 11-inch; passed on both again at 010c60ab with no stalled waits; earlier iPad runs that stalled 60 s waiting for XCTest's idle signal after Back were the test tool under a busy Mac, not this change: the stalls came only in busy rounds, a build with the draft store off stalled too, and builds without this code stall the same way, bead context-grabber-qnpz). Not on a device
 - **Issues:** bead context-grabber-0gon (2026-12-03, found while testing the Larry widget: words typed and not sent were lost on leaving a chat)
 
 #### Use Case:
