@@ -76,6 +76,11 @@ extension AppModel {
     return reportWindow == window
   }
 
+  /// Bead context-grabber-hr13: whether a report is up in this window, which then takes the app's links.
+  func holdsReport(_ window: String?) -> Bool {
+    reportWindow != nil && reportWindow == window
+  }
+
   /// What a report calls the screen: the window in front, when that window holds one screen.
   var reportScreen: String {
     frontWindow.flatMap { ledger.screen(in: $0) }?.rawValue ?? screen

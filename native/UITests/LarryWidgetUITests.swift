@@ -1,4 +1,4 @@
-//  Stories 1781–1787, 2011–2014: the Larry widget, added through SpringBoard's own gallery, and where its links land:
+//  Stories 1781–1787, 2011–2014, 2033: the Larry widget, added through SpringBoard's own gallery, and where its links land:
 //  straight on the chat, the decision, Decisions or the new chat, with neither Grabber's home screen nor the chat list
 //  on the way. Its data is the fake Cockpit's (scripts/native/test-chat-ui.sh). Screenshots under GRABBER_SHOTS.
 
@@ -352,7 +352,7 @@ final class LarryWidgetUITests: XCTestCase {
     XCTAssertFalse(app.navigationBars["Larry asks"].exists, "the chat under Settings switched")
   }
 
-  /// Story 2014: the widget changes the chat in its own iPad window and saves what was being typed there.
+  /// Story 2033: the widget changes the chat in its own iPad window and saves what was being typed there.
   func testALinkWhileAReportIsWrittenOverChatsOwnWindowOpensBehindIt() throws {
     try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "a phone has one window")
     let app = try launch(
@@ -367,7 +367,7 @@ final class LarryWidgetUITests: XCTestCase {
     composer.tap()
     composer.typeText("half written in this window")
 
-    // Bead context-grabber-hr13: the link goes to this window, which holds the report; the home window stays back.
+    // Story 2033, bead context-grabber-hr13: the link goes to this window, which holds the report; the home window stays back.
     openLinkWhileWritingReport(app, chatLink, screenshot: "link-report-over-chat-window-behind")
     let tapped = app.navigationBars["Larry asks"]
     assertDirect(watch(app) { tapped.isHittable }, "Cancel reveals the tapped chat")

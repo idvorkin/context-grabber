@@ -138,8 +138,7 @@ struct ScreenWindow: View {
       // Bead context-grabber-hr13: a screen's own window takes links only while a report is up in it.
       .onOpenURL { model.open(url: $0, scene: scene) }
       .handlesExternalEvents(
-        preferring: model.reportWindow != nil && model.reportWindow == scene ? ["*"] : [],
-        allowing: model.reportWindow != nil && model.reportWindow == scene ? ["*"] : [])
+        preferring: model.holdsReport(scene) ? ["*"] : [], allowing: model.holdsReport(scene) ? ["*"] : [])
   }
 
   private func close() { model.closeWindow(screen) }
