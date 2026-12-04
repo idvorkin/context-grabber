@@ -85,6 +85,11 @@ struct TracingSettingsView: View {
   }
 
   private var note: String {
+    let test = ChatCockpit.isSimulator || ChatCockpit.isMac
+    return stateNote + (test ? " A simulator or Mac build traces only when a test names a collector." : "")
+  }
+
+  private var stateNote: String {
     switch TraceSetting.state(address) {
     case .off: return "Off. Nothing is sent. A change takes effect the next time Grabber opens."
     case .on:

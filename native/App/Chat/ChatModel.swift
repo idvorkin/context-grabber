@@ -355,6 +355,15 @@ final class ChatModel: ObservableObject {
 
   // MARK: The list
 
+  /// A watch read failing is logged once a spell, until one lands.
+  private var watchReadFailing = false
+
+  private func watchReadFailed(_ why: String) {
+    guard !watchReadFailing else { return }
+    watchReadFailing = true
+    log.event("chat", ["action": "watch_read_failed", "reason": why])
+  }
+
   func readWatchThreads(timeout: TimeInterval) async -> [ChatSummary]? {
     guard !inbox.offline, cockpit != ChatCockpit.nowhere else { return nil }
     let ticket = listOrder.start()
@@ -363,13 +372,14 @@ final class ChatModel: ObservableObject {
       let read = try await readList(timeout: timeout)
       guard let fresh = read.rows else {
         // Only the watch hears this failure: it moves nothing, so an older phone read may still land (story 2001).
-        log.event("chat", ["action": "watch_read_failed", "reason": "HTTP \(read.status)"])
+        watchReadFailed("HTTP \(read.status)")
         return nil
       }
       rows = fresh
+      watchReadFailing = false
     } catch {
       // Only the watch hears this failure: it moves nothing, so an older phone read may still land (story 2001).
-      log.event("chat", ["action": "watch_read_failed", "reason": error.localizedDescription])
+      watchReadFailed(error.localizedDescription)
       return nil
     }
     // In the order of the phone's own reads, so the watch never gets an older list than the phone has (story 2001).
