@@ -440,6 +440,9 @@ final class LarryWidgetUITests: XCTestCase {
   /// Today's hand, Larry medium, Larry large.
   private func add(swipes: Int) {
     springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).press(forDuration: 1.5)
+    // On a home screen that already holds a widget there, the press opens that widget's menu: its Edit Home Screen.
+    let rearrange = springboard.buttons["com.apple.springboardhome.application-shortcut-item.rearrange-icons"]
+    if rearrange.appears(within: 2) { rearrange.tap() }
     let edit = springboard.buttons["Edit"]
     if edit.appears(within: 5) { edit.tap() }
     let addWidget = springboard.buttons["Add Widget"]
