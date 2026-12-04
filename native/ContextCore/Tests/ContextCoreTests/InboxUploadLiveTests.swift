@@ -35,7 +35,6 @@
           throw URLError(.cancelled)
         })
       XCTAssertEqual(handOff.status, 307)
-      XCTAssertTrue(handOff.atUpload)
       guard case .retry(let reason) = handOff.outcome else { return XCTFail("\(handOff.outcome)") }
       XCTAssertTrue(reason.contains("pointed the upload elsewhere"), reason)
       let posts = try await server.posts()

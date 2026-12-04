@@ -351,8 +351,6 @@ extension WhiteboardModel {
               for: try ChatSend.messageRequest(item, attachment: ref, cockpit: self.cockpit))
           }
         })
-      // An upload the Cockpit refused is no outage; anything else reads its status as before.
-      if sent.atUpload, case .refused = sent.outcome { return (sent.outcome, .other) }
       return (sent.outcome, Self.blink(sent.status))
     } catch {
       return (.retry(reason: error.localizedDescription), CockpitOutage.kind(error))

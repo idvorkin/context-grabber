@@ -13,8 +13,6 @@ public enum BoardHandOffSend {
   public struct Result: Equatable, Sendable {
     public var outcome: ChatSend.Outcome
     public var status: Int?
-    /// Settled by the upload's answer, so no message went.
-    public var atUpload: Bool
   }
 
   /// Uploads `jpeg` through `upload` (the app's never follows a redirect); only with a ref back does `message` run, with
@@ -28,13 +26,13 @@ public enum BoardHandOffSend {
     let status = (response as? HTTPURLResponse)?.statusCode
     switch ChatSend.upload(status: status, body: body) {
     case .refused(let status, let reason):
-      return Result(outcome: .refused(status: status, reason: reason), status: status, atUpload: true)
+      return Result(outcome: .refused(status: status, reason: reason), status: status)
     case .retry(let reason):
-      return Result(outcome: .retry(reason: "image upload: \(reason)"), status: status, atUpload: true)
+      return Result(outcome: .retry(reason: "image upload: \(reason)"), status: status)
     case .ref(let ref):
       let (body, response) = try await message(ref)
       let status = (response as? HTTPURLResponse)?.statusCode
-      return Result(outcome: ChatSend.outcome(status: status, body: body), status: status, atUpload: false)
+      return Result(outcome: ChatSend.outcome(status: status, body: body), status: status)
     }
   }
 }

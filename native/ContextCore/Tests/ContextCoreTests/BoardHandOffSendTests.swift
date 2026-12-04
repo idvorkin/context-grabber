@@ -30,7 +30,6 @@ final class BoardHandOffSendTests: XCTestCase {
         throw URLError(.cancelled)
       })
     XCTAssertEqual(sent.status, 307)
-    XCTAssertTrue(sent.atUpload)
     guard case .retry(let reason) = sent.outcome else { return XCTFail("\(sent.outcome)") }
     XCTAssertTrue(reason.hasPrefix("image upload:"), reason)
     XCTAssertTrue(reason.contains("pointed the upload elsewhere"), reason)
@@ -47,7 +46,7 @@ final class BoardHandOffSendTests: XCTestCase {
         throw URLError(.cancelled)
       })
     XCTAssertEqual(sent.outcome, .refused(status: 400, reason: "image too large"))
-    XCTAssertTrue(sent.atUpload)
+    XCTAssertEqual(sent.status, 400)
   }
 
   func testARefNamesTheMessageAndItsAnswerSettlesTheHandOff() async throws {
@@ -64,7 +63,6 @@ final class BoardHandOffSendTests: XCTestCase {
     XCTAssertEqual(seen, ["2026-12-04/abc.jpg"])
     XCTAssertEqual(sent.outcome, .sent(thread: "igor2-88g.9", duplicate: false))
     XCTAssertEqual(sent.status, 200)
-    XCTAssertFalse(sent.atUpload)
   }
 
   private actor Counter {
