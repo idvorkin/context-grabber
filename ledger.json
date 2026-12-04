@@ -169,34 +169,6 @@
    "until": "2026-12-04T17:10:20Z"
   },
   {
-   "id": 2003,
-   "journey": "02-larry.md",
-   "branch": "native/stale-chat-reads-zzri",
-   "at": 1796322278.306004,
-   "until": "2026-12-04T18:24:38Z"
-  },
-  {
-   "id": 2004,
-   "journey": "02-larry.md",
-   "branch": "native/stale-chat-reads-zzri",
-   "at": 1796322278.306004,
-   "until": "2026-12-04T18:24:38Z"
-  },
-  {
-   "id": 2005,
-   "journey": "02-larry.md",
-   "branch": "native/stale-chat-reads-zzri",
-   "at": 1796322278.306004,
-   "until": "2026-12-04T18:24:38Z"
-  },
-  {
-   "id": 2006,
-   "journey": "02-larry.md",
-   "branch": "native/stale-chat-reads-zzri",
-   "at": 1796322278.306004,
-   "until": "2026-12-04T18:24:38Z"
-  },
-  {
    "id": 2007,
    "journey": "02-larry.md",
    "branch": "native/watch-smart-stack",
@@ -295,20 +267,6 @@
    "until": "2026-12-04T18:59:29Z"
   },
   {
-   "id": 2025,
-   "journey": "02-larry.md",
-   "branch": "native/stale-chat-reads-zzri",
-   "at": 1796325145.811776,
-   "until": "2026-12-04T19:12:25Z"
-  },
-  {
-   "id": 2026,
-   "journey": "02-larry.md",
-   "branch": "native/stale-chat-reads-zzri",
-   "at": 1796325145.811776,
-   "until": "2026-12-04T19:12:25Z"
-  },
-  {
    "id": 2027,
    "journey": "02-larry.md",
    "branch": "native/watch-seen-7mlv",
@@ -349,6 +307,13 @@
    "branch": "native/watch-tap-guard",
    "at": 1796363860.267827,
    "until": "2026-12-05T05:57:40Z"
+  },
+  {
+   "id": 1771,
+   "journey": "02-larry.md",
+   "branch": "?",
+   "at": 1796364589.4924438,
+   "until": "2026-12-05T06:09:49Z"
   }
  ]
 }
