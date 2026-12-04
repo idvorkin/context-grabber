@@ -2560,7 +2560,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1905:
 
 - **Summary:** A saved view edit shows in the running simulator app in about two seconds
-- **Status:** implemented in [c0d6d2cb](https://github.com/idvorkin/context-grabber/commit/c0d6d2cb), [7d276dba](https://github.com/idvorkin/context-grabber/commit/7d276dba), [478b87361](https://github.com/idvorkin/context-grabber/commit/478b87361); verified on the host rung by `scripts/native/test-hot.sh`; on the iPhone 17 simulator (2026-12-04, each case a fresh session): a plain edit, a ContextCore edit, an untouched App file, two files together, an enum case and a new generic each 0 with the screen already changed; edit to screen median 1.93 s over 8 runs
+- **Status:** implemented in [c0d6d2cb](https://github.com/idvorkin/context-grabber/commit/c0d6d2cb), [7d276dba](https://github.com/idvorkin/context-grabber/commit/7d276dba), [669581d96](https://github.com/idvorkin/context-grabber/commit/669581d96); verified on the host rung by `scripts/native/test-hot.sh`; on the iPhone 17 simulator (2026-12-04, each case a fresh session): a plain edit, a ContextCore edit, an untouched App file, two files together, an enum case and a new generic each 0 with the screen already changed; edit to screen median 1.93 s over 8 runs
 - **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz; bead context-grabber-bxdi (a file moved between ContextCore's modules)
 
 #### Use Case:
