@@ -1909,7 +1909,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1810:
 
 - **Summary:** A dropped call reconnects to the same conversation
-- **Status:** implemented in [fe5672b0](https://github.com/idvorkin/context-grabber/commit/fe5672b0), with handshake and recovery corrections in [74fafc30](https://github.com/idvorkin/context-grabber/commit/74fafc30) and the capture cutoff and caption boundaries in [12d0e9be](https://github.com/idvorkin/context-grabber/commit/12d0e9be). The original build passed the Mac and simulator builds and synthetic call smoke. `CallResumeTests` cover late audio, held captions, metadata refresh, and socket timing. A real handoff and the lock-screen card await the live bridge and phone.
+- **Status:** implemented in [fe5672b0](https://github.com/idvorkin/context-grabber/commit/fe5672b0), with handshake and recovery corrections in [74fafc30](https://github.com/idvorkin/context-grabber/commit/74fafc30), the capture cutoff and caption boundaries in [12d0e9be](https://github.com/idvorkin/context-grabber/commit/12d0e9be), and metadata refresh, the held-caption audio watch and socket timing in [09cbc646](https://github.com/idvorkin/context-grabber/commit/09cbc646). The original build passed the Mac and simulator builds and synthetic call smoke. The recovery corrections have host coverage in `CallResumeTests`. A real handoff and the lock-screen card await the live bridge and phone.
 - **Issues:** bead context-grabber-udt4 (carried from the React Native bead 3fn; Larry for Igor, 2026-12-04; bridge side cockpit 1433042)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Interruptions*
 
@@ -1923,7 +1923,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a live call, muted, with Larry partway through a reply
 - **When:** the connection drops and the bridge is reachable again within 90 seconds
 - **Then:** a soft tone plays and the screen says *Reconnecting…*; then a different tone plays, the same conversation carries on with me still muted and the timer still counting, Larry's words from the gap appear once, and *Larry was cut off* says his reply was cut short
-- The bridge holds only frames its old socket never accepted. Held captions appear once, even when their words match earlier captions. A frame lost after socket acceptance can leave a gap. The bridge's `last_reply_complete` flag governs the cut-off line. Report actual replay duplicates to Larry for event sequencing.
+- The bridge holds only frames its old socket never accepted. Held captions appear once, even when their words match earlier captions. A frame lost after socket acceptance can leave a gap. The cut-off caption appears when the bridge confirms Larry was cut off mid-reply. Report actual replay duplicates to Larry for event sequencing.
 - Pending captions settle at the drop. Held transcripts and consult updates start below them. Speech captured before resume is accepted stays off the wire.
 - After acceptance, the bridge gets the current audio route and network. Held captions alone never trigger a missing-audio report, and buffers from the gap never satisfy the startup check.
 
@@ -1932,8 +1932,8 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1811:
 
 - **Summary:** A call the bridge can't resume starts fresh and says so
-- **Status:** implemented in [fe5672b0](https://github.com/idvorkin/context-grabber/commit/fe5672b0), with chat thread isolation in [74fafc30](https://github.com/idvorkin/context-grabber/commit/74fafc30) and audio continuity in [12d0e9be](https://github.com/idvorkin/context-grabber/commit/12d0e9be). The original synthetic simulator call reached a fresh session with the smoke wait in [f7e03650](https://github.com/idvorkin/context-grabber/commit/f7e03650). `CallResumeTests` cover the retained card and working tap, the held mic's foreground recovery, and the original hold deadline. A locked phone with the live bridge remains to be checked.
-- **Issues:** bead context-grabber-udt4 (carried from the React Native bead 3fn; Larry for Igor, 2026-12-04; bridge side cockpit 1433042)
+- **Status:** implemented in [fe5672b0](https://github.com/idvorkin/context-grabber/commit/fe5672b0), with chat thread isolation in [74fafc30](https://github.com/idvorkin/context-grabber/commit/74fafc30) and held-mic recovery and its original deadline in [09cbc646](https://github.com/idvorkin/context-grabber/commit/09cbc646). The original synthetic simulator call reached a fresh session with the smoke wait in [f7e03650](https://github.com/idvorkin/context-grabber/commit/f7e03650). `CallResumeTests` cover the card, fresh thread, and held-mic recovery. A refusal with the phone locked may fail to start the fresh call (bead context-grabber-el3k).
+- **Issues:** beads context-grabber-udt4 (carried from the React Native bead 3fn, Larry for Igor, 2026-12-04, bridge side cockpit 1433042) and context-grabber-el3k (locked-phone audio startup)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Interruptions*
 
 #### Use Case:
@@ -1945,14 +1945,14 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** The bridge refuses to resume
 - **Given:** a live call whose connection dropped
 - **When:** the phone reconnects and the bridge refuses to resume the conversation
-- **Then:** a fresh call starts at once. A working mic carries over when the phone is locked. A mic waiting for Grabber keeps its notice and deadline and starts when the app comes forward. The "back" tone plays when audio is available and a caption line says *Reconnected as a new call*. The lock-screen card keeps counting from the original call, and the chat link waits for the fresh call's own thread.
+- **Then:** Grabber attempts a fresh call with the usual audio startup. A mic waiting for Grabber keeps its notice and deadline and starts when the app comes forward. Once the fresh call is live, the "back" tone plays when audio is available and a caption line says *Reconnected as a new call*. The lock-screen card keeps counting from the original call, and the chat link waits for the fresh call's own thread.
 
 ---
 
 ### User Story 1812:
 
 - **Summary:** A connection gone for 90 seconds ends the call
-- **Status:** implemented in [fe5672b0](https://github.com/idvorkin/context-grabber/commit/fe5672b0), with deadline enforcement in [74fafc30](https://github.com/idvorkin/context-grabber/commit/74fafc30). The correction passed `CallResumeTests` on the host with silent, unopened and late-answering sockets. A real network loss awaits the live bridge and phone.
+- **Status:** implemented in [fe5672b0](https://github.com/idvorkin/context-grabber/commit/fe5672b0), with deadline enforcement in [74fafc30](https://github.com/idvorkin/context-grabber/commit/74fafc30) and continued retries after mismatched replies in [09cbc646](https://github.com/idvorkin/context-grabber/commit/09cbc646). `CallResumeTests` cover silent, unopened and late-answering sockets and mismatched replies on the host. A real network loss awaits the live bridge and phone.
 - **Issues:** bead context-grabber-udt4 (carried from the React Native bead 3fn; Larry for Igor, 2026-12-04; bridge side cockpit 1433042)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Interruptions*
 

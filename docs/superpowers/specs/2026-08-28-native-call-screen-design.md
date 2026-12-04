@@ -703,12 +703,12 @@ screen's, and they do not care which client is connected.
     before held transcripts, context or consult updates appear. Larry's captions do not count as evidence of
     missing audio until his first PCM frame comes through on the new connection. The
     bridge holds only frames its old socket never accepted. A frame lost after the old socket accepted it may leave
-    a gap in the captions; the bridge's `last_reply_complete` flag tells whether to show *Larry was cut off*.
-    An unknown flag leaves the line out. Report any actual replay duplicate to Larry for event sequencing.
-  - **The bridge no longer has the conversation** (it refused to resume): the phone starts a fresh call at once,
-    using the audio and microphone already working, including when the phone is locked. A call waiting for the
-    app keeps its notice and original five-minute deadline. Its audio starts when Igor brings Grabber forward.
-    The call plays the "back" tone when the audio can play it, and a caption line says *Reconnected as a new call*.
+    a gap in the captions. If the bridge confirms Larry was cut off mid-reply, the captions show *Larry was cut off*.
+    Report any actual replay duplicate to Larry for event sequencing.
+  - **The bridge no longer has the conversation** (it refused to resume): the phone tries a fresh call using the
+    usual audio startup. A locked phone can prevent that startup. A call waiting for the app keeps its notice and
+    original five-minute deadline. Its audio starts when Igor brings Grabber forward. Once the fresh call is live,
+    it plays the "back" tone when audio is available and shows *Reconnected as a new call*.
     The lock-screen card keeps counting from the original call. The new call's chat link waits for its own thread.
   - **Nothing for 90 seconds:** the call ends *connection lost*, as before; a fresh tap starts a fresh call.
   - A call that isn't live yet, or a bridge too old to keep conversations, behaves as before: a handoff redials
@@ -1301,7 +1301,7 @@ delivers is separate and unchanged: once per dead burst.
 - A call whose connection drops while live says *Reconnecting…* and plays the reconnecting tone; within 90 seconds
   it is back on the same conversation with the "back" tone, the timer still counting, muted still muted, and no
   caption shown twice; *Larry was cut off* when his reply was cut short.
-- A refused resume starts a fresh call at once with the "back" tone and *Reconnected as a new call*.
+- A refused resume attempts a fresh call. Once live, it plays the "back" tone and shows *Reconnected as a new call*.
 - No answer for 90 seconds ends the call *connection lost*.
 
 ## Rationale and risks

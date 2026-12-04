@@ -155,10 +155,8 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       window = PlaybackWindow()
       tail = PlaybackTail(rate: outRate)
       heardPlayerS = 0
-      guard !paused, !rebuildRetryPending else { return }
       do {
-        player?.stop()
-        if playerFormat?.sampleRate != outRate { try connectPlayer() }
+        try connectPlayer()
         try startEngine(why: "playback")
         player?.play()
         lock.withLock {

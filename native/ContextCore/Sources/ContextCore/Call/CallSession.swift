@@ -237,7 +237,7 @@ public final class CallSession {
   private var socket: BridgeSocket?
   /// Bumped by every start: a completion from an earlier call must not act on this one.
   private var generation = 0
-  private var micGeneration: Int?
+  private var audioPrepared = false
   private var micCaptureAfter: UInt64?
   /// Bead context-grabber-udt4: the bridge's word for this conversation and its token (never logged), from `ready`.
   private var resumable: (session: String, token: String)?
@@ -351,7 +351,7 @@ public final class CallSession {
       ])
     emit()
     guard snapshot.state == .connecting else { return }
-    if afterRefusal, snapshot.held || micGeneration != nil {
+    if afterRefusal, snapshot.held {
       connect(backend: backend, frame: (fields.voice, fields.model, sttField))
       return
     }
@@ -370,6 +370,7 @@ public final class CallSession {
         return
       }
       self.log("call_prepare", ["ok": true])
+      self.audioPrepared = true
       ready(self)
     }
   }
@@ -677,7 +678,6 @@ public final class CallSession {
 
   private func onReady(outRate: Double, backend: String, session: String) {
     let afterRefusal = freshAfterRefusal
-    let continuedAudio = afterRefusal && micGeneration != nil
     freshAfterRefusal = false
     if afterRefusal { micCaptureAfter = deps.audio.micCaptureTime }
     log("call_ready", ["out_rate": outRate, "backend": backend, "session": session])
@@ -689,13 +689,8 @@ public final class CallSession {
     if !snapshot.held { deps.audio.openPlayback(outRate: outRate) }
     scheduleStats()
     send(CallProtocol.sttStartFrame(), frame: "stt_start")
-    if afterRefusal {
-      send(CallProtocol.micFrame(muted: snapshot.muted), frame: "mic", ["muted": snapshot.muted])
-    }
     if snapshot.held {
       if !CallHold.holds(appState: deps.appState()) { appBecameActive() }
-    } else if continuedAudio {
-      armFirstFrameWatch()
     } else {
       openMic()
     }
@@ -708,11 +703,10 @@ public final class CallSession {
   /// The call's mic, from `ready` and from a hold the app came forward for.
   private func openMic() {
     let call = generation
-    micGeneration = call
     // the samples handler and the failure handler, kept apart.
     // swift-format-ignore: OnlyOneTrailingClosureArgument
     deps.audio.startMic({ [weak self] samples, rate, capturedAt in
-      guard let self, call == self.micGeneration else { return }
+      guard let self, call == self.generation else { return }
       self.onMicBuffer(samples, rate, capturedAt: capturedAt)
     }) { [weak self] error in
       guard let self, call == self.generation, self.snapshot.state == .live else { return }
@@ -1035,7 +1029,7 @@ public final class CallSession {
     case .startMic:
       endHold()
       log("call_resumed", ["held_ms": (deps.scheduler.now - since).rounded(), "why": "app_active"])
-      if micGeneration == nil {
+      if !audioPrepared {
         prepareAudio { call in
           call.deps.audio.openPlayback(outRate: call.outRate)
           call.openMic()
@@ -1365,8 +1359,7 @@ public final class CallSession {
     let voice = snapshot.voice
     let stt = snapshot.stt
     log("call_resume", ["action": "fresh"])
-    let keepAudio = !snapshot.held && micBuffers > 0 && snapshot.problems.audio != CallWatchdog.micStopped
-    finish(CallProtocol.connectionLost, badly: true, redialing: true, keepAudio: keepAudio, keepHold: snapshot.held)
+    finish(CallProtocol.connectionLost, badly: true, redialing: true, keepHold: snapshot.held)
     start(backend, voice: voice, stt: stt, afterRefusal: true)
   }
 
@@ -1387,9 +1380,7 @@ public final class CallSession {
     socket.close()
   }
 
-  private func finish(
-    _ reason: String, badly: Bool, redialing: Bool = false, keepAudio: Bool = false, keepHold: Bool = false
-  ) {
+  private func finish(_ reason: String, badly: Bool, redialing: Bool = false, keepHold: Bool = false) {
     guard snapshot.isActive else { return }
     reconnect?.timer?.cancel()
     closeLarryRow()
@@ -1425,10 +1416,8 @@ public final class CallSession {
       $0.redialing = redialing
       $0.reconnecting = false
     }
-    if !keepAudio {
-      micGeneration = nil
-      deps.audio.stop()
-    }
+    audioPrepared = false
+    deps.audio.stop()
     onLevel?(0)
   }
 

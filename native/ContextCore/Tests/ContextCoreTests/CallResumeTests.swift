@@ -492,24 +492,20 @@ final class CallResumeTests: XCTestCase {
     goLiveResumable(t)
     t.socket.say(["type": "call_thread", "thread": "old-thread"])
     let originalCard = card.call
-    t.appState = "background"
-    t.audio.prepareError = Boom("audio cannot activate while locked")
     t.clock.advance(1_000)
     let second = t.nextSocket()
     t.socket.drop()
     second.open()
-    let capturedDuringResume = t.audio.captureMic(value: 0.2)
     let fresh = t.nextSocket()
     second.say(["type": "error", "code": "resume_failed", "message": "no such session"])
     XCTAssertEqual(t.session.snapshot.state, .connecting, "a fresh call at once")
     XCTAssertNil(t.session.snapshot.thread)
     XCTAssertEqual(card.call, originalCard)
     XCTAssertEqual(t.audio.cues, [.reconnecting])
-    XCTAssertEqual(t.audio.stops, 0)
-    XCTAssertEqual(t.audio.calls, ["prepare", "startMic"])
+    XCTAssertEqual(t.audio.stops, 1)
+    XCTAssertEqual(t.audio.calls, ["prepare", "startMic", "prepare"])
     fresh.open()
     XCTAssertEqual(fresh.types.first, "start")
-    let capturedDuringFreshStart = t.audio.captureMic(value: 0.2)
     fresh.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s2", "resume_token": "tok-9"])
     XCTAssertEqual(t.session.snapshot.state, .live)
     XCTAssertNil(t.session.snapshot.thread)
@@ -517,13 +513,7 @@ final class CallResumeTests: XCTestCase {
     XCTAssertTrue(t.texts.contains("note:Reconnected as a new call"), "\(t.texts)")
     XCTAssertEqual(t.audio.cues, [.reconnecting, .back])
     XCTAssertFalse(t.session.snapshot.reconnecting)
-    XCTAssertEqual(t.audio.stops, 0)
-    XCTAssertEqual(t.audio.calls, ["prepare", "startMic"])
-    capturedDuringResume()
-    capturedDuringFreshStart()
-    XCTAssertTrue(fresh.binaries.isEmpty)
-    t.audio.mic(value: 0.3)
-    XCTAssertEqual(fresh.binaries.count, 1, "the existing tap feeds the fresh conversation")
+    XCTAssertEqual(t.audio.calls, ["prepare", "startMic", "prepare", "startMic"])
     fresh.say(["type": "call_thread", "thread": "new-thread"])
     XCTAssertEqual(t.session.snapshot.thread, "new-thread")
   }
@@ -540,11 +530,11 @@ final class CallResumeTests: XCTestCase {
     fresh.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s2"])
     t.session.stop()
     XCTAssertEqual(t.session.snapshot.endedReason, CallProtocol.stopped)
-    XCTAssertEqual(t.audio.stops, 1)
+    XCTAssertEqual(t.audio.stops, 2)
     XCTAssertEqual(t.texts.filter { $0 == "note:Reconnected as a new call" }.count, 1)
   }
 
-  func testARedirectedFreshStartClosesTheRetainedAudio() {
+  func testARedirectedFreshStartEndsWithTheRefusalStatus() {
     let t = CallHarness()
     goLiveResumable(t)
     let second = t.nextSocket()
@@ -555,7 +545,7 @@ final class CallResumeTests: XCTestCase {
     fresh.drop("Cockpit redirect refused (HTTP 307)")
     XCTAssertTrue(fresh.types.isEmpty)
     XCTAssertEqual(t.session.snapshot.endedReason, "Cockpit redirect refused (HTTP 307)")
-    XCTAssertEqual(t.audio.stops, 1)
+    XCTAssertEqual(t.audio.stops, 2)
   }
 
   // MARK: as before
