@@ -71,7 +71,7 @@ struct HomeWindow: View {
       }
     )
     .bugReporting(model.reporter)
-    .onOpenURL { model.open(url: $0) }
+    .onOpenURL { model.open(url: $0, scene: scene) }
     .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
   }
 }

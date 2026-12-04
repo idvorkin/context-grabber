@@ -154,6 +154,7 @@ final class AppModel: ObservableObject {
   private var chatWindowNames: AnyCancellable?
   /// #634, #661: a window goes when its scene does; its views also disappear under a full-screen cover.
   private var windowDisconnects: AnyCancellable?
+  private var sceneChanges: AnyCancellable?
   var openWindowAction: OpenWindowAction?
   var dismissWindowAction: DismissWindowAction?
   /// `GRABBER_WINDOW` and `GRABBER_WINDOW_CHOOSE` run once, when the home window is up.
@@ -306,6 +307,20 @@ final class AppModel: ObservableObject {
     windowDisconnects = NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)
       .compactMap { ($0.object as? UIScene)?.session.persistentIdentifier }
       .sink { [weak self] window in self?.windowGone(window) }
+    // Bead context-grabber-lsu3: each scene's activation changes, by scene: the order around a link reads from the log.
+    sceneChanges = Publishers.MergeMany(
+      [
+        (UIScene.didActivateNotification, "active"), (UIScene.willDeactivateNotification, "inactive"),
+        (UIScene.didEnterBackgroundNotification, "background"), (UIScene.willEnterForegroundNotification, "foreground"),
+      ].map { name, change in
+        NotificationCenter.default.publisher(for: name).compactMap { ($0.object as? UIScene).map { ($0, change) } }
+      }
+    )
+    .sink { [weak self] scene, change in
+      guard let self else { return }
+      let fields: [String: Any] = ["action": "scene", "change": change]
+      self.log.event("window", fields.merging(self.sceneFields(scene)) { kept, _ in kept })
+    }
     runLaunchHooks()
     inbox.refresh(reason: "launch")  // after the hooks, so a fixture is there to read
     #if !targetEnvironment(macCatalyst)
@@ -395,22 +410,34 @@ final class AppModel: ObservableObject {
 
   /// A `grabbernative://` link (story 135), or a file shared to the app or opened in it from Files: Context
   /// Grabber's database export (story 055).
-  func open(url: URL) {
+  /// `scene`: the persistent identifier of the scene the link was delivered to, for the session log (bead lsu3).
+  func open(url: URL, scene: String? = nil) {
+    let received = sceneFields(id: scene)
     if url.isFileURL {
-      log.event("open_url", ["url": "file:" + url.lastPathComponent, "route": "import", "ok": true, "from": "file"])
+      log.event(
+        "open_url",
+        ["url": "file:" + url.lastPathComponent, "route": "import", "ok": true, "from": "file"].merging(received) {
+          kept, _ in kept
+        })
       if !showPlaces { openPlaces(from: "file") }
       places.importDatabase(url, from: "file")
       return
     }
     // Stories 1088-1089: Exercise Analyzer's answer to a live heart rate ask; the call stays on screen.
     if let answer = LiveHeartRateLink.callback(url), AppLink.schemes.contains(url.scheme?.lowercased() ?? "") {
-      log.event("open_url", ["url": url.absoluteString, "route": "live_heart_rate", "ok": true, "from": "link"])
+      log.event(
+        "open_url",
+        ["url": url.absoluteString, "route": "live_heart_rate", "ok": true, "from": "link"].merging(received) {
+          kept, _ in kept
+        })
       call.liveHeartRate.handle(answer)
       return
     }
     let parsed = AppLink.parse(url)
-    log.event(
-      "open_url", ["url": url.absoluteString, "route": parsed.route.name, "ok": parsed.understood, "from": "link"])
+    let fields: [String: Any] = [
+      "url": url.absoluteString, "route": parsed.route.name, "ok": parsed.understood, "from": "link",
+    ]
+    log.event("open_url", fields.merging(received) { kept, _ in kept })
     go(to: parsed.route, from: "link")
   }
 
@@ -668,7 +695,16 @@ final class AppModel: ObservableObject {
         screen: { [unowned self] in self.reportScreen },
         context: { ["branch": .string(BuildInfo.branch)] },
         sessionLog: { ("logs/" + log.url.lastPathComponent, Int(Date().timeIntervalSince(log.startedAt) * 1000)) },
-        logger: bugLogger,
+        // Bead context-grabber-lsu3: bug_report_open also names the scene the report is presented in.
+        logger: { [weak self] type, fields in
+          guard type == "bug_report_open", fields["over"] != nil, Thread.isMainThread else {
+            return log.bugLogger(type, fields)
+          }
+          MainActor.assumeIsolated {
+            let scene = self.map { $0.sceneFields($0.reportScene) } ?? [:]
+            log.event(type, fields.mapValues(\.foundation).merging(scene) { kept, _ in kept })
+          }
+        },
         // #239, #559: the microphone's floor; a call or a chat recording has it, so the dialog's mic stands down.
         microphoneBusy: { [unowned self] in self.requestMic(.reportDictation) != nil },
         flushLog: { log.flush() }),
