@@ -46,7 +46,8 @@ final class AppModel: ObservableObject {
   private var reporterPresentationWatch: AnyCancellable?
   private var chatWindowWaitingForReport = false
   /// Bead context-grabber-hr13: the persistent identifier of the scene a problem report is presented in, while one is
-  /// up. That window takes the app's links, so iOS never brings another window forward over the report.
+  /// up. That window takes the app's links, so a link no longer lands in a backgrounded window (bead vmyc: a
+  /// chat link can still bring the home window forward when the report is in a window other than Chat's).
   @Published private(set) var reportWindow: String?
   /// #107: the tracker's fixes, passed to a live call.
   private var callLocationWatch: AnyCancellable?
