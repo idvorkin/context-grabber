@@ -97,6 +97,27 @@
    "branch": "native/callkit-6rkw",
    "at": 1796394025.603116,
    "until": "2026-12-05T14:20:25Z"
+  },
+  {
+   "id": 1372,
+   "journey": "10-whiteboard-boards.md",
+   "branch": "native/board-recording-ng33",
+   "at": 1796395062.8242261,
+   "until": "2026-12-05T14:37:42Z"
+  },
+  {
+   "id": 1373,
+   "journey": "10-whiteboard-boards.md",
+   "branch": "native/board-recording-ng33",
+   "at": 1796395062.8242261,
+   "until": "2026-12-05T14:37:42Z"
+  },
+  {
+   "id": 1374,
+   "journey": "10-whiteboard-boards.md",
+   "branch": "native/board-recording-ng33",
+   "at": 1796395062.8242261,
+   "until": "2026-12-05T14:37:42Z"
   }
  ]
 }
