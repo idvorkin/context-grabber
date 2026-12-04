@@ -5,6 +5,7 @@
 //  app opens it. The timer's card carries the timer's link, as a workout outlives its screen (story 125, #791).
 
 import ActivityKit
+import AppIntents
 import ContextCore
 import SwiftUI
 import WidgetKit
@@ -82,6 +83,9 @@ struct UsageTileWidget: Widget {
 private enum Palette {
   static let dim = Color(white: 0.6)
 
+  /// Stories 1801–1807: a call is green, as a phone call is.
+  static let call = Color(red: 0.204, green: 0.78, blue: 0.349)
+
   static func of(_ s: GrabberActivityAttributes.ContentState) -> Color {
     switch s.accent {
     case "red": return Color(red: 1.0, green: 0.231, blue: 0.188)
@@ -97,19 +101,40 @@ struct GrabberLiveActivity: Widget {
   // swiftlint:disable:next force_unwrapping
   private static let timerLink = URL(string: AppLink.link(for: .timer(TimerLink())))!
 
-  private static func link(_ attributes: GrabberActivityAttributes) -> URL? {
-    attributes.kind == LiveActivityKind.gymTimer.rawValue ? timerLink : nil
+  /// Stories 1803, 1804: the call's part opens the call screen as it is, never a new call.
+  // swiftlint:disable:next force_unwrapping
+  private static let callLink = URL(string: AppLink.link(for: .callCard))!
+
+  private static func link(_ context: ActivityViewContext<GrabberActivityAttributes>) -> URL? {
+    (context.state.screenKind ?? context.attributes.kind) == LiveActivityKind.gymTimer.rawValue ? timerLink : nil
+  }
+
+  private static func lockLink(_ context: ActivityViewContext<GrabberActivityAttributes>) -> URL? {
+    context.state.lockShowsCall == true ? callLink : link(context)
+  }
+
+  private static func islandLink(_ context: ActivityViewContext<GrabberActivityAttributes>) -> URL? {
+    context.state.islandShowsCall == true ? callLink : link(context)
   }
 
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: GrabberActivityAttributes.self) { context in
-      LockScreenCard(state: context.state)
-        .padding(16)
-        .activityBackgroundTint(.black)
-        .activitySystemActionForegroundColor(.white)
-        .widgetURL(Self.link(context.attributes))
+      Group {
+        if context.state.lockShowsCall == true, let call = context.state.call {
+          CallLockCard(call: call)
+        } else {
+          LockScreenCard(state: context.state)
+        }
+      }
+      .padding(16)
+      .activityBackgroundTint(.black)
+      .activitySystemActionForegroundColor(.white)
+      .widgetURL(Self.lockLink(context))
     } dynamicIsland: { context in
       let s = context.state
+      if s.islandShowsCall == true, let call = s.call {
+        return CallIsland.island(call).widgetURL(Self.islandLink(context))
+      }
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
           VStack(alignment: .leading, spacing: 2) {
@@ -136,7 +161,7 @@ struct GrabberLiveActivity: Widget {
           .foregroundStyle(Palette.of(s)).minimumScaleFactor(0.6)
       }
       .keylineTint(Palette.of(s))
-      .widgetURL(Self.link(context.attributes))
+      .widgetURL(Self.link(context))
     }
   }
 }
@@ -195,5 +220,82 @@ private struct StepBar: View {
       }
     }
     .tint(Palette.of(state))
+  }
+}
+
+// MARK: - The call (stories 1801–1807)
+
+/// The call's lock-screen card: who, how long, *Muted*, and Hang up while it is going.
+private struct CallLockCard: View {
+  let call: GrabberActivityAttributes.CallPart
+
+  var body: some View {
+    HStack(alignment: .center, spacing: 12) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(call.title).font(.system(size: 22, weight: .heavy)).foregroundStyle(Palette.call).lineLimit(1)
+        if !call.detail.isEmpty {
+          Text(call.detail).font(.system(size: 15)).foregroundStyle(Palette.dim)
+        }
+      }
+      Spacer()
+      if call.going, let at = call.connectedAt {
+        Text(at, style: .timer).font(.system(size: 34, weight: .bold, design: .monospaced))
+          .foregroundStyle(.white).multilineTextAlignment(.trailing)
+      }
+      if call.going { HangUpButton(call: call.id) }
+    }
+  }
+}
+
+/// Story 1802: ends only the call the card was made for (`CallCardHangUp`).
+private struct HangUpButton: View {
+  let call: String
+
+  var body: some View {
+    Button(intent: HangUpCallIntent(call: call)) {
+      Image(systemName: "phone.down.fill").font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
+        .frame(width: 44, height: 44)
+        .background(Color(red: 1.0, green: 0.231, blue: 0.188), in: Circle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Hang up")
+  }
+}
+
+/// The call in the island: a phone and its timer; the full card on a long press.
+private enum CallIsland {
+  static func island(_ call: GrabberActivityAttributes.CallPart) -> DynamicIsland {
+    DynamicIsland {
+      DynamicIslandExpandedRegion(.leading) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(call.title).font(.title3.weight(.bold)).foregroundStyle(Palette.call).lineLimit(1)
+          if !call.detail.isEmpty {
+            Text(call.detail).font(.subheadline).foregroundStyle(Palette.dim).lineLimit(1)
+          }
+        }
+        .padding(.leading, 4)
+      }
+      DynamicIslandExpandedRegion(.trailing) {
+        if call.going, let at = call.connectedAt {
+          Text(at, style: .timer).font(.system(size: 30, weight: .bold, design: .monospaced))
+            .foregroundStyle(.white).multilineTextAlignment(.trailing).padding(.trailing, 4)
+        }
+      }
+      DynamicIslandExpandedRegion(.bottom) {
+        if call.going { HangUpButton(call: call.id) }
+      }
+    } compactLeading: {
+      Image(systemName: "phone.fill").foregroundStyle(Palette.call)
+    } compactTrailing: {
+      if call.going, let at = call.connectedAt {
+        Text(at, style: .timer).font(.system(size: 15, weight: .semibold, design: .monospaced))
+          .foregroundStyle(Palette.call).frame(maxWidth: 56)
+      } else {
+        Text(call.going ? "…" : call.detail).font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.call)
+      }
+    } minimal: {
+      Image(systemName: "phone.fill").foregroundStyle(Palette.call)
+    }
+    .keylineTint(Palette.call)
   }
 }

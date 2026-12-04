@@ -579,7 +579,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 191:
 
 - **Summary:** Another session that needs the audio pauses a workout I left
-- **Status:** native app only: implemented in [e5d4897](https://github.com/idvorkin/context-grabber/commit/e5d4897) (breathing and the call; the Cockpit and the eulogy song's player added in review); verified by `just test` (lint + host) and the simulator's `LinksUITests` (a breathing link pauses the workout, which is found paused, ready to RESUME); the Cockpit and the song still to be checked by Igor on the phone; yielding off and on the screen, and breathing taking the card, are now host tests (`TimerSessionTests`, `TimerAndBreathingTests`): [131e96b](https://github.com/idvorkin/context-grabber/commit/131e96b), verified on the Linux rung (host tests); simulator/phone pending, needs the Mac; a workout during a call counts in silence (story 193) in [7405d2fd](https://github.com/idvorkin/context-grabber/commit/7405d2fd), host and Mac build; the phone not yet
+- **Status:** native app only: implemented in [e5d4897](https://github.com/idvorkin/context-grabber/commit/e5d4897) (breathing and the call; the Cockpit and the eulogy song's player added in review); verified by `just test` (lint + host) and the simulator's `LinksUITests` (a breathing link pauses the workout, which is found paused, ready to RESUME); the Cockpit and the song still to be checked by Igor on the phone; yielding off and on the screen, and breathing taking the card, are now host tests (`TimerSessionTests`, `TimerAndBreathingTests`): [131e96b](https://github.com/idvorkin/context-grabber/commit/131e96b), verified on the Linux rung (host tests); simulator/phone pending, needs the Mac; a workout during a call counts in silence (story 193) in [7405d2fd](https://github.com/idvorkin/context-grabber/commit/7405d2fd), host and Mac build; the phone not yet; opening the call screen from the call's card leaves a counting workout counting (story 1804) in [ec70a35c](https://github.com/idvorkin/context-grabber/commit/ec70a35c), verified by `just test` (host, `CallCardLinkTests`: the `callcard` link never dials), the Mac build and the simulator build; the tap with the timer counting is untested until the phone
 - **Issues:** #791, #802, context-grabber-2r55
 
 #### Use Case:
@@ -591,7 +591,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** Another session takes the audio
 - **Given:** a rounds workout is running and I have left the timer
 - **When:** I open Box breathing, the call with Larry, the Cockpit or the eulogy song's player
-- **Then:** the workout pauses where it was (its card and cues stop), and when I open the timer again it is paused there, ready to RESUME; a song opened in Suno plays alongside the workout like any music; a workout started during the call counts in silence (story 193)
+- **Then:** the workout pauses where it was (its card and cues stop), and when I open the timer again it is paused there, ready to RESUME; opening the call screen from the call's card on the lock screen or the island (story 1804) leaves it counting, as only placing a call pauses it; a song opened in Suno plays alongside the workout like any music; a workout started during the call counts in silence (story 193)
 
 ---
 

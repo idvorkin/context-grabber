@@ -32,6 +32,8 @@ differs. There is never more than one: starting one screen's card ends the other
 
 - Home-screen widgets and one-tap starts from them (story 114) — the widgets step.
 - Controls on the card (pause, reset, stop from the lock screen). A tap opens the screen; the controls are there.
+  The one exception is a call's *Hang up* (below): ending a call should not need the phone unlocked (Larry for Igor,
+  2026-12-04, bead `context-grabber-pdf5`).
 - The stopwatch and the set counter. Only Rounds mode has a card.
 - Push-driven updates from a server. The app on the phone keeps it current.
 
@@ -84,6 +86,46 @@ in the step as a still number. Resuming starts the countdown again from exactly 
 No countdown. The card stays on the lock screen for a few minutes so a glance afterwards still sees it, then
 goes by itself.
 
+### A call with Larry
+
+From the tap on Call until the call ends, the card is the call's (bead `context-grabber-pdf5`, Larry for Igor,
+2026-12-04):
+
+- **Calling:** at the tap on Call the card reads *Calling Larry…*, with no timer yet, so a phone locked straight after
+  the tap still has it (iOS only lets the app put up a card while it is in front, and the bridge can take seconds to
+  answer). When the bridge answers it becomes the live call's card below.
+- **A call that never connects:** if the bridge never answers, refuses, or Igor cancels before it does, the card
+  reads *Call failed* for a few seconds (nothing at all for a cancel), then gives the card back to whatever held it
+  before, or goes. It is never left reading *Calling…*.
+
+- **Lock screen:** *Larry* (the agent's name, as the call screen shows it), a timer counting up from when the call
+  connected, *Muted* under the name while the microphone is off, and a **Hang up** button. Hang up ends the call
+  exactly as the call screen's Hang up does, without unlocking.
+- **Island, compact:** a phone icon and the call's timer. **Minimal:** the phone icon. A long press shows the full
+  card.
+- **Colour:** green, as a phone call.
+- **A tap** on the card or the island opens the call screen, from wherever the app was. It never places a call (a
+  card left over from an ended call opens the call screen as it is). Whatever screen was in front closes first. A
+  counting Gym Timer's screen closes but the workout keeps counting: only placing a call from inside the app pauses
+  a workout. A Box breathing session in front ends as Back ends it, and the minutes breathed so far go to Health
+  (under a minute, nothing).
+- **Hang up** acts only on the call the card was made for, and only while that call is going; on a card left over
+  from an ended call it does nothing. It never touches the timer or breathing.
+- **When the call ends:** *Call ended* and its length (*Call ended · 12:34*) for a few seconds, then the card goes.
+- **A redial** (the network changed under the call) keeps the card and its timer: it is the same call to Igor.
+
+**Sharing with the other cards.** One card is shown at a time, with one exception for a call:
+
+- **A Gym Timer counting** keeps the lock-screen card while a call is live; the call shows in the island alone.
+  Igor runs timers during calls, and the countdown is what he needs at a glance. When the timer stops (paused,
+  reset or finished), the call takes the lock-screen card too. When the call ends first, the timer's card simply
+  goes on.
+- **Box breathing, a paused or finished timer, or no card at all** gives way to the call. When the call ends,
+  the card of anything still running comes back as it is now.
+
+**With CallKit on** (the setting from bead `context-grabber-6rkw`), iOS shows its own call bar and lock-screen
+controls, so the app shows no call card of its own: never two.
+
 ### When it goes away
 
 - **RESET** (the timer) or **Back** (breathing) removes the card at once.
@@ -93,7 +135,8 @@ goes by itself.
   paused off-screen (opening breathing, a call, the Cockpit or the eulogy song's player does this), reset, or
   finished and shown its few minutes.
 - **Choosing a timer preset after the finish** is a RESET and removes it.
-- **Starting the other screen** removes the first one's card; only one is ever shown.
+- **Starting the other screen** removes the first one's card; only one is ever shown, except that a counting Gym
+  Timer and a live call share one (*A call with Larry*, above).
 - **The app killed** (swiped away, or iOS ends it) can leave a card behind that no longer counts true. The next
   launch of the app removes it.
 
@@ -135,6 +178,18 @@ restart, never another preset.
 - A refused card is one error line in the log, not one per step.
 - The session log has one line when the card appears, one at each step, pause and resume, and one when it goes,
   each saying whether iOS accepted it.
+- A live call shows *Larry*, a timer counting up from the connection and *Hang up* on the lock screen, and a phone
+  icon with the timer in the island; Hang up ends the call without unlocking; a tap opens the call screen.
+- Muting shows *Muted*; unmuting takes it away.
+- The call's end shows *Call ended · 12:34* for a few seconds, then nothing.
+- A Gym Timer counting during a call keeps the lock-screen countdown, with the call in the island; pausing the timer
+  puts the call on the lock screen.
+- A breathing session during a call shows the call; ending the call brings breathing's card back.
+- With CallKit on, no call card appears.
+- At the tap on Call the card reads *Calling Larry…*; a call that fails, is cancelled or is never answered leaves no
+  *Calling…* card behind, and whatever card was there comes back.
+- A tap on the call's card opens the call screen, never dials, and leaves a counting timer counting; breathing in
+  front ends as Back ends it and saves its minutes to Health.
 
 ## Known limits
 

@@ -19,8 +19,27 @@ struct GrabberActivityAttributes: ActivityAttributes {
     var secondsLeft: Int
     var paused: Bool
     var finished: Bool
+    /// Stories 1801–1807: the call, when one is on the card; which part draws the lock screen and which the island.
+    /// Optional, so a card from an older build still reads.
+    var call: CallPart?
+    var lockShowsCall: Bool?
+    var islandShowsCall: Bool?
+    /// gymTimer / breathe / call: whose card this is now; the tap's link follows it. Optional, for an older card.
+    var screenKind: String?
   }
 
-  /// gymTimer / breathe: which screen the card belongs to.
+  /// The call as the card draws it (`LiveActivityCall`).
+  struct CallPart: Codable, Hashable {
+    /// The call the card was made for: Hang up acts only on it (`LiveActivityCall.hangUp`).
+    var id: String
+    var title: String
+    var detail: String
+    /// While live: the timer counts up from here on the phone's clock.
+    var connectedAt: Date?
+    /// Calling or live: Hang up shows.
+    var going: Bool
+  }
+
+  /// gymTimer / breathe / call: what the card was first asked for (`ContentState.screenKind` says whose it is now).
   var kind: String
 }

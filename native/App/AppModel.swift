@@ -229,6 +229,11 @@ final class AppModel: ObservableObject {
     BugStore().pruneLogs(logger: bugLogger)
     places.prune(reason: "launch")
     liveActivity.endLeftovers()
+    // Stories 1801–1807: the call on the Live Activity, and its Hang up.
+    call.cardChanged = { [weak self] card in self?.liveActivity.syncCall(card) }
+    #if !targetEnvironment(macCatalyst)
+      CallCardHangUp.handler = { [weak self] id in self?.call.hangUpFromCard(id) }
+    #endif
     LinkLauncher.handler = { [weak self] route in self?.open(route: route, from: "shortcut") }
     chat.findBoard = { [weak self] board, context in await self?.findBoard(board, context: context) }
     chat.openBoard = { [weak self] board in self?.open(route: .whiteboard(board: board), from: "chat") }
@@ -561,6 +566,7 @@ final class AppModel: ObservableObject {
     case .places: openPlaces(from: source)
     case .cockpit: openCockpit(from: source)
     case .call(let via): callFromLink(via, from: source)
+    case .callCard: openCallFromCard(from: source)
     case .card(let think): openCard(think: think, from: source)
     case .supermix: openWorkoutSupermix(from: source)
     case .chat(let thread): openInbox(from: source, thread: thread)
@@ -1071,6 +1077,14 @@ final class AppModel: ObservableObject {
   }
 
   func closeCall() { close(.call) }
+
+  /// Stories 1803, 1804: a tap on the call's Live Activity. The call screen as the call is, never a new call, and
+  /// without the call screen's audio ask, so a counting Gym Timer keeps counting (only placing a call pauses it).
+  func openCallFromCard(from source: String) {
+    log.event("ui", ["action": "open_call", "from": source, "state": call.snapshot.state.rawValue, "card": true])
+    if callOpen { return }
+    screens.open(.call)
+  }
 
   /// Story 1078: the call's own chat thread, from the call screen's link. The call screen closes (a live call goes
   /// on, as with Done) and Chat opens on the thread.

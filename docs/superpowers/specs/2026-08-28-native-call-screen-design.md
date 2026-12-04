@@ -68,10 +68,11 @@ keeps talking.
 - **The Cockpit page's other surfaces.** Decisions, PRs, history, the call
   detail pages (`#call/<id>`) stay in the web view. The Call tab is the
   call, live, and nothing else.
-- **Lock-screen call controls / CallKit.** Hang-up from the lock screen, the
-  green "call in progress" pill, surviving an *incoming phone call* — phase
-  2, its own spec. Phase 1 is "the call does not die when the screen goes
-  dark".
+- **CallKit.** The green "call in progress" pill and surviving an *incoming
+  phone call* are their own work, behind a setting (bead
+  `context-grabber-6rkw`). Hang up from the lock screen is the call's Live
+  Activity ([Native Live Activity](2026-10-04-native-live-activity-design.md),
+  *A call with Larry*, bead `context-grabber-pdf5`).
 - **A model picker.** The call runs on each backend's default model. (The
   *voice* picker was a phase-2 item; it is in — see *The voice* below.)
 - **Voices for the other backends.** Igor: *"I don't care so much about the

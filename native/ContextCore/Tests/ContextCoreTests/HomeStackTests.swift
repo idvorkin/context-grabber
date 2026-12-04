@@ -248,6 +248,18 @@ final class HomeStackTests: XCTestCase {
       [.showHomeWindow, .close(.cockpit), .close(.call), .wait(milliseconds: 700), .present(.call(via: nil))])
   }
 
+  /// Stories 1803, 1805: the call's card lands on the call screen; whatever cover is in front closes first.
+  func testTheCallsCardClosesTheCoverInFrontAndBringsUpTheCall() {
+    XCTAssertEqual(Screen(route: .callCard), .call)
+    for cover in [Screen.timer, .breathe, .card, .places, .cockpit, .whiteboard] {
+      XCTAssertEqual(
+        go(.callCard, up: [cover]),
+        [.showHomeWindow, .close(cover), .wait(milliseconds: 700), .present(.callCard)], cover.reportName)
+    }
+    XCTAssertEqual(go(.callCard), [.showHomeWindow, .present(.callCard)], "from home")
+    XCTAssertEqual(go(.callCard, up: [.call]), [.showHomeWindow, .present(.callCard)], "the call already in front")
+  }
+
   /// #818: home has nothing to bring up, so nothing waits.
   func testHomeClosesWhatIsUpAndWaitsForNothing() {
     XCTAssertEqual(go(.home, up: [.breathe]), [.showHomeWindow, .close(.breathe)])

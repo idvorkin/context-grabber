@@ -32,6 +32,20 @@ final class LiveActivityController {
   private var chain: Task<Void, Never>?
   /// How long a finished card stays on the lock screen.
   private static let finishedFor: TimeInterval = 4 * 60
+  /// Stories 1801–1807: the call on the card while it shows (`LiveActivityCallTracker.showing`), and the screen's
+  /// latest card, kept to draw beside it. With no call, nothing below changes what the screens' cards do.
+  private var call: LiveActivityCall?
+  private var callTracker = LiveActivityCallTracker()
+  private var screen: Screen?
+  private var callExpiry: Task<Void, Never>?
+
+  private struct Screen {
+    var state: GrabberActivityAttributes.ContentState
+    var content: LiveActivityContent
+    var kind: LiveActivityKind
+    var staleAt: Date?
+    var fields: [String: Any]
+  }
 
   init(log: SessionLog) {
     self.log = log
@@ -60,6 +74,11 @@ final class LiveActivityController {
   /// step on the wall clock, nil when paused or finished.
   func sync(_ content: LiveActivityContent?, kind: LiveActivityKind, stepEndsAt: Double?) {
     guard let content else {
+      if call != nil, screen?.kind == kind {
+        screen = nil
+        applyWithCall()
+        return
+      }
       if self.kind == kind || finishedKind == kind { end(kind, reason: "reset") }
       return
     }
@@ -71,12 +90,18 @@ final class LiveActivityController {
     let state = GrabberActivityAttributes.ContentState(
       title: content.title, subtitle: content.subtitle, compactLabel: content.compactLabel,
       accent: content.accent.rawValue, endsAt: endsAt, stepSeconds: content.stepSeconds,
-      secondsLeft: content.secondsLeft, paused: content.paused, finished: content.finished)
+      secondsLeft: content.secondsLeft, paused: content.paused, finished: content.finished,
+      screenKind: kind.rawValue)
     // A running card goes stale a minute after its step should have ended: the app has stopped moving it.
     let staleAt = content.paused || content.finished ? nil : endsAt.addingTimeInterval(60)
     let fields: [String: Any] = [
       "kind": kind.rawValue, "title": content.title, "subtitle": content.subtitle, "seconds": content.secondsLeft,
     ]
+    screen = Screen(state: state, content: content, kind: kind, staleAt: staleAt, fields: fields)
+    if call != nil {
+      applyWithCall()
+      return
+    }
 
     if let current = self.kind, current != kind {
       // The other screen's card: one at a time.
@@ -90,17 +115,7 @@ final class LiveActivityController {
       return
     }
     if content.finished {
-      self.kind = nil
-      finishedKind = kind
-      enqueue {
-        guard let activity = self.activity else { return }
-        self.activity = nil
-        self.finishedActivity = activity
-        await activity.end(
-          ActivityContent(state: state, staleDate: nil),
-          dismissalPolicy: .after(Date().addingTimeInterval(Self.finishedFor)))
-        self.log.event("live_activity", fields.merging(["action": "end", "reason": "finished", "ok": true]) { $1 })
-      }
+      endFinished(state, kind: kind, fields: fields)
       return
     }
     enqueue {
@@ -114,8 +129,32 @@ final class LiveActivityController {
     }
   }
 
+  /// The finish: the card says so and stays on the lock screen a few minutes more.
+  private func endFinished(
+    _ state: GrabberActivityAttributes.ContentState, kind: LiveActivityKind, fields: [String: Any]
+  ) {
+    self.kind = nil
+    finishedKind = kind
+    enqueue {
+      guard let activity = self.activity else { return }
+      self.activity = nil
+      self.finishedActivity = activity
+      await activity.end(
+        ActivityContent(state: state, staleDate: nil),
+        dismissalPolicy: .after(Date().addingTimeInterval(Self.finishedFor)))
+      self.log.event("live_activity", fields.merging(["action": "end", "reason": "finished", "ok": true]) { $1 })
+    }
+  }
+
   /// RESET, Back, or leaving the screen: `kind`'s card goes now, finished or not.
   func end(_ kind: LiveActivityKind, reason: String) {
+    if screen?.kind == kind { screen = nil }
+    if call != nil, self.kind != nil {
+      // The call keeps the card: it is updated to the call alone, never ended and asked for again.
+      if finishedKind == kind { dismissFinished(reason: reason) }
+      applyWithCall()
+      return
+    }
     if finishedKind == kind { dismissFinished(reason: reason) }
     guard self.kind == kind else { return }
     lastKey = nil
@@ -187,6 +226,118 @@ final class LiveActivityController {
       self.activity = nil
       await activity.end(nil, dismissalPolicy: .immediate)
       self.log.event("live_activity", ["action": "end", "reason": reason, "kind": kind.rawValue, "ok": true])
+    }
+  }
+
+  // MARK: - The call (stories 1801–1807)
+
+  /// The call changed: calling, live, muted, ended, failed or cancelled. An ending shows for a few seconds, then the
+  /// card goes back to whatever is still running, or goes.
+  func syncCall(_ tracker: LiveActivityCallTracker) {
+    callTracker = tracker
+    let had = call
+    call = tracker.showing(now: Date().timeIntervalSince1970)
+    callExpiry?.cancel()
+    if let endedAt = call?.endedAt {
+      let left = max(0, endedAt + LiveActivityCall.shownFor - Date().timeIntervalSince1970)
+      callExpiry = Task { @MainActor [weak self] in
+        try? await Task.sleep(for: .seconds(left))
+        guard let self, !Task.isCancelled else { return }
+        self.syncCall(self.callTracker)
+      }
+    }
+    if had == nil, call == nil { return }
+    applyWithCall()
+  }
+
+  /// The card as the call and the screen's latest card make it now (`LiveActivityPlan`).
+  private func applyWithCall() {
+    let callFields: [String: Any] = ["kind": "call", "call": call?.key ?? "none"]
+    guard let plan = LiveActivityPlan.plan(screen: screen?.content, call: call) else {
+      // Nothing left to show: a call-only card that ended is already on its way out; anything else goes now.
+      lastKey = nil
+      if let current = kind {
+        kind = nil
+        endCurrent(reason: "call_over", kind: current)
+      }
+      return
+    }
+    guard let call else {
+      // The call is over and something still runs: its card as it is now.
+      guard let screen else { return }
+      lastKey = "\(screen.kind.rawValue)|\(screen.content.key)"
+      if screen.content.finished {
+        // It finished while the call had the card: its finish, as it would have had without the call.
+        if kind != nil { endFinished(screen.state, kind: screen.kind, fields: screen.fields) }
+        return
+      }
+      push(screen.state, kind: screen.kind, staleAt: screen.staleAt, fields: screen.fields)
+      return
+    }
+    // The screen's own key still gates its repeats; the call's changes come through `syncCall`.
+    lastKey = screen.map { "\($0.kind.rawValue)|\($0.content.key)" }
+    let part = GrabberActivityAttributes.CallPart(
+      id: call.id, title: call.title, detail: call.detail, connectedAt: Self.connectedAt(call), going: call.going)
+    var state: GrabberActivityAttributes.ContentState
+    var staleAt: Date?
+    if plan.lock == .screen, let screen {
+      state = screen.state
+      staleAt = screen.staleAt
+    } else {
+      state = GrabberActivityAttributes.ContentState(
+        title: call.title, subtitle: call.detail, compactLabel: "", accent: "green", endsAt: Date(), stepSeconds: 0,
+        secondsLeft: 0, paused: false, finished: !call.going, screenKind: LiveActivityKind.call.rawValue)
+    }
+    state.call = part
+    state.lockShowsCall = plan.lock == .call
+    state.islandShowsCall = plan.island == .call
+    let kind = screen?.kind ?? .call
+    if screen == nil, !call.going {
+      // A call-only card that ended: it says so, and iOS takes it down a few seconds later even if the app sleeps.
+      endCallOnly(
+        state, fields: callFields, at: (call.endedAt ?? Date().timeIntervalSince1970) + LiveActivityCall.shownFor)
+      return
+    }
+    push(state, kind: kind, staleAt: staleAt, fields: callFields)
+  }
+
+  private static func connectedAt(_ call: LiveActivityCall) -> Date? {
+    if case .live(let since) = call.phase { return Date(timeIntervalSince1970: since) }
+    return nil
+  }
+
+  /// Updates the card that is up, or asks for one (the app is in front: a call is placed from it).
+  private func push(
+    _ state: GrabberActivityAttributes.ContentState, kind: LiveActivityKind, staleAt: Date?, fields: [String: Any]
+  ) {
+    guard self.kind != nil else {
+      self.kind = kind
+      start(state, kind: kind, staleAt: staleAt, fields: fields)
+      return
+    }
+    self.kind = kind
+    enqueue {
+      guard let activity = self.activity else { return }
+      await activity.update(ActivityContent(state: state, staleDate: staleAt))
+      let live = activity.activityState == .active
+      var event = fields.merging(["action": "update", "ok": live]) { $1 }
+      if !live { event["message"] = "activity is \(activity.activityState)" }
+      self.log.event("live_activity", event)
+    }
+  }
+
+  private func endCallOnly(_ state: GrabberActivityAttributes.ContentState, fields: [String: Any], at: Double) {
+    guard self.kind != nil else { return }
+    kind = nil
+    finishedKind = .call
+    enqueue {
+      guard let activity = self.activity else { return }
+      self.activity = nil
+      self.finishedActivity = activity
+      await activity.end(
+        ActivityContent(state: state, staleDate: nil),
+        dismissalPolicy: .after(Date(timeIntervalSince1970: at)))
+      self.log.event("live_activity", fields.merging(["action": "end", "reason": "call_ended", "ok": true]) { $1 })
     }
   }
 

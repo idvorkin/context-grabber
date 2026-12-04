@@ -196,3 +196,13 @@ final class AppLinkTests: XCTestCase {
     XCTAssertTrue(links.contains("grabbernative://breathe?minutes=5"))
   }
 }
+
+/// Stories 1803, 1804: the call's Live Activity opens the call screen and never dials.
+final class CallCardLinkTests: XCTestCase {
+  func testTheCardsLinkOpensTheCallScreenWithoutPlacingACall() {
+    XCTAssertEqual(AppLink.link(for: .callCard), "grabbernative://callcard")
+    XCTAssertEqual(AppLink.parse("grabbernative://callcard").route, .callCard)
+    XCTAssertFalse(AppRoute.callCard.starts, "a tap on a stale card must never dial Larry")
+    XCTAssertTrue(AppRoute.call(via: nil).starts, "the Call link still places a call")
+  }
+}

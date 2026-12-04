@@ -34,7 +34,7 @@ public enum WindowScreen: String, Codable, Hashable, CaseIterable, Sendable {
     case .places: self = .places
     case .whiteboard: self = .whiteboard
     case .card: self = .card
-    case .home, .timer, .breathe, .call, .supermix: return nil
+    case .home, .timer, .breathe, .call, .callCard, .supermix: return nil
     }
   }
 }

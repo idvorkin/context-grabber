@@ -615,10 +615,13 @@ What the native rungs can and cannot see of Box breathing:
 | The look of Setup, the circle (running, on a hold, paused) and Done | Simulator screenshot | `SIMCTL_CHILD_GRABBER_BREATHE=open` for Setup; `6,1,off` and a screenshot at ~3 s (inhale), ~8 s (hold) and ~26 s (Done); `6,1,off,3` for the paused circle; then `simctl io screenshot` |
 | How the voice and tones sound, cues over playing music, the screen staying lit, the session and its cues carrying on with the phone locked, Reduce Motion, VoiceOver | Phone only | a session with music on, lock for a cycle, `just pull-logs`, read `breath_session` (other_audio) / `breath_keepalive` / `breath_cue` / `breath_phase` (late_ms while locked) |
 
-What the native rungs can and cannot see of the Live Activity (both screens; [spec](superpowers/specs/2026-10-04-native-live-activity-design.md)):
+What the native rungs can and cannot see of the Live Activity (both screens and a call; [spec](superpowers/specs/2026-10-04-native-live-activity-design.md)):
 
 | Change | Where it must be verified | How |
 |---|---|---|
+| The call on the card (stories 1801–1807, 1809): calling, live, muted, ended, a failed, cancelled or unanswered call clearing, a redial keeping the timer, who has the lock screen and who the island beside a counting timer or breathing, Hang up acting only on the card's own going call, a tap that never dials and closes the screen in front first | Host | `LiveActivityCallTests`, `CallCardLinkTests`, `HomeStackTests` |
+| The call's card requested at the tap on Call and ended at the call's end, each accepted by iOS | Simulator | a call on the fake bridge, then the session log's `live_activity` lines with kind call |
+| The call's lock-screen card and island, Hang up from a locked phone, a tap opening the call screen with a timer still counting | Phone only | a call with the phone locked, then with a Gym Timer counting; `just pull-logs` |
 | What the card says for each phase, step, pause and finish; that it is pushed only at steps and pauses, not every second; the exact end of a step through pauses and the lead-in | Host | `GymTimerActivityContentTests`, `BreatheActivityContentTests`, `PhaseEndsAtTests` |
 | The card requested, pushed once per step, ended on the finish, each accepted by iOS (or the one `unavailable` line if Live Activities are off) | Simulator | the `live activity` checks in `sim-smoke.sh` (`live_activity` events, timer and breathe runs). The simulator has Live Activities on |
 | The compact island: its words, colour and countdown, running and paused | Simulator screenshot | start a session (`SIMCTL_CHILD_GRABBER_TIMER=1min`, `GRABBER_BREATHE=8,3,off`, or `6,1,off,3` for paused), `xcrun simctl launch <udid> com.apple.Preferences` to put another app in front, then `xcrun simctl io <udid> screenshot --mask=black` — without `--mask=black` the island is not in the picture |
