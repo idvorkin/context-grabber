@@ -71,6 +71,9 @@ public struct CallSnapshot: Equatable, Sendable {
   public var redialing = false
   /// Bead context-grabber-udt4: the connection dropped and the phone is taking up the same conversation again.
   public var reconnecting = false
+  /// Story 1816 (bead context-grabber-6rkw): a phone call answered over this one, with the iPhone's call screen on:
+  /// nothing is sent and nothing played until it ends.
+  public var onHold = false
   public var captions: [CaptionRow] = []
   public var muted = false
   /// Each problem that did not end the call, in its own slot.
@@ -474,6 +477,19 @@ public final class CallSession {
   /// Story 217: what the day has held, for the next start frame (a Direct call's only); nil sends none.
   public func setToday(_ today: CallToday?) { self.today = today }
 
+  /// Story 1816: the iPhone put this call on hold for a phone call (or took it off). On hold nothing Igor says is sent
+  /// and Larry's audio stops; the bridge is told the mic is off, and on coming back how Igor left it.
+  public func setOnHold(_ held: Bool) {
+    guard snapshot.isActive, snapshot.onHold != held else { return }
+    log("call_hold", ["action": held ? "on_hold" : "back", "muted": snapshot.muted])
+    update { $0.onHold = held }
+    if held { deps.audio.flush() }
+    if snapshot.state == .live {
+      let muted = held || snapshot.muted
+      send(CallProtocol.micFrame(muted: muted), frame: "mic", ["muted": muted, "hold": held])
+    }
+  }
+
   public func setMuted(_ muted: Bool) {
     guard snapshot.muted != muted else { return }
     log("call_mic", ["action": muted ? "muted" : "unmuted"])
@@ -494,7 +510,7 @@ public final class CallSession {
 
   private func onBinary(_ data: Data) {
     lastRxAt = deps.scheduler.now
-    guard snapshot.state == .live, reconnect == nil else { return }
+    guard snapshot.state == .live, reconnect == nil, !snapshot.onHold else { return }
     deps.audio.play(data)
     framesReceived += 1
     bytesReceived += data.count
@@ -866,7 +882,7 @@ public final class CallSession {
     watchForZeros(samples)
     // This buffer is the old graph's: the one that made the zero watch restart the mic sends no probe.
     let restartedNow = !restartWasSpent && micRestarted
-    if snapshot.muted { return }
+    if snapshot.muted || snapshot.onHold { return }
     socket.send(data: PCM.encodeMicFrame(samples, sampleRate: sampleRate))
     lastTxAt = deps.scheduler.now
     framesSent += 1
