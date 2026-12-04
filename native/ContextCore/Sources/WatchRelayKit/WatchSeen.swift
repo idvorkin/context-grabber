@@ -11,8 +11,10 @@ public enum WatchSeen {
     (try? JSONSerialization.jsonObject(with: body) as? [String: Any])?["seen"] as? String
   }
 
-  /// Whether a reply is later than `mark`. The same moment under a different stamp, or a stamp that can't be read, is
-  /// unread: never marked by mistake.
+  /// Whether a reply is later than `mark`, the Cockpit's own rule: the stamp `mark` names is read. A reply that lands
+  /// with the stamp of the one last marked therefore counts read here and on the Cockpit alike; that sub-second race
+  /// costs one reply and keeps watch and phone agreeing (Larry, 2026-12-03). The same millisecond under a different
+  /// stamp, or a stamp that can't be read, is unread: dates here keep milliseconds, the Cockpit's stamps finer.
   static func isUnread(_ message: ChatMessage, after mark: String) -> Bool {
     guard message.who == "larry" else { return false }
     if mark.isEmpty { return true }

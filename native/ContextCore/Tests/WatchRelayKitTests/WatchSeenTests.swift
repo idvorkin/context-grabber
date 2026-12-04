@@ -66,6 +66,12 @@ final class WatchSeenTests: XCTestCase {
     XCTAssertEqual(list.map(\.unread), [false, true])
   }
 
+  func testAReplyStampedAtTheMarkIsReadAsTheCockpitCountsIt() {
+    let list = rows([message(1), message(2, ts: ts(1)), message(3)], seen: ts(1))
+    XCTAssertEqual(list.map(\.unread), [false, false, true])
+    XCTAssertEqual(WatchSeen.upToID(list, ended: ["m3"]), "m3")
+  }
+
   func testAnUnreadableStampIsUnreadAndStopsTheMarkBeforeIt() {
     let list = rows([message(1, ts: ""), message(2)], seen: ts(0))
     XCTAssertEqual(list.map(\.unread), [true, true])
