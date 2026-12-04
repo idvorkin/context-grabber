@@ -60,7 +60,9 @@ struct GrabberWatchApp: App {
             screen: phone.decisions.screen(id),
             answer: { ask, option in await phone.answer(ask, with: option) },
             retry: { await phone.loadAsk(id) },
-            decisions: { phone.path = [.decisions] }
+            decisions: { phone.path = [.decisions] },
+            shown: { phone.shown($0) },
+            acceptsTap: { phone.acceptsTap(on: $0) }
           )
           .task(id: id) { await phone.openAsk(id) }
         }

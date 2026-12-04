@@ -129,7 +129,7 @@ same tests pass on Linux, but only the Mac's run says the app is right. Left out
 
 - **Host.** `just test` runs `WatchRelayKitTests` for the relay envelope, row metadata and order, a thread's
   last messages (which show, who wrote them, where long ones are cut), a reply's states and
-  its id on *Retry*, a new chat's states, its id on *Retry* and when it holds *New chat* off, an ask's option order and marks, which ask read or answer lands, an alert's ask id, the complications' counts
+  its id on *Retry*, a new chat's states, its id on *Retry* and when it holds *New chat* off, an ask's option order and marks, which ask read or answer lands, an alert's ask id, the moment an ask screen ignores taps after a different decision appears (story 1766), the complications' counts
   (the newest of each wins, a dash before any), their order with the phone's overlapping reads, and links, and routing with scripted transports. The package's Linux rung also runs those tests.
 - **Simulator.** On the Mac, check the Chats, thread, reply, new chat and Decisions layouts in their fixture previews and launch `GrabberWatch` on a watchOS
   simulator in a build lane to check the screen and its no-iPhone state. A Debug `GrabberWatch` launched with

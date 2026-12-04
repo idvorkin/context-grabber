@@ -39,6 +39,9 @@ final class PhoneLink: NSObject {
   private var lastRead: WatchPath?
   /// The open asks and each ask screen opened (stories 1720, 1722, 1729–1734, 1741).
   private(set) var decisions = WatchAskBook()
+  /// Story 1766: which decision the ask screen shows and since when, so a tap aimed at the one before it answers nothing.
+  /// Not observed: no view draws from it.
+  @ObservationIgnored private var taps = WatchTapGuard()
   /// The new chat started here, from the tap until its thread opens (story 1749); nil when none is under way.
   private(set) var newChat: WatchNewChat?
   /// The one open input, over whatever screen shows; nil when none is.
@@ -178,6 +181,19 @@ final class PhoneLink: NSObject {
     let read = decisions.startRead(id)
     let routed = await send(.ask(id: id))
     decisions.landRead(id, read, routed)
+  }
+
+  /// The ask screen shows this ask's options (story 1766).
+  func shown(_ id: String) { taps.shown(id, at: .now) }
+
+  /// Whether a tap on this ask's option, now, may answer it: not in the moment after a different decision appeared
+  /// (story 1766). An ignored tap is logged so a report can show it.
+  func acceptsTap(on id: String) -> Bool {
+    guard taps.accepts(id, at: .now) else {
+      log.info("ask tap too soon \(id, privacy: .public)")
+      return false
+    }
+    return true
   }
 
   /// One tap answers; nothing waits to be sent later (spec *Decisions*).
