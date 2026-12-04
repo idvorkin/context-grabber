@@ -260,7 +260,9 @@ final class CallModel: ObservableObject {
     case .connecting: return "calling Larry… · \(label)"
     case .live:
       let s = max(0, Int((now.timeIntervalSince1970 * 1000 - (snapshot.startedAt ?? 0)) / 1000))
-      return "live · \(s / 60):\(String(format: "%02d", s % 60)) · \(label)"
+      // Story 1810: the connection dropped and the same conversation is being taken up again; the timer goes on.
+      let state = snapshot.reconnecting ? "Reconnecting…" : "live"
+      return "\(state) · \(s / 60):\(String(format: "%02d", s % 60)) · \(label)"
     case .ended: return "ended — \(CallProtocol.endingText(snapshot.endedReason))"
     case .idle: return ""
     }

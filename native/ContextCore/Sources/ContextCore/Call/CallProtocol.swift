@@ -136,7 +136,13 @@ public struct CallLocation: Equatable, Sendable {
 }
 
 public enum BridgeMessage: Equatable, Sendable {
-  case ready(outRate: Double, backend: String, session: String)
+  /// Bead context-grabber-udt4: `resumeToken` (never logged) lets a dropped connection resume this conversation;
+  /// `resumed` is the answer to a resume, with whether Larry's last reply had finished before the drop.
+  case ready(
+    outRate: Double, backend: String, session: String, resumeToken: String? = nil, resumed: Bool = false,
+    lastReplyComplete: Bool? = nil)
+  /// Bead context-grabber-udt4: the bridge no longer has the conversation; it closes the socket next.
+  case resumeFailed(message: String)
   case micAck(token: Int)
   case transcript(who: String, text: String, source: String?)
   case sttPartial(text: String)
@@ -220,6 +226,11 @@ public enum CallProtocol {
     json(path.fields.merging(["type": "network", "at": at]) { _, new in new })
   }
 
+  /// Bead context-grabber-udt4: the first frame on a new socket after a drop, to take up the same conversation.
+  public static func resumeFrame(session: String, token: String, build: String) -> String {
+    json(["type": "resume", "session": session, "token": token, "build": build])
+  }
+
   public static func sttStartFrame() -> String { json(["type": "stt_start", "rate": 16000]) }
   public static func sttStopFrame() -> String { json(["type": "stt_stop"]) }
   public static func stopFrame() -> String { json(["type": "stop"]) }
@@ -248,7 +259,11 @@ public enum CallProtocol {
     switch m["type"] as? String {
     case "ready":
       let rate = (m["out_rate"] as? NSNumber)?.doubleValue ?? 0
-      return .ready(outRate: rate > 0 ? rate : defaultOutRate, backend: str("backend"), session: str("session"))
+      let token = str("resume_token")
+      return .ready(
+        outRate: rate > 0 ? rate : defaultOutRate, backend: str("backend"), session: str("session"),
+        resumeToken: token.isEmpty ? nil : token, resumed: m["resumed"] as? Bool == true,
+        lastReplyComplete: m["last_reply_complete"] as? Bool)
     case "mic_ack":
       // The bridge has sent the token as a number and as a string; -1 is "no token I can read".
       let token = (m["token"] as? NSNumber)?.intValue ?? Int(str("token")) ?? -1
@@ -265,7 +280,8 @@ public enum CallProtocol {
     case "injected": return .injected(text: str("text"))
     case "call_thread": return .callThread(key: str("thread"))
     case "warning": return .warning(message: str("message"))
-    case "error": return .error(message: str("message"))
+    case "error":
+      return str("code") == "resume_failed" ? .resumeFailed(message: str("message")) : .error(message: str("message"))
     case "vendor_closed": return .vendorClosed(kind: str("kind"), message: str("message"))
     case "closed": return .closed(reason: str("reason"))
     default: return nil

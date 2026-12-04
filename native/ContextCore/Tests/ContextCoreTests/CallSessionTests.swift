@@ -127,6 +127,9 @@ final class FakeAudio: CallAudio {
   func flush() { flushes += 1 }
   func stop() { stops += 1 }
   func stats() -> PlaybackStats? { statsValue }
+  /// Story 1813: the reconnect tones played, in order.
+  var cues: [CallCue] = []
+  func playCue(_ cue: CallCue) { cues.append(cue) }
 
   /// The engine delivering one buffer.
   func mic(_ samples: Int = 480, rate: Double = 48000, value: Float = 0) {

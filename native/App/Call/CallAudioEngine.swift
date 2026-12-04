@@ -29,6 +29,12 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   private var engine: AVAudioEngine?
   private var player: AVAudioPlayerNode?
   private var playerFormat: AVAudioFormat?
+  /// Story 1813: the reconnect tones' own player on the call's mixer, so they go out through voice processing as
+  /// Larry's audio does (the echo cancelling keeps hearing them as the call's output), and the files once read.
+  private var cuePlayer: AVAudioPlayerNode?
+  private var cueBuffers: [CallCue: AVAudioPCMBuffer] = [:]
+  /// Under Larry's level: a tone is a cue, never a voice.
+  private static let cueVolume: Float = 0.35
   private var outRate = 24000.0
   private var micListener: (([Float], Double) -> Void)?
   /// #1574: the format the microphone's tap was armed with, for the route-change log.
@@ -275,6 +281,47 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     }
     player.scheduleBuffer(buffer, completionHandler: nil)
     return true
+  }
+
+  /// Story 1813: a reconnect tone from its bundled file, mixed quietly into the call's audio.
+  func playCue(_ cue: CallCue) {
+    queue.async { [self] in
+      guard let engine, engine.isRunning else {
+        log("call_cue", ["cue": cue.rawValue, "ok": false, "message": "no running audio engine"])
+        return
+      }
+      guard let buffer = cueBuffer(cue) else {
+        log("call_cue", ["cue": cue.rawValue, "ok": false, "message": "call-\(cue.rawValue).wav is not in the app"])
+        return
+      }
+      if cuePlayer == nil || cuePlayer?.engine !== engine {
+        let tones = AVAudioPlayerNode()
+        engine.attach(tones)
+        engine.connect(tones, to: engine.mainMixerNode, format: buffer.format)
+        tones.volume = Self.cueVolume
+        cuePlayer = tones
+      }
+      guard let cuePlayer else { return }
+      cuePlayer.scheduleBuffer(buffer, at: nil, options: .interrupts)
+      if !cuePlayer.isPlaying { cuePlayer.play() }
+      log(
+        "call_cue",
+        [
+          "cue": cue.rawValue, "ok": true, "seconds": Double(buffer.frameLength) / buffer.format.sampleRate,
+          "voice_processing": engine.inputNode.isVoiceProcessingEnabled,
+        ])
+    }
+  }
+
+  private func cueBuffer(_ cue: CallCue) -> AVAudioPCMBuffer? {
+    if let buffer = cueBuffers[cue] { return buffer }
+    guard let url = Bundle.main.url(forResource: "call-\(cue.rawValue)", withExtension: "wav"),
+      let file = try? AVAudioFile(forReading: url),
+      let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+      (try? file.read(into: buffer)) != nil
+    else { return nil }
+    cueBuffers[cue] = buffer
+    return buffer
   }
 
   /// Barge-in: everything of Larry's not yet heard goes. The player's clock restarts from zero.

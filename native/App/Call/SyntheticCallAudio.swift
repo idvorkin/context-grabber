@@ -57,6 +57,12 @@ final class SyntheticCallAudio: CallAudio {
     scheduledS += Double(pcm.count / 2) / outRate
   }
 
+  /// Story 1813: the simulator's synthetic call says which tone it would play, and that its file is in the app.
+  func playCue(_ cue: CallCue) {
+    let bundled = Bundle.main.url(forResource: "call-\(cue.rawValue)", withExtension: "wav") != nil
+    log("call_cue", ["cue": cue.rawValue, "ok": bundled, "synthetic": true])
+  }
+
   func flush() {
     scheduledS = min(scheduledS, playedS)
   }

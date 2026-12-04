@@ -490,6 +490,47 @@ fi
 # (AutoReportTests.oneReportPerReasonPerWindow, theWindowHoldsAcrossARelaunch, with the 600 s window the app keeps).
 kill "$DROP" 2>/dev/null || true
 
+# Bead context-grabber-udt4, stories 1810, 1811, 1813: a fake bridge cuts the live call once mid-call. `resume`: the
+# phone takes up the same conversation (reconnecting, then back, each tone played from its bundled file, the held row
+# it already showed shown once) and the call goes on to the hook's hang-up. `refuse`: the bridge no longer has it, a
+# fresh call starts, plays the back tone and says so.
+resume_check() {  # $1: resume or refuse, $2: port
+  local mode=$1 port=$2 report bridge f
+  report=$(mktemp -t fake-bridge-$mode); : >"$report"
+  nc -z localhost "$port" 2>/dev/null && { bad "reconnect ($mode): port $port is taken"; return; }
+  "$(dirname "$0")/fake-bridge.py" "$port" "$report" "$mode" >/dev/null 2>&1 &
+  bridge=$!
+  listening "$port"
+  SIMCTL_CHILD_GRABBER_CALL="ws://localhost:$port" SIMCTL_CHILD_GRABBER_CALL_AUDIO=synthetic relaunch
+  wait_for call_ended 60 || echo "      (timed out waiting for call_ended)"
+  sleep 2
+  f=$(this_log)
+  local steps cues ended hi still notes
+  steps=$(jq -sr '[.[] | select(.type=="call_resume") | .action] | join(",")' "$f")
+  cues=$(jq -sr '[.[] | select(.type=="call_cue") | "\(.cue):\(.ok)"] | join(",")' "$f")
+  ended=$(jq -sr '[.[] | select(.type=="call_ended") | .reason] | join(",")' "$f")
+  hi=$(jq -sr '[.[] | select(.type=="call_caption" and .who=="larry" and (.text|contains("this is the fake bridge")))] | length' "$f")
+  still=$(jq -sr '[.[] | select(.type=="call_caption" and .who=="larry" and (.text|contains("Still here after the drop")))] | length' "$f")
+  if [ "$mode" = resume ]; then
+    if [[ "$steps" == begin,try*resumed* ]] && [ "$cues" = "reconnecting:true,back:true" ] && [ "$ended" = "stopped" ] \
+      && [ "$hi" = "1" ] && [ "$still" -ge 1 ]; then
+      ok "reconnect: the cut call resumed the same conversation, both tones played, the held row shown once"
+    else
+      bad "reconnect: steps '$steps' cues '$cues' ended '$ended' rows shown $hi then $still"
+    fi
+  else
+    notes=$(jq -sr '[.[] | select(.type=="call_resume") | .action] | map(select(.=="refused" or .=="fresh")) | join(",")' "$f")
+    if [[ "$notes" == "refused,fresh" ]] && [ "$cues" = "reconnecting:true,back:true" ] && [[ "$ended" == *stopped ]]; then
+      ok "reconnect: the bridge refused, a fresh call started at once with the back tone"
+    else
+      bad "reconnect ($mode): steps '$steps' cues '$cues' ended '$ended'"
+    fi
+  fi
+  kill "$bridge" 2>/dev/null || true
+}
+resume_check resume $((PORT + 2))
+resume_check refuse $((PORT + 3))
+
 fi  # call
 
 if want mirror; then
