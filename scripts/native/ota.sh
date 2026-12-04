@@ -157,6 +157,8 @@ just testflight --archive-only >"$tf_log" 2>&1 || {
 }
 t1=$(date +%s)
 archive=native/Build/Archives/$stamp.xcarchive
+# Bead context-grabber-8eyz: nothing of the simulator's hot reload may reach a build that leaves the Mac.
+scripts/native/hot.py check "$archive" || exit
 
 out=native/Build/Export/$stamp-dev
 rm -rf "$out"
@@ -186,6 +188,7 @@ ipa=$out/GrabberNative.ipa
 }
 t2=$(date +%s)
 check_profiles "$ipa" || exit
+scripts/native/hot.py check "$ipa" || exit
 
 # What the package says it is, read back rather than assumed.
 plist=$(mktemp) || exit

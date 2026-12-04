@@ -128,6 +128,8 @@ scripts/native/xcodebuild-log.sh testflight-archive "ARCHIVE SUCCEEDED" lockf "$
   -allowProvisioningUpdates ${ASC_AUTH[@]+"${ASC_AUTH[@]}"} \
   GIT_SHA="$sha" GIT_BRANCH="$branch" BUGKIT_COMMIT="$described" CURRENT_PROJECT_VERSION="$build_number" \
   archive || exit
+# Bead context-grabber-8eyz: nothing of the simulator's hot reload may reach a build that leaves the Mac.
+scripts/native/hot.py check "$archive" || exit
 if [ "$archive_only" = 1 ]; then
   echo "testflight: archived $archive (archive only, no App Store export)"
   exit 0
@@ -156,6 +158,7 @@ ipa=$(ls "$export_dir"/*.ipa 2>/dev/null | head -1)
   echo "testflight: the export left no .ipa in $export_dir" >&2
   exit 1
 }
+scripts/native/hot.py check "$ipa" || exit
 # What the package says it is, read back rather than assumed.
 plist=$(mktemp -d)/Info.plist
 unzip -p "$ipa" 'Payload/GrabberNative.app/Info.plist' >"$plist"

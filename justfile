@@ -147,6 +147,10 @@ native-test-host:
     scripts/native/test-release-check.sh
     # Story 1629: pre-merge compiles the app on the branch merged onto main, catching two PRs that break the build together.
     scripts/native/test-merged-tip-check.sh
+    # Bead context-grabber-8eyz: hot reload's start, wait and stop, and the check on a built app, archive or package.
+    scripts/native/test-hot.sh
+    # Bead context-grabber-8eyz: each way to a device or an upload stops at a build carrying hot reload.
+    scripts/native/test-hot-delivery.sh
     # The board wasm's sources use no Foundation-only types (NSNumber broke the VM's wasm build, 2026-11-24).
     scripts/native/wasm-essentials-check.sh
     scripts/native/test-wasm-essentials-check.sh
@@ -270,6 +274,28 @@ native-sim-health:
 native-sim-lanes *mode:
     scripts/native/build-lane.sh sims {{mode}}
 
+# Hot reload in the simulator (bead context-grabber-8eyz): a saved Swift file redraws in the running app in about two
+# seconds. Holds a build lane until `just hot-stop`; for looking only, never instead of a clean build (docs/TESTING.md).
+hot:
+    scripts/native/build-lane.sh run scripts/native/hot.py start
+
+# Waits until every edit since `just hot` is on screen: 0 displayed, 1 doesn't compile, 2 nothing to wait for or out of time, 3 needs a rebuild.
+hot-wait:
+    scripts/native/hot.py wait
+
+# Ends hot reload, even while it is starting, and puts the normal app back on the simulator; not 0 when it couldn't.
+hot-stop:
+    scripts/native/hot.py stop
+
+# Story 1909: the hot-reload check on a real package and contaminated copies of it, bundle by bundle. Not in `just test`.
+[positional-arguments]
+hot-package-check ipa:
+    scripts/native/test-hot-package.py "$1"
+
+# Story 1909: the device build's hot-reload phase on unsigned builds, plain and hot-linked, in a lane of its own folder.
+hot-device-check:
+    scripts/native/test-hot-device-build.sh
+
 # Native rung 2's smoke: the simulator build driven by launch hooks, judged from its session log. It waits while another
 # xcodebuild runs: a simulator run under contention counts as failed.
 # Only the features this branch touched (scripts/native/smoke-features.sh), the app silent; SMOKE_ONLY=all for every one.
@@ -315,6 +341,8 @@ native-build-device: _phone native-project
 
 # Native rung 3: build, install and launch Grabber Native on the iPhone (a locked phone fails the launch only)
 native-run-device: native-build-device
+    @# Bead context-grabber-8eyz: nothing carrying the simulator's hot reload is installed or published.
+    scripts/native/hot.py check {{native_device_app}}
     xcrun devicectl device install app --device {{native_device}} {{native_device_app}}
     @# The deploy ledger, once the app is installed: a locked device then fails the launch below, and that still counts.
     @# #1038: the repo's own recorder; the mac-driver one it used was never checked out, so no install was ever recorded.

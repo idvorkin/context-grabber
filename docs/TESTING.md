@@ -34,6 +34,8 @@ line of its own here and in the recipe; `scripts/native/test-testing-lists.sh` f
 - `scripts/native/test-sim-slim.sh`: a lane simulator is slimmed (simslim) once, with the kept categories, and its reboot waited for (one that doesn't come back fails); a slim simulator, a Mac without simslim, `SIM_SLIM=0` or a failed slim never fail the run (story 1627)
 - `scripts/native/test-release-check.sh`: `just pre-merge`'s Release build of ContextCore runs when the branch as pushed changes it, skips otherwise, a failing build ends in a FAIL line and exit 1, and a checkout behind the pushed branch fails without building (story 1519, context-grabber-6ocd). The Release build itself only runs in pre-merge: about 25 s to a minute in a slot, two minutes cold
 - `scripts/native/test-merged-tip-check.sh`: `just pre-merge` compiles the app on the branch as pushed merged onto main as the remote has it now, in a scratch worktree under `native/Build/merged-tip/` (never the checkout or the branch): two branches that each compile alone but break the build together fail the second one with a FAIL line naming the compile error, a docs-and-scripts-only branch skips the compile (`MERGED_TIP_CHECK=1` forces it), and a branch that doesn't merge cleanly fails (story 1629). The compile is the Debug build for the iOS simulator with none booted: about 40 s the first time in a slot, under 10 s to catch a break warm, about 30 s for a warm passing build
+- `scripts/native/test-hot.sh`: hot reload's wait on a log in the app's format, its start and stop on stand-ins for Xcode and the simulator (a fake account token never reaches the disk or the screen; a second session's incremental build still finds an untouched file's compile command, and another Xcode, a project change or a source file added, renamed or removed makes a new full build, while an edit to a file's content doesn't), and the check on apps, archives and packages of binaries linked both ways (stories 1905-1909, 1925, 1926)
+- `scripts/native/test-hot-delivery.sh`: the cable, `just testflight`, `just ota` and `just deploy` each stop at a build linked for hot reload before the first install, export, copy or upload, and let a plain one through; Xcode, the device, the network and deploy's `deploy-all.sh` are stand-ins (story 1909)
 - `scripts/native/test-wasm-essentials-check.sh` (testing `wasm-essentials-check.sh`, which `just test` also runs): the board wasm's own sources use no Foundation-only types such as `NSNumber`, which FoundationEssentials lacks; read JSON numbers with BoardCore's `JSONNumber`. Such a type builds on the Mac and only breaks the wasm build on Larry's VM, where the wasm is built and tested (2026-11-24, `bw_store_clash`)
 - The board-store goldens' sums, `scripts/native/board-store-goldens.py` (which `just test` also runs): the shared board-store goldens (`Fixtures/board-store/`: one `bw_store_clash` or `bw_store_encode` input and answer each, and the shared stroke record, run by `StoreClashGoldenTests`) match their `SHA256SUMS`, which the Cockpit's sha-pinned copy checks; `--write` updates the sums after a deliberate change, and Larry is told the new ones (cockpit-8kh)
 - `scripts/native/test-ui-timings.sh`: the UI test timing digest against a real run's log
@@ -802,6 +804,55 @@ private thread rows (0) and message bubbles (1) are at the end of `ChatViews.swi
 "no Cockpit address" problem, on purpose, so a picture that looks broken is told apart from one that is. The
 whiteboard's menus and hold menu need a live board model and PaperKit, so they have none yet. For another screen, add
 a `#Preview` to its file, on `PreviewFixtures`.
+
+## Seeing an edit at once: `just hot` (stories 1905–1909, 1925, 1926)
+
+`just hot` builds the app for the simulator, launches it and keeps it up, holding a build lane until `just hot-stop`.
+Save a Swift file under `native/App`, `native/Shared`, or `ContextCore` or `WatchRelayKit` in `native/ContextCore/Sources`,
+then run `just hot-wait` (30 s at most): 0, the edit is on screen; 1, it doesn't compile (file:line); 2, nothing to wait
+for or out of time; 3, it needs a rebuild: `just hot-stop`, then `just hot`. Edit to screen was about 2 s against 15 s for
+a build, install and launch. With the wait for the display, measured 2026-12-04 on the iPhone 17 simulator, each case in a
+fresh session: edit to screen median 1.93 s (8 runs, 1.72–2.49 s). A plain edit, a ContextCore edit, an untouched App
+file, two files together, an enum case added and a new generic each gave 0 with the screen already changed when the
+wait returned; a compile error gave 1 with file:line; a class that grew after a warm edit gave 3, the app alive.
+Changing a ContextCore function's signature and its caller together gave 1: the hot build's compiler timed out
+type-checking the caller's expression. That is a reported compile error, not a reload.
+
+The first `just hot` in a checkout, and the first after the hot build settings, Xcode, `native/project.yml` or the list of source files change, is a clean build: the
+reloader finds each file's compile command in a build log, an incremental build logs only what it compiled, and Xcode
+prunes its logs. That full log is kept in `native/Build/hot/commands` (owner only) beside the latest, so a second session
+still reloads files its incremental build didn't touch.
+
+`just hot-stop` works at any point, even during the build. It ends the app and puts back the normal app that was on the
+simulator, keeping its data. It exits 1 and says what is left when it can't, for example when no normal app was there:
+install a normal build over it, and never erase the simulator. A second `just hot` in the checkout is refused.
+
+**It never replaces a clean build before a merge.** It is for looking: run the ladder as ever. A reload starts the screen
+over (a sheet closes). What reloads and what doesn't is in the
+[spec](superpowers/specs/2026-12-03-simulator-hot-reload-design.md). A class that grew is refused, and so is every edit
+after it, because loading one into the running app can crash it. Edits to BugKit or Think a Card aren't picked up.
+
+The library is [InjectionLite](https://github.com/johnno1962/InjectionLite) (MIT) with our shim (`scripts/native/hot/`),
+each dependency pinned to a commit that was read before it was run; a bump is read again. simctl loads it into the app;
+no project links it. The build is apart, in `native/Build/hot`, and its settings are only on `hot.py`'s command line. Its
+build logs go through `xcodebuild-log.sh`, which takes the account tokens out, and only their owner can read them.
+
+`hot.py check` refuses a build that carries the library, is linked for hot reload, or can't be read: `just testflight` and
+`just ota` check the archive and then the package, `just native-run-device` checks the app before it installs it, and
+`just deploy` is stopped by a build phase in `native/project.yml`, because BugKit's `deploy-all.sh` builds and installs
+in one go. A failed phase is a failed build, which it never installs. That phase runs before signing.
+
+Two checks run on real builds and are not in `just test`:
+
+- `just hot-package-check <ipa>` (`scripts/native/test-hot-package.py`): the package as built and unpacked passes; copies
+  with the hot library under another name, or a five-function library linked for hot reload, in each bundle (the app, the
+  share and widget extensions, the watch app and its widgets), with a binary linked to the hot library, cut short, empty,
+  unreadable, missing, with no app code or a damaged app binary each fail and name what they found. The package is never
+  changed, and none is kept in the repository. 19 of 19 on build 4391's development package (2026-12-04).
+- `just hot-device-check` (`scripts/native/test-hot-device-build.sh`): in a build lane and its own folder
+  (`native/Build/hot-device-check`, never `native/Build`), an unsigned generic iOS device build passes the phase, the
+  same build linked for hot reload fails it with `FAIL hot check` naming all five bundles, and a plain build is made
+  again last. No signed device build, install, upload or TestFlight run has been made with the check.
 
 ## The board's rules as WebAssembly: `just wasm`, `just wasm-test` (story 1503)
 

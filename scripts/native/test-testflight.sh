@@ -13,7 +13,7 @@ bad() {
 }
 repo=$tmp/repo
 mkdir -p "$repo/scripts/native" "$repo/native" "$tmp/keys"
-cp -f "$here/testflight.sh" "$here/asc-key.sh" "$repo/scripts/native/"
+cp -f "$here/testflight.sh" "$here/asc-key.sh" "$here/hot.py" "$repo/scripts/native/"
 printf 'settings:\n  base:\n    DEVELOPMENT_TEAM: TEAM\n    MARKETING_VERSION: "2.0.0"\n' >"$repo/native/project.yml"
 (
   cd "$repo" || exit 1
@@ -106,9 +106,14 @@ cp -f "$tmp/bin/xcodebuild" "$repo/native/Build/SourcePackages/checkouts/bug-kit
 cat >"$repo/scripts/native/xcodebuild-log.sh" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$@" >>"$CALLS/$1"
+archive=
+for arg in "$@"; do
+  [ "$archive" != -archivePath ] || { mkdir -p "$arg/Products/Applications/GrabberNative.app" && cp -f /usr/bin/true "$arg/Products/Applications/GrabberNative.app/"; }
+  archive=$arg
+done
 while [ $# -gt 1 ]; do
   if [ "$1" = -exportPath ]; then
-    app=$(mktemp -d)/Payload/GrabberNative.app && mkdir -p "$app" || exit 1
+    app=$(mktemp -d)/Payload/GrabberNative.app && mkdir -p "$app" && cp -f /usr/bin/true "$app/" || exit 1
     printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>2.0.0</string><key>CFBundleVersion</key><string>2</string><key>GitSha</key><string>abc</string></dict></plist>\n' >"$app/Info.plist"
     (cd "${app%/Payload/*}" && zip -qr - Payload) >"$2/GrabberNative.ipa"
     exit

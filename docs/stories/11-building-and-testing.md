@@ -2556,3 +2556,124 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a tracing address is set and the collector does not answer
 - **When:** I send a message
 - **Then:** the message goes as it does without tracing, and no error or report appears
+
+### User Story 1905:
+
+- **Summary:** A saved view edit shows in the running simulator app in about two seconds
+- **Status:** implemented in [c0d6d2cb](https://github.com/idvorkin/context-grabber/commit/c0d6d2cb), [7d276dba](https://github.com/idvorkin/context-grabber/commit/7d276dba); verified on the host rung by `scripts/native/test-hot.sh`; on the iPhone 17 simulator (2026-12-04, each case a fresh session): a plain edit, a ContextCore edit, an untouched App file, two files together, an enum case and a new generic each 0 with the screen already changed; edit to screen median 1.93 s over 8 runs
+- **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
+
+#### Use Case:
+- **As Igor,** whose agents check screens in the simulator
+- **I want** to see an edit in the app that is already running
+- **so that** a look at a screen costs two seconds, not fifteen
+
+#### Acceptance Criteria:
+- **Scenario:** An edit that can reload
+- **Given:** `just hot` is up and a view in the app is edited
+- **When:** `just hot-wait` runs
+- **Then:** it exits 0 once the redrawn screen is displayed, naming the files; with several files saved together, only when
+  each one's own last save is displayed
+
+### User Story 1906:
+
+- **Summary:** An edit that does not compile says where
+- **Status:** implemented in [c0d6d2cb](https://github.com/idvorkin/context-grabber/commit/c0d6d2cb), [7d276dba](https://github.com/idvorkin/context-grabber/commit/7d276dba); verified on the host rung by `scripts/native/test-hot.sh`; on the iPhone 17 simulator (2026-12-04, each case a fresh session): a compile error 1 with file:line
+- **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
+
+#### Use Case:
+- **As Igor,** whose agents check screens in the simulator
+- **I want** the file, the line and the error
+- **so that** an agent fixes it without reading a build log
+
+#### Acceptance Criteria:
+- **Scenario:** An edit with an error
+- **Given:** `just hot` is up and a file no longer compiles
+- **When:** `just hot-wait` runs
+- **Then:** it exits 1 with each error as file:line, and the app keeps running what it had
+
+### User Story 1907:
+
+- **Summary:** An edit hot reload cannot show asks for a rebuild
+- **Status:** implemented in [c0d6d2cb](https://github.com/idvorkin/context-grabber/commit/c0d6d2cb), [7d276dba](https://github.com/idvorkin/context-grabber/commit/7d276dba); verified on the host rung by `scripts/native/test-hot.sh`; on the iPhone 17 simulator (2026-12-04, each case a fresh session): a class that grew after a warm edit, one save, 3 "a type's layout changed", the app alive
+- **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
+
+#### Use Case:
+- **As Igor,** whose agents check screens in the simulator
+- **I want** to be told when the running app cannot take an edit
+- **so that** a screen is never trusted that does not have it
+
+#### Acceptance Criteria:
+- **Scenario:** A class that grew, a new or removed file, nothing replaced, or no screen to show it
+- **Given:** `just hot` is up and such an edit is saved
+- **When:** `just hot-wait` runs
+- **Then:** it exits 3 and says which file needs a rebuild and why; after a class that grew, so does every later edit
+
+### User Story 1908:
+
+- **Summary:** Ending hot reload leaves nothing of it running or installed
+- **Status:** implemented in [c0d6d2cb](https://github.com/idvorkin/context-grabber/commit/c0d6d2cb), [7d276dba](https://github.com/idvorkin/context-grabber/commit/7d276dba); verified on the host rung by `scripts/native/test-hot.sh`; on the iPhone 17 simulator (2026-12-04, each case a fresh session): stop during the build 0 with nothing left running and the normal app still installed; stop after a session put the normal app back over the hot one, a marker in its data kept
+- **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
+
+#### Use Case:
+- **As Igor,** whose agents check screens in the simulator
+- **I want** one command to end it
+- **so that** the build lane and the simulator go back to the other lanes
+
+#### Acceptance Criteria:
+- **Scenario:** Stopping
+- **Given:** `just hot` is building, warming up or up
+- **When:** `just hot-stop` runs
+- **Then:** when it returns the app and the session are gone, the normal app is back with its data, and it exits 0; with no
+  normal app to put back, or anything else left, it says so and exits 1, and it never erases data
+
+### User Story 1909:
+
+- **Summary:** No device or upload build carries hot reload
+- **Status:** implemented in [c0d6d2cb](https://github.com/idvorkin/context-grabber/commit/c0d6d2cb), [3fef390d](https://github.com/idvorkin/context-grabber/commit/3fef390d), [7d276dba](https://github.com/idvorkin/context-grabber/commit/7d276dba); verified on the host rung by `scripts/native/test-hot.sh` and `scripts/native/test-hot-delivery.sh` (deploy's `deploy-all.sh` is a stand-in there); the check on the hot app (fails) and normal Debug and Release simulator builds (pass); `just hot-package-check` 19 of 19 on build 4391's development package; the device build's phase on unsigned generic iOS builds (`just hot-device-check`: plain passes, hot-linked fails naming all five bundles). No signed device build, install, upload or TestFlight run was made
+- **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
+
+#### Use Case:
+- **As Igor,** whose phone runs what the Mac builds
+- **I want** every build for a device or an upload checked for hot reload before it goes anywhere
+- **so that** a tool for looking never ships
+
+#### Acceptance Criteria:
+- **Scenario:** A build that carries it
+- **Given:** an app linked for hot reload, carrying its library, or that can't be checked
+- **When:** `just ota`, `just testflight`, `just deploy` or `just native-run-device` has built it
+- **Then:** the check fails and names what it found, and nothing is installed, exported, copied or uploaded
+
+### User Story 1925:
+
+- **Summary:** A second hot reload session in one checkout is refused
+- **Status:** implemented in [7d276dba](https://github.com/idvorkin/context-grabber/commit/7d276dba); verified on the host rung by `scripts/native/test-hot.sh` (a second start refused during the build and while up, on stand-ins for Xcode and the simulator)
+- **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
+
+#### Use Case:
+- **As Igor,** whose agents share one checkout's simulator lanes
+- **I want** only one hot reload session in a checkout at a time
+- **so that** two sessions never fight over one app, its logs and its simulator
+
+#### Acceptance Criteria:
+- **Scenario:** A second start
+- **Given:** `just hot` is building or up
+- **When:** `just hot` runs again in that checkout
+- **Then:** it is refused
+
+### User Story 1926:
+
+- **Summary:** No account credential from the hot build reaches a log or the screen
+- **Status:** implemented in [7d276dba](https://github.com/idvorkin/context-grabber/commit/7d276dba); verified on the host rung by `scripts/native/test-hot.sh` (a fake token printed by a stand-in Xcode on a build that passes, fails or is stopped is on no log and not on the screen; the logs are 0600); on the iPhone 17 simulator (2026-12-04): the hot build's logs 0600
+- **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
+
+#### Use Case:
+- **As Igor,** whose Mac's Xcode is signed into his Apple account
+- **I want** the hot build's output kept free of account tokens
+- **so that** a log an agent reads or shares never carries them
+
+#### Acceptance Criteria:
+- **Scenario:** An account credential in a build's output
+- **Given:** Xcode prints an account token during the hot build
+- **When:** the build passes, fails or is stopped
+- **Then:** the token is in no hot reload log and not on the screen, and only the owner can read the logs

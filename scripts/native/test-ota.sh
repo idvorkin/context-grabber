@@ -34,7 +34,7 @@ repo=$tmp/repo
 git init -q --bare -b main "$origin" || exit
 git clone -q "$origin" "$producer" 2>/dev/null || exit
 mkdir -p "$producer/scripts/native" "$producer/native" "$tmp/bin"
-cp -f "$here/ota.sh" "$here/ota-watch.sh" "$here/testflight.sh" "$here/asc-key.sh" "$producer/scripts/native/"
+cp -f "$here/ota.sh" "$here/ota-watch.sh" "$here/testflight.sh" "$here/asc-key.sh" "$here/hot.py" "$producer/scripts/native/"
 cp -f "$here/../../justfile" "$producer/"
 printf 'native/Build/\nscripts/native/ipad-udid.local\n' >"$producer/.gitignore"
 printf 'settings:\n  base:\n    DEVELOPMENT_TEAM: TEAM\n    MARKETING_VERSION: "2.0.0"\n' >"$producer/native/project.yml"
@@ -114,7 +114,8 @@ STUB
 chmod +x "$tmp/bin/security"
 ipa=$tmp/complete.ipa
 corrupt=$tmp/corrupt.ipa
-(cd "$package" && zip -q -0 "$ipa" "$app/Info.plist" "$app/embedded.mobileprovision" "$widget/embedded.mobileprovision") || exit
+cp -f /usr/bin/true "$package/$app/GrabberNative"
+(cd "$package" && zip -q -0 "$ipa" "$app/GrabberNative" "$app/Info.plist" "$app/embedded.mobileprovision" "$widget/embedded.mobileprovision") || exit
 python3 - "$ipa" "$corrupt" "$widget/embedded.mobileprovision" <<'PY' || exit
 import struct
 import sys
@@ -140,7 +141,9 @@ cat >"$tmp/bin/just" <<'STUB'
 # ota archives only: it must never ask testflight for the App Store export (a distribution certificate it can't get
 # with a Developer-role key; 2026-12-01). Any other call fails the run.
 printf '%s\n' "$*" >>"${JUST_CALLS:-/dev/null}"
-[ "$*" = 'testflight --archive-only' ]
+[ "$*" = 'testflight --archive-only' ] || exit 1
+made=$(scripts/native/testflight.sh --archive-only --dry-run | sed -n 's#^  archive: ##p')/Products/Applications/GrabberNative.app
+/bin/mkdir -p "$made" && cp -f /usr/bin/true "$made/"
 STUB
 cat >"$tmp/bin/mkdir" <<'STUB'
 #!/usr/bin/env bash
