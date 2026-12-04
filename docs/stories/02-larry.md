@@ -5352,7 +5352,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2011:
 
 - **Summary:** A widget tap lands when its destination is covered
-- **Status:** built in 7da387159, and e1cc1f74b for the screens' owners and the list in front; host-tested (ScreenOwnerTests); by link, for Decisions, a card and a chat, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn; 7705f3fa5 adds every tap from a chat opened in the list, in Decisions and in Chat's own iPad window, run by the lane on the iPad (24 of 24) and iPhone (22 of 24, the two failures the fast-tap case below, now expected failures) simulators; not yet on a device; the chat list tap from a chat opened in the list, in Decisions or in Chat's own iPad window, and right after a chat tap, fixed for bead context-grabber-ght3 in b89295304 (LarryWidgetUITests on the iPhone 17 and iPad Pro 11-inch simulators)
+- **Status:** built in 7da387159, and e1cc1f74b for the screens' owners and the list in front; host-tested (ScreenOwnerTests); by link, for Decisions, a card and a chat, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn; 7705f3fa5 adds every tap from a chat opened in the list, in Decisions and in Chat's own iPad window, run by the lane on the iPad (24 of 24) and iPhone (22 of 24, the two failures the fast-tap case below, now expected failures) simulators; not yet on a device; the chat list tap from a chat opened in the list, in Decisions or in Chat's own iPad window, and right after a chat tap, fixed for bead context-grabber-ght3 in 130118598 (LarryWidgetUITests on the iPhone 17 and iPad Pro 11-inch simulators)
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-ght3 (the list tap, fixed)
 
@@ -5370,7 +5370,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1765:
 
 - **Summary:** On the iPad, a chat opened in one Chat window opens in the other too
-- **Status:** built in SHA_GHT3 with bead context-grabber-ght3's fix, accepted by Larry for Igor on 2026-12-03 so a widget tap can close what Chat has open; each window keeping its own chat is bead context-grabber-b2fk
+- **Status:** built in 130118598 with bead context-grabber-ght3's fix, accepted by Larry for Igor on 2026-12-03 so a widget tap can close what Chat has open; each window keeping its own chat is bead context-grabber-b2fk
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 - **Issues:** bead context-grabber-b2fk
 
