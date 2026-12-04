@@ -1986,3 +1986,23 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a live call on the phone's speaker or earbuds
 - **When:** the connection drops and comes back
 - **Then:** the tones play in order from sound files bundled with the app, mixed quietly into the call's voice-processed audio. Cues requested while the engine is coming back wait for it. If the audio engine stops before a scheduled tone finishes, the log records the cut.
+
+---
+
+### User Story 1820:
+
+- **Summary:** Setting the phone's clock never moves the reconnect deadline
+- **Status:** implemented in [7b330430](https://github.com/idvorkin/context-grabber/commit/7b330430): the tries and the 90 s run on elapsed time, not the wall clock. Host: `CallResumeTests` set the clock forward and back mid-reconnect. The app's elapsed clock counting through sleep is Apple's `ContinuousClock` contract; a real clock change on the phone is not checked.
+- **Issues:** bead context-grabber-4016 (the 90 s ran on the wall clock)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Interruptions*
+
+#### Use Case:
+- **As Igor,** on a call with Larry, often on earbuds with the phone in my pocket
+- **I want** the reconnect to wait the same 90 real seconds whatever the phone's clock says
+- **so that** a clock change neither ends a call that could come back nor leaves me waiting on one that can't
+
+#### Acceptance Criteria:
+- **Scenario:** The phone's clock changes while reconnecting
+- **Given:** a live call whose connection dropped
+- **When:** the phone's clock is set forward or back before the 90 seconds are up
+- **Then:** the call ends *connection lost* 90 real seconds after the drop unless a valid answer resumes it first
