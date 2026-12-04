@@ -92,7 +92,7 @@ next tap. Any failed read offers *Retry*. An answer the iPhone can't send in the
 
 The watch can't copy text, so an error it shows can be copied from Grabber on the iPhone when the iPhone was reached.
 
-**Complications.** Igor can put three Grabber complications on a watch face, or find them in the Smart Stack:
+**Complications.** Igor can put four Grabber complications on a watch face, or find them in the Smart Stack:
 
 - *Decisions* shows how many decisions are waiting: a number in the round and corner spots, "3 decisions" in a line
   of text, and in the wide spot the number with "decisions waiting" and how long ago it was counted. With none
@@ -107,6 +107,20 @@ The watch can't copy text, so an error it shows can be copied from Grabber on th
 - *New chat* shows a compose mark (and "New chat" in a line of text). Tapping it opens the new-chat input directly,
   dictation first, with no screen between; what Igor says then starts a chat as *A new chat* above. While an earlier
   chat is starting or couldn't send, the tap opens Chats, which shows that chat and its *Retry*.
+- *Top decision* is a wide card for the Smart Stack (or a face's wide spot). It shows the first decision in the
+  *Decisions* list, shortened to fit, and Larry's recommended option when there is one. Above them, it says how many
+  decisions wait and how long ago they were read. Tapping it opens that decision on the watch, directly. Answering from
+  the card is not offered: the decision's own screen reads it again first.
+  - A reading over an hour old says "As of" and its age, and leaves the recommended option out. The title stays, because
+    a tap reads the decision again. An old empty reading says none were waiting as of then.
+  - With none waiting it says "No decisions waiting". Before Grabber has ever counted it says to open Grabber, and opens *Decisions*.
+    When only the number is known (an older iPhone Grabber), it shows the number and opens *Decisions*.
+  - The title and option show on a lowered or locked watch too, as on the iPhone's locked widget, unless Igor turns on
+    the watch's *Hide Sensitive Complications*: then they are hidden there and the rest of the card stays.
+  - The card in the Smart Stack alone doesn't count as "on the face" to Apple, so a change may reach it only when the
+    watch app next runs. With any Grabber complication on the face it arrives like the counts.
+  - Where it sits in the Smart Stack is watchOS's choice, or Igor pins it; Grabber gives no hint, as Apple's hints are
+    times, places and activities, and none of them says a decision is waiting.
 
 The counts stay current without Igor opening anything: whenever the iPhone's Grabber learns the decisions or the unread
 chats changed (an ask arrives or is answered, a reply arrives, a chat is read on the phone or the laptop),
@@ -185,6 +199,8 @@ and to fall back to the iPhone when it isn't.
 - The *Unread* complication shows how many chats have a reply Igor hasn't read, as the iPhone last knew, and opens
   Chats with no screen between.
 - The *New chat* complication opens the new-chat input with no screen between.
+- The *Top decision* card shows the first waiting decision and its recommended option, never shows an old reading as
+  current, says calmly when none wait, and opens that decision with no screen between.
 - An ask answered on the watch is answered on the iPhone and in the Cockpit, and leaves both lists.
 - With neither way to the Cockpit, the watch shows its last list and the line naming what it can't reach. A reply made then shows "Couldn't send" with *Retry*, and an answer made then says it couldn't send.
 - With a direct endpoint set up, the watch works with the iPhone out of reach, and looks the same as through the iPhone.

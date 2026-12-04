@@ -10,13 +10,13 @@ public struct WatchGlanceFeed: Equatable, Sendable {
 
   public init() {}
 
-  /// A count just read; true when `current` goes to the watch: its value changed, or this older read differs from it
+  /// A count just read; true when `current` goes to the watch: what it shows changed, or this older read differs from it
   /// and the watch may have kept that older one itself, so it is corrected (story 1776).
   public mutating func offer(_ glance: WatchGlance) -> Bool {
     let held = current
     // A read that began before the held count is old news: dropped here, never sent.
     current = WatchGlance.newest(held, glance)
-    return glance.count != held?.count
+    return !glance.shows(sameAs: held)
   }
 }
 

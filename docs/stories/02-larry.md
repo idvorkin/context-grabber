@@ -5568,6 +5568,86 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ---
 
+### User Story 2007:
+
+- **Summary:** The Smart Stack card shows the top decision and its recommended option
+- **Status:** built in 9a49eb572 and 38190c717, its push capped in bytes as well as characters in 52a8fd838; host-tested (WatchDecisionCardTests); drawn at the 46 mm Smart Stack size in the watch simulator's gallery (a long title keeps one line beside the option); not yet seen in a watch's Smart Stack
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)"
+
+#### Use Case:
+- **As** Igor, looking at my watch
+- **I want** the first waiting decision and what Larry recommends on a card
+- **so that** I know what's being asked without opening anything
+
+#### Acceptance Criteria:
+- **Scenario:** A decision waits
+- **Given:** a decision read within the hour, with a recommended option
+- **When:** I see the *Top decision* card
+- **Then:** it shows the decision's title, the recommended option, how many wait and how long ago they were read
+
+---
+
+### User Story 2008:
+
+- **Summary:** An old reading on the card says it is old
+- **Status:** built in 9a49eb572; host-tested (WatchDecisionCardTests); its old card seen in the watch simulator's gallery; not yet seen on a watch
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)"
+
+#### Use Case:
+- **As** Igor, with my iPhone out of reach for a while
+- **I want** the card to say when its reading is old
+- **so that** I never take an old recommendation for a current one
+
+#### Acceptance Criteria:
+- **Scenario:** The reading is over an hour old
+- **Given:** the card's last reading is over an hour old
+- **When:** I see the card
+- **Then:** it says "As of" with the reading's age and shows no recommended option
+
+---
+
+### User Story 2009:
+
+- **Summary:** The card says calmly when nothing waits
+- **Status:** built in 9a49eb572; host-tested (WatchDecisionCardTests); its empty card seen in the watch simulator's gallery; not yet seen on a watch
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)"
+
+#### Use Case:
+- **As** Igor, with nothing to decide
+- **I want** the card to say so plainly
+- **so that** an empty card doesn't look broken
+
+#### Acceptance Criteria:
+- **Scenario:** None waiting
+- **Given:** a reading within the hour with no decisions
+- **When:** I see the card
+- **Then:** it says "No decisions waiting"
+
+---
+
+### User Story 2010:
+
+- **Summary:** Tapping the card opens that decision
+- **Status:** built in 9a49eb572; its link host-tested (WatchDecisionCardTests); the tap not yet seen on a watch (`simctl openurl` fails on watchOS)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)"
+
+#### Use Case:
+- **As** Igor, ready to answer
+- **I want** a tap on the card to open the decision it shows
+- **so that** I am on it with no screen between
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping it
+- **Given:** the card shows a decision
+- **When:** I tap it
+- **Then:** the watch opens that decision directly, read afresh
+
+---
+
 ### User Story 1762:
 
 - **Summary:** A named download shows its name, kind and size in chat

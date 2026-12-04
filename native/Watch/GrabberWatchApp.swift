@@ -15,8 +15,8 @@ struct GrabberWatchApp: App {
     WindowGroup {
       #if DEBUG
         // Launch hook: the complications' faces, for a simulator screenshot (a face can't be edited from the CLI).
-        if ProcessInfo.processInfo.environment["GRABBER_WATCH_GALLERY"] == "1" {
-          ComplicationGallery()
+        if let gallery = ComplicationGallery(hook: ProcessInfo.processInfo.environment["GRABBER_WATCH_GALLERY"]) {
+          gallery
         } else {
           chats
         }
@@ -88,7 +88,11 @@ struct GrabberWatchApp: App {
     }
     // A tapped complication: Decisions, or the new-chat input, with no screen between (stories 1755, 1756).
     .onOpenURL { url in
-      if let link = WatchLink(url) { phone.open(link) }
+      if let link = WatchLink(url) {
+        phone.open(link)
+      } else if let id = WatchAskLink.askID(from: url) {
+        phone.linkedAsk = id  // the Smart Stack card's decision (story 2010), as a tapped alert lands
+      }
     }
     // A tapped alert's ask, straight on top of the chats with no screen between (story 1722).
     .onChange(of: phone.linkedAsk, initial: true) { _, id in
