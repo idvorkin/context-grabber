@@ -16,7 +16,7 @@ for the automatic report (story 248).
 
 With `resume` or `refuse` (bead context-grabber-udt4, stories 1810, 1811, Larry's frames of 2026-12-04): `ready` carries
 a `resume_token`, and the first call's connection is cut once, after Tony's sentence. `resume` answers the phone's
-`resume` with `ready` and `resumed: true`, then a held row it already had (shown once) and a new one; `refuse` answers
+`resume` with `ready` and `resumed: true`, then a new held row; `refuse` answers
 `error` with code `resume_failed` and closes, and the phone's fresh call then runs as usual.
 
 Usage: scripts/native/fake-bridge.py <port> <report.jsonl> [drop|resume|refuse]
@@ -27,8 +27,10 @@ import json
 import math
 import struct
 import sys
+import uuid
 
 import websockets
+from websockets.asyncio.server import serve
 
 OUT_RATE = 16000
 
@@ -38,18 +40,19 @@ def tone(seconds: float, hz: float = 330) -> bytes:
     return b"".join(struct.pack("<h", int(8000 * math.sin(2 * math.pi * hz * i / OUT_RATE))) for i in range(n))
 
 
-TOKEN = "fake-resume-token"
-# The first call's connection is the one cut, once per bridge (`resume`, `refuse`).
-cut_once = {"done": False}
+cut_ready = None
 
 
 async def handle(ws, report_path: str, mode: str) -> None:
+    global cut_ready
     drop = mode == "drop"
     summary = {"start": None, "texts": [], "binary_frames": 0, "binary_bytes": 0, "stopped": False, "diagnostics_bytes": 0}
+    ready = None
     spoke = False
     try:
         async for message in ws:
             if isinstance(message, bytes):
+                summary.setdefault("first", "binary")
                 summary["binary_frames"] += 1
                 summary["binary_bytes"] += len(message)
                 if drop and summary["binary_frames"] == 10:
@@ -73,36 +76,41 @@ async def handle(ws, report_path: str, mode: str) -> None:
                     for i in range(0, len(pcm), frame):
                         await ws.send(pcm[i : i + frame])
                     await ws.send(json.dumps({"type": "turn_end"}))
-                if mode in ("resume", "refuse") and summary["binary_frames"] == 20 and not cut_once["done"]:
-                    cut_once["done"] = True
+                if ready and "resume_token" in ready and summary["binary_frames"] == 20 and cut_ready is None:
+                    cut_ready = ready
                     summary["cut"] = True
-                    await ws.close(code=1006, reason="fake bridge lost the phone")
+                    ws.transport.abort()
                     break
                 continue
             m = json.loads(message)
             kind = m.get("type")
+            summary.setdefault("first", kind)
             summary["texts"].append(kind)
             if kind == "start":
                 summary["start"] = m
-                ready = {"type": "ready", "out_rate": OUT_RATE, "backend": m.get("backend"), "session": "fake"}
+                session = uuid.uuid4().hex
+                summary["session"] = session
+                ready = {"type": "ready", "out_rate": OUT_RATE, "backend": m.get("backend"), "session": session}
                 if mode in ("resume", "refuse"):
-                    ready["resume_token"] = TOKEN
+                    ready["resume_token"] = uuid.uuid4().hex
                 await ws.send(json.dumps(ready))
                 # Story 1078: the Cockpit names the call's own chat thread (Cockpit story 321's `call_thread` row).
-                await ws.send(json.dumps({"seq": 1, "type": "call_thread", "session": "fake", "thread": "fake-call-thread"}))
+                await ws.send(json.dumps({"seq": 1, "type": "call_thread", "session": session, "thread": "fake-call-thread"}))
             elif kind == "resume":
-                summary["resume"] = {"session": m.get("session"), "token_ok": m.get("token") == TOKEN}
-                if mode == "refuse" or m.get("token") != TOKEN:
+                session = m.get("session")
+                token_ok = cut_ready is not None and m.get("token") == cut_ready["resume_token"]
+                summary["resume"] = {"session": session, "token_ok": token_ok}
+                if (mode != "resume" or not token_ok or session != cut_ready["session"]
+                        or summary["first"] != "resume" or summary["texts"] != ["resume"]):
+                    summary["refused"] = True
                     await ws.send(json.dumps({"type": "error", "code": "resume_failed", "message": "no such session"}))
                     await ws.close()
                     break
                 summary["resumed"] = True
+                summary["session"] = session
                 await ws.send(json.dumps({
-                    "type": "ready", "out_rate": OUT_RATE, "backend": "gemini", "session": "fake",
-                    "resume_token": TOKEN, "resumed": True, "last_reply_complete": True, "transport": "websocket",
+                    **cut_ready, "resumed": True, "last_reply_complete": True, "transport": "websocket",
                 }))
-                # Held through the gap, oldest first: one the phone already shows, then one it hasn't.
-                await ws.send(json.dumps({"type": "transcript", "who": "larry", "text": "Hi Igor, this is the fake bridge."}))
                 await ws.send(json.dumps({"type": "transcript", "who": "larry", "text": "Still here after the drop."}))
                 spoke = True  # the resumed connection doesn't play the opening again
             elif kind == "mic_probe":
@@ -123,7 +131,7 @@ async def handle(ws, report_path: str, mode: str) -> None:
 async def main() -> None:
     port, report_path = int(sys.argv[1]), sys.argv[2]
     mode = sys.argv[3] if len(sys.argv) > 3 else ""
-    async with websockets.serve(lambda ws: handle(ws, report_path, mode), "localhost", port, max_size=None):
+    async with serve(lambda ws: handle(ws, report_path, mode), "localhost", port, max_size=None):
         print(f"fake bridge on ws://localhost:{port}", flush=True)
         await asyncio.Future()
 

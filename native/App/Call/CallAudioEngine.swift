@@ -33,6 +33,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   /// Larry's audio does (the echo cancelling keeps hearing them as the call's output), and the files once read.
   private var cuePlayer: AVAudioPlayerNode?
   private var cueBuffers: [CallCue: AVAudioPCMBuffer] = [:]
+  private var pendingCues: [UUID: CallCue] = [:]
   /// Under Larry's level: a tone is a cue, never a voice.
   private static let cueVolume: Float = 0.35
   private var outRate = 24000.0
@@ -294,7 +295,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
         log("call_cue", ["cue": cue.rawValue, "ok": false, "message": "call-\(cue.rawValue).wav is not in the app"])
         return
       }
-      if cuePlayer == nil || cuePlayer?.engine !== engine {
+      if cuePlayer == nil {
         let tones = AVAudioPlayerNode()
         engine.attach(tones)
         engine.connect(tones, to: engine.mainMixerNode, format: buffer.format)
@@ -302,7 +303,11 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
         cuePlayer = tones
       }
       guard let cuePlayer else { return }
-      cuePlayer.scheduleBuffer(buffer, at: nil, options: .interrupts)
+      let id = UUID()
+      pendingCues[id] = cue
+      cuePlayer.scheduleBuffer(buffer, at: nil, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+        self?.queue.async { [weak self] in self?.pendingCues[id] = nil }
+      }
       if !cuePlayer.isPlaying { cuePlayer.play() }
       log(
         "call_cue",
@@ -948,6 +953,13 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   private func teardownEngineOnly() {
     if let configObserver { NotificationCenter.default.removeObserver(configObserver) }
     configObserver = nil
+    for cue in pendingCues.values {
+      log(
+        "call_cue", ["cue": cue.rawValue, "action": "cut", "message": "audio engine stopped before playback completed"])
+    }
+    pendingCues.removeAll()
+    cuePlayer?.stop()
+    cuePlayer = nil
     if let engine {
       removeMicTap(from: engine)
       if mixTapInstalled { engine.mainMixerNode.removeTap(onBus: 0) }

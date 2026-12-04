@@ -691,12 +691,17 @@ screen's, and they do not care which client is connected.
   - **A soft tone** plays as reconnecting starts, and **a different soft tone** when the call is back, so Igor hears
     it on earbuds with the phone in his pocket. The tones mix into the call's own audio (bundled sound files, as
     the Gym Timer's cues are), quiet enough not to talk over anyone; Larry says nothing about it unless asked.
-  - The phone tries again every 2 seconds for the first 10 seconds, then every 5 seconds.
+  - The phone tries immediately, then every 2 seconds for the first 10 seconds and every 5 seconds after that,
+    measured from the drop. An unanswered attempt gives way to the next one. Until accepted, the phone sends only
+    the resume request; hanging up ends the call locally.
   - **Back:** the same conversation carries on, the microphone on as Igor left it (muted stays muted). Anything Larry
-    said while the phone was away appears in the captions, oldest first, never twice. If Larry was cut off
-    mid-reply, a quiet caption line says *Larry was cut off*.
+    held by the bridge appears in the captions once, oldest first, including words that happen to repeat. The
+    bridge holds only frames its old socket never accepted. A frame lost after the old socket accepted it may leave
+    a gap in the captions; the bridge's `last_reply_complete` flag tells whether to show *Larry was cut off*.
+    An unknown flag leaves the line out. Report any actual replay duplicate to Larry for event sequencing.
   - **The bridge no longer has the conversation** (it refused to resume): the phone starts a fresh call at once,
-    plays the "back" tone, and a caption line says *Reconnected as a new call*: Larry has lost the thread.
+    plays the "back" tone once the new call's audio is running, and a caption line says *Reconnected as a new call*.
+    The lock-screen card keeps counting from the original call. The new call's chat link waits for its own thread.
   - **Nothing for 90 seconds:** the call ends *connection lost*, as before; a fresh tap starts a fresh call.
   - A call that isn't live yet, or a bridge too old to keep conversations, behaves as before: a handoff redials
     as a fresh call (below), anything else ends the call.
@@ -1315,8 +1320,8 @@ Gym Timer), and the deep-link routing. This is a screen and a socket.
   hangs up on the silence. Acceptance 3–6 and 15 are the guard.
 - *The tailnet under the lock.* Tailscale's iOS VPN stays up in the
   background, but the socket is over it; a phone that drops Wi-Fi for
-  cellular will re-home the VPN and may drop the socket. Phase 1 reports
-  *connection lost* rather than reconnecting.
+  cellular will re-home the VPN and may drop the socket. A live call on a bridge that supports resume has up to
+  90 seconds to recover; an older bridge or a call still connecting follows the handoff and ending rules above.
 - *Echo.* On the speaker with the microphone open, the vendor's VAD hears
   Larry and barges in on himself — the first native calls did exactly that
   ([#80](https://github.com/idvorkin/context-grabber/issues/80): Gemini

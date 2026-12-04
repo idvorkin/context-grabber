@@ -1909,7 +1909,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1810:
 
 - **Summary:** A dropped call reconnects to the same conversation
-- **Status:** not implemented
+- **Status:** implemented in [fe5672b0](https://github.com/idvorkin/context-grabber/commit/fe5672b0). Verified on the host with `CallResumeTests`. The original build passed the Mac and simulator builds and the synthetic call smoke. A real network handoff and the lock-screen card await the live bridge and phone.
 - **Issues:** bead context-grabber-udt4 (carried from the React Native bead 3fn; Larry for Igor, 2026-12-04; bridge side cockpit 1433042)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Interruptions*
 
@@ -1923,13 +1923,14 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a live call, muted, with Larry partway through a reply
 - **When:** the connection drops and the bridge is reachable again within 90 seconds
 - **Then:** a soft tone plays and the screen says *Reconnecting…*; then a different tone plays, the same conversation carries on with me still muted and the timer still counting, Larry's words from the gap appear once, and *Larry was cut off* says his reply was cut short
+- The bridge holds only frames its old socket never accepted. Held captions appear once, even when their words match earlier captions. A frame lost after socket acceptance can leave a gap. The bridge's `last_reply_complete` flag governs the cut-off line. Report actual replay duplicates to Larry for event sequencing.
 
 ---
 
 ### User Story 1811:
 
 - **Summary:** A call the bridge can't resume starts fresh and says so
-- **Status:** not implemented
+- **Status:** implemented in [fe5672b0](https://github.com/idvorkin/context-grabber/commit/fe5672b0), with the refusal smoke wait in [f7e03650](https://github.com/idvorkin/context-grabber/commit/f7e03650). Verified on the host with `CallResumeTests`. The original synthetic simulator call reached a fresh session. The live bridge and phone check is pending.
 - **Issues:** bead context-grabber-udt4 (carried from the React Native bead 3fn; Larry for Igor, 2026-12-04; bridge side cockpit 1433042)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Interruptions*
 
@@ -1942,14 +1943,14 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** The bridge refuses to resume
 - **Given:** a live call whose connection dropped
 - **When:** the phone reconnects and the bridge refuses to resume the conversation
-- **Then:** a fresh call starts at once, the "back" tone plays, and a caption line says *Reconnected as a new call*
+- **Then:** a fresh call starts at once, the "back" tone plays when its audio starts, and a caption line says *Reconnected as a new call*. The lock-screen card keeps counting from the original call, and the chat link waits for the fresh call's own thread.
 
 ---
 
 ### User Story 1812:
 
 - **Summary:** A connection gone for 90 seconds ends the call
-- **Status:** not implemented
+- **Status:** implemented in [fe5672b0](https://github.com/idvorkin/context-grabber/commit/fe5672b0). Verified on the host with `CallResumeTests`, including silent and unopened sockets. A real network loss awaits the live bridge and phone.
 - **Issues:** bead context-grabber-udt4 (carried from the React Native bead 3fn; Larry for Igor, 2026-12-04; bridge side cockpit 1433042)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Interruptions*
 
@@ -1961,7 +1962,7 @@ Part of the [user stories](README.md); persona and format are described there.
 #### Acceptance Criteria:
 - **Scenario:** Nothing answers
 - **Given:** a live call whose connection dropped
-- **When:** 90 seconds pass without the bridge answering
+- **When:** 90 seconds pass from the drop without the bridge answering, including when a retry socket opens but stays silent
 - **Then:** the call ends *connection lost*, and a tap starts a fresh call
 
 ---
@@ -1969,7 +1970,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1813:
 
 - **Summary:** Reconnect tones mix into the call without breaking it
-- **Status:** not implemented
+- **Status:** implemented in [fe5672b0](https://github.com/idvorkin/context-grabber/commit/fe5672b0). Host tests cover cue requests. The original Mac and simulator builds passed, and synthetic call smoke checked both requests and bundled files. Audible playback and voice processing await the live bridge and phone.
 - **Issues:** bead context-grabber-udt4 (carried from the React Native bead 3fn; Larry for Igor, 2026-12-04; bridge side cockpit 1433042)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Interruptions*
 
@@ -1982,4 +1983,4 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** A tone during a call
 - **Given:** a live call on the phone's speaker or earbuds
 - **When:** the connection drops and comes back
-- **Then:** each tone plays quietly over the call's audio from a sound file bundled with the app, and the call's voice processing stays on throughout
+- **Then:** the tones play in order from sound files bundled with the app, mixed quietly into the call's voice-processed audio. If the audio engine stops before a tone finishes, the log records the cut.

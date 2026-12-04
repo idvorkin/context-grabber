@@ -8,11 +8,13 @@ public enum CallResume {
   /// How long the bridge keeps a dropped call's conversation (Larry, 2026-12-04).
   public static let graceMs = 90_000.0
 
-  /// When to try again, `elapsed` ms after the drop; nil once the grace is over (the call ends *connection lost*).
+  /// Delay to the next slot measured from the drop; the final slot is the deadline.
   public static func nextTry(elapsed: Double) -> Double? {
     guard elapsed < graceMs else { return nil }
+    let elapsed = max(0, elapsed)
     let step = elapsed < 10_000 ? 2_000.0 : 5_000.0
-    return min(step, graceMs - elapsed)
+    let next = ((elapsed / step).rounded(.down) + 1) * step
+    return min(next, graceMs) - elapsed
   }
 }
 

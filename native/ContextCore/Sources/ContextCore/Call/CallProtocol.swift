@@ -140,9 +140,9 @@ public enum BridgeMessage: Equatable, Sendable {
   /// `resumed` is the answer to a resume, with whether Larry's last reply had finished before the drop.
   case ready(
     outRate: Double, backend: String, session: String, resumeToken: String? = nil, resumed: Bool = false,
-    lastReplyComplete: Bool? = nil)
+    lastReplyComplete: Bool? = nil, transport: String? = nil)
   /// Bead context-grabber-udt4: the bridge no longer has the conversation; it closes the socket next.
-  case resumeFailed(message: String)
+  case resumeFailed
   case micAck(token: Int)
   case transcript(who: String, text: String, source: String?)
   case sttPartial(text: String)
@@ -256,14 +256,15 @@ public enum CallProtocol {
       let m = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any]
     else { return nil }
     func str(_ key: String) -> String { m[key] as? String ?? "" }
+    func bool(_ key: String) -> Bool? { JSONNumber.isBool(m[key]) ? m[key] as? Bool : nil }
     switch m["type"] as? String {
     case "ready":
       let rate = (m["out_rate"] as? NSNumber)?.doubleValue ?? 0
       let token = str("resume_token")
       return .ready(
         outRate: rate > 0 ? rate : defaultOutRate, backend: str("backend"), session: str("session"),
-        resumeToken: token.isEmpty ? nil : token, resumed: m["resumed"] as? Bool == true,
-        lastReplyComplete: m["last_reply_complete"] as? Bool)
+        resumeToken: token.isEmpty ? nil : token, resumed: bool("resumed") == true,
+        lastReplyComplete: bool("last_reply_complete"), transport: m["transport"] as? String)
     case "mic_ack":
       // The bridge has sent the token as a number and as a string; -1 is "no token I can read".
       let token = (m["token"] as? NSNumber)?.intValue ?? Int(str("token")) ?? -1
@@ -281,7 +282,7 @@ public enum CallProtocol {
     case "call_thread": return .callThread(key: str("thread"))
     case "warning": return .warning(message: str("message"))
     case "error":
-      return str("code") == "resume_failed" ? .resumeFailed(message: str("message")) : .error(message: str("message"))
+      return str("code") == "resume_failed" ? .resumeFailed : .error(message: str("message"))
     case "vendor_closed": return .vendorClosed(kind: str("kind"), message: str("message"))
     case "closed": return .closed(reason: str("reason"))
     default: return nil

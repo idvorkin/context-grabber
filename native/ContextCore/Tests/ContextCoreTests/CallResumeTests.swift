@@ -5,13 +5,13 @@ import XCTest
 /// Bead context-grabber-udt4, stories 1810–1813: a dropped call reconnects to the same conversation, against the
 /// bridge's frames (Larry, 2026-12-04, cockpit 1433042).
 final class CallResumeTests: XCTestCase {
-  private func goLiveResumable(_ t: CallHarness) {
+  private func goLiveResumable(_ t: CallHarness, withMic: Bool = true) {
     t.session.start(.gemini, voice: .tony)
     t.socket.open()
     t.socket.say([
       "type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s1", "resume_token": "tok-1",
     ])
-    t.audio.mic()
+    if withMic { t.audio.mic(value: 0.1) }
   }
 
   private func resumed(_ s: FakeSocket, complete: Bool = true) {
@@ -30,12 +30,13 @@ final class CallResumeTests: XCTestCase {
     XCTAssertEqual(
       ready,
       .ready(
-        outRate: 24000, backend: "gemini", session: "s1", resumeToken: "t", resumed: true, lastReplyComplete: false))
+        outRate: 24000, backend: "gemini", session: "s1", resumeToken: "t", resumed: true, lastReplyComplete: false,
+        transport: "websocket"))
     XCTAssertEqual(
       CallProtocol.parse(#"{"type":"ready","out_rate":24000,"backend":"gemini","session":"s1"}"#),
       .ready(outRate: 24000, backend: "gemini", session: "s1"), "an older bridge: no token, nothing to resume")
     XCTAssertEqual(
-      CallProtocol.parse(#"{"type":"error","code":"resume_failed","message":"gone"}"#), .resumeFailed(message: "gone"))
+      CallProtocol.parse(#"{"type":"error","code":"resume_failed","message":"gone"}"#), .resumeFailed)
     XCTAssertEqual(CallProtocol.parse(#"{"type":"error","message":"other"}"#), .error(message: "other"))
     let frame =
       try! JSONSerialization.jsonObject(
@@ -45,7 +46,7 @@ final class CallResumeTests: XCTestCase {
 
   func testTriesEveryTwoSecondsThenFiveUntilNinetySeconds() {
     XCTAssertEqual(CallResume.nextTry(elapsed: 0), 2_000)
-    XCTAssertEqual(CallResume.nextTry(elapsed: 9_999), 2_000)
+    XCTAssertEqual(CallResume.nextTry(elapsed: 9_999), 1)
     XCTAssertEqual(CallResume.nextTry(elapsed: 10_000), 5_000)
     XCTAssertEqual(CallResume.nextTry(elapsed: 88_000), 2_000, "never past the grace")
     XCTAssertNil(CallResume.nextTry(elapsed: 90_000))
@@ -97,49 +98,80 @@ final class CallResumeTests: XCTestCase {
     let t = CallHarness()
     goLiveResumable(t)
     t.socket.say(["type": "transcript", "who": "larry", "text": "Let's look at Tuesday."])
-    let before = t.texts
+    let before = t.session.snapshot.captions
     let second = t.nextSocket()
     t.socket.drop()
     second.open()
     resumed(second, complete: false)
-    second.say(["type": "transcript", "who": "larry", "text": "Let's look at Tuesday."])
-    second.say(["type": "transcript", "who": "larry", "text": "And Wednesday too."])
-    XCTAssertTrue(t.texts.contains("note:Larry was cut off"), "\(t.texts)")
-    XCTAssertEqual(t.texts.filter { $0.contains("Let's look at Tuesday.") }.count, 1, "never twice: \(t.texts)")
-    XCTAssertTrue(t.texts.contains { $0.contains("And Wednesday too.") })
-    XCTAssertTrue(before.allSatisfy { t.texts.contains($0) || $0.hasPrefix("larry") })
+    second.say(["type": "transcript", "who": "larry", "text": "Let's look at Tuesday"])
+    second.say(["type": "transcript", "who": "igor", "text": "After lunch."])
+    second.say(["type": "tool_call", "question": "When?"])
+    XCTAssertEqual(t.texts.last, "tool:asking Larry: When? …")
+    second.say(["type": "consult_progress", "stage": "looking", "text": "Checking Tuesday"])
+    XCTAssertEqual(t.texts.last, "tool:Checking Tuesday")
+    second.say(["type": "tool_result", "ok": true, "answer": "Tuesday is open"])
+    second.say(["type": "injected", "text": "Calendar"])
+    XCTAssertEqual(Array(t.session.snapshot.captions.prefix(before.count)), before)
+    XCTAssertEqual(
+      Array(t.texts.dropFirst(before.count)),
+      [
+        "note:Larry was cut off", "larry:Let's look at Tuesday", "igor!:After lunch.",
+        "tool:Tuesday is open", "note:added context: Calendar",
+      ])
   }
 
   // MARK: retries and the grace (story 1812)
 
-  func testItTriesAgainThenGivesUpAfterNinetySeconds() {
+  func testSilentOpenSocketsGiveWayToTheNextTryAndDeadline() {
+    assertRetryWindow(opens: true)
+  }
+
+  func testSocketsThatNeverOpenGiveWayToTheNextTryAndDeadline() {
+    assertRetryWindow(opens: false)
+  }
+
+  private func assertRetryWindow(opens: Bool) {
     let t = CallHarness()
     goLiveResumable(t)
-    t.connectError = nil
-    let second = t.nextSocket()
+    let times = [0.0, 2_000, 4_000, 6_000, 8_000, 10_000] + Array(stride(from: 15_000.0, to: 90_000, by: 5_000))
+    let retries = times.map { _ in t.nextSocket() }
     let droppedAt = t.clock.now
     t.socket.drop()
-    XCTAssertEqual(t.connects.count, 2, "the first try at once")
-    second.drop()  // nothing there yet
-    t.clock.advance(1_999)
-    XCTAssertEqual(t.connects.count, 2)
-    let third = t.nextSocket()
-    t.clock.advance(1)
-    XCTAssertEqual(t.connects.count, 3, "2 s later")
-    third.drop()
-    var last = third
-    while t.session.snapshot.state == .live {
-      let next = t.nextSocket()
-      t.clock.advance(5_000)
-      if t.connects.count > 3, next !== last { next.drop() }
-      last = next
+    for (index, retry) in retries.enumerated() {
+      if index > 0 {
+        t.clock.advance(times[index] - times[index - 1] - 1)
+        XCTAssertEqual(t.connects.count, index + 1)
+        XCTAssertFalse(retries[index - 1].closed)
+        t.clock.advance(1)
+        XCTAssertTrue(retries[index - 1].closed)
+      }
+      XCTAssertEqual(t.connects.count, index + 2, "retry at \(times[index]) ms")
+      if opens { retry.open() }
+      XCTAssertEqual(retry.types, opens ? ["resume"] : [])
     }
+    t.clock.advance(4_999)
+    XCTAssertTrue(t.session.snapshot.reconnecting)
+    t.clock.advance(1)
     XCTAssertEqual(t.session.snapshot.state, .ended)
     XCTAssertEqual(t.session.snapshot.endedReason, CallProtocol.connectionLost)
     XCTAssertFalse(t.session.snapshot.reconnecting)
-    XCTAssertGreaterThanOrEqual(t.clock.now - droppedAt, CallResume.graceMs, "not before the grace is over")
-    XCTAssertLessThanOrEqual(t.clock.now - droppedAt, CallResume.graceMs + 5_000)
+    XCTAssertEqual(t.clock.now - droppedAt, 90_000)
+    XCTAssertEqual(t.connects.count, retries.count + 1, "no dial at the deadline")
+    XCTAssertEqual(retries.last?.closed, true)
     XCTAssertEqual(t.last("call_resume")?["action"] as? String, "gave_up")
+  }
+
+  func testAReplyCannotWinAfterTheDeadlineEvenIfTheTimerHasntRun() {
+    let t = CallHarness()
+    goLiveResumable(t)
+    let second = t.nextSocket()
+    t.socket.drop()
+    second.open()
+    t.clock.now += 90_000
+    resumed(second)
+    XCTAssertEqual(t.session.snapshot.endedReason, CallProtocol.connectionLost)
+    XCTAssertEqual(second.types, ["resume"])
+    XCTAssertEqual(t.audio.cues, [.reconnecting])
   }
 
   func testAConnectThatThrowsIsTriedAgain() {
@@ -161,35 +193,171 @@ final class CallResumeTests: XCTestCase {
   }
 
   func testHangingUpWhileReconnectingEndsItAndStopsTrying() {
+    for opens in [false, true] {
+      let t = CallHarness(diagnostics: true)
+      goLiveResumable(t)
+      let second = t.nextSocket()
+      t.socket.drop()
+      if opens { second.open() }
+      t.session.stop()
+      XCTAssertEqual(t.session.snapshot.endedReason, CallProtocol.stopped)
+      XCTAssertEqual(second.types, opens ? ["resume"] : [])
+      XCTAssertTrue(second.closed)
+      t.clock.advance(30_000)
+      XCTAssertEqual(t.connects.count, 2, "no try after the hang-up")
+    }
+  }
+
+  func testResumeSocketCarriesNoCallDataUntilAccepted() {
+    let t = CallHarness(diagnostics: true)
+    goLiveResumable(t)
+    let second = t.nextSocket()
+    t.socket.drop()
+    second.open()
+    let location = CallLocation(lat: 47.6, lon: -122.3, accuracyM: 12, at: "2026-12-04T12:00:00Z", place: "Home")
+    let route = CallRoute(input: CallRoutePort(name: "Earbuds", type: "Bluetooth"), outputs: [])
+    t.session.setLocation(location)
+    t.session.routeChanged(route, audio: nil, reason: "test")
+    t.session.networkPathChanged(
+      CallNetworkPath(
+        status: "satisfied", interfaces: ["cellular"], expensive: true, constrained: false))
+    t.audio.mic(value: 0.1)
+    t.session.setMuted(true)
+    second.speak()
+    second.say(["type": "injected", "text": "unaccepted"])
+    XCTAssertEqual(second.order, ["t"])
+    XCTAssertEqual(second.types, ["resume"])
+    XCTAssertTrue(t.audio.played.isEmpty)
+    XCTAssertTrue(t.texts.isEmpty)
+    resumed(second)
+    XCTAssertEqual(second.types, ["resume", "stt_start", "mic", "location"])
+    XCTAssertEqual(second.frames[2]["muted"] as? Bool, true)
+    XCTAssertEqual(second.frames[3]["place"] as? String, "Home")
+    t.session.routeChanged(route, audio: nil, reason: "test")
+    XCTAssertEqual(second.types.last, "route")
+    t.session.stop()
+    XCTAssertEqual(Array(second.types.suffix(3)), ["diagnostics", "stt_stop", "stop"])
+  }
+
+  func testRestartClosesThePendingSocketAndStartsAnOrdinaryCall() {
+    let t = CallHarness(diagnostics: true)
+    goLiveResumable(t)
+    let second = t.nextSocket()
+    t.socket.drop()
+    second.open()
+    let fresh = t.nextSocket()
+    t.session.restart()
+    XCTAssertEqual(second.types, ["resume"])
+    XCTAssertTrue(second.closed)
+    fresh.open()
+    XCTAssertEqual(fresh.types, ["start"])
+  }
+
+  func testFirstBufferWatchWaitsForResume() {
+    let t = CallHarness()
+    goLiveResumable(t, withMic: false)
+    let second = t.nextSocket()
+    t.socket.drop()
+    second.open()
+    t.clock.advance(1_999)
+    XCTAssertTrue(t.session.snapshot.reconnecting)
+    XCTAssertEqual(t.audio.restarts, 0)
+    resumed(second)
+    t.clock.advance(1_499)
+    XCTAssertEqual(t.audio.restarts, 0)
+    t.clock.advance(1)
+    XCTAssertEqual(t.audio.restarts, 1)
+  }
+
+  func testOldProbeAndSilentBuffersCannotSpendTheMicRestartDuringResume() {
     let t = CallHarness()
     goLiveResumable(t)
-    t.connectError = Boom("offline")
+    let oldToken = t.socket.frames.last?["token"] as? Int
+    XCTAssertNotNil(oldToken)
+    for _ in 0..<3 { t.nextSocket() }
     t.socket.drop()
-    t.session.stop()
-    XCTAssertEqual(t.session.snapshot.endedReason, CallProtocol.stopped)
-    let tries = t.connects.count
-    t.clock.advance(30_000)
-    XCTAssertEqual(t.connects.count, tries, "no try after the hang-up")
+    for _ in 0..<10 { t.audio.mic() }
+    t.clock.advance(5_000)
+    XCTAssertEqual(t.audio.restarts, 0)
+    let retry = t.sockets[3]
+    retry.open()
+    resumed(retry)
+    t.audio.mic(value: 0.1)
+    XCTAssertEqual(retry.types.last, "mic_probe")
+    XCTAssertNotEqual(retry.frames.last?["token"] as? Int, oldToken)
+    t.clock.advance(5_000)
+    XCTAssertEqual(t.audio.restarts, 1)
+  }
+
+  func testAnUnknownReplyFlagAndAnOmittedTokenPreserveTheConversation() {
+    let t = CallHarness()
+    goLiveResumable(t)
+    let second = t.nextSocket()
+    t.socket.drop()
+    second.open()
+    second.say(["type": "ready", "session": "s1", "resumed": true, "transport": "websocket"])
+    XCTAssertFalse(t.session.snapshot.reconnecting)
+    XCTAssertEqual(t.last("call_resume")?["last_reply_complete"] as? String, "unknown")
+    XCTAssertFalse(t.texts.contains("note:Larry was cut off"))
+    let third = t.nextSocket()
+    second.drop()
+    third.open()
+    XCTAssertEqual(third.frames.first?["token"] as? String, "tok-1")
+  }
+
+  func testOnlyExplicitWebSocketResumeForThePendingSessionIsAccepted() {
+    let mismatches: [[String: Any]] = [
+      ["session": "wrong"], ["session": NSNull()], ["resumed": 1], ["resumed": NSNull()],
+      ["transport": "webrtc"], ["transport": NSNull()],
+    ]
+    for mismatch in mismatches {
+      let t = CallHarness()
+      goLiveResumable(t)
+      let second = t.nextSocket()
+      t.socket.drop()
+      second.open()
+      let fresh = t.nextSocket()
+      let ready: [String: Any] = ["type": "ready", "session": "s1", "resumed": true, "transport": "websocket"]
+      second.say(ready.merging(mismatch) { _, replacement in replacement })
+      XCTAssertEqual(t.session.snapshot.state, .connecting, "\(mismatch)")
+      XCTAssertEqual(second.types, ["resume"])
+      fresh.open()
+      XCTAssertEqual(fresh.types, ["start"])
+    }
   }
 
   // MARK: story 1811
 
   func testARefusedResumeStartsAFreshCallAndSaysSo() {
     let t = CallHarness()
+    var card = LiveActivityCallTracker()
+    t.session.onChange = { [unowned t] snap in
+      card.update(snap, now: t.clock.now / 1_000) { UUID().uuidString }
+    }
     goLiveResumable(t)
+    t.socket.say(["type": "call_thread", "thread": "old-thread"])
+    let originalCard = card.call
+    t.clock.advance(1_000)
     let second = t.nextSocket()
     t.socket.drop()
     second.open()
     let fresh = t.nextSocket()
     second.say(["type": "error", "code": "resume_failed", "message": "no such session"])
     XCTAssertEqual(t.session.snapshot.state, .connecting, "a fresh call at once")
+    XCTAssertNil(t.session.snapshot.thread)
+    XCTAssertEqual(card.call, originalCard)
+    XCTAssertEqual(t.audio.cues, [.reconnecting])
     fresh.open()
     XCTAssertEqual(fresh.types.first, "start")
     fresh.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s2", "resume_token": "tok-9"])
     XCTAssertEqual(t.session.snapshot.state, .live)
+    XCTAssertNil(t.session.snapshot.thread)
+    XCTAssertEqual(card.call, originalCard)
     XCTAssertTrue(t.texts.contains("note:Reconnected as a new call"), "\(t.texts)")
     XCTAssertEqual(t.audio.cues, [.reconnecting, .back])
     XCTAssertFalse(t.session.snapshot.reconnecting)
+    fresh.say(["type": "call_thread", "thread": "new-thread"])
+    XCTAssertEqual(t.session.snapshot.thread, "new-thread")
   }
 
   func testARefusedResumeEndingThatFreshCallLaterIsAnOrdinaryEnding() {
