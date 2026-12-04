@@ -58,6 +58,15 @@ final class WatchDecisionCardTests: XCTestCase {
     XCTAssertLessThan(try XCTUnwrap(info["glance"] as? Data).count, 1000)
   }
 
+  func testAPushOfManyByteCharactersStaysSmall() throws {
+    // A family emoji is one character but 25 bytes of UTF-8: a character limit alone let this push reach 4.6 KB.
+    let family = String(repeating: "👨‍👩‍👧‍👦", count: 200)
+    let info = try glance([ask(title: family, recommended: family)]).userInfo()
+    let sent = try XCTUnwrap(WatchGlance.from(userInfo: info)?.top)
+    XCTAssertTrue(sent.title.hasPrefix("👨‍👩‍👧‍👦"))
+    XCTAssertLessThan(try XCTUnwrap(info["glance"] as? Data).count, 1000)
+  }
+
   func testADifferentTopDecisionIsSentAtTheSameCount() {
     var feeds = WatchGlanceFeeds()
     XCTAssertTrue(feeds.offer(glance([ask()], minutesAgo: 3)))

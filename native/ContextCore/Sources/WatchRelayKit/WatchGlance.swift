@@ -9,6 +9,9 @@ import Foundation
 public struct WatchTopAsk: Codable, Equatable, Sendable {
   public static let titleLimit = 120
   public static let optionLimit = 60
+  /// Bytes as well as characters: one emoji family is a single character but some 25 bytes.
+  public static let titleByteLimit = 400
+  public static let optionByteLimit = 200
 
   public let id: String
   public let title: String
@@ -17,9 +20,20 @@ public struct WatchTopAsk: Codable, Equatable, Sendable {
 
   public init(_ ask: WatchAsk) {
     id = ask.id
-    title = WatchRelay.clip(ask.title, to: Self.titleLimit)
+    title = Self.fit(ask.title, Self.titleLimit, bytes: Self.titleByteLimit)
     recommended = ask.options.first { $0.mark == WatchOption.recommendedMark }
-      .map { WatchRelay.clip($0.label, to: Self.optionLimit) }
+      .map { Self.fit($0.label, Self.optionLimit, bytes: Self.optionByteLimit) }
+  }
+
+  /// Clipped to `limit` characters, and shorter still until its UTF-8 fits in `bytes`.
+  private static func fit(_ text: String, _ limit: Int, bytes: Int) -> String {
+    var limit = limit
+    var out = WatchRelay.clip(text, to: limit)
+    while out.utf8.count > bytes, limit > 1 {
+      limit -= 1
+      out = WatchRelay.clip(text, to: limit)
+    }
+    return out
   }
 }
 
