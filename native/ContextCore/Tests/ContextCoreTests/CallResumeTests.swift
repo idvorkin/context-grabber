@@ -483,6 +483,32 @@ final class CallResumeTests: XCTestCase {
     XCTAssertTrue(fresh.closed)
   }
 
+  func testABufferWithNoCaptureTimeAfterAResumeIsSent() {
+    let t = CallHarness()
+    goLiveResumable(t)
+    let second = t.nextSocket()
+    t.socket.drop()
+    second.open()
+    resumed(second)
+    t.audio.onBuffer?([Float](repeating: 0.3, count: 480), 48000, nil)
+    XCTAssertEqual(second.binaries.count, 1, "a buffer the engine could not time is sent, never dropped")
+  }
+
+  func testARefusedResumesFreshCallSendsItsMicAsAnOrdinaryCallDoes() {
+    let t = CallHarness()
+    goLiveResumable(t)
+    let second = t.nextSocket()
+    t.socket.drop()
+    second.open()
+    let fresh = t.nextSocket()
+    second.say(["type": "error", "code": "resume_failed", "message": "no such session"])
+    fresh.open()
+    fresh.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s2"])
+    t.audio.onBuffer?([Float](repeating: 0.3, count: 480), 48000, nil)
+    t.audio.mic(value: 0.3)
+    XCTAssertEqual(fresh.binaries.count, 2)
+  }
+
   func testARefusedResumeStartsAFreshCallAndSaysSo() {
     let t = CallHarness()
     var card = LiveActivityCallTracker()

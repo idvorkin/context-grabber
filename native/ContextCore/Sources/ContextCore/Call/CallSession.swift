@@ -679,7 +679,6 @@ public final class CallSession {
   private func onReady(outRate: Double, backend: String, session: String) {
     let afterRefusal = freshAfterRefusal
     freshAfterRefusal = false
-    if afterRefusal { micCaptureAfter = deps.audio.micCaptureTime }
     log("call_ready", ["out_rate": outRate, "backend": backend, "session": session])
     self.outRate = outRate
     update {
@@ -845,8 +844,9 @@ public final class CallSession {
 
   private func onMicBuffer(_ samples: [Float], _ sampleRate: Double, capturedAt: UInt64?) {
     guard snapshot.state == .live, let socket = callSocket else { return }
-    if let micCaptureAfter {
-      guard let capturedAt, capturedAt > micCaptureAfter else { return }
+    if let micCaptureAfter, let capturedAt {
+      guard capturedAt > micCaptureAfter else { return }
+      self.micCaptureAfter = nil
     }
     micBuffers += 1
     if micBuffers == 1 {
