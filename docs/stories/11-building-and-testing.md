@@ -2471,6 +2471,11 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** I open the app and send a message
 - **Then:** no request goes to a collector
 
+- **Scenario:** A test build never sends to my collector
+- **Given:** a simulator or Mac build, with a saved or built-in tracing address
+- **When:** a launch names no collector for the test
+- **Then:** no request goes to a collector, and a launch that names one sends only there
+
 ---
 
 ### User Story 1921:
@@ -2489,6 +2494,11 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a tracing address is set
 - **When:** I send a message and the Cockpit answers
 - **Then:** one send step goes to the collector with its time and the Cockpit's answer code
+
+- **Scenario:** Only a list read I wait for is timed
+- **Given:** a tracing address is set
+- **When:** the list is read after a send, on coming back to the app, for the watch or in the background
+- **Then:** no list step goes to the collector, and a failed read is in the session log
 
 ---
 

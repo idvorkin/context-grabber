@@ -487,8 +487,12 @@ private struct HomeSettingsView: View {
             .accessibilityIdentifier("home-settings-updates")
           }
           // Story 1920.
-          NavigationLink("Tracing") { TracingSettingsView() }
-            .accessibilityIdentifier("home-settings-tracing")
+          NavigationLink {
+            TracingSettingsView()
+          } label: {
+            LabeledContent("Tracing", value: TraceSetting.state(AppTracing.address) == .on ? "On" : "Off")
+          }
+          .accessibilityIdentifier("home-settings-tracing")
           Button {
             showWhatsNew = true
           } label: {

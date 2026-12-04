@@ -23,6 +23,23 @@ final class TraceSettingTests: XCTestCase {
     }
   }
 
+  func testATestBuildSendsOnlyToTheCollectorItsLaunchNames() {
+    let setting = "https://collector.example/v1/traces"
+    let test = "http://127.0.0.1:4318/v1/traces"
+    XCTAssertEqual(TraceSetting.collector(hook: nil, testBuild: false, setting: setting), setting, "the phone")
+    XCTAssertEqual(TraceSetting.collector(hook: nil, testBuild: true, setting: setting), "", "a simulator or Mac build")
+    XCTAssertEqual(TraceSetting.collector(hook: test, testBuild: true, setting: setting), test)
+  }
+
+  func testOnlyAListReadIgorWaitsForIsTimed() {
+    for waited in ["launch", "open", "pull", "retry"] {
+      XCTAssertEqual(TraceStep.listRead(reason: waited), .chatList, waited)
+    }
+    for unseen in ["sent", "foreground", "thread_action", "thread_closed", "moved", "unarchive", ""] {
+      XCTAssertNil(TraceStep.listRead(reason: unseen), unseen)
+    }
+  }
+
   func testOnlyTheMessageAndItsFileAreTimedOnTheWayOut() throws {
     for cockpit in ["https://cockpit.example", "https://cockpit.example/", "https://cockpit.example:8443/larry"] {
       let item = InboxItem(kind: .text, sharedAt: 0, text: "hello")

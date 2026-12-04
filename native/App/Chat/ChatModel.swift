@@ -360,13 +360,16 @@ final class ChatModel: ObservableObject {
     let ticket = listOrder.start()
     let rows: [ChatSummary]
     do {
-      guard let read = try await readList(timeout: timeout).rows else {
+      let read = try await readList(timeout: timeout)
+      guard let fresh = read.rows else {
         // Only the watch hears this failure: it moves nothing, so an older phone read may still land (story 2001).
+        log.event("chat", ["action": "watch_read_failed", "reason": "HTTP \(read.status)"])
         return nil
       }
-      rows = read
+      rows = fresh
     } catch {
       // Only the watch hears this failure: it moves nothing, so an older phone read may still land (story 2001).
+      log.event("chat", ["action": "watch_read_failed", "reason": error.localizedDescription])
       return nil
     }
     // In the order of the phone's own reads, so the watch never gets an older list than the phone has (story 2001).
@@ -388,7 +391,7 @@ final class ChatModel: ObservableObject {
     }
     let ticket = listOrder.start()
     do {
-      let (read, _, status) = try await readList(traced: true)
+      let (read, _, status) = try await readList(step: TraceStep.listRead(reason: reason))
       // An older read finishing after a newer one has shown never puts its answer or problem back (exg6).
       guard listOrder.mayShow(ticket) else {
         return await refreshOvertaken(ticket, reason: reason)
@@ -447,16 +450,16 @@ final class ChatModel: ObservableObject {
   }
 
   /// The Cockpit's list with this phone's archive changes over it, nil when it could not be read, and the newest read's
-  /// (bead context-grabber-zzri). The caller publishes it with no await in between. `traced`: only a read Igor waits
-  /// for is timed (story 1921), never the watch's or the background check's.
+  /// (bead context-grabber-zzri). The caller publishes it with no await in between. `step`: how it is timed, if at all
+  /// (story 1921).
   private func readList(
-    timeout: TimeInterval? = nil, traced: Bool = false
+    timeout: TimeInterval? = nil, step: TraceStep? = nil
   ) async throws -> (rows: [ChatSummary]?, newest: [ChatSummary]?, status: Int) {
     let epoch = archiver.epoch
     let ticket = listCache.start()
     var request = try ticket.poll.request(cockpit: cockpit)
     if let timeout { request.timeoutInterval = timeout }
-    let (data, response) = try await AppTracing.data(for: request, step: traced ? .chatList : nil)
+    let (data, response) = try await AppTracing.data(for: request, step: step)
     let http = response as? HTTPURLResponse
     let status = http?.statusCode ?? 0
     // A 304 is the list held, unchanged: the rows last read, with this phone's archive changes over them.
@@ -466,7 +469,7 @@ final class ChatModel: ObservableObject {
         decoded: status == 200 ? ChatWire.summaries(data) : nil)
     else { return (nil, nil, status) }
     // Started before an archive change or its answer, it would put the thread back where it was: read again.
-    if !archiver.isCurrent(epoch) { return try await readList(timeout: timeout, traced: traced) }
+    if !archiver.isCurrent(epoch) { return try await readList(timeout: timeout, step: step) }
     return (archiver.overlaid(answer.rows), archiver.overlaid(answer.newest), 200)
   }
 

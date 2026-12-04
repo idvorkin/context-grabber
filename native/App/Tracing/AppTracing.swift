@@ -17,7 +17,8 @@ enum AppTracing {
   /// First thing at launch. A test launch sends nothing unless it names an address.
   @MainActor static func start() {
     let hooks = LaunchHooks.current
-    let address = hooks.traceCollector ?? (ChatCockpit.isSimulator ? "" : address)
+    let address = TraceSetting.collector(
+      hook: hooks.traceCollector, testBuild: ChatCockpit.isSimulator || ChatCockpit.isMac, setting: address)
     let info = Bundle.main.infoDictionary ?? [:]
     let version = info["CFBundleShortVersionString"] as? String ?? ""
     let build = info["CFBundleVersion"] as? String ?? ""
@@ -28,6 +29,9 @@ enum AppTracing {
           service: "grabber", version: "\(version) (\(build))"))
     else { return }
     launch = Tracing.shared.span("app.launch")
+    Task { @MainActor in
+      if UIApplication.shared.applicationState == .background { launch = nil }
+    }
   }
 
   /// The first screen is up.

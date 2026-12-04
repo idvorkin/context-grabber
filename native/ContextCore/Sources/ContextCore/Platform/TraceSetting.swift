@@ -15,6 +15,11 @@ public enum TraceSetting {
     (saved ?? built ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
+  /// The collector a launch sends to. A simulator or Mac build is a test's: only an address its launch names counts.
+  public static func collector(hook: String?, testBuild: Bool, setting: String) -> String {
+    hook ?? (testBuild ? "" : setting)
+  }
+
   /// What the setting will do at the next launch, by BugKitTracing's own rule: https, or http to this device.
   public static func state(_ address: String) -> State {
     let address = address.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -32,6 +37,11 @@ public enum TraceSetting {
 /// The requests that are timed. A request that is none of these goes untraced.
 public enum TraceStep: Equatable, Sendable {
   case chatList, chatThread, chatSend, upload
+
+  /// A chat list read Igor waits for is timed; the others (after a send, coming back, the watch's) are not.
+  public static func listRead(reason: String) -> TraceStep? {
+    ["launch", "open", "pull", "retry"].contains(reason) ? .chatList : nil
+  }
 
   /// What an item on its way to Larry is: the message, or the file before it. The path is read under the Cockpit's
   /// own, so a Cockpit at a sub-path is timed too; a request to anywhere else is not.
