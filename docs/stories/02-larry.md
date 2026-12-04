@@ -4827,7 +4827,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1773:
 
 - **Summary:** An upload the Cockpit's address points elsewhere is never sent there
-- **Status:** native app only: implemented in [347260fd](https://github.com/idvorkin/context-grabber/commit/347260fd) and extended to whiteboard handoffs in [4bd4c8a5](https://github.com/idvorkin/context-grabber/commit/4bd4c8a5); upload tracing kept in [0466a92f](https://github.com/idvorkin/context-grabber/commit/0466a92f); host coverage in `InboxUploadLiveTests` (the file and whiteboard picture uploads stop at the 307) and `ChatFileTests`, `ChatTests` (a redirected Inbox file or picture waits with nothing lost and no message posted)
+- **Status:** native app only: implemented in [347260fd](https://github.com/idvorkin/context-grabber/commit/347260fd) and extended to whiteboard handoffs in [4bd4c8a5](https://github.com/idvorkin/context-grabber/commit/4bd4c8a5); upload tracing kept in [0466a92f](https://github.com/idvorkin/context-grabber/commit/0466a92f); host coverage in `InboxUploadLiveTests` (the file and whiteboard picture uploads stop at the 307) and `ChatFileTests`, `ChatTests` (a redirected Inbox file or picture waits with nothing lost and no message posted); the whiteboard hand-off driven against a redirect in [dced1424f](https://github.com/idvorkin/context-grabber/commit/dced1424f) by `BoardHandOffSendTests` (host: a 307 sends no message and waits) and `InboxUploadLiveTests` (a real redirecting server through the app's upload: nothing lands, no message)
 - **Issues:** context-grabber-vdhu
 - **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
 

@@ -309,10 +309,6 @@ public struct InboxSender: Sendable {
 
 #if canImport(Darwin)
   extension InboxSender {
-    public static func urlSessionUploadImage(_ image: Data, cockpit: String) async throws -> (Data, URLResponse) {
-      try await urlSessionUpload(ChatSend.uploadRequest(image: image, cockpit: cockpit), .bytes(image))
-    }
-
     /// The app's upload (stories 1772, 1773): a file streamed from disk, so its size never sits in memory, and a
     /// redirect answered as itself, never followed.
     public static let urlSessionUpload: Upload = { request, body in
