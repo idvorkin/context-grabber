@@ -180,6 +180,7 @@ final class LiveActivityCallTests: XCTestCase {
     tracker.update(snap(.live), now: 101, newID: newID)
     XCTAssertTrue(stops(card: tracker.call?.id, current: tracker.call) == (true, 1))
     let ended = tracker.update(snap(.ended, reason: CallProtocol.stopped), now: 160, newID: newID)
-    XCTAssertEqual(LiveActivityPlan.plan(screen: timer(), call: ended), LiveActivityPlan(lock: .screen, island: .screen))
+    XCTAssertEqual(
+      LiveActivityPlan.plan(screen: timer(), call: ended), LiveActivityPlan(lock: .screen, island: .screen))
   }
 }
