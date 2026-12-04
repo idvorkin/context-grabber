@@ -113,12 +113,14 @@ The watch can't copy text, so an error it shows can be copied from Grabber on th
   the card is not offered: the decision's own screen reads it again first.
   - A reading over an hour old says "As of" and its age, and leaves the recommended option out. The title stays, because
     a tap reads the decision again. An old empty reading says none were waiting as of then.
-  - With none waiting it says "No decisions waiting". Before Grabber has ever counted it says so and opens *Decisions*.
+  - With none waiting it says "No decisions waiting". Before Grabber has ever counted it says to open Grabber, and opens *Decisions*.
     When only the number is known (an older iPhone Grabber), it shows the number and opens *Decisions*.
-  - Title and option show whenever watchOS shows the card, the Always On screen included; the watch's own privacy
-    settings decide what a locked or lowered watch hides.
+  - The title and option show on a lowered or locked watch too, as on the iPhone's locked widget, unless Igor turns on
+    the watch's *Hide Sensitive Complications*: then they are hidden there and the rest of the card stays.
   - The card in the Smart Stack alone doesn't count as "on the face" to Apple, so a change may reach it only when the
     watch app next runs. With any Grabber complication on the face it arrives like the counts.
+  - Where it sits in the Smart Stack is watchOS's choice, or Igor pins it; Grabber gives no hint, as Apple's hints are
+    times, places and activities, and none of them says a decision is waiting.
 
 The counts stay current without Igor opening anything: whenever the iPhone's Grabber learns the decisions or the unread
 chats changed (an ask arrives or is answered, a reply arrives, a chat is read on the phone or the laptop),

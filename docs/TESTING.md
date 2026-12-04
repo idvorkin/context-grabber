@@ -133,7 +133,8 @@ same tests pass on Linux, but only the Mac's run says the app is right. Left out
   (the newest of each wins, a dash before any), their order with the phone's overlapping reads, and links, and routing with scripted transports. The package's Linux rung also runs those tests.
 - **Simulator.** On the Mac, check the Chats, thread, reply, new chat and Decisions layouts in their fixture previews and launch `GrabberWatch` on a watchOS
   simulator in a build lane to check the screen and its no-iPhone state. A Debug `GrabberWatch` launched with
-  `GRABBER_WATCH_GALLERY=1` shows the complications' faces (all but the corner) to screenshot: the command line can't
+  `GRABBER_WATCH_GALLERY=1` shows the complications' faces (all but the corner) to screenshot, and
+  `cards` and `cards-empty` the Smart Stack card at its 46 mm size (current and old; none waiting and never counted): the command line can't
   put one on a watch face, and `simctl openurl` fails on watchOS (error 115), so their links are host-tested only.
   The iOS simulator build and a device archive
   from `just testflight --archive-only` can establish embedding and a matching build number.
@@ -142,7 +143,7 @@ same tests pass on Linux, but only the Mac's run says the app is right. Left out
   iPhone, deleted there, out of reach, and *Retry* posting once), a new chat (opening once made, waiting on the iPhone, deleted there, out of reach, landing with
   another screen open, and *Retry* making one thread), failure (the line in sight, with a hung Cockpit named as the Cockpit) and
   reconnect with a thread, *Decisions* or an ask open, answering a decision (done, refused, answered elsewhere, changed, unconfirmed, out of reach), a mirrored
-  "New decision" alert's tap, the complications on a real face (the iPhone's push of both counts, the watch's own reads, and each
+  "New decision" alert's tap, the complications on a real face and the *Top decision* card in the Smart Stack (the iPhone's push of both counts and the top decision, the watch's own reads, and each
   tap's landing), and to verify installation from `/builds`. The current build lanes cannot exercise
   a paired iOS and watchOS simulator run (bead `context-grabber-16dt`).
 
