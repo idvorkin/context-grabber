@@ -360,9 +360,7 @@ final class ChatModel: ObservableObject {
     let ticket = listOrder.start()
     let rows: [ChatSummary]
     do {
-      let list = try await readList(timeout: timeout)
-      guard !Task.isCancelled else { return nil }
-      guard let read = list.rows else {
+      guard let read = try await readList(timeout: timeout).rows else {
         // Only the watch hears this failure: it moves nothing, so an older phone read may still land (story 2001).
         return nil
       }
@@ -391,7 +389,6 @@ final class ChatModel: ObservableObject {
     let ticket = listOrder.start()
     do {
       let (read, _, status) = try await readList()
-      try Task.checkCancellation()
       // An older read finishing after a newer one has shown never puts its answer or problem back (exg6).
       guard listOrder.mayShow(ticket) else {
         return await refreshOvertaken(ticket, reason: reason)
@@ -417,7 +414,7 @@ final class ChatModel: ObservableObject {
           "action": "refreshed", "why": reason, "threads": rows.count,
           "unread": rows.filter { !$0.done && $0.unread > 0 }.count,
         ])
-    } catch  where Task.isCancelled || ChatReadOrder.isCancellation(error) {
+    } catch  where ChatReadOrder.isCancellation(error) {
       // Leaving the list mid-read, or iOS cutting it short, is not a failure: what the list showed stays (exg6).
       log.event("chat", ["action": "refresh_cancelled", "why": reason])
     } catch {
@@ -1131,7 +1128,6 @@ final class ChatModel: ObservableObject {
     let ticket = listOrder.start()
     do {
       let read = try await readList()
-      try Task.checkCancellation()
       guard let rows = read.rows else {
         // No list shows this failure: it moves nothing, so an older read may still land (story 2001).
         log.event("chat", ["action": "background_check", "ok": false])
