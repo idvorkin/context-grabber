@@ -1946,7 +1946,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 497:
 
 - **Summary:** With the Cockpit out of reach, the card offers New chat alone and says why
-- **Status:** native app only: implemented in [c362df7](https://github.com/idvorkin/context-grabber/commit/c362df7), with Retry in [fbebfc506](https://github.com/idvorkin/context-grabber/commit/fbebfc506) and immediate failure display in [036feb259](https://github.com/idvorkin/context-grabber/commit/036feb259). `ShareThreadsTests` covers failure responses and timeouts on the host. `ShareCardUITests` exercised Retry after a 502 for a Safari link on iPhone 17 and iPad Pro 11-inch simulators. Aeroplane mode, text, picture and file shares on screen, and devices remain unverified.
+- **Status:** native app only: implemented in [c362df7](https://github.com/idvorkin/context-grabber/commit/c362df7), with Retry in [68ce48048](https://github.com/idvorkin/context-grabber/commit/68ce48048) and immediate failure display in [bbc365d80](https://github.com/idvorkin/context-grabber/commit/bbc365d80). `ShareThreadsTests` covers failure responses and timeouts on the host. `ShareCardUITests` exercised Retry after a 502 for a Safari link on iPhone 17 and iPad Pro 11-inch simulators. Aeroplane mode, text, picture and file shares on screen, and devices remain unverified.
 - **Issues:** [#587](https://github.com/idvorkin/context-grabber/issues/587), [#1620](https://github.com/idvorkin/context-grabber/issues/1620)
 - **Spec:** [Chat with Larry in Grabber Native — Sharing into a chat that is already going](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -1986,7 +1986,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 499:
 
 - **Summary:** The card never waits for the list, and the list never moves my choice
-- **Status:** native app only: implemented in [c362df7](https://github.com/idvorkin/context-grabber/commit/c362df7), with the *Message* label in [48534a3](https://github.com/idvorkin/context-grabber/commit/48534a3) and the typing and selection behavior covered in [fbebfc506](https://github.com/idvorkin/context-grabber/commit/fbebfc506). `ShareCardStateTests` covers Send independence and selection on the host. `ShareCardUITests` exercised typing and selection with a four-second list delay for a Safari link on iPhone 17 and iPad Pro 11-inch simulators. Text, picture and file shares on screen and devices remain unverified.
+- **Status:** native app only: implemented in [c362df7](https://github.com/idvorkin/context-grabber/commit/c362df7), with the *Message* label in [48534a3](https://github.com/idvorkin/context-grabber/commit/48534a3) and the typing and selection behavior covered in [68ce48048](https://github.com/idvorkin/context-grabber/commit/68ce48048). `ShareCardStateTests` covers Send independence and selection on the host. `ShareCardUITests` exercised typing and selection with a four-second list delay for a Safari link on iPhone 17 and iPad Pro 11-inch simulators. Text, picture and file shares on screen and devices remain unverified.
 - **Issues:** [#587](https://github.com/idvorkin/context-grabber/issues/587), [#673](https://github.com/idvorkin/context-grabber/issues/673) (the card's *Message*), [#1620](https://github.com/idvorkin/context-grabber/issues/1620)
 - **Spec:** [Chat with Larry in Grabber Native — Sharing into a chat that is already going](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -5661,7 +5661,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1788:
 
 - **Summary:** The share card opens ready to type
-- **Status:** native app only: implemented in [fbebfc506](https://github.com/idvorkin/context-grabber/commit/fbebfc506); verified by `ShareCardUITests` (iPhone 17 and iPad Pro 11-inch simulators: a Safari link; the keyboard is up with no tap). Text, picture and file shares use the same field and were not driven; not on a device yet
+- **Status:** native app only: implemented in [68ce48048](https://github.com/idvorkin/context-grabber/commit/68ce48048); verified by `ShareCardUITests` (iPhone 17 and iPad Pro 11-inch simulators: a Safari link; the keyboard is up with no tap). Text, picture and file shares use the same field and were not driven; not on a device yet
 - **Issues:** [#1620](https://github.com/idvorkin/context-grabber/issues/1620)
 - **Spec:** [Chat with Larry in Grabber Native — Sharing into a chat that is already going](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -5679,7 +5679,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1789:
 
 - **Summary:** A late list of chats leaves my typing alone
-- **Status:** native app only: implemented in [fbebfc506](https://github.com/idvorkin/context-grabber/commit/fbebfc506); verified by `ShareCardStateTests` (host) and `ShareCardUITests` (iPhone 17 and iPad Pro 11-inch simulators, the list held four seconds); not on a device yet
+- **Status:** native app only: implemented in [68ce48048](https://github.com/idvorkin/context-grabber/commit/68ce48048); verified by `ShareCardStateTests` (host) and `ShareCardUITests` (iPhone 17 and iPad Pro 11-inch simulators, the list held four seconds); not on a device yet
 - **Issues:** [#1620](https://github.com/idvorkin/context-grabber/issues/1620)
 - **Spec:** [Chat with Larry in Grabber Native — Sharing into a chat that is already going](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -5697,7 +5697,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1790:
 
 - **Summary:** I can ask for the chats again
-- **Status:** native app only: implemented in [fbebfc506](https://github.com/idvorkin/context-grabber/commit/fbebfc506); verified by `ShareCardStateTests` (host) and `ShareCardUITests` (iPhone 17 and iPad Pro 11-inch simulators, after a 502); not on a device yet
+- **Status:** native app only: implemented in [68ce48048](https://github.com/idvorkin/context-grabber/commit/68ce48048); verified by `ShareCardStateTests` (host) and `ShareCardUITests` (iPhone 17 and iPad Pro 11-inch simulators, after a 502); not on a device yet
 - **Issues:** [#1620](https://github.com/idvorkin/context-grabber/issues/1620)
 - **Spec:** [Chat with Larry in Grabber Native — Sharing into a chat that is already going](../superpowers/specs/2026-10-25-native-chat-design.md)
 
