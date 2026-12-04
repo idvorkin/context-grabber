@@ -492,6 +492,7 @@ final class LarryWidgetUITests: XCTestCase {
     let remove = springboard.buttons["Remove Widget"]
     let confirm = springboard.alerts.buttons["Remove"]
     let menuTimeout: TimeInterval = 5
+    let alert = springboard.alerts.firstMatch
     var timedOut: XCUIElement?
     AnimationIdleWait.skippingSpringboardInTeardown {
       medium.press(forDuration: 1.5)
@@ -502,11 +503,17 @@ final class LarryWidgetUITests: XCTestCase {
         }
         button.tap()
       }
+      let deadline = Date().addingTimeInterval(menuTimeout)
+      while alert.exists, Date() < deadline {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        if confirm.exists, confirm.isHittable { confirm.tap() }
+      }
     }
     if let timedOut {
       failWaitUntil(hittable, timedOut, timeout: menuTimeout, diagnosticApp: springboard)
       return
     }
+    guard !alert.exists else { return XCTFail("the Remove alert is still up: \(springboard.debugDescription)") }
     let deadline = Date().addingTimeInterval(10)
     while widgets.count >= count, Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
     XCTAssertEqual(widgets.count, count - 1, "the widget is gone: \(springboard.debugDescription)")
