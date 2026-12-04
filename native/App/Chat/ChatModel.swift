@@ -370,18 +370,31 @@ final class ChatModel: ObservableObject {
 
   // MARK: The list
 
+  /// A watch read failing is logged once a spell, until one lands.
+  private var watchReadFailing = false
+
+  private func watchReadFailed(_ why: String) {
+    guard !watchReadFailing else { return }
+    watchReadFailing = true
+    log.event("chat", ["action": "watch_read_failed", "reason": why])
+  }
+
   func readWatchThreads(timeout: TimeInterval) async -> [ChatSummary]? {
     guard !inbox.offline, cockpit != ChatCockpit.nowhere else { return nil }
     let ticket = listOrder.start()
     let rows: [ChatSummary]
     do {
-      guard let read = try await readList(timeout: timeout).rows else {
+      let read = try await readList(timeout: timeout)
+      guard let fresh = read.rows else {
         // Only the watch hears this failure: it moves nothing, so an older phone read may still land (story 2001).
+        watchReadFailed("HTTP \(read.status)")
         return nil
       }
-      rows = read
+      rows = fresh
+      watchReadFailing = false
     } catch {
       // Only the watch hears this failure: it moves nothing, so an older phone read may still land (story 2001).
+      watchReadFailed(error.localizedDescription)
       return nil
     }
     // In the order of the phone's own reads, so the watch never gets an older list than the phone has (story 2001).
@@ -403,7 +416,7 @@ final class ChatModel: ObservableObject {
     }
     let ticket = listOrder.start()
     do {
-      let (read, _, status) = try await readList()
+      let (read, _, status) = try await readList(step: TraceStep.listRead(reason: reason))
       // An older read finishing after a newer one has shown never puts its answer or problem back (exg6).
       guard listOrder.mayShow(ticket) else {
         return await refreshOvertaken(ticket, reason: reason)
@@ -462,15 +475,16 @@ final class ChatModel: ObservableObject {
   }
 
   /// The Cockpit's list with this phone's archive changes over it, nil when it could not be read, and the newest read's
-  /// (bead context-grabber-zzri). The caller publishes it with no await in between.
+  /// (bead context-grabber-zzri). The caller publishes it with no await in between. `step`: how it is timed, if at all
+  /// (story 1921).
   private func readList(
-    timeout: TimeInterval? = nil
+    timeout: TimeInterval? = nil, step: TraceStep? = nil
   ) async throws -> (rows: [ChatSummary]?, newest: [ChatSummary]?, status: Int) {
     let epoch = archiver.epoch
     let ticket = listCache.start()
     var request = try ticket.poll.request(cockpit: cockpit)
     if let timeout { request.timeoutInterval = timeout }
-    let (data, response) = try await URLSession.shared.data(for: request)
+    let (data, response) = try await AppTracing.data(for: request, step: step)
     let http = response as? HTTPURLResponse
     let status = http?.statusCode ?? 0
     // A 304 is the list held, unchanged: the rows last read, with this phone's archive changes over them.
@@ -480,7 +494,7 @@ final class ChatModel: ObservableObject {
         decoded: status == 200 ? ChatWire.summaries(data) : nil)
     else { return (nil, nil, status) }
     // Started before an archive change or its answer, it would put the thread back where it was: read again.
-    if !archiver.isCurrent(epoch) { return try await readList(timeout: timeout) }
+    if !archiver.isCurrent(epoch) { return try await readList(timeout: timeout, step: step) }
     return (archiver.overlaid(answer.rows), archiver.overlaid(answer.newest), 200)
   }
 
@@ -754,7 +768,7 @@ final class ChatModel: ObservableObject {
     do {
       // The first read of an open is whole (markSeen is true until it lands); later polls ask only for changes.
       let request = try (threadPolls[key] ?? ChatThreadPoll()).request(key, cockpit: cockpit, opening: markSeen)
-      let (data, response) = try await URLSession.shared.data(for: request)
+      let (data, response) = try await AppTracing.data(for: request, step: markSeen ? .chatThread : nil)
       // A poll, a send and an answered card can read at once: only the newest finished read shows (exg6).
       guard threadOrder[key, default: ChatReadOrder()].mayShow(ticket) else {
         log.event("chat", ["action": "thread_read_dropped", "thread": key, "reason": "stale"])

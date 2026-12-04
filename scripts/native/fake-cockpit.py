@@ -813,7 +813,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _report(self, extra):
         with open(REPORT, "a") as f:
-            f.write(json.dumps({"method": self.command, "path": self.path, **extra}) + "\n")
+            # Story 1921: the trace header the app sent, so a check can see it reached the Cockpit (and only it).
+            trace = {"traceparent": self.headers["traceparent"]} if self.headers.get("traceparent") else {}
+            f.write(json.dumps({"method": self.command, "path": self.path, **trace, **extra}) + "\n")
 
     def do_GET(self):
         path = urllib.parse.unquote(self.path.split("?")[0])

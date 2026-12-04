@@ -2470,3 +2470,89 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** `DEVICE` names the phone in the shell
 - **When:** `just deploy --only ipad` installs on the iPad
 - **Then:** its check pulls the iPad's logs and no other device's; if it ends without a MATCH, the last pull's error is shown, with no device id
+
+---
+
+### User Story 1920:
+
+- **Summary:** Tracing is off until I set an address
+- **Status:** implemented in [022ef45a0](https://github.com/idvorkin/context-grabber/commit/022ef45a0) and [d7499ca5f](https://github.com/idvorkin/context-grabber/commit/d7499ca5f) with BugKit 0.4.1's tracing; a simulator or Mac build sending only to a test's collector in [6b5566126](https://github.com/idvorkin/context-grabber/commit/6b5566126). Host: `TraceSettingTests` (a cleared address stays cleared, only https or this device counts, a test build ignores the saved and built-in address) and `scripts/native/test-bundle-tracing.sh` (only Igor's own builds carry an address, from a gitignored file). The iPad simulator's launches name their collector through a test hook, so the saved setting and the built-in address at the next launch are still to check on the phone.
+- **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
+
+#### Use Case:
+- **As someone** who wants slow steps found and fixed
+- **I want to** have tracing stay off until I set an address
+- **so that** the app never traces without my asking
+
+#### Acceptance Criteria:
+- **Scenario:** Tracing is off until I set an address
+- **Given:** no tracing address is set
+- **When:** I open the app and send a message
+- **Then:** no request goes to a collector
+
+- **Scenario:** A test build never sends to my collector
+- **Given:** a simulator or Mac build, with a saved or built-in tracing address
+- **When:** a launch names no collector for the test
+- **Then:** no request goes to a collector, and a launch that names one sends only there
+
+---
+
+### User Story 1921:
+
+- **Summary:** A step I wait for shows in the trace viewer
+- **Status:** implemented in [022ef45a0](https://github.com/idvorkin/context-grabber/commit/022ef45a0) and [d7499ca5f](https://github.com/idvorkin/context-grabber/commit/d7499ca5f) with BugKit 0.4.1's tracing; only the list reads Igor waits for timed in [6b5566126](https://github.com/idvorkin/context-grabber/commit/6b5566126), the watch's failed read logged once a spell in [bc619252a](https://github.com/idvorkin/context-grabber/commit/bc619252a). iPad simulator, 2026-12-03, against Jaeger 2.23.0: one launch made app.launch, the chat list read chat.list and a sent message chat.send with the Cockpit's 200 and its size; the fake Cockpit got `traceparent` on GET /chat and POST /chat and on nothing else (`/asks`). Host: `TraceSettingTests` (a send under a Cockpit at a sub-path is timed; only launch, open, pull and retry list reads are timed). Larry's collector and the phone are still to check.
+- **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
+
+#### Use Case:
+- **As someone** who wants slow steps found and fixed
+- **I want to** have the steps I wait for show in the trace viewer
+- **so that** the slow one can be found and fixed
+
+#### Acceptance Criteria:
+- **Scenario:** A step I wait for shows in the trace viewer
+- **Given:** a tracing address is set
+- **When:** I send a message and the Cockpit answers
+- **Then:** one send step goes to the collector with its time and the Cockpit's answer code
+
+- **Scenario:** Only a list read I wait for is timed
+- **Given:** a tracing address is set
+- **When:** the list is read after a send, on coming back to the app, for the watch or in the background
+- **Then:** no list step goes to the collector, and a failed read is in the session log
+
+---
+
+### User Story 1922:
+
+- **Summary:** A trace carries nothing I wrote
+- **Status:** implemented in [022ef45a0](https://github.com/idvorkin/context-grabber/commit/022ef45a0) and [d7499ca5f](https://github.com/idvorkin/context-grabber/commit/d7499ca5f) with BugKit 0.4.1's tracing. iPad simulator, 2026-12-03: the traces Jaeger kept held only the method, route, status and size, and none of the message's words. BugKit's own check refuses text made while the app runs.
+- **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
+
+#### Use Case:
+- **As someone** who wants slow steps found and fixed
+- **I want to** have traces carry nothing I wrote
+- **so that** my words stay private
+
+#### Acceptance Criteria:
+- **Scenario:** A trace carries nothing I wrote
+- **Given:** a tracing address is set
+- **When:** I send a message with a file
+- **Then:** what goes to the collector holds none of the message's words, the file's name or the thread's key
+
+---
+
+### User Story 1923:
+
+- **Summary:** A collector out of reach changes nothing
+- **Status:** implemented in [022ef45a0](https://github.com/idvorkin/context-grabber/commit/022ef45a0) and [d7499ca5f](https://github.com/idvorkin/context-grabber/commit/d7499ca5f) with BugKit 0.4.1's tracing. iPad simulator, 2026-12-03: with a collector that refused, and one that took the connection and never answered, the message was sent, no error event was logged and no report was made. The phone is still to check.
+- **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
+
+#### Use Case:
+- **As someone** who wants slow steps found and fixed
+- **I want to** have the app work the same when the collector is out of reach
+- **so that** tracing never gets in my way
+
+#### Acceptance Criteria:
+- **Scenario:** A collector out of reach changes nothing
+- **Given:** a tracing address is set and the collector does not answer
+- **When:** I send a message
+- **Then:** the message goes as it does without tracing, and no error or report appears

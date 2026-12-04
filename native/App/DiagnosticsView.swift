@@ -461,6 +461,7 @@ private struct HomeSettingsView: View {
   /// Story 304: the Archive section, re-read on open and whenever an archive run ends while it is up.
   @State private var archiveLines: [ArchiveStatus.Line] = []
   @State private var loggedArchiveStatus = false
+  @AppStorage(AppTracing.savedKey) private var savedTraceAddress: String?
 
   var body: some View {
     NavigationStack {
@@ -486,6 +487,16 @@ private struct HomeSettingsView: View {
             )
             .accessibilityIdentifier("home-settings-updates")
           }
+          // Story 1920.
+          NavigationLink {
+            TracingSettingsView()
+          } label: {
+            LabeledContent(
+              "Tracing",
+              value: TraceSetting.state(TraceSetting.address(saved: savedTraceAddress, built: AppTracing.built)) == .on
+                ? "On" : "Off")
+          }
+          .accessibilityIdentifier("home-settings-tracing")
           Button {
             showWhatsNew = true
           } label: {
