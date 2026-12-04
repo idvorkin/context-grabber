@@ -16,6 +16,7 @@
 **Amended:** 2026-11-03, [#532](https://github.com/idvorkin/context-grabber/issues/532) — a half-said sentence stays in the live line when something else arrives
 **Amended:** 2026-11-19, [#433](https://github.com/idvorkin/context-grabber/issues/433) — the microphone's startup window starts again whenever the audio rebuilds itself before the first buffer
 **Amended:** 2026-11-19, [#897](https://github.com/idvorkin/context-grabber/issues/897) — Igor's latest sentence shows *sent* when it has left the phone, then *heard* when the agent has it
+**Amended:** 2026-12-04, bead `context-grabber-6rkw` — a Settings switch makes calls the iPhone's own: its call bar, lock-screen call screen and phone-call arbitration
 **Amended:** 2026-12-04, bead `context-grabber-udt4` — a dropped connection reconnects to the same conversation (Larry's bridge keeps it 90 s), with a tone each way
 **Amended:** 2026-11-14, [#582](https://github.com/idvorkin/context-grabber/issues/582) — a call whose microphone is refused because the app is not in front holds, asks Igor to open Grabber, and starts the mic when he does, instead of resetting and redialling
 
@@ -69,11 +70,9 @@ keeps talking.
 - **The Cockpit page's other surfaces.** Decisions, PRs, history, the call
   detail pages (`#call/<id>`) stay in the web view. The Call tab is the
   call, live, and nothing else.
-- **CallKit.** The green "call in progress" pill and surviving an *incoming
-  phone call* are their own work, behind a setting (bead
-  `context-grabber-6rkw`). Hang up from the lock screen is the call's Live
-  Activity ([Native Live Activity](2026-10-04-native-live-activity-design.md),
-  *A call with Larry*, bead `context-grabber-pdf5`).
+- **CallKit by default.** The iPhone's own call screen is behind a switch, off until Igor tries it (*The iPhone's call
+  screen*, below). With it off, hang up from the lock screen is the call's Live Activity
+  ([Native Live Activity](2026-10-04-native-live-activity-design.md), *A call with Larry*, bead `context-grabber-pdf5`).
 - **A model picker.** The call runs on each backend's default model. (The
   *voice* picker was a phase-2 item; it is in — see *The voice* below.)
 - **Voices for the other backends.** Igor: *"I don't care so much about the
@@ -681,8 +680,8 @@ screen's, and they do not care which client is connected.
   the call's audio. When the interruption ends, the call's audio resumes on
   its own. If the interruption outlasts the bridge's patience (two minutes
   of silence), the bridge hangs up and the screen shows *idle 2 min* when
-  Igor returns. Phase 2 (CallKit) makes the phone-call case graceful; phase
-  1 only promises "resume if the bridge is still there".
+  Igor returns. With *Use the iPhone's call screen* on, a phone call puts Larry on hold instead (*The iPhone's call
+  screen*, below).
 - **A dropped connection reconnects to the same conversation** (bead `context-grabber-udt4`; Larry for Igor,
   2026-12-04). Once a call is live, the bridge keeps its conversation for 90 seconds after the connection drops,
   for any reason: losing the network, a handoff between networks, the tailnet re-homing. The call doesn't end:
@@ -903,6 +902,25 @@ near 0 and one that delivers nothing at all scores 0. Five seconds with no speec
 other three scaled up to 100, and the line says *no speech*. A call with no speech at all still gets a score, and the summary says so. The call's summary leaves
 out a stretch shorter than half of five seconds, such as the last moment before hanging up, unless the call has
 nothing longer.
+
+### The iPhone's call screen
+
+Settings has a switch, **Use the iPhone's call screen**, off by default and only on the iPhone (bead
+`context-grabber-6rkw`; Larry for Igor, 2026-12-04: off until Igor tries it, because it changes how his calls look).
+When it's on, a call with Larry is a call to the iPhone itself:
+
+- **What Igor sees:** the green call bar at the top of the screen while the call runs, and the iPhone's own call screen
+  on the lock screen (*Larry*, the time, *Mute*, *End*), in the car on CarPlay, and on the watch. The app shows no call
+  card of its own on the lock screen or in the island (the Live Activity steps aside), so there are never two.
+- **End and Mute** on the iPhone's call screen, CarPlay or the watch do exactly what the call screen's Hang up and mute
+  do.
+- **A phone call arriving** rings as usual. Answering it puts Larry on hold: the microphone stops sending and Larry's
+  audio stops, the call screen says *On hold*, and the call carries on when the phone call ends. Declining it changes
+  nothing. A hold longer than the bridge's patience (two minutes) ends the call *idle 2 min*, as before.
+- **Recents:** calls with Larry don't appear in the Phone app's Recents.
+- **Switching it** applies from the next call; a call already running keeps the way it started.
+- Everything else about the call (the screen, captions, the reconnect, the tones) is the same.
+- With the switch off, nothing changes from today.
 
 ### Live heart rate on calls
 
@@ -1303,6 +1321,10 @@ delivers is separate and unchanged: once per dead burst.
   caption shown twice; *Larry was cut off* when his reply was cut short.
 - A refused resume attempts a fresh call. Once live, it plays the "back" tone and shows *Reconnected as a new call*.
 - No answer for 90 seconds ends the call *connection lost*.
+
+- With *Use the iPhone's call screen* on: a call shows the green call bar and the iPhone's call screen on the lock
+  screen, with no call card of the app's; End and Mute there end and mute the call; answering a phone call puts Larry
+  on hold and he comes back when it ends; the call is not in Recents. Off (the default), calls are as before.
 
 ## Rationale and risks
 **Why native rather than fixing the web view.** WebKit on iOS suspends
