@@ -1,4 +1,6 @@
-#if canImport(Darwin)
+// Mac only: it starts the stand-in server with Process, which iOS doesn't have, and the Linux rung cross-builds these
+// tests for iOS and the simulator too.
+#if os(macOS)
   import Darwin
   import Foundation
   import XCTest
