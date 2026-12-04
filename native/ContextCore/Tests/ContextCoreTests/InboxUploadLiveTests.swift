@@ -29,7 +29,7 @@
       let picture = TestImages.png
       let handOff = try await BoardHandOffSend.deliver(
         picture, cockpit: redirectingCockpit,
-        upload: { try await UploadServer.boundedUpload($0, $1) },
+        upload: { try await InboxSender.urlSessionUpload(UploadServer.bounded($0), $1) },
         message: { _ in
           XCTFail("no message follows an upload pointed elsewhere")
           throw URLError(.cancelled)
@@ -130,12 +130,6 @@
       var request = request
       request.timeoutInterval = requestTimeout
       return request
-    }
-
-    /// The app's upload, under the tests' short timeout.
-    static func boundedUpload(_ request: URLRequest, _ body: InboxSender.UploadBody) async throws -> (Data, URLResponse)
-    {
-      try await InboxSender.urlSessionUpload(bounded(request), body)
     }
 
     let base: URL
