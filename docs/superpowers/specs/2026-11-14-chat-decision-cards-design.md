@@ -222,6 +222,25 @@ problem carries. Every problem is copyable, naming the screen, the operation and
 - Every card, in its thread and on *Decisions*, folds to one line from a visible control without answering; a tap on
   the line opens it again outside the thread's typing layout. The fold is still there after leaving the thread or
   restarting the app, and in the ask's other place. The row's mark and the count are unchanged by it.
+- What Igor types on one card (under *Other*, or as a reason to close) belongs to that decision alone. Opening another
+  decision in its place, by an alert or a link, never shows those words on it or sends them as its answer; they are
+  still on the first card when he goes back to it while Grabber is running. Every card of one decision in Chat shows
+  the same words, so going from one to another and typing on loses none. Words are sent only for the decision they
+  were typed on; anything else is refused, with nothing sent and the words kept.
+- A whiteboard question popup keeps its own answer words, and its *Close…* prompt starts blank each time it opens.
+  Expanding the context is local to each card and survives folding it.
+- A decision's words go when it is answered, closed or abandoned here, or when a verb here finds it already answered.
+  A snooze clears nothing, and a decision that leaves the open list any other way keeps its words until Grabber closes,
+  shown again if it comes back (Larry's decision, 2026-12-03: the open list can't tell one snoozed elsewhere from one
+  answered elsewhere).
+- For 0.6 seconds after a decision appears in a card's place in Chat (a screen opening on it, or an alert, a link or
+  the widget putting it where another decision was), its card ignores taps that would send an option, send your own
+  words, confirm Close, Snooze, or Abandon. A tap after that works as usual. The same decision's card coming back
+  (Back from its chat, scrolling *Decisions*, unfolding it) starts no new wait, so its taps work at once (Larry,
+  2026-12-03). An ignored tap is never silent: the card's buttons dim for a moment, with a light tap of haptics where
+  the device has them. Opening *Other…*, folding, expanding
+  context, opening a menu or prompt, and using the mic work immediately. A whiteboard question popup accepts taps
+  immediately.
 - A refused answer leaves the card with a copyable problem, and the buttons work again.
 - An ask answered elsewhere says *Already answered elsewhere* and leaves; one changed says so and shows the new version.
 - Typing words into *Decisions*' search box shows, once he pauses, the asks that say every word anywhere (the question,

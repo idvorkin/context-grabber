@@ -22,7 +22,6 @@ struct ChatDecisionSlot: View {
         decisions: decisions, ask: ask, place: "thread", voice: voice, logger: logger, bodyCap: bodyCap,
         dismissKeyboard: dismissKeyboard
       )
-      .id(ask.id)
       .padding(.horizontal, 12)
       .padding(.vertical, 6)
       .background(Color(.systemGroupedBackground))
@@ -65,15 +64,26 @@ struct ChatDecisionCard: View {
   let fold: () -> Void
   /// Story 1603: how tall the card under its heading may grow before it scrolls; nil draws it whole.
   let bodyCap: CGFloat?
-  @Binding private var draft: Draft
+  /// What Igor opened and typed on the card, kept by its holder so a fold and a tap on the line bring it back.
+  @Bindable private var draft: ChatDecisionDraft
+  @Binding private var contextOpen: Bool
   @State private var closing = false
-  @State private var closeReason = ""
+  /// Story 1763: the card's place for the tap guard; nil where taps are never guarded (the board's popup).
+  private let tapPlace: String?
+  /// A tap refused as too soon dims the buttons a moment.
+  @State private var refusals = 0
+  @State private var dimmed = false
+  #if targetEnvironment(simulator)
+    private static let simulatorWindow = ChatDecisionTapGuard.simulatorWindow(
+      ProcessInfo.processInfo.environment["GRABBER_DECISION_TAP_GUARD"])
+  #endif
 
   private var state: ChatDecisionsModel.Card { decisions.card(ask.id) }
 
   init(
     decisions: ChatDecisionsModel, ask: ChatAsk, place: String, voice: ChatVoiceModel?, logger: @escaping BugLogger,
-    ownAnswer: (() -> Void)? = nil, draft: Binding<Draft>, fold: @escaping () -> Void, bodyCap: CGFloat? = nil,
+    ownAnswer: (() -> Void)? = nil, draft: ChatDecisionDraft, contextOpen: Binding<Bool>, fold: @escaping () -> Void,
+    bodyCap: CGFloat? = nil, tapPlace: String? = nil,
     done: @escaping (ChatDecisions.Verb, ChatDecisions.Outcome) -> Void = { _, _ in }
   ) {
     self.decisions = decisions
@@ -82,17 +92,12 @@ struct ChatDecisionCard: View {
     self.voice = voice
     self.logger = logger
     self.ownAnswer = ownAnswer
-    self._draft = draft
+    self.draft = draft
+    _contextOpen = contextOpen
     self.fold = fold
     self.bodyCap = bodyCap
+    self.tapPlace = tapPlace
     self.done = done
-  }
-
-  /// What Igor opened and typed on the card, kept by its holder so a fold and a tap on the line bring it back.
-  struct Draft {
-    var contextOpen = false
-    var otherOpen = false
-    var otherWords = ""
   }
 
   var body: some View {
@@ -113,8 +118,8 @@ struct ChatDecisionCard: View {
             Text(ChatText.linked(ask.context))
               .font(.subheadline)
               .foregroundStyle(.secondary)
-              .lineLimit(draft.contextOpen ? nil : 3)
-              .onTapGesture { draft.contextOpen.toggle() }
+              .lineLimit(contextOpen ? nil : 3)
+              .onTapGesture { contextOpen.toggle() }
               .accessibilityIdentifier("decision-context")
           }
           ForEach(ask.options) { option in
@@ -153,7 +158,7 @@ struct ChatDecisionCard: View {
             if draft.otherOpen {
               ChatDecisionOtherField(
                 voice: voice, ask: ask, words: $draft.otherWords, sending: state.sending, logger: logger
-              ) { go(.ownWords(draft.otherWords)) }
+              ) { sendWords(.ownWords(draft.otherWords)) }
             }
           }
           if let expiry = ChatDecisions.expiry(ask.expiresAt, now: Date()) {
@@ -168,18 +173,26 @@ struct ChatDecisionCard: View {
           }
         }
       }
+      .opacity(dimmed ? 0.4 : 1)
     }
     .padding(12)
     .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("decision-card-\(ask.id)")
+    .accessibilityValue(refusals > 0 ? "Taps too soon: \(refusals)" : "")
+    .sensoryFeedback(.impact(weight: .light), trigger: refusals)
+    .task(id: refusals) {
+      guard dimmed else { return }
+      try? await Task.sleep(for: .milliseconds(300))
+      if !Task.isCancelled { dimmed = false }
+    }
     .task(id: ask.id) {
       decisions.shown(ask, from: place, other: ChatDecisions.otherLogName(ask, addsOwn: voice != nil))
     }
     .alert("Close this decision", isPresented: $closing) {
-      TextField("What finished it", text: $closeReason)
-      Button("Close") { go(.close(reason: closeReason)) }
-        .disabled(state.sending || !ChatDecisions.canClose(reason: closeReason))
+      TextField("What finished it", text: $draft.closeReason)
+      Button("Close") { sendWords(.close(reason: draft.closeReason)) }
+        .disabled(state.sending || !ChatDecisions.canClose(reason: draft.closeReason))
       Button("Cancel", role: .cancel) {}
     } message: {
       Text("One line, and it goes to Larry.")
@@ -194,7 +207,7 @@ struct ChatDecisionCard: View {
         }
       }
       Button("Close…") {
-        closeReason = ""
+        if place == "board" { draft.closeReason = "" }
         closing = true
         decisions.closeAsked(ask, from: place)
       }
@@ -223,7 +236,34 @@ struct ChatDecisionCard: View {
     decisions.otherOpened(ask, from: place)
   }
 
+  /// The guard's window; in the simulator a test may stretch it (`GRABBER_DECISION_TAP_GUARD`, seconds) so its taps,
+  /// slower than a finger's, can land inside it, or set it to 0 to show what a tap with no guard does.
+  private static var tapGuard: TimeInterval {
+    #if targetEnvironment(simulator)
+      return simulatorWindow ?? ChatDecisionTapGuard.window
+    #else
+      return ChatDecisionTapGuard.window
+    #endif
+  }
+
+  /// Story 2017: only words typed on this decision are its answer or its reason to close.
+  private func sendWords(_ verb: ChatDecisions.Verb) {
+    guard draft.belongs(to: ask.id) else {
+      decisions.refusedWords(of: draft.ask, for: ask, from: place)
+      return
+    }
+    go(verb)
+  }
+
   private func go(_ verb: ChatDecisions.Verb) {
+    let now = ContinuousClock.now
+    if let tapPlace, !decisions.tapPlaces.accepts(ask.id, in: tapPlace, at: now, window: Self.tapGuard) {
+      decisions.tooSoon(ask, from: place)
+      dimmed = true
+      refusals += 1
+      return
+    }
+    if case .ownWords = verb { voice?.sent(thread: ChatDecisionOtherField.voiceThread(ask)) }
     Task {
       if let outcome = await decisions.run(verb, on: ask, from: place) { done(verb, outcome) }
     }

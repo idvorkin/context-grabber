@@ -3,6 +3,7 @@
 
 #if DEBUG
   import BugKit
+  import ContextCore
   import SwiftUI
 
   #Preview("Chat list") {
@@ -12,10 +13,11 @@
   }
 
   #Preview("Decision card") {
-    @Previewable @State var draft = ChatDecisionCard.Draft()
+    @Previewable @State var contextOpen = false
     ChatDecisionCard(
       decisions: PreviewFixtures.chat.decisions, ask: PreviewFixtures.ask, place: "thread", voice: nil,
-      logger: PreviewFixtures.logger, draft: $draft, fold: {}
+      logger: PreviewFixtures.logger, draft: ChatDecisionDraft(ask: PreviewFixtures.ask.id),
+      contextOpen: $contextOpen, fold: {}
     )
     .padding()
   }

@@ -53,6 +53,9 @@ he sees and what is sent:
   another ask's card, it opens with nothing typed in it and no *Close…* prompt (bead context-grabber-rr2y). The card reads the ask fresh from the
   Cockpit. An ask that is no longer open says so, with its recorded answer when the Cockpit has one, and offers
   *Decisions*. With the Cockpit unreachable, a copyable error offers *Retry* for the same ask.
+- **A tap while he is answering another decision** opens the new card with any draft of its own. The words he was
+  typing stay with the previous decision ([decision cards](2026-11-14-chat-decision-cards-design.md)), and its answer
+  buttons go with it.
 - **An alert while Grabber is open** shows as a banner, unless that ask's card is already on screen.
 - **Each phone or iPad enrolls once.** On launch the app tells the Cockpit its push address, its install and whether
   it is a development or a store build. A new install waits for Igor's approval in the Inbox before it gets alerts,

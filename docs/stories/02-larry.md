@@ -4058,6 +4058,120 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I tap it, with Grabber closed or already open on any screen
 - **Then:** the first screen I see is that ask's card, read fresh from the Cockpit, answerable there; no other screen shows first; an ask no longer open says so and offers *Decisions*; with the Cockpit unreachable a copyable error offers *Retry* for the same ask
 
+### User Story 2015:
+
+- **Summary:** An alert's decision opens without the last one's words
+- **Status:** implemented in [2d73965d](https://github.com/idvorkin/context-grabber/commit/2d73965d) and [23bffb64](https://github.com/idvorkin/context-grabber/commit/23bffb64); simulator-verified on iPhone and iPad by `AskDraftUITests` (rung 2), which fails on the code before it; the alert's own tap and a phone are not verified
+- **Issues:** context-grabber-rr2y
+- **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
+
+#### Use Case:
+- **As** Igor, answering one of Larry's decisions
+- **I want to** have the words I typed for one decision stay off the next
+- **so that** Larry never records a decision I didn't make
+
+#### Acceptance Criteria:
+- **Scenario:** An alert's decision opens without the last one's words
+- **Given:** a decision's card open from its alert, with words typed under *Other* and not sent
+- **When:** I open another decision's alert or link
+- **Then:** the new card shows none of those words, and nothing has been answered
+
+### User Story 2016:
+
+- **Summary:** Words typed for a decision are there when I go back
+- **Status:** implemented in [2d73965d](https://github.com/idvorkin/context-grabber/commit/2d73965d), [23bffb64](https://github.com/idvorkin/context-grabber/commit/23bffb64) and [3ec272a7](https://github.com/idvorkin/context-grabber/commit/3ec272a7); simulator-verified on iPhone and iPad by `AskDraftUITests` (rung 2), including the thread card and Back on both; rules host-verified by `ChatDecisionDraftsTests`; phone not verified
+- **Issues:** context-grabber-rr2y
+- **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
+
+#### Use Case:
+- **As** Igor, answering one of Larry's decisions
+- **I want to** find my unsent words where I typed them
+- **so that** Larry never records a decision I didn't make
+
+#### Acceptance Criteria:
+- **Scenario:** Words typed for a decision are there when I go back
+- **Given:** words typed under *Other* on one decision, and another decision opened in its place
+- **When:** I open the first decision again while Grabber is running
+- **Then:** its card still has those words, ready to send for it
+- **And:** words typed on its thread's card, opened with *Open chat*, are on the card I go back to, and stay when I type on there
+- **And:** they are kept when it is snoozed, or leaves the open list without being finished here, and are there if it comes back
+- **And:** they are gone once I answer, close or abandon it here, or try to and it was already answered
+- **And:** a whiteboard question popup keeps its own words
+
+### User Story 2017:
+
+- **Summary:** Words are sent only for the decision they were typed on
+- **Status:** implemented in [2d73965d](https://github.com/idvorkin/context-grabber/commit/2d73965d), [23bffb64](https://github.com/idvorkin/context-grabber/commit/23bffb64) and [3ec272a7](https://github.com/idvorkin/context-grabber/commit/3ec272a7); the rule host-verified by `ChatDecisionDraftsTests`; the refusal is not reachable from the screens, so it is not simulator-verified
+- **Issues:** context-grabber-rr2y
+- **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
+
+#### Use Case:
+- **As** Igor, answering one of Larry's decisions
+- **I want to** be refused rather than answer the wrong decision
+- **so that** Larry never records a decision I didn't make
+
+#### Acceptance Criteria:
+- **Scenario:** Words are sent only for the decision they were typed on
+- **Given:** words that belong to another decision than the card's
+- **When:** they would be sent as this card's answer, or as its reason to close
+- **Then:** nothing is sent, the words are kept, and the refusal is in the session log
+
+### User Story 2018:
+
+- **Summary:** A close reason stays with its decision
+- **Status:** implemented in [2d73965d](https://github.com/idvorkin/context-grabber/commit/2d73965d), [23bffb64](https://github.com/idvorkin/context-grabber/commit/23bffb64) and [3ec272a7](https://github.com/idvorkin/context-grabber/commit/3ec272a7); host-verified by `ChatDecisionDraftsTests`; the close prompt was simulator-verified on iPhone and iPad by `AskDraftUITests.testACloseReasonStaysWithItsDecision` (rung 2)
+- **Issues:** context-grabber-rr2y
+- **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
+
+#### Use Case:
+- **As** Igor, answering one of Larry's decisions
+- **I want to** have a half-typed reason to close stay with its decision
+- **so that** Larry never records a decision I didn't make
+
+#### Acceptance Criteria:
+- **Scenario:** A close reason stays with its decision
+- **Given:** a reason half typed in *Close this decision*, and another decision opened in its place
+- **When:** I choose *Close…* on the new card, and later on the first one
+- **Then:** the new card's reason is empty, and the first one's is as I left it, on each of its cards in Chat
+- **And:** reopening *Close…* in a whiteboard question popup starts with a blank reason
+
+### User Story 1763:
+
+- **Summary:** A tap aimed at the last decision never answers the one that replaced it
+- **Status:** implemented in [b50d7058](https://github.com/idvorkin/context-grabber/commit/b50d7058), [e5a62246](https://github.com/idvorkin/context-grabber/commit/e5a62246) , [60dcbc9a](https://github.com/idvorkin/context-grabber/commit/60dcbc9a) and [6a2da70a](https://github.com/idvorkin/context-grabber/commit/6a2da70a). Three `ChatDecisionTapGuardTests` passed on the host (rung 1), covering immediate, boundary and later taps plus the simulator override rules. The original `AskDraftUITests.testATapAsTheDecisionSwapsSendsNothing` ran on iPhone and iPad (rung 2) with the window stretched to 3 s. With the guard off, it sent an answer for the new decision on both tries. The exact request assertions, including the zero-window control in [abf5d495](https://github.com/idvorkin/context-grabber/commit/abf5d495), await a simulator run. No test checks the `decision_tap_too_soon` event. The dim and haptic on an ignored tap (Larry, 2026-12-03) add the swap test's check of the card's refused-tap count, which awaits a simulator run; keying the window to a new decision in a card's place is story 1764. The real alert tap and phone are pending
+- **Issues:** context-grabber-rr2y
+- **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
+
+#### Use Case:
+- **As** Igor, about to tap one of a decision's options
+- **I want to** a tap that lands just as another decision appears in its place to do nothing
+- **so that** one tap never records a decision I didn't see (Larry, 2026-12-03)
+
+#### Acceptance Criteria:
+- **Scenario:** A tap lands as an alert or a link swaps the decision
+- **Given:** a decision's card on screen, and another decision opening in its place
+- **When:** a tap to answer, confirm Close, Snooze or Abandon reaches the new Chat card less than 0.6 seconds after it appears
+- **Then:** nothing is sent for either decision, the card's buttons dim a moment (with a light haptic where the device has one), the session log says the tap came too soon, and a tap after that answers the new decision as usual
+- **And:** opening *Other…*, opening a menu or prompt, folding, expanding context, and using the mic all work immediately, as do the board popup's buttons
+
+### User Story 1764:
+
+- **Summary:** The same decision's card coming back answers a tap at once
+- **Status:** implemented in [6a2da70a](https://github.com/idvorkin/context-grabber/commit/6a2da70a). `ChatDecisionTapGuardTests`' `testTheSameDecisionAppearingAgainStartsNoWindow`, `testAnotherDecisionInThePlaceStartsAWindow` and `testANewPlaceStartsAWindowForADecisionShownElsewhere` passed on the host (rung 1). `AskDraftUITests.testAnOptionAnswersAtOnceAfterBackFromItsChat` awaits a simulator run; the phone is pending
+- **Issues:** context-grabber-rr2y
+- **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
+
+#### Use Case:
+- **As** Igor, coming back to a decision I have already seen
+- **I want to** its options to answer my first tap
+- **so that** the guard against a swapped decision (story 1763) never drops a tap on one that didn't change (Larry, 2026-12-03)
+
+#### Acceptance Criteria:
+- **Scenario:** The same decision's card comes back
+- **Given:** a decision's card that has been on screen for a while
+- **When:** it shows again in the same place, after Back from its chat, a scroll on *Decisions* or an unfold, and Igor taps an option
+- **Then:** the tap answers it at once: only a decision new to the card's place, or a screen opening on it, starts the wait
+
 ### User Story 1715:
 
 - **Summary:** Each phone and iPad enrolls for alerts once, and I approve it

@@ -16,7 +16,9 @@ struct ChatDecisionFoldable: View {
   /// Story 1603: in its thread, how tall the opened card may grow under its heading before it scrolls.
   var bodyCap: CGFloat?
   let dismissKeyboard: (() -> Void)?
-  @State private var draft = ChatDecisionCard.Draft()
+  @State private var contextOpen = false
+  /// Story 1763: this card's place on its screen, kept while the screen is.
+  @State private var tapPlace = UUID().uuidString
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -25,9 +27,17 @@ struct ChatDecisionFoldable: View {
           ask: ask, dismissesKeyboard: dismissKeyboard != nil, action: dismissKeyboard ?? { fold(false) })
       } else {
         ChatDecisionCard(
-          decisions: decisions, ask: ask, place: place, voice: voice, logger: logger, draft: $draft,
-          fold: { fold(true) }, bodyCap: bodyCap)
+          decisions: decisions, ask: ask, place: place, voice: voice, logger: logger,
+          // Story 2016: the ask's one draft, which every card of it reads and writes.
+          draft: decisions.drafts.draft(for: ask.id),
+          contextOpen: $contextOpen, fold: { fold(true) }, bodyCap: bodyCap, tapPlace: tapPlace)
       }
+    }
+    .id(ask.id)
+    .onAppear { decisions.tapPlaces.appeared(ask.id, in: tapPlace, at: .now) }
+    .onChange(of: ask.id) {
+      contextOpen = false
+      decisions.tapPlaces.appeared(ask.id, in: tapPlace, at: .now)
     }
     #if targetEnvironment(simulator)
       .task(id: ask.id) {

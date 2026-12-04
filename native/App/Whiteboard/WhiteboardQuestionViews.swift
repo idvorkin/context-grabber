@@ -127,7 +127,8 @@ struct WhiteboardQuestionSheet: ViewModifier {
   func body(content: Content) -> some View {
     content.sheet(item: $questions.opened) { opened in
       WhiteboardQuestionPopup(
-        questions: questions, decisions: decisions, voice: voice, logger: logger, cardID: opened.id)
+        questions: questions, decisions: decisions, voice: voice, logger: logger, cardID: opened.id,
+        draft: ChatDecisionDraft(ask: questions.board.card(opened.id)?.ask ?? ""))
     }
     // Story 1315: the board menu's archived questions.
     .sheet(isPresented: $questions.archiveOpen) { WhiteboardQuestionArchiveList(questions: questions) }
@@ -149,8 +150,9 @@ private struct WhiteboardQuestionPopup: View {
   @ObservedObject var voice: ChatVoiceModel
   let logger: BugLogger
   let cardID: String
+  @State var draft: ChatDecisionDraft
+  @State private var contextOpen = false
   @State private var words = ""
-  @State private var draft = ChatDecisionCard.Draft()
   /// Story 1130: Larry's own-answer option puts the cursor here.
   @FocusState private var wordsFocused: Bool
   @Environment(\.dismiss) private var dismiss
@@ -187,7 +189,7 @@ private struct WhiteboardQuestionPopup: View {
       let fold = { questions.fold(card) }
       ChatDecisionCard(
         decisions: decisions, ask: ask, place: "board", voice: nil, logger: logger, ownAnswer: { wordsFocused = true },
-        draft: $draft,
+        draft: draft, contextOpen: $contextOpen,
         fold: fold,
         done: { verb, outcome in questions.decided(card, ask: ask, verb: verb, outcome: outcome) }
       )
