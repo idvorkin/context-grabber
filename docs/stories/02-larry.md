@@ -5424,7 +5424,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2014:
 
 - **Summary:** A widget tap while a report is over Chat opens behind it
-- **Status:** built in e1cc1f74b as a hint only; opens behind the report in SHA_LSU3 (bead context-grabber-lsu3)
+- **Status:** built in e1cc1f74b as a hint only; opens behind the report in d124d43b1 (bead context-grabber-lsu3)
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-lsu3
 
