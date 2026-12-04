@@ -95,6 +95,7 @@ final class LarryWidgetUITests: XCTestCase {
   // MARK: Links
 
   private let chatLink = "grabbernative://larry?open=chat&id=igor2-88g.629"
+  private let lunchLink = "grabbernative://larry?open=chat&id=igor2-88g.878"
   private let askLink = "grabbernative://larry?open=ask&id=igor2-88g.881"
   private let decisionsLink = "grabbernative://larry?open=decisions"
 
@@ -316,13 +317,75 @@ final class LarryWidgetUITests: XCTestCase {
     XCTAssertTrue(app.navigationBars["Decisions"].appears(within: 10), "Chat opened behind")
   }
 
-  func testALinkWhileAReportIsWrittenOverAChatOnlyHints() throws {
-    let app = try launch(cockpit(), ["GRABBER_SHAKE_AFTER": "25"])
+  /// Story 2014, bead context-grabber-lsu3: the tapped chat opens behind the report; both sets of words are kept.
+  func testALinkWhileAReportIsWrittenOverAChatOpensBehindIt() throws {
+    // Unsent words are kept (bead context-grabber-0gon), which every other UI test turns off.
+    let app = try launch(cockpit(), ["GRABBER_SHAKE_AFTER": "25", "GRABBER_CHAT_DRAFTS": "fresh"])
     assertDirect(trace(app, chatLink) { app.navigationBars["Larry asks"].exists }, "chat", from: "Grabber's home")
     let bar = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
     XCTAssertTrue(bar.appears(within: 10), app.debugDescription)
     bar.tap()
     bar.typeText("half written")
+    openLinkWhileWritingReport(app, lunchLink, screenshot: "link-report-over-chat-behind")
+    XCTAssertTrue(app.navigationBars["Lunch on Friday"].appears(within: 10), "the tapped chat, behind the report")
+    XCTAssertFalse(app.navigationBars["Larry asks"].exists, "not the chat it was over")
+    let path = trace(app, chatLink) { app.navigationBars["Larry asks"].isHittable }
+    XCTAssertEqual(path.last, "there", "\(path)")
+    let again = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+    XCTAssertTrue(again.appears(within: 10), app.debugDescription)
+    XCTAssertEqual(again.value as? String, "half written", "the first chat kept its words")
+  }
+
+  /// Story 2014: iOS opens Settings from Home, so open Settings first and use an ordinary chat link to put Chat
+  /// behind it. A widget link while the report is up must switch that chat and leave both sheets in place.
+  func testALinkWhileAReportIsWrittenOverSettingsOverChatOpensBehindIt() throws {
+    let app = try launch(cockpit(), ["GRABBER_HOME": "settings", "GRABBER_SHAKE_AFTER": "25"])
+    let settings = app.navigationBars["Home screen"]
+    _ = trace(app, "grabbernative://chat?thread=igor2-88g.629", within: 4) { false }
+    XCTAssertTrue(settings.buttons["Done"].isHittable, "the ordinary link leaves Settings in front")
+
+    openLinkWhileWritingReport(app, lunchLink, screenshot: "link-report-over-settings-over-chat-behind")
+    XCTAssertTrue(settings.buttons["Done"].isHittable, "Cancel reveals Settings")
+    settings.buttons["Done"].tap()
+    let path = watch(app) { app.navigationBars["Lunch on Friday"].isHittable }
+    assertDirect(path, "closing Settings reveals the tapped chat")
+    XCTAssertFalse(app.navigationBars["Larry asks"].exists, "the chat under Settings switched")
+  }
+
+  /// Story 2014: the widget changes the chat in its own iPad window and saves what was being typed there.
+  func testALinkWhileAReportIsWrittenOverChatsOwnWindowOpensBehindIt() throws {
+    try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "a phone has one window")
+    let app = try launch(
+      cockpit(), ["GRABBER_WINDOW": "chat", "GRABBER_SHAKE_AFTER": "25", "GRABBER_CHAT_DRAFTS": "fresh"])
+    let windowDone = app.buttons["window-done"]
+    XCTAssertTrue(windowDone.appears(within: 5), "Chat is in its own window")
+    tapRow(app)
+    let lunch = app.navigationBars["Lunch on Friday"]
+    XCTAssertTrue(lunch.appears(within: 10), app.debugDescription)
+    let composer = app.textFields["chat-compose"]
+    XCTAssertTrue(composer.appears(within: 10), app.debugDescription)
+    composer.tap()
+    composer.typeText("half written in this window")
+
+    // Known gap, bead context-grabber-hr13: iOS delivers the widget link to the backgrounded home scene and brings it
+    // forward over the report in Chat's window. Strict: once that is fixed this test fails until the mark comes off.
+    let gap = XCTExpectedFailure.Options()
+    gap.isStrict = true
+    XCTExpectFailure("context-grabber-hr13: the home window comes forward over the report", options: gap)
+    openLinkWhileWritingReport(app, chatLink, screenshot: "link-report-over-chat-window-behind")
+    let tapped = app.navigationBars["Larry asks"]
+    assertDirect(watch(app) { tapped.isHittable }, "Cancel reveals the tapped chat")
+    tapped.buttons.element(boundBy: 0).tap()
+    XCTAssertTrue(windowDone.appears(within: 5), "Back reveals the list in Chat's own window")
+    tapRow(app)
+    XCTAssertTrue(lunch.appears(within: 10), app.debugDescription)
+    XCTAssertTrue(composer.appears(within: 10), app.debugDescription)
+    XCTAssertEqual(composer.value as? String, "half written in this window", "the first chat kept its words")
+    lunch.buttons.element(boundBy: 0).tap()
+    windowDone.tap()
+  }
+
+  private func openLinkWhileWritingReport(_ app: XCUIApplication, _ link: String, screenshot: String) {
     let report = app.navigationBars["Report a problem"]
     XCTAssertTrue(report.appears(within: 30), app.debugDescription)
     let words = app.descendants(matching: .any).matching(
@@ -330,19 +393,14 @@ final class LarryWidgetUITests: XCTestCase {
     ).firstMatch
     XCTAssertTrue(words.appears(within: 5), app.debugDescription)
     words.typeText("half a report")
-    let hint = app.staticTexts["Finish the report first"]
-    let path = trace(app, "grabbernative://larry?open=chat&id=igor2-88g.878") { hint.exists }
-    XCTAssertEqual(path.last, "there", "the hint shows: \(path)")
-    shot("link-report-over-chat-hint")
-    XCTAssertTrue(hint.waitForNonExistence(timeout: 6), "and goes")
-    XCTAssertTrue(report.exists, "the report stays")
+    _ = trace(app, link, within: 4) { false }
+    shot(screenshot)
+    XCTAssertTrue(report.buttons["Cancel"].isHittable, "the report stays in front")
     XCTAssertEqual(words.value as? String, "half a report")
     words.typeText(" more")
     XCTAssertEqual(words.value as? String, "half a report more", "the keyboard and focus stay")
     report.buttons["Cancel"].tap()
     XCTAssertTrue(report.waitForNonExistence(timeout: 5))
-    XCTAssertTrue(app.navigationBars["Larry asks"].exists, "the same chat")
-    XCTAssertEqual(bar.value as? String, "half written")
   }
 
   func testTheBackgroundsLinkKeepsTheListsSearch() throws {

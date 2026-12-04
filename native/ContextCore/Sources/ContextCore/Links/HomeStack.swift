@@ -117,8 +117,6 @@ public enum HomeStack {
     case close(Screen)
     case wait(milliseconds: Int)
     case present(AppRoute)
-    /// Nothing moves: a hint says to finish the report first.
-    case finishReportFirst
   }
 
   /// What a link, a Shortcut or a tile's choice does to show `route`, in order. `up`: every screen showing in the
@@ -128,12 +126,11 @@ public enum HomeStack {
   /// starts nothing; the call screen stays either way (a live call is brought forward, not restarted), and so does
   /// Chat for a new chat, which it opens in place (#1578). Home has
   /// nothing to bring up, so a link home closes what is in front and waits for nothing (#818).
-  /// `reporting` (stories 2013–2014): a problem report is being written, so a widget's tap closes nothing, and does
-  /// nothing but hint when Chat is up, where words may be half written (until bead context-grabber-lsu3).
+  /// `reporting` (stories 2013–2014, bead context-grabber-lsu3): a problem report is being written, so a widget's tap
+  /// closes nothing and opens its destination behind the report; a chat it leaves keeps its unsent words.
   public static func go(to route: AppRoute, up: Set<Screen>, ownWindow: Bool, reporting: Bool = false) -> [Step] {
     // The supermix is another app: nothing here needs to move.
     guard let screen = Screen(route: route) else { return [.present(route)] }
-    if case .larryWidget = route, reporting, ownWindow || up.contains(.chat) { return [.finishReportFirst] }
     // #634: its own window comes forward, and whatever the home window shows stays.
     if ownWindow { return [.present(route)] }
     // Stories 1782–1785, 2012: a widget's tap puts Chat up under what is in front, then takes that away, so home

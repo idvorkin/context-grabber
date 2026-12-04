@@ -22,6 +22,53 @@ extension AppModel {
       .first { $0.activationState == .foregroundActive && $0.keyWindow != nil }?.session.persistentIdentifier
   }
 
+  /// Bead context-grabber-lsu3: which scene something happened in, for the session log. `scene_screen` is home, the
+  /// screen a window of its own holds, or none; `scene` the first eight of its persistent identifier; `scene_state` its
+  /// activation state; `scenes` how many are connected.
+  func sceneFields(_ scene: UIScene?) -> [String: Any] {
+    guard let scene else { return ["scene": "", "scene_screen": "unknown", "scene_state": "", "scenes": sceneCount] }
+    let id = scene.session.persistentIdentifier
+    let screen: String
+    switch ledger.role(of: id) {
+    case .home: screen = "home"
+    case .screen(let held): screen = held.rawValue
+    case .noScreen: screen = "none"
+    }
+    return [
+      "scene": String(id.prefix(8)), "scene_screen": screen, "scene_state": Self.stateName(scene.activationState),
+      "scenes": sceneCount,
+    ]
+  }
+
+  func sceneFields(id: String?) -> [String: Any] {
+    sceneFields(UIApplication.shared.connectedScenes.first { $0.session.persistentIdentifier == id })
+  }
+
+  static func stateName(_ state: UIScene.ActivationState) -> String {
+    switch state {
+    case .foregroundActive: "foreground_active"
+    case .foregroundInactive: "foreground_inactive"
+    case .background: "background"
+    case .unattached: "unattached"
+    @unknown default: "unknown"
+    }
+  }
+
+  /// The scene a problem report is presented in: the one whose windows present BugKit's dialog (a hosting controller of
+  /// its sheet), found by walking each window's presented controllers. Nil when none does.
+  var reportScene: UIWindowScene? {
+    UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { scene in
+      scene.windows.contains { window in
+        var next = window.rootViewController?.presentedViewController
+        while let controller = next {
+          if String(reflecting: type(of: controller)).contains("BugKit.") { return true }
+          next = controller.presentedViewController
+        }
+        return false
+      }
+    }
+  }
+
   /// What a report calls the screen: the window in front, when that window holds one screen.
   var reportScreen: String {
     frontWindow.flatMap { ledger.screen(in: $0) }?.rawValue ?? screen

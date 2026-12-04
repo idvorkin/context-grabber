@@ -43,6 +43,8 @@ final class AppModel: ObservableObject {
   // swiftlint:disable:next implicitly_unwrapped_optional
   private(set) var reporter: BugReporter!
   private var reporterStatus: AnyCancellable?
+  private var reporterPresentationWatch: AnyCancellable?
+  private var chatWindowWaitingForReport = false
   /// #107: the tracker's fixes, passed to a live call.
   private var callLocationWatch: AnyCancellable?
   /// Audit finding 4: who has the microphone, one holder or nobody (`MicFloor`, ContextCore, host-tested).
@@ -152,6 +154,7 @@ final class AppModel: ObservableObject {
   private var chatWindowNames: AnyCancellable?
   /// #634, #661: a window goes when its scene does; its views also disappear under a full-screen cover.
   private var windowDisconnects: AnyCancellable?
+  private var sceneChanges: AnyCancellable?
   var openWindowAction: OpenWindowAction?
   var dismissWindowAction: DismissWindowAction?
   /// `GRABBER_WINDOW` and `GRABBER_WINDOW_CHOOSE` run once, when the home window is up.
@@ -304,6 +307,20 @@ final class AppModel: ObservableObject {
     windowDisconnects = NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)
       .compactMap { ($0.object as? UIScene)?.session.persistentIdentifier }
       .sink { [weak self] window in self?.windowGone(window) }
+    // Bead context-grabber-lsu3: each scene's activation changes, by scene: the order around a link reads from the log.
+    sceneChanges = Publishers.MergeMany(
+      [
+        (UIScene.didActivateNotification, "active"), (UIScene.willDeactivateNotification, "inactive"),
+        (UIScene.didEnterBackgroundNotification, "background"), (UIScene.willEnterForegroundNotification, "foreground"),
+      ].map { name, change in
+        NotificationCenter.default.publisher(for: name).compactMap { ($0.object as? UIScene).map { ($0, change) } }
+      }
+    )
+    .sink { [weak self] scene, change in
+      guard let self else { return }
+      let fields: [String: Any] = ["action": "scene", "change": change]
+      self.log.event("window", fields.merging(self.sceneFields(scene)) { kept, _ in kept })
+    }
     runLaunchHooks()
     inbox.refresh(reason: "launch")  // after the hooks, so a fixture is there to read
     #if !targetEnvironment(macCatalyst)
@@ -352,16 +369,32 @@ final class AppModel: ObservableObject {
 
   /// Chat's list, or with `thread` that thread on top of it (a notification's tap). `newChatFirst`: the caller shows a
   /// new chat as the first screen instead (story 579).
-  func openInbox(from source: String, thread: String? = nil, newChatFirst: Bool = false) {
+  func openInbox(from source: String, thread: String? = nil, newChatFirst: Bool = false, fromWidget: Bool = false) {
     log.event("ui", ["action": "open_chat", "from": source, "waiting": inbox.waitingCount, "thread": thread ?? ""])
     if !newChatFirst { chat.leaveNewChatRoot() }
-    if bringForward(.chat, from: source) {
+    if bringChatForward(from: source, fromWidget: fromWidget) {
       chat.linkThread = thread
       return
     }
     inbox.reload()
     chat.linkThread = thread
     screens.open(.chat)
+  }
+
+  /// A widget tap updates Chat in its own window while the report keeps the foreground (story 2014).
+  func bringChatForward(from source: String, fromWidget: Bool) -> Bool {
+    if fromWidget, reporter.flow.isPresented || reporter.flow.reopenPending, windowHolding(.chat) {
+      chatWindowWaitingForReport = true
+      log.event("window", ["action": "forward_after_report", "screen": "chat", "from": source])
+      return true
+    }
+    return bringForward(.chat, from: source)
+  }
+
+  private func bringChatForwardAfterReport() {
+    guard chatWindowWaitingForReport, !reporter.flow.isPresented, !reporter.flow.reopenPending else { return }
+    chatWindowWaitingForReport = false
+    _ = bringForward(.chat, from: "report_closed")
   }
 
   func openPlaces(from source: String) {
@@ -377,22 +410,34 @@ final class AppModel: ObservableObject {
 
   /// A `grabbernative://` link (story 135), or a file shared to the app or opened in it from Files: Context
   /// Grabber's database export (story 055).
-  func open(url: URL) {
+  /// `scene`: the persistent identifier of the scene the link was delivered to, for the session log (bead lsu3).
+  func open(url: URL, scene: String? = nil) {
+    let received = sceneFields(id: scene)
     if url.isFileURL {
-      log.event("open_url", ["url": "file:" + url.lastPathComponent, "route": "import", "ok": true, "from": "file"])
+      log.event(
+        "open_url",
+        ["url": "file:" + url.lastPathComponent, "route": "import", "ok": true, "from": "file"].merging(received) {
+          kept, _ in kept
+        })
       if !showPlaces { openPlaces(from: "file") }
       places.importDatabase(url, from: "file")
       return
     }
     // Stories 1088-1089: Exercise Analyzer's answer to a live heart rate ask; the call stays on screen.
     if let answer = LiveHeartRateLink.callback(url), AppLink.schemes.contains(url.scheme?.lowercased() ?? "") {
-      log.event("open_url", ["url": url.absoluteString, "route": "live_heart_rate", "ok": true, "from": "link"])
+      log.event(
+        "open_url",
+        ["url": url.absoluteString, "route": "live_heart_rate", "ok": true, "from": "link"].merging(received) {
+          kept, _ in kept
+        })
       call.liveHeartRate.handle(answer)
       return
     }
     let parsed = AppLink.parse(url)
-    log.event(
-      "open_url", ["url": url.absoluteString, "route": parsed.route.name, "ok": parsed.understood, "from": "link"])
+    let fields: [String: Any] = [
+      "url": url.absoluteString, "route": parsed.route.name, "ok": parsed.understood, "from": "link",
+    ]
+    log.event("open_url", fields.merging(received) { kept, _ in kept })
     go(to: parsed.route, from: "link")
   }
 
@@ -426,9 +471,6 @@ final class AppModel: ObservableObject {
       case .showHomeWindow: showHomeWindow()
       case .dismissed(let shown): closed(shown)
       case .present(let route, let source): present(route, from: source)
-      case .finishReportFirst(let source):
-        log.event("ui", ["action": "larry_widget_tap", "from": source, "blocked": "report"])
-        ReportFirstHint.show()
       case .wait(let milliseconds, let id):
         waitStarted[id] = ProcessInfo.processInfo.systemUptime
         // #818: a newer link replaces the one waiting here, so a settle for a dropped wait presents nothing. Bead
@@ -653,13 +695,26 @@ final class AppModel: ObservableObject {
         screen: { [unowned self] in self.reportScreen },
         context: { ["branch": .string(BuildInfo.branch)] },
         sessionLog: { ("logs/" + log.url.lastPathComponent, Int(Date().timeIntervalSince(log.startedAt) * 1000)) },
-        logger: bugLogger,
+        // Bead context-grabber-lsu3: bug_report_open also names the scene the report is presented in.
+        logger: { [weak self] type, fields in
+          guard type == "bug_report_open", fields["over"] != nil, Thread.isMainThread else {
+            return log.bugLogger(type, fields)
+          }
+          MainActor.assumeIsolated {
+            let scene = self.map { $0.sceneFields($0.reportScene) } ?? [:]
+            log.event(type, fields.mapValues(\.foundation).merging(scene) { kept, _ in kept })
+          }
+        },
         // #239, #559: the microphone's floor; a call or a chat recording has it, so the dialog's mic stands down.
         microphoneBusy: { [unowned self] in self.requestMic(.reportDictation) != nil },
         flushLog: { log.flush() }),
       options: options, delivery: delivery)
     reporterStatus = reporter.$lastStatus.compactMap { $0 }.receive(on: RunLoop.main)
       .sink { [weak self] in self?.status = $0 }
+    // Wait for BugKit to request dismissal, keeping the window back through “Log it and another.”
+    reporterPresentationWatch = reporter.$flow.map { $0.isPresented || $0.reopenPending }
+      .removeDuplicates().dropFirst().filter { !$0 }.receive(on: DispatchQueue.main)
+      .sink { [weak self] _ in self?.bringChatForwardAfterReport() }
     // Stories 155 and 156 (#876): every error on screen files an automatic report, once per context per 10 minutes
     // (BugKit's window), except while the phone is offline, when a failed load or send is expected, not a bug.
     BugProblemFiler.current = BugProblemFiler { [weak self, weak reporter] problem in
