@@ -1101,7 +1101,9 @@ struct ChatThreadView: View {
     .safeAreaInset(edge: .bottom) {
       ComposeBar(
         chat: chat, voice: voice, thread: barKey, target: target, answeredBy: answeredBy, logger: logger, first: first,
-        quoting: $quoting, hideMicPicker: compact, focused: $composerFocused
+        quoting: $quoting, hideMicPicker: compact,
+        place: ChatDrafts.place(sent: newThread.sent, target: target),
+        firstMessages: Set(messages.map(\.id) + pending.map(\.id)), focused: $composerFocused
       ) {
         newThread.send(at: target)
       }
@@ -2037,6 +2039,9 @@ private struct ComposeBar: View {
   /// A message to quote into the bar (#629): taken as soon as it is set.
   @Binding var quoting: ChatMessage?
   let hideMicPicker: Bool
+  /// Whose unsent words these are (story 1794), and the thread's messages one of which may have started it.
+  let place: ChatDrafts.Place
+  var firstMessages: Set<String> = []
   @FocusState.Binding var focused: Bool
   /// What a Send does (`ChatNewThread.send`): into a thread, a new chat's fresh first message, or nothing yet.
   var sendAt: () -> ChatNewThread.Send = { .hold }
@@ -2132,7 +2137,7 @@ private struct ComposeBar: View {
           .onKeyPress(.return, phases: .down) { returnKey($0) }
           .macPastesImage { paste(from: "mac_paste") }
           .id(field)
-        MicButton(voice: voice, thread: thread, draft: draft.text)
+        MicButton(voice: voice, thread: thread, draft: draft.text, willTap: { takeKept() })
         Button(action: send) {
           Image(systemName: "arrow.up.circle.fill").font(.title)
             .frame(minWidth: 44, minHeight: 44)
@@ -2149,6 +2154,11 @@ private struct ComposeBar: View {
     // The words stream into the draft as Igor speaks, after what was typed, for him to read before he sends (#448).
     .onChange(of: voice.words) { _, _ in takeWords() }
     .onChange(of: draft.text) { old, new in sendOnEnter(from: old, to: new) }
+    .modifier(
+      ChatDraftKeeping(
+        text: $draft.text, place: place, firstMessages: firstMessages,
+        recording: { recordingHere }, willWrite: { enters.willWrite($0) }, takeSpoken: { takeWords() }, chat: chat)
+    )
     .onChange(of: quoting) { _, message in
       if let message { take(quote: message) }
     }
@@ -2156,7 +2166,7 @@ private struct ComposeBar: View {
       takeWords()
       // The voice button's new chat records as it opens (#637); the bar's own tap, so words and refusals land here.
       if ChatNewThread.takesVoiceOnOpen(target), chat.takeNewChatVoice() {
-        voice.startNewChat(thread: thread, draft: draft.text)
+        voice.startNewChat(thread: thread, draft: takeKept())
       }
       // A new chat opens with the keyboard up (spec "A new chat", story 262), unless he is talking.
       if ChatNewThread.focusesOnOpen(target, recording: voice.recording) { focused = true }
@@ -2178,6 +2188,20 @@ private struct ComposeBar: View {
     guard let words = voice.take(thread: thread) else { return }
     enters.willWrite(words)
     draft.text = words
+  }
+
+  private var recordingHere: Bool { voice.recording && voice.thread == thread }
+
+  /// The words a recording adds to: the bar's, with any kept for it and not shown yet.
+  private func takeKept() -> String {
+    guard let words = chat.keptWords(at: place, firstMessages: firstMessages, recording: recordingHere),
+      !words.isEmpty
+    else { return draft.text }
+    if words != draft.text {
+      enters.willWrite(words)
+      draft.text = words
+    }
+    return words
   }
 
   /// A recording writes over the bar from where it began, so it stops first, its words so far kept (story 541).
@@ -2287,6 +2311,7 @@ private struct ComposeBar: View {
   }
 
   private func send() {
+    let sentFrom = place
     do {
       switch sendAt() {
       case .thread(let key): try chat.send(&draft, thread: key)
@@ -2295,6 +2320,9 @@ private struct ComposeBar: View {
       }
       // The message took the words heard so far: a recording still going stops, so none come back (#546).
       voice.sent(thread: thread)
+      // From where they were written: a new chat's place has moved on by the next update.
+      ChatDraftStore.shared.set("", at: sentFrom)
+      ChatDraftStore.shared.write()
       preview = nil
       selection = nil
       clearProblems()
@@ -2336,10 +2364,12 @@ struct MicButton: View {
   let thread: String
   let draft: String
   var identifier = "chat-mic"
+  /// The words the tap starts from, when they are not just `draft`.
+  var willTap: (() -> String)?
 
   var body: some View {
     Button {
-      voice.tap(thread: thread, draft: draft)
+      voice.tap(thread: thread, draft: willTap?() ?? draft)
     } label: {
       Group {
         switch voice.phase {
