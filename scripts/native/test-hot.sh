@@ -61,6 +61,7 @@ fresh() { # built a minute ago, nothing edited since
   : >"$log"
   rm -rf "$repo/native/App" "$repo/native/ContextCore"
   mkdir -p "$repo/native/App" "$repo/native/ContextCore/Sources/ContextCore" "$repo/native/ContextCore/Sources/BoardWasm"
+  echo '// swift-tools-version:5.9' >"$repo/native/ContextCore/Package.swift"
   for f in "$view" "$repo/native/App/Same.swift" "$repo/native/ContextCore/Sources/ContextCore/Same.swift" \
     "$repo/native/ContextCore/Sources/BoardWasm/Web.swift"; do
     echo 'struct View {}' >"$f"
@@ -293,6 +294,10 @@ session_once 27.1 && [ "$(cat "$sim/builds")" = clean ] && ok "a file removed bu
 echo 'options: {}' >>"$repo/native/project.yml"
 session_once 27.1 && [ "$(cat "$sim/builds")" = clean ] && ok "a project change builds clean again" || bad "a project change builds clean again ($(cat "$sim/builds"))"
 session_once 27.1 && [ "$(cat "$sim/builds")" = incremental ] && ok "and then incrementally again" || bad "and then incrementally again ($(cat "$sim/builds"))"
+# Bead context-grabber-bxdi: a file moved between ContextCore's modules changes only its manifest, not the file list.
+echo '// ChatWireKit takes ChatDecisionTapGuard.swift' >>"$repo/native/ContextCore/Package.swift"
+session_once 27.1 && [ "$(cat "$sim/builds")" = clean ] && ok "a move between ContextCore's modules builds clean again" || bad "a move between ContextCore's modules builds clean again ($(cat "$sim/builds"))"
+session_once 27.1 && [ "$(cat "$sim/builds")" = incremental ] && ok "and then incrementally again after the move" || bad "and then incrementally again after the move ($(cat "$sim/builds"))"
 
 # --- check ---
 for i in 1 2 3 4 5; do echo "int f$i(int x) { return x > 9 ? x : $([ "$i" = 1 ] || echo "f$((i - 1))")(x + 1); }"; done >"$tmp/five.c"
