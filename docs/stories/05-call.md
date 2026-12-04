@@ -1789,7 +1789,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1803:
 
 - **Summary:** A tap on the call's card opens the call screen
-- **Status:** implemented in [ec70a35c](https://github.com/idvorkin/context-grabber/commit/ec70a35c) (bead context-grabber-pdf5); verified by `just test` (host), `CallCardLinkTests` (the `callcard` link opens the call screen and never dials), `HomeStackTests` (from behind the timer, breathing, the card, Places, the Cockpit or the whiteboard, that screen closes and the call comes up), the Mac build and the simulator build; the tap on the card itself is untested until the phone
+- **Status:** implemented in [ec70a35c](https://github.com/idvorkin/context-grabber/commit/ec70a35c) and [73a4c900](https://github.com/idvorkin/context-grabber/commit/73a4c900) (the screen in front closes first) (bead context-grabber-pdf5); verified by `just test` (host), `CallCardLinkTests` (the `callcard` link opens the call screen and never dials), `HomeStackTests` (from behind the timer, breathing, the card, Places, the Cockpit or the whiteboard, that screen closes and the call comes up), the Mac build and the simulator build; the tap on the card itself is untested until the phone
 - **Issues:** bead context-grabber-pdf5 (carried from the React Native bead 3im; Larry for Igor, 2026-12-04)
 - **Spec:** [Native Live Activity](../superpowers/specs/2026-10-04-native-live-activity-design.md), *A call with Larry*
 

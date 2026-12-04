@@ -618,7 +618,7 @@ What the native rungs can and cannot see of the Live Activity (both screens and 
 
 | Change | Where it must be verified | How |
 |---|---|---|
-| The call on the card (stories 1801–1807): calling, live, muted, ended, a failed, cancelled or unanswered call clearing, a redial keeping the timer, who has the lock screen and who the island beside a counting timer or breathing, Hang up acting only on the card's own going call, a tap that never dials | Host | `LiveActivityCallTests`, `CallCardLinkTests` |
+| The call on the card (stories 1801–1807, 1809): calling, live, muted, ended, a failed, cancelled or unanswered call clearing, a redial keeping the timer, who has the lock screen and who the island beside a counting timer or breathing, Hang up acting only on the card's own going call, a tap that never dials and closes the screen in front first | Host | `LiveActivityCallTests`, `CallCardLinkTests`, `HomeStackTests` |
 | The call's card requested at the tap on Call and ended at the call's end, each accepted by iOS | Simulator | a call on the fake bridge, then the session log's `live_activity` lines with kind call |
 | The call's lock-screen card and island, Hang up from a locked phone, a tap opening the call screen with a timer still counting | Phone only | a call with the phone locked, then with a Gym Timer counting; `just pull-logs` |
 | What the card says for each phase, step, pause and finish; that it is pushed only at steps and pauses, not every second; the exact end of a step through pauses and the lead-in | Host | `GymTimerActivityContentTests`, `BreatheActivityContentTests`, `PhaseEndsAtTests` |
