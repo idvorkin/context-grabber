@@ -1390,7 +1390,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 
 - **Summary:** In playback, a tap on a stroke tells me what I was saying as I drew it
 - **Issues:** [#1139](https://github.com/idvorkin/context-grabber/issues/1139)
-- **Status:** not implemented; asks: bead context-grabber-3tdv (proposed, waiting on Igor's choice between keeping the words and keeping the sound, and where the sound is kept)
+- **Status:** not implemented; asks: bead context-grabber-3tdv (proposed, waiting on Igor's choice between keeping the words and keeping the sound, and where the sound is kept); the sound, kept on the device, is proposed in bead context-grabber-ng33 (stories 1372–1374), waiting on Igor's go
 - **Spec:** [Whiteboard with Claude](../superpowers/specs/2026-11-01-whiteboard-design.md), *Playing a board back, as Notability does*
 
 #### Use Case:
@@ -1403,6 +1403,101 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **Given:** a board I drew on while talking (with the mic open for the words, or recording for the sound)
 - **When:** I play it back and tap a stroke I drew as I talked
 - **Then:** playback jumps there and shows the line I was saying then, or plays the sound from that moment
+
+---
+
+### User Story 1372:
+
+- **Summary:** I record the room while I draw, with the time recorded showing
+- **Issues:** bead context-grabber-ng33 (Igor, 2026-11-22: "record voice while we draw and link it to the drawing so I get the voice with replay")
+- **Status:** not implemented; proposed, waiting on Igor's go (bead context-grabber-ng33)
+- **Spec:** [Whiteboard with Claude](../superpowers/specs/2026-11-01-whiteboard-design.md), *Playing a board back, as Notability does*, *With the sound (option 3)*
+
+#### Use Case:
+- **As someone** who talks while drawing, as in Notability
+- **I want to** record what I say while I draw on a board
+- **so that** playing the board back brings back what I said with the marks
+
+#### Acceptance Criteria:
+- **Scenario:** Record while drawing
+- **Given:** a board open on the iPad, its mic closed
+- **When:** I tap Record, draw and talk for a minute, then tap it again
+- **Then:** the button showed red with the time recorded while it ran, and the board keeps one recording about a minute long, on this device only
+
+- **Scenario:** The mic and Record take turns
+- **Given:** the board's mic is open
+- **When:** I tap Record
+- **Then:** the mic closes and the recording starts; opening the mic again stops the recording, keeping what it recorded
+
+- **Scenario:** A call stops the take
+- **Given:** a recording running
+- **When:** a call with Larry starts, a shake report opens, the app goes to the background, playback opens or I close the board
+- **Then:** the recording stops and keeps what it recorded, and the log names why; tapping Record again starts a new take
+
+---
+
+### User Story 1373:
+
+- **Summary:** I see a board's recordings and delete one
+- **Issues:** bead context-grabber-ng33
+- **Status:** not implemented; proposed, waiting on Igor's go (bead context-grabber-ng33)
+- **Spec:** [Whiteboard with Claude](../superpowers/specs/2026-11-01-whiteboard-design.md), *With the sound (option 3)*
+
+#### Use Case:
+- **As someone** who records the room, other voices included
+- **I want to** see each recording a board keeps and delete one
+- **so that** I keep only the sound I mean to keep
+
+#### Acceptance Criteria:
+- **Scenario:** Delete a recording
+- **Given:** a board with two recordings
+- **When:** I open *Recordings* from the board's menu and delete the first
+- **Then:** the list shows the other one, with when it began and how long it is, and playback plays only that one
+
+- **Scenario:** Deleting the board deletes its sound
+- **Given:** a board with a recording
+- **When:** I delete the board
+- **Then:** its recordings are gone from the device too
+
+- **Scenario:** A recording with no ink is kept
+- **Given:** a new board where I recorded but drew nothing
+- **When:** I close it
+- **Then:** the board stays in the list, and it has *Play*
+
+---
+
+### User Story 1374:
+
+- **Summary:** Playback plays the sound in step with the ink, and a tap on a stroke plays what I said as I drew it
+- **Issues:** bead context-grabber-ng33
+- **Status:** not implemented; proposed, waiting on Igor's go (bead context-grabber-ng33)
+- **Spec:** [Whiteboard with Claude](../superpowers/specs/2026-11-01-whiteboard-design.md), *With the sound (option 3)*
+
+#### Use Case:
+- **As someone** who drew while talking
+- **I want to** hear what I said as the ink draws again
+- **so that** the board brings back the thinking behind the marks, as Notability does
+
+#### Acceptance Criteria:
+- **Scenario:** The sound and the ink keep time
+- **Given:** a board where I drew three strokes ten seconds apart while recording
+- **When:** I play it back
+- **Then:** the sound plays from the start of the take and each stroke draws again as I am heard drawing it; the ten seconds between strokes are not shortened
+
+- **Scenario:** A tap plays from that stroke
+- **Given:** playback of that board
+- **When:** I tap the third stroke, skip 10 s back or drag the handle
+- **Then:** the ink and the sound both go to that moment together
+
+- **Scenario:** Speed
+- **Given:** playback at 1×
+- **When:** I step the speed to 1.5×
+- **Then:** the sound and the ink both play faster, the sound's pitch kept
+
+- **Scenario:** Silent where nothing was recorded
+- **Given:** a board with a minute's pause after the take ended, then more ink
+- **When:** playback passes the end of the take
+- **Then:** the sound stops, the pause plays as half a second, and the later ink draws in silence
 
 ---
 

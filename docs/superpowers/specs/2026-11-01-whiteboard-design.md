@@ -889,11 +889,27 @@ built; the words and the sound (options 2 and 3) wait for his choice below.
   moment it was said. In playback the line being said shows above the bar as the ink of that moment draws, and a tap on
   a stroke shows what he was saying as he drew it. The mic is still the one the board has today: open only with *Ask at my pauses*
   on, stopped by a call with Larry or a shake report, so words are kept only while it is open.
-- **With the sound (option 3):** a record button of its own, beside the mic, records the room while he draws, whether
-  *Ask at my pauses* is on or not, with the time recorded showing while it runs. Playback plays the sound with the ink, and a tap on
-  a stroke plays what was said as he drew it. A call with Larry, or a shake report, stops the recording as it stops the
-  mic, and he taps it again to go on. A board keeps a list of its recordings, each one deletable; deleting the board
-  deletes them.
+- **With the sound (option 3)** (proposed, bead context-grabber-ng33, stories 959 and 1372–1374; waiting on Igor's go,
+  with the defaults below already chosen so one answer covers them):
+  - **Record.** A record button of its own, beside the mic, records the room while he draws, whether *Ask at my
+    pauses* is on or not. While it records, the button is red and shows the time recorded, and iOS's orange dot shows.
+    Tapping it again stops the take. Each take is one recording.
+  - **The mic and Record take turns.** Recording and the board's open mic don't run together: tapping Record closes an
+    open mic, and opening the mic stops a recording. While it records, nothing he says goes to Larry as words.
+  - **What stops a take.** A call with Larry, a shake report, the app going to the background, opening playback and
+    closing the board each stop it, keeping what was recorded; he taps Record again to go on in a new take.
+  - **Where it is kept.** On the device that recorded it, beside the board: not in iCloud, so the iPhone doesn't play
+    what the iPad heard, and a reinstall loses it. Speech-quality sound, mono, about 14 MB an hour. Only the sound is
+    kept, not the words.
+  - **The recordings list.** The board's menu has *Recordings* once it has one: each take with when it began and how
+    long it is, each deletable. Deleting the board deletes its recordings. A board with a recording and no ink is kept
+    when closed, and has *Play*.
+  - **Playing it back.** *Play* plays the sound with the ink, in step. Inside a take time runs as it did, so the sound
+    is never cut; a pause over two seconds outside every take still plays as half a second. A tap on a stroke, 10 s
+    back or on, and the handle each move the sound with the ink; the speeds play the sound faster or slower, its pitch
+    kept. Where no take was running, playback is silent.
+  - **The log.** Starting and stopping a take, and playback's sound, are in the board's log with the microphone, the
+    length, the size and why a take stopped; never the sound itself.
 - **Nothing in playback goes to Larry.** The words and the sound stay out of the pictures, the board's log and the
   Cockpit unless a later change decides otherwise.
 - A board whose ink can't be read, or a board with no ink, has no *Play*.
@@ -907,6 +923,9 @@ built; the words and the sound (options 2 and 3) wait for his choice below.
    need to agree to.
 3. If the sound: kept on the device that recorded it, or sent through iCloud with the board? Through iCloud, the iPhone
    plays back what the iPad heard, at the cost of his iCloud storage and the upload; on the device, a reinstall loses it.
+   **Proposed (bead context-grabber-ng33, waiting on Igor's go): the sound, without the words, kept on the device; the
+   mic and Record taking turns.** Running both at once needs a change in BugKit first (its dictation owns the mic) and
+   is a later step.
 
 ## Trial on paper (removed 2026-11-07)
 

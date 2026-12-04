@@ -83,6 +83,8 @@ public struct BoardPlayback: Equatable, Sendable {
   public let shared: Int
   /// From the first stroke's start to the last one's end, as drawn, seconds.
   public let realSpan: TimeInterval
+  /// The recorded takes on the timeline (bead context-grabber-ng33, `BoardPlayback+Sound.swift`); empty for ink alone.
+  public internal(set) var clips: [Clip] = []
 
   public init(_ strokes: [Stroke]) {
     let order = strokes.indices.sorted {

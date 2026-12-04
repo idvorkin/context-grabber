@@ -107,3 +107,29 @@ Igor on the iPad, after the first playback: a 577-stroke, three-page board opene
   `BoardPlaybackOffScreenTests`); the player recomputes on each new frame and each scroll, logs `playback_offscreen`
   on a change, and a tap scrolls the stroke to the middle (`playback_go`). Code in `WhiteboardPlayback+Paper.swift`.
 - **Not built**: Larry's ghosts in playback (the other reading of "pre-written ghost"); they have no moment of their own.
+
+## Proposed: option 3, the sound (bead context-grabber-ng33, waiting on Igor's go)
+
+Defaults written into the spec so one go covers them: the sound alone (no kept words), kept on the device that
+recorded it (no CloudKit asset, no schema change), AAC mono at about 32 kbit/s, and the board mic and Record taking
+turns.
+
+| Capture | For | Against |
+|---|---|---|
+| A (proposed). Record runs its own `NoteDictation` through BugKit's public `providerFactory`, with a provider that recognizes nothing and writes the 16 kHz PCM16 it is handed to an AAC file | one PR here, no bug-kit change; BugKit's session, microphone picker and route handling reused | the mic and Record take turns: no words to Larry while recording |
+| B. A bug-kit change exposes Apple Speech's provider (internal today) or a tap, and a tee provider here feeds the file and recognition | the mic and Record together | a bug-kit PR, tag and bump first; about 1.5× the work |
+
+A second `AVAudioRecorder` beside BugKit's capture isn't safe: BugKit restores the session's category when dictation
+stops, under any other recorder.
+
+**Timeline (built on the parked branch, ContextCore, host tests `BoardPlaybackSoundTests`).** `BoardPlayback(strokes,
+recordings:)`: the stroke groups and the takes are busy spans, merged; inside a span time is real, a gap between spans
+over 2 s plays as 0.5 s. Each stroke starts where its moment maps, never before the previous stroke's end; each take is
+a clip on the timeline, and `sound(at:)` is the take and the offset to play at a moment. `BoardSoundSync` decides what
+the audio player does each tick: start a take at an offset, re-seek past 0.25 s of drift, stop outside every take.
+With no takes the timeline is the ink-only one, unchanged.
+
+**Still to build (app):** the record button and its timer, the write-only provider and its AAC file beside the board,
+a device-side list of takes, the recordings list and delete, the store's delete and keep-on-close, the stops (call,
+report, background, playback, close), an `AVAudioPlayer` with its rate on driven from playback's tick, and the log's
+`record_start`, `record_stop`, `playback_sound`. The UI test that taps Record goes on `scripts/native/mic-tests.txt`.
