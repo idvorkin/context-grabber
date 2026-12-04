@@ -187,13 +187,9 @@ final class AskDraftUITests: XCTestCase {
     if confirm.waitForExistence(timeout: 1) { confirm.tap() }
     let deadline = ContinuousClock.now + .milliseconds(1500)
     var taps = 0
-    var dimmed = false
-    let dim = app.descendants(matching: .any).matching(
-      NSPredicate(format: "identifier == %@ AND value == %@", "decision-card-\(second)", "Tap too soon"))
     while ContinuousClock.now < deadline {
       spot.tap()
       taps += 1
-      if !dimmed { dimmed = dim.count > 0 }
     }
     Thread.sleep(forTimeInterval: guardSeconds + 1)
     let sent = try answers(cockpit)
@@ -207,8 +203,10 @@ final class AskDraftUITests: XCTestCase {
       return
     }
     XCTAssertEqual(sent, [], "a tap during the swap sent a request (\(taps) taps)")
-    XCTAssertTrue(dimmed, "a refused tap dimmed the card (\(taps) taps)")
-    XCTAssertTrue(card(app, second).waitForExistence(timeout: 15), app.debugDescription)
+    let shown = card(app, second)
+    XCTAssertTrue(shown.waitForExistence(timeout: 15), app.debugDescription)
+    let refused = shown.value as? String ?? ""
+    XCTAssertTrue(refused.hasPrefix("Taps too soon: "), "a refused tap dimmed the card (\(taps) taps): \(refused)")
     try answerSecond(app, cockpit)
   }
 

@@ -4138,7 +4138,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1763:
 
 - **Summary:** A tap aimed at the last decision never answers the one that replaced it
-- **Status:** implemented in [322f2fea8](https://github.com/idvorkin/context-grabber/commit/322f2fea8), [b538a3433](https://github.com/idvorkin/context-grabber/commit/b538a3433) and [fb88f32d](https://github.com/idvorkin/context-grabber/commit/fb88f32d). Three `ChatDecisionTapGuardTests` passed on the host (rung 1), covering immediate, boundary and later taps plus the simulator override rules. The original `AskDraftUITests.testATapAsTheDecisionSwapsSendsNothing` ran on iPhone and iPad (rung 2) with the window stretched to 3 s. With the guard off, it sent an answer for the new decision on both tries. The exact request assertions, including the zero-window control in [f5446938](https://github.com/idvorkin/context-grabber/commit/f5446938), await a simulator run. No test checks the `decision_tap_too_soon` event. Keying the window to a new decision in a card's place, and the dim and haptic on an ignored tap (Larry, 2026-12-03), add `ChatDecisionTapGuardTests`' same-decision and new-decision cases (rung 1) and `AskDraftUITests.testAnOptionAnswersAtOnceAfterBackFromItsChat` plus the swap test's dim check, which await a simulator run. The real alert tap and phone are pending
+- **Status:** implemented in [322f2fea8](https://github.com/idvorkin/context-grabber/commit/322f2fea8), [b538a3433](https://github.com/idvorkin/context-grabber/commit/b538a3433) , [fb88f32d](https://github.com/idvorkin/context-grabber/commit/fb88f32d) and [6a2da70a](https://github.com/idvorkin/context-grabber/commit/6a2da70a). Three `ChatDecisionTapGuardTests` passed on the host (rung 1), covering immediate, boundary and later taps plus the simulator override rules. The original `AskDraftUITests.testATapAsTheDecisionSwapsSendsNothing` ran on iPhone and iPad (rung 2) with the window stretched to 3 s. With the guard off, it sent an answer for the new decision on both tries. The exact request assertions, including the zero-window control in [f5446938](https://github.com/idvorkin/context-grabber/commit/f5446938), await a simulator run. No test checks the `decision_tap_too_soon` event. The dim and haptic on an ignored tap (Larry, 2026-12-03) add the swap test's check of the card's refused-tap count, which awaits a simulator run; keying the window to a new decision in a card's place is story 1764. The real alert tap and phone are pending
 - **Issues:** context-grabber-rr2y
 - **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 
@@ -4154,10 +4154,23 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Then:** nothing is sent for either decision, the card's buttons dim a moment (with a light haptic where the device has one), the session log says the tap came too soon, and a tap after that answers the new decision as usual
 - **And:** opening *Other…*, opening a menu or prompt, folding, expanding context, and using the mic all work immediately, as do the board popup's buttons
 
+### User Story 1764:
+
+- **Summary:** The same decision's card coming back answers a tap at once
+- **Status:** implemented in [6a2da70a](https://github.com/idvorkin/context-grabber/commit/6a2da70a). `ChatDecisionTapGuardTests`' `testTheSameDecisionAppearingAgainStartsNoWindow`, `testAnotherDecisionInThePlaceStartsAWindow` and `testANewPlaceStartsAWindowForADecisionShownElsewhere` passed on the host (rung 1). `AskDraftUITests.testAnOptionAnswersAtOnceAfterBackFromItsChat` awaits a simulator run; the phone is pending
+- **Issues:** context-grabber-rr2y
+- **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
+
+#### Use Case:
+- **As** Igor, coming back to a decision I have already seen
+- **I want to** its options to answer my first tap
+- **so that** the guard against a swapped decision (story 1763) never drops a tap on one that didn't change (Larry, 2026-12-03)
+
+#### Acceptance Criteria:
 - **Scenario:** The same decision's card comes back
 - **Given:** a decision's card that has been on screen for a while
 - **When:** it shows again in the same place, after Back from its chat, a scroll on *Decisions* or an unfold, and Igor taps an option
-- **Then:** the tap answers it at once: only a decision new to the card's place, or a screen opening on it, starts the wait (Larry, 2026-12-03)
+- **Then:** the tap answers it at once: only a decision new to the card's place, or a screen opening on it, starts the wait
 
 ### User Story 1715:
 

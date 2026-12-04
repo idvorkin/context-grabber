@@ -179,7 +179,7 @@ struct ChatDecisionCard: View {
     .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("decision-card-\(ask.id)")
-    .accessibilityValue(dimmed ? "Tap too soon" : "")
+    .accessibilityValue(refusals > 0 ? "Taps too soon: \(refusals)" : "")
     .sensoryFeedback(.impact(weight: .light), trigger: refusals)
     .task(id: refusals) {
       guard dimmed else { return }
