@@ -123,7 +123,7 @@ From the tap on Call until the call ends, the card is the call's (bead `context-
 - **Box breathing, a paused or finished timer, or no card at all** gives way to the call. When the call ends,
   the card of anything still running comes back as it is now.
 
-**With CallKit on** (the setting from bead `context-grabber-6rkw`), iOS shows its own call bar and lock-screen
+**With *Use the iPhone's call screen* on** (the setting from bead `context-grabber-6rkw`), iOS shows its own call bar and lock-screen
 controls, so the app shows no call card of its own: never two.
 
 ### When it goes away

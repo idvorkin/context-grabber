@@ -1990,6 +1990,106 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+### User Story 1814:
+
+- **Summary:** A call with Larry can be an iPhone call
+- **Status:** not implemented
+- **Issues:** bead context-grabber-6rkw (carried from the React Native bead 82y; Larry for Igor, 2026-12-04: off by default until Igor tries it)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
+
+#### Use Case:
+- **As Igor,** calling Larry from my iPhone
+- **I want** to choose to have calls with Larry look and act like phone calls
+- **so that** I can see and end them where I end any call, on the lock screen, in the car and on my watch
+
+#### Acceptance Criteria:
+- **Scenario:** The switch is on
+- **Given:** *Use the iPhone's call screen* is on in Settings
+- **When:** I call Larry and lock the phone
+- **Then:** the green call bar shows while the call runs, the lock screen shows the iPhone's call screen with *Larry*, and no call card of the app's appears
+
+---
+
+### User Story 1815:
+
+- **Summary:** End and Mute on the iPhone's call screen end and mute the call
+- **Status:** not implemented
+- **Issues:** bead context-grabber-6rkw (carried from the React Native bead 82y; Larry for Igor, 2026-12-04: off by default until Igor tries it)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
+
+#### Use Case:
+- **As Igor,** calling Larry from my iPhone
+- **I want** the iPhone's End and Mute to work on a call with Larry
+- **so that** I don't have to open the app to hang up or mute
+
+#### Acceptance Criteria:
+- **Scenario:** Ending from the iPhone's call screen
+- **Given:** a call with Larry is running with the switch on
+- **When:** I tap End (or Mute) on the lock screen, in the car or on my watch
+- **Then:** the call ends (or mutes) as the call screen's Hang up (or mute) would
+
+---
+
+### User Story 1816:
+
+- **Summary:** A phone call puts Larry on hold, and he comes back after
+- **Status:** not implemented
+- **Issues:** bead context-grabber-6rkw (carried from the React Native bead 82y; Larry for Igor, 2026-12-04: off by default until Igor tries it)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
+
+#### Use Case:
+- **As Igor,** calling Larry from my iPhone
+- **I want** a phone call to take over cleanly, and Larry to wait
+- **so that** I never miss a real call, and Larry is still there when I'm done
+
+#### Acceptance Criteria:
+- **Scenario:** Answering a phone call
+- **Given:** a call with Larry is running with the switch on
+- **When:** a phone call arrives, I answer it, and later hang it up
+- **Then:** Larry is on hold while I'm on the phone call (nothing sent, nothing played, *On hold* on the call screen), and the call with Larry carries on when the phone call ends
+
+---
+
+### User Story 1817:
+
+- **Summary:** Calls with Larry stay out of Recents
+- **Status:** not implemented
+- **Issues:** bead context-grabber-6rkw (carried from the React Native bead 82y; Larry for Igor, 2026-12-04: off by default until Igor tries it)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
+
+#### Use Case:
+- **As Igor,** calling Larry from my iPhone
+- **I want** calls with Larry to stay out of the Phone app's Recents
+- **so that** my call history stays about people
+
+#### Acceptance Criteria:
+- **Scenario:** Looking at Recents
+- **Given:** I've called Larry with the switch on
+- **When:** I open Recents in the Phone app
+- **Then:** no call with Larry is listed
+
+---
+
+### User Story 1818:
+
+- **Summary:** The switch is off by default and changes the next call
+- **Status:** not implemented
+- **Issues:** bead context-grabber-6rkw (carried from the React Native bead 82y; Larry for Igor, 2026-12-04: off by default until Igor tries it)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
+
+#### Use Case:
+- **As Igor,** calling Larry from my iPhone
+- **I want** calls to stay as they are until I turn this on, and a change to apply from the next call
+- **so that** nothing changes under me mid-call
+
+#### Acceptance Criteria:
+- **Scenario:** Switching it
+- **Given:** the switch is off, as it is at first
+- **When:** I turn it on during a call, then end that call and call again
+- **Then:** the running call keeps the way it started, and the next call is an iPhone call
+
+---
+
 ### User Story 1820:
 
 - **Summary:** Setting the phone's clock never moves the reconnect deadline
