@@ -128,8 +128,11 @@ final class ChatThreadPiecesUITests: XCTestCase {
   /// Scrolls until the whole row is on screen and clear of the floating buttons. `isHittable` is true while only a sliver
   /// of a row shows, and a press at its centre then lands off the screen (#1577: a shorter list left this row at y 864
   /// of 874, and its long press opened the thread instead of the menu).
+  /// The bottom is the floating buttons' top where they show (bead context-grabber-46no: on the iPad the list's last row
+  /// ended at 1114, clear of the buttons at 1118 but past an iPhone-sized 100-point margin, and can't scroll higher).
   private func reveal(_ row: XCUIElement, in app: XCUIApplication) {
-    let bottom = app.windows.firstMatch.frame.maxY - 100
+    let buttons = app.otherElements["chat-new-bar"]
+    let bottom = buttons.exists ? buttons.frame.minY : app.windows.firstMatch.frame.maxY - 100
     for _ in 0..<8 where !row.isHittable || row.frame.maxY > bottom { app.swipeUp() }
     XCTAssertLessThanOrEqual(row.frame.maxY, bottom, "the row is on screen: \(row.frame)")
   }
