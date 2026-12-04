@@ -147,7 +147,7 @@ final class ChatReadClockTests: XCTestCase {
     let read = cache.answered(watch.1, status: 200, etag: "e1", decoded: m1)?.rows
     XCTAssertEqual(read, m1)
     var landed = false
-    let got = clock.watchList(watch.0, read: m1, shown: m0) {
+    let got = ChatReadClock.watchList(clock.finish(watch.0), read: m1, shown: m0) {
       landed = true
       return $0
     }
@@ -163,12 +163,12 @@ final class ChatReadClockTests: XCTestCase {
     let newer = clock.start(at: at(20))
     XCTAssertEqual(clock.finish(newer), .lands)
     XCTAssertEqual(
-      clock.watchList(watch, read: m1, shown: m2) { _ in
+      ChatReadClock.watchList(clock.finish(watch), read: m1, shown: m2) { _ in
         XCTFail("lands nothing")
         return []
       }, m2)
     let next = clock.start(at: at(30))
-    XCTAssertEqual(clock.watchList(next, read: m1, shown: m2) { $0 }, m1)
+    XCTAssertEqual(ChatReadClock.watchList(clock.finish(next), read: m1, shown: m2) { $0 }, m1)
     XCTAssertEqual(clock.readAt, at(30))
   }
 }

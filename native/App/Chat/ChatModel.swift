@@ -370,7 +370,7 @@ final class ChatModel: ObservableObject {
       return nil
     }
     // In the order of the phone's own reads, so the watch never gets an older list than the phone has (story 2001).
-    return listOrder.watchList(ticket, read: rows, shown: threads) { landed in
+    return ChatReadClock.watchList(listOrder.finish(ticket), read: rows, shown: threads) { landed in
       threads = shown(landed)
       listReadLanded()
       return threads

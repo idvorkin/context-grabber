@@ -5437,7 +5437,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2026:
 
 - **Summary:** A failed newer read doesn't give the watch an old list
-- **Status:** built in 8b67e256; the watch's answer host-tested through the phone's read order and list cache together (ChatReadClockTests, the three reads in order); the network read itself not tested, and the overlapping reads not yet seen in the app
+- **Status:** built in 8b67e256 and 119982ab, the watch's list published only after the read order is settled in the review fix after it; the watch's answer host-tested through the phone's read order and list cache together (ChatReadClockTests, the three reads in order); the network read itself not tested, and the overlapping reads not yet seen in the app
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 - **Issues:** bead context-grabber-zzri
 
