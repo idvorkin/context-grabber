@@ -54,6 +54,12 @@ struct AskView: View {
   let answer: (WatchAsk, WatchOption) async -> Void
   let retry: () async -> Void
   var decisions: () -> Void = {}
+  /// Story 1766: the screen shows this ask's options, and whether a tap on one may answer it now.
+  var shown: (String) -> Void = { _ in }
+  var acceptsTap: (String) -> Bool = { _ in true }
+  /// Taps ignored on this screen: each dims the options briefly and taps the wrist.
+  @State private var refusals = 0
+  @State private var dimmed = false
 
   var body: some View {
     List {
@@ -80,6 +86,11 @@ struct AskView: View {
         }
         ForEach(ask.options) { option in
           Button {
+            guard acceptsTap(ask.id) else {
+              dimmed = true
+              refusals += 1
+              return
+            }
             Task { await answer(ask, option) }
           } label: {
             VStack(alignment: .leading, spacing: 1) {
@@ -88,6 +99,7 @@ struct AskView: View {
             }
           }
           .disabled(screen.sending)
+          .opacity(dimmed ? 0.4 : 1)
           .accessibilityIdentifier("watch-option-\(option.key)")
         }
         if ask.hasOwnAnswer {
@@ -99,6 +111,16 @@ struct AskView: View {
       }
     }
     .navigationTitle("Decision")
+    // Story 1766: the moment starts when a decision's options appear, here or when a read swaps them in.
+    .onChange(of: screen.ask?.id, initial: true) { _, id in
+      if let id { shown(id) }
+    }
+    .sensoryFeedback(.impact(weight: .light), trigger: refusals)
+    .task(id: refusals) {
+      guard dimmed else { return }
+      try? await Task.sleep(for: .milliseconds(300))
+      if !Task.isCancelled { dimmed = false }
+    }
   }
 }
 

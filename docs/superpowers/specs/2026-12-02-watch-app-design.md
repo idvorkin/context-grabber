@@ -142,6 +142,13 @@ An ask that is no longer open says so, shows its recorded answer when the Cockpi
 the ask can't be read either way, the watch shows the same "Can't reach…" line as *Neither way* below and offers *Retry*
 for the same ask.
 
+A tap can't answer a decision that has only just appeared under the finger. When a tapped alert puts a different
+decision on the ask screen, its options ignore taps for the first 0.6 seconds, as on the iPhone
+([Decision cards](2026-11-14-chat-decision-cards-design.md)): a tap aimed at the decision that was there answers
+nothing. A tap ignored that way is never silent: the options dim briefly and the watch gives a light tap on the wrist,
+so Igor knows to tap again, and the next tap after the moment answers. The same decision coming back to the screen
+(opened again from *Decisions*, or the same alert tapped again) shows its options ready at once.
+
 ## How the watch reaches the Cockpit
 
 **First release: through the iPhone.** The watch uses Grabber on the nearby iPhone (Bluetooth or the same Wi-Fi)
@@ -209,6 +216,7 @@ and to fall back to the iPhone when it isn't.
 - An answer that may have got through never goes the other way by itself; the watch reads the ask again.
 - An answer that is refused, already given elsewhere, or for a changed ask says so; none is sent later by itself.
 - Tapping a mirrored "New decision" notification opens that ask on the watch, with no other screen first.
+- A tap in the first 0.6 seconds after a different decision appears on the ask screen answers nothing; the options dim and the wrist gets a light tap; a tap after that answers. The same decision coming back is ready at once.
 - Tapping one for an ask no longer open shows its recorded answer when the Cockpit has one, and *Decisions*; one that can't be read offers *Retry*.
 
 ## Stories

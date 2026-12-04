@@ -7,6 +7,7 @@ let chatWireSources = [
   "Chat/ChatSiteNames.swift", "Chat/ChatBubbleLinks.swift", "Chat/ChatCockpitLink.swift",
   "Cockpit/CockpitAddress.swift", "Archive/ArchiveRecord.swift", "Chat/AppBuild.swift", "Platform/FoundationLite.swift",
   "Platform/FoundationLiteShims.swift", "Chat/ChatSpeaker.swift", "Chat/ChatThreadChip.swift",
+  "Chat/ChatDecisionTapGuard.swift",
 ]
 
 // BoardCore's: the whole Whiteboard directory, new files included, and the CoreGraphics stand-ins it needs on Linux.

@@ -4322,6 +4322,42 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I tap it on the watch
 - **Then:** Grabber opens on the watch directly on that ask, with its options, with no other screen first
 
+### User Story 1766:
+
+- **Summary:** On the watch, a tap aimed at the last decision never answers the one a tapped alert put in its place
+- **Status:** implemented in [8cfdf8db](https://github.com/idvorkin/context-grabber/commit/8cfdf8db); `WatchTapGuardTests` passed on the host (rung 1) and the watch app builds for the watchOS simulator; the swap under a finger needs Igor's wrist (an alert can't be tapped on a watch simulator from the command line)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** context-grabber-sczt
+
+#### Use Case:
+- **As** Igor, about to tap an option on a decision on my watch
+- **I want to** a tap that lands just as a tapped alert puts another decision on the screen to do nothing, and to feel that it did nothing
+- **so that** one tap never records a decision I didn't see, as on the iPhone (story 1763)
+
+#### Acceptance Criteria:
+- **Scenario:** A tapped alert swaps the decision under my finger
+- **Given:** a decision's options on my watch
+- **When:** I tap a "New decision" alert for another decision, and my tap on an option lands within 0.6 seconds of the new decision appearing
+- **Then:** nothing is answered, the options dim briefly and my wrist gets a light tap, and a tap on the new decision's option after that moment answers it
+
+### User Story 1771:
+
+- **Summary:** On the watch, a decision that comes back to the ask screen answers the first tap
+- **Status:** implemented in [8cfdf8db](https://github.com/idvorkin/context-grabber/commit/8cfdf8db); `WatchTapGuardTests.testTheSameDecisionComingBackIsReadyAtOnce` passed on the host (rung 1)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** context-grabber-sczt
+
+#### Use Case:
+- **As** Igor, opening a decision on my watch that I've already seen there
+- **I want to** its options to answer my first tap
+- **so that** the guard against a swapped decision (story 1766) never drops a tap on one that didn't change
+
+#### Acceptance Criteria:
+- **Scenario:** The same decision comes back
+- **Given:** a decision I last saw on the watch's ask screen
+- **When:** it opens on that screen again, from *Decisions* or its alert
+- **Then:** its options answer the first tap, with no wait
+
 ### User Story 1723:
 
 - **Summary:** Installing Grabber on the iPhone puts it on the watch
