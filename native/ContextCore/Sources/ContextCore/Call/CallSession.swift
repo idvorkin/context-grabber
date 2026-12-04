@@ -114,7 +114,7 @@ public protocol CallScheduler: AnyObject {
   /// Milliseconds; the app uses the wall clock.
   var now: Double { get }
   /// Bead context-grabber-4016: milliseconds on a clock that counts through sleep and never jumps when the wall clock
-  /// is set (`CallElapsedClock` in the app). `after`'s delays are on this clock.
+  /// is set (`CallElapsedClock` in the app). `after`'s timers may fire late, so deadline checks re-read this clock.
   var elapsed: Double { get }
   func after(_ ms: Double, _ block: @escaping () -> Void) -> CallTimer
 }
