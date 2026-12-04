@@ -83,12 +83,12 @@ final class ChatTests: XCTestCase {
     XCTAssertEqual(ChatWire.encode("with space"), "with%20space")
   }
 
-  func testAnImageIsUploadedAsItsRawBytes() throws {
+  func testAnImageUploadRequestNamesItsEndpointAndType() throws {
     let png = TestImages.png
     let request = try ChatSend.uploadRequest(image: png, cockpit: cockpit)
     XCTAssertEqual(request.url?.absoluteString, "\(cockpit)/attachments")
     XCTAssertEqual(request.httpMethod, "POST")
-    XCTAssertEqual(request.httpBody, png)
+    XCTAssertNil(request.httpBody)
     #if canImport(ImageIO)
       // The type is ImageIO's reading of the bytes; Linux has none, so it is the Mac's to say.
       XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "image/png")
@@ -195,7 +195,8 @@ final class ChatTests: XCTestCase {
     let report = await sender.sendWaiting { _, _ in }
     let sent = await bodies.all
     XCTAssertEqual(sent, [.bytes(png)])
-    XCTAssertTrue(report.retry?.contains(ChatSend.redirected) == true, report.retry ?? "no retry")
+    XCTAssertEqual(
+      report.retry, "image upload: the Cockpit's address pointed the upload elsewhere; not followed (HTTP 307)")
     XCTAssertEqual(store.item("photo-0002")?.status, .waiting)
   }
 

@@ -1,8 +1,3 @@
-//  Stories 1772, 1773 (context-grabber-vdhu) against a real HTTP server and URLSession: what sending a 100 MB file
-//  costs in memory, a redirect not followed, a missing file. Skipped unless GRABBER_UPLOAD_SERVER names a local
-//  stand-in for the Cockpit that answers POST /attachments, POST /chat, and 307 to any POST under /redirect/. By hand:
-//  GRABBER_UPLOAD_SERVER=http://127.0.0.1:8799 ../../scripts/native/host-lane.sh run swift test --filter InboxUploadLive
-
 #if canImport(Darwin)
   import Darwin
   import Foundation
@@ -11,75 +6,86 @@
   @testable import ContextCore
 
   final class InboxUploadLiveTests: XCTestCase {
-    private func server() throws -> String {
-      guard let server = ProcessInfo.processInfo.environment["GRABBER_UPLOAD_SERVER"], !server.isEmpty else {
-        throw XCTSkip("GRABBER_UPLOAD_SERVER names no server")
+    func testFileAndWhiteboardPictureUploadsStopAtTheRedirect() async throws {
+      let server = try UploadServer()
+      let redirectingCockpit = server.base.appendingPathComponent("redirect").absoluteString
+      let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      defer { try? FileManager.default.removeItem(at: file) }
+      let bytes = Data("private file".utf8)
+      try bytes.write(to: file)
+      let request = try ChatSend.uploadRequest(fileNamed: "a.bin", cockpit: redirectingCockpit)
+      let (_, fileResponse) = try await InboxSender.urlSessionUpload(request, .file(file))
+      let picture = TestImages.png
+      let (_, pictureResponse) = try await InboxSender.urlSessionUploadImage(picture, cockpit: redirectingCockpit)
+      for response in [fileResponse, pictureResponse] {
+        let http = try XCTUnwrap(response as? HTTPURLResponse)
+        XCTAssertEqual(http.statusCode, 307)
+        XCTAssertEqual(
+          http.value(forHTTPHeaderField: "Location"), server.base.appendingPathComponent("landed").absoluteString)
       }
-      return server
-    }
-
-    func testARedirectedUploadIsAnsweredAsItselfAndNotFollowed() async throws {
-      let server = try server()
-      let base = try XCTUnwrap(URL(string: server))
-      let request = try ChatSend.uploadRequest(
-        fileNamed: "a.bin", cockpit: base.appendingPathComponent("redirect").absoluteString)
-      let (_, response) = try await InboxSender.urlSessionUpload(request, .bytes(Data("abc".utf8)))
-      XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 307)
+      let posts = try await server.posts()
+      XCTAssertEqual(posts.map(\.path), ["/redirect/attachments", "/redirect/attachments"])
+      XCTAssertEqual(posts.map(\.bytes), [bytes.count, picture.count])
     }
 
     func testAMissingFileThrowsBeforeAnythingIsSent() async throws {
-      let request = try ChatSend.uploadRequest(fileNamed: "gone.bin", cockpit: try server())
+      let server = try UploadServer()
+      let request = try ChatSend.uploadRequest(fileNamed: "gone.bin", cockpit: server.base.absoluteString)
       let gone = FileManager.default.temporaryDirectory.appendingPathComponent("gone-\(UUID().uuidString).bin")
       do {
         _ = try await InboxSender.urlSessionUpload(request, .file(gone))
         XCTFail("an upload from no file should throw")
-      } catch {}
+      } catch let error as CocoaError {
+        XCTAssertEqual(error.code, .fileReadNoSuchFile)
+      }
+      let posts = try await server.posts()
+      XCTAssertTrue(posts.isEmpty)
     }
 
     func testSendingA100MBFile() async throws {
-      let server = try server()
+      let server = try UploadServer()
       let dir = FileManager.default.temporaryDirectory.appendingPathComponent("upload-memory-\(UUID().uuidString)")
       defer { try? FileManager.default.removeItem(at: dir) }
       try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
       let source = dir.appendingPathComponent("big.bin")
-      FileManager.default.createFile(atPath: source.path, contents: nil)
+      try Data().write(to: source)
       let handle = try FileHandle(forWritingTo: source)
       let chunk = Data(repeating: 7, count: 1 << 20)
-      for _ in 0..<100 { handle.write(chunk) }
+      for _ in 0..<100 { try handle.write(contentsOf: chunk) }
       try handle.close()
       let store = InboxStore(directory: dir.appendingPathComponent("Inbox"))
-      try store.add(InboxItem(kind: .file, sharedAt: 1, fileName: "big.bin"), copying: source)
+      let item = try store.add(InboxItem(kind: .file, sharedAt: 1, fileName: "big file.bin"), copying: source)
 
-      let sender = InboxSender(store: store, cockpit: server, upload: InboxSender.urlSessionUpload) {
-        try await URLSession.shared.data(for: $0)
-      }
-      let peak = Peak()
-      let before = Peak.footprint()
+      let sender = InboxSender(
+        store: store, cockpit: server.base.absoluteString, upload: InboxSender.urlSessionUpload,
+        transport: { try await URLSession.shared.data(for: $0) })
+      let baseline = try XCTUnwrap(Self.footprint())
       let sampler = Task.detached {
-        while !Task.isCancelled { peak.see(); try? await Task.sleep(for: .milliseconds(2)) }
+        var peak: Int?
+        while !Task.isCancelled {
+          if let sample = Self.footprint() { peak = max(peak ?? sample, sample) }
+          try? await Task.sleep(for: .milliseconds(2))
+        }
+        return peak
       }
       let report = await sender.sendWaiting { _, _ in }
       sampler.cancel()
-      XCTAssertEqual(report.sent.count, 1, "the server took the file and the message")
-      let grew = (peak.max - before) / (1 << 20)
-      let line =
-        "UPLOAD-MEMORY: footprint before \(before / (1 << 20)) MB, peak \(peak.max / (1 << 20)) MB, grew \(grew) MB\n"
-      FileHandle.standardError.write(Data(line.utf8))
-    }
-  }
+      let peak = await sampler.value
+      let growth = try XCTUnwrap(peak) - baseline
+      XCTAssertEqual(report.sent, [item.id])
+      XCTAssertLessThan(growth, 32 * (1 << 20), "100 MB upload grew footprint by \(growth / (1 << 20)) MB")
 
-  private final class Peak: @unchecked Sendable {
-    private let lock = NSLock()
-    private(set) var max: Int = 0
-
-    func see() {
-      let now = Self.footprint()
-      lock.lock()
-      if now > max { max = now }
-      lock.unlock()
+      let posts = try await server.posts()
+      XCTAssertEqual(posts.map(\.path), ["/attachments", "/chat"])
+      let upload = try XCTUnwrap(posts.first)
+      XCTAssertEqual(upload.bytes, 100 * (1 << 20))
+      XCTAssertEqual(upload.contentLength, 100 * (1 << 20))
+      XCTAssertEqual(upload.name, "big%20file.bin")
+      XCTAssertEqual(upload.sha256, "5c48ae9185093e004dd7f59b80c7b0fad977e7a52169d44e535402b390805645")
+      XCTAssertEqual(posts.last?.attachments, ["2026-12-03/0123456789abcdef.bin"])
     }
 
-    static func footprint() -> Int {
+    private static func footprint() -> Int? {
       var info = task_vm_info_data_t()
       var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
       let result = withUnsafeMutablePointer(to: &info) {
@@ -87,7 +93,45 @@
           task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
         }
       }
-      return result == KERN_SUCCESS ? Int(info.phys_footprint) : 0
+      return result == KERN_SUCCESS ? Int(info.phys_footprint) : nil
+    }
+  }
+
+  private final class UploadServer {
+    struct Post: Decodable {
+      let path: String
+      let bytes: Int
+      let contentLength: Int
+      let name: String?
+      let sha256: String
+      let attachments: [String]?
+    }
+
+    let base: URL
+    private let process = Process()
+
+    init() throws {
+      let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .appendingPathComponent("Fixtures/inbox-upload-server.py")
+      let output = Pipe()
+      process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+      process.arguments = ["python3", fixture.path]
+      process.standardOutput = output
+      try process.run()
+      let ready = String(decoding: output.fileHandleForReading.availableData, as: UTF8.self)
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+      let port = try XCTUnwrap(Int(ready), "the upload fixture did not publish its port")
+      base = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)"))
+    }
+
+    deinit {
+      if process.isRunning { process.terminate() }
+      process.waitUntilExit()
+    }
+
+    func posts() async throws -> [Post] {
+      let (data, _) = try await URLSession.shared.data(from: base.appendingPathComponent("observed"))
+      return try JSONDecoder().decode([Post].self, from: data)
     }
   }
 #endif

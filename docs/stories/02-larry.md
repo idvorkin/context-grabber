@@ -4806,7 +4806,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1772:
 
 - **Summary:** Sending a big file to Larry doesn't need the phone's memory for the whole file
-- **Status:** native app only: implemented in [aa142ccfb](https://github.com/idvorkin/context-grabber/commit/aa142ccfb); verified by `InboxUploadLiveTests` (host, a real server and URLSession: a 100 MB file grew memory 1–2 MB, 111–115 MB before; a missing file throws before sending) and `ChatFileTests` (host: the request carries no bytes, a file gone mid-upload is refused as unreadable); a big share on the phone still for Igor
+- **Status:** native app only: implemented in [5c41041e](https://github.com/idvorkin/context-grabber/commit/5c41041e); host coverage in `InboxUploadLiveTests` (real server and URLSession: bytes, filename, message attachment and memory bound) and `ChatFileTests` (the file body comes from disk); a big share on the phone still for Igor
 - **Issues:** context-grabber-vdhu
 - **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
 
@@ -4821,17 +4821,13 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** the app sends it
 - **Then:** the Cockpit gets the whole file under its name, the message carries it, and the app's memory rises by
   only a small part of the file's size
-- **Scenario:** The file is gone
-- **Given:** a waiting file the phone no longer has
-- **When:** the app sends
-- **Then:** it is refused as *could not be read from this phone*, no message goes, and the items behind it still go
 
 ---
 
 ### User Story 1773:
 
 - **Summary:** An upload the Cockpit's address points elsewhere is never sent there
-- **Status:** native app only: implemented in [aa142ccfb](https://github.com/idvorkin/context-grabber/commit/aa142ccfb); verified by `InboxUploadLiveTests` (host, a real server and URLSession: a 307 is answered as itself, not followed) and `ChatFileTests`, `ChatTests` (host: a redirected file or picture waits, nothing lost, no message posted)
+- **Status:** native app only: implemented in [5c41041e](https://github.com/idvorkin/context-grabber/commit/5c41041e) and extended to whiteboard handoffs in review; host coverage in `InboxUploadLiveTests` (the file and whiteboard picture uploads stop at the 307) and `ChatFileTests`, `ChatTests` (a redirected Inbox file or picture waits with nothing lost and no message posted)
 - **Issues:** context-grabber-vdhu
 - **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
 
@@ -4842,10 +4838,30 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 #### Acceptance Criteria:
 - **Scenario:** The upload is redirected
-- **Given:** a waiting file or picture
+- **Given:** an Inbox file or picture waiting to send, or a whiteboard picture being handed to Larry
 - **When:** the Cockpit's address answers its upload by pointing to another address
-- **Then:** nothing is sent to that address, the item stays **Not sent yet** with nothing lost, and the log names the
-  answer
+- **Then:** nothing is sent to that address and no message is posted. An Inbox item stays **Not sent yet** with
+  nothing lost, and the log names the answer.
+
+---
+
+### User Story 1774:
+
+- **Summary:** A missing Inbox file is refused as unreadable
+- **Status:** native app only: implemented in [5c41041e](https://github.com/idvorkin/context-grabber/commit/5c41041e) and corrected in review; host coverage in `InboxUploadLiveTests` (a missing file makes no request) and `ChatFileTests` (an upload reply arrives after its file disappears or its item is deleted)
+- **Issues:** context-grabber-vdhu
+- **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
+
+#### Use Case:
+- **As** Larry's client sending a file from the Inbox
+- **I want** the app to tell me when it can no longer read the file
+- **so that** I can pick the file again and the items behind it can still go
+
+#### Acceptance Criteria:
+- **Scenario:** A waiting file no longer exists
+- **Given:** an Inbox item whose file is missing before or during an upload
+- **When:** the app tries to send the item
+- **Then:** it is refused as *could not be read from this phone*, no message goes, and the items behind it still go
 
 ---
 

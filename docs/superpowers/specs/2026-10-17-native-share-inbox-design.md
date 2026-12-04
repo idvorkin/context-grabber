@@ -76,11 +76,13 @@ How it goes (the Cockpit's side shipped 2026-10-18, cockpit#63):
   *sent to Larry* like any other.
 - **A big file costs the phone almost no memory to send** (context-grabber-vdhu, story 1772). A shared or picked file
   goes from where the phone keeps it, a piece at a time, so sending a 100 MB video takes about the memory of a small
-  one. A file the phone no longer has is refused as before (*could not be read from this phone*), and one deleted
-  while it goes up never posts its message.
+  one.
+- **A waiting file whose contents are gone is refused** (story 1774, *could not be read from this phone*), including when the
+  contents disappear during the upload. Its message never posts, and the items behind it still go. If I delete the
+  Inbox item itself during an upload, its message never posts and the app records no send result for it.
 - **An upload is never sent on elsewhere** (story 1773). If the Cockpit's address answers an upload by pointing
-  somewhere else, the app doesn't follow it: the file and anything sent with it would go to that other place. The item
-  stays **Not sent yet**, and the log says it was pointed elsewhere.
+  somewhere else, the app stops there. This covers Inbox files and pictures and a whiteboard picture handed to Larry.
+  An Inbox item stays **Not sent yet**, and the log says the upload was pointed elsewhere.
 - **HEIC photos go as JPEG**; PNG, JPEG, GIF and WebP go as they are. Any photo is made smaller (as a JPEG) if
   needed so each fits the Cockpit's 100 MB (10 MB until 2026-11-24, #1426).
 - **Refused**: when the Cockpit says an item itself is wrong (too big, an unreadable image), it is not retried. It
@@ -151,5 +153,9 @@ Acceptance criteria:
   encoding; text shared as text (Notes, a selection) still goes as text.
 - A shared file reaches Larry under its original name, whatever its type; a type the Cockpit refuses stays on the
   phone with *Send again*.
+- A vanished file is refused as unreadable even if the Cockpit answers its upload. A deleted Inbox item produces no
+  message or send record when its upload finishes.
+- A redirect for an Inbox file, Inbox picture or whiteboard handoff picture sends nothing to the destination and
+  posts no message. The Inbox keeps its item **Not sent yet** and logs the redirect.
 - Phase 2: an item the Cockpit refuses reads *Larry's inbox refused it* with the reason, copyable, and is not sent
   again; a HEIC photo arrives at Larry as a JPEG.

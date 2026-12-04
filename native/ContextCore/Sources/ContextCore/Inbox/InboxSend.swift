@@ -94,7 +94,7 @@ public struct InboxSender: Sendable {
   }
 
   /// Sends an upload's request with its body. The app's (`urlSessionUpload`) streams a file and follows no redirect
-  /// (story 1773); with none handed in, the body is read into the request and goes through `Transport`.
+  /// (story 1773).
   public typealias Upload = @Sendable (URLRequest, UploadBody) async throws -> (Data, URLResponse)
 
   /// An image's bytes made ready to upload, nil when they can't be: `InboxSend.sendable` in the app. A test can hand in
@@ -110,7 +110,7 @@ public struct InboxSender: Sendable {
 
   public init(
     store: InboxStore, cockpit: String, threads: WhiteboardThreads = WhiteboardThreads(),
-    readyImage: @escaping ReadyImage = { InboxSend.sendable($0) }, upload: Upload? = nil,
+    readyImage: @escaping ReadyImage = { InboxSend.sendable($0) }, upload: @escaping Upload,
     transport: @escaping Transport
   ) {
     self.store = store
@@ -118,19 +118,7 @@ public struct InboxSender: Sendable {
     self.threads = threads
     self.readyImage = readyImage
     self.transport = transport
-    self.sendUpload = upload ?? Self.inMemory(transport)
-  }
-
-  /// The body read into the request: for host tests, which hand in only a transport.
-  static func inMemory(_ transport: @escaping Transport) -> Upload {
-    { request, body in
-      var request = request
-      switch body {
-      case .bytes(let data): request.httpBody = data
-      case .file(let url): request.httpBody = try Data(contentsOf: url)
-      }
-      return try await transport(request)
-    }
+    self.sendUpload = upload
   }
 
   public struct Report: Equatable, Sendable {
@@ -186,15 +174,15 @@ public struct InboxSender: Sendable {
       // The type, never the name: the log holds no content.
       fields["bytes"] = size
       fields["file_type"] = ChatFile.type(of: name)
-      let answer = await upload(
-        { try ChatSend.uploadRequest(fileNamed: name, cockpit: cockpit) }, body: .file(url), fields: &fields)
+      guard
+        let answer = await upload(
+          { try ChatSend.uploadRequest(fileNamed: name, cockpit: cockpit) },
+          body: .file(url), itemID: item.id, fields: &fields)
+      else { return nil }
       switch answer {
       case .ref(let ref): attachment = ref
       case .refused(let status, let reason): return .refused(status: status, reason: reason)
-      case .retry(let reason):
-        // Gone from the phone while it went up: there is nothing to send again.
-        guard store.fileURL(of: item) != nil else { return .refused(status: 0, reason: InboxItem.fileUnreadable) }
-        return .retry(reason: "file upload: \(reason)")
+      case .retry(let reason): return .retry(reason: "file upload: \(reason)")
       }
     }
     if item.kind == .image {
@@ -202,9 +190,12 @@ public struct InboxSender: Sendable {
         return .refused(status: 0, reason: "The image could not be read or made small enough to send.")
       }
       fields["bytes"] = ready.count
-      switch await upload(
-        { try ChatSend.uploadRequest(image: ready, cockpit: cockpit) }, body: .bytes(ready), fields: &fields)
-      {
+      guard
+        let answer = await upload(
+          { try ChatSend.uploadRequest(image: ready, cockpit: cockpit) },
+          body: .bytes(ready), itemID: item.id, fields: &fields)
+      else { return nil }
+      switch answer {
       case .ref(let ref): attachment = ref
       case .refused(let status, let reason): return .refused(status: status, reason: reason)
       case .retry(let reason): return .retry(reason: "image upload: \(reason)")
@@ -230,15 +221,25 @@ public struct InboxSender: Sendable {
     }
   }
 
-  private func upload(_ request: () throws -> URLRequest, body: UploadBody, fields: inout [String: Any]) async
-    -> ChatSend.Upload
-  {
+  private func upload(
+    _ request: () throws -> URLRequest, body: UploadBody, itemID: String, fields: inout [String: Any]
+  ) async -> ChatSend.Upload? {
+    let result: Result<(Data, URLResponse), Error>
     do {
-      let (data, response) = try await sendUpload(try request(), body)
+      result = .success(try await sendUpload(try request(), body))
+    } catch {
+      result = .failure(error)
+    }
+    guard let current = store.item(itemID), current.status == .waiting else { return nil }
+    if case .file(let url) = body, store.fileURL(of: current) != url {
+      return .refused(status: 0, reason: InboxItem.fileUnreadable)
+    }
+    switch result {
+    case .success(let (data, response)):
       let status = (response as? HTTPURLResponse)?.statusCode
       fields["status"] = status
       return ChatSend.upload(status: status, body: data)
-    } catch {
+    case .failure(let error):
       if CockpitReach.isAway(error) { fields["unreachable"] = true }
       return ChatSend.upload(status: nil, body: nil, error: error.localizedDescription)
     }
@@ -304,6 +305,10 @@ public struct InboxSender: Sendable {
 
 #if canImport(Darwin)
   extension InboxSender {
+    public static func urlSessionUploadImage(_ image: Data, cockpit: String) async throws -> (Data, URLResponse) {
+      try await urlSessionUpload(ChatSend.uploadRequest(image: image, cockpit: cockpit), .bytes(image))
+    }
+
     /// The app's upload (stories 1772, 1773): a file streamed from disk, so its size never sits in memory, and a
     /// redirect answered as itself, never followed.
     public static let urlSessionUpload: Upload = { request, body in

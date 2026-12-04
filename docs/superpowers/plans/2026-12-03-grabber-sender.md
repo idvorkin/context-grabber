@@ -132,10 +132,11 @@ with a slow upload, memory measured on a 100 MB file before and after. Phone: on
 - PR 1 starts after #1620 merges. A 100 MB file's memory is measured before and after. PR 3 only if that justifies it.
 - A new lane, unsent words (`context-grabber-0gon`), also works in chat: check its files before PR 1.
 
-## PR 1 as built (stories 1772, 1773)
+## PR 1 as built (stories 1772–1774)
 
 - Measured on the host against a real HTTP server, sending a 100 MB file item (`InboxUploadLiveTests`, three runs
   each): before, the footprint grew 111–115 MB; after, 1–2 MB. No PR 3 for files; images keep their in-memory path.
 - URLSession's upload from a file that isn't there sends an empty body instead of failing (seen live), so the app's
   upload checks the file first and a file gone while it went up is refused as unreadable, not retried.
-- A 3xx to an upload is answered as itself and waits; message posts still follow redirects (not approved to change).
+- A 3xx to an upload is answered as itself and waits. The whiteboard handoff uses the same upload transport. Message
+  posts still follow redirects.
