@@ -113,6 +113,9 @@ public protocol CallTimer: AnyObject {
 public protocol CallScheduler: AnyObject {
   /// Milliseconds; the app uses the wall clock.
   var now: Double { get }
+  /// Bead context-grabber-4016: milliseconds on a clock that counts through sleep and never jumps when the wall clock
+  /// is set (`CallElapsedClock` in the app). `after`'s delays are on this clock.
+  var elapsed: Double { get }
   func after(_ ms: Double, _ block: @escaping () -> Void) -> CallTimer
 }
 
@@ -241,7 +244,8 @@ public final class CallSession {
   private var micCaptureAfter: UInt64?
   /// Bead context-grabber-udt4: the bridge's word for this conversation and its token (never logged), from `ready`.
   private var resumable: (session: String, token: String)?
-  /// A drop being taken up again: when it dropped, how many tries went out, and when to try again or end.
+  /// A drop being taken up again: when it dropped (on the scheduler's elapsed clock, bead context-grabber-4016), how
+  /// many tries went out, and when to try again or end.
   private var reconnect: (droppedAt: Double, tries: Int, timer: CallTimer?)?
   /// A fresh call started because the bridge refused to resume: it says so once it is live.
   private var freshAfterRefusal = false
@@ -1255,7 +1259,7 @@ public final class CallSession {
   /// A live call's connection dropped: the call stays up, says *Reconnecting…*, plays its tone and tries again.
   private func beginReconnect(_ why: String) {
     log("call_resume", ["action": "begin", "message": why])
-    reconnect = (deps.scheduler.now, 0, nil)
+    reconnect = (deps.scheduler.elapsed, 0, nil)
     detachSocket()
     clearProbe()
     probeSent = false
@@ -1278,7 +1282,7 @@ public final class CallSession {
 
   private func tryResume() {
     guard var attempt = reconnect, let resumable else { return }
-    let elapsed = deps.scheduler.now - attempt.droppedAt
+    let elapsed = deps.scheduler.elapsed - attempt.droppedAt
     guard let wait = CallResume.nextTry(elapsed: elapsed) else {
       giveUpResuming(tries: attempt.tries)
       return
@@ -1313,7 +1317,7 @@ public final class CallSession {
 
   private func resumeWithinGrace() -> Bool {
     guard let attempt = reconnect else { return false }
-    if deps.scheduler.now - attempt.droppedAt < CallResume.graceMs { return true }
+    if deps.scheduler.elapsed - attempt.droppedAt < CallResume.graceMs { return true }
     giveUpResuming(tries: attempt.tries)
     return false
   }
@@ -1331,7 +1335,7 @@ public final class CallSession {
     reconnect = nil
     if let token { resumable = (session, token) }
     var fields: [String: Any] = [
-      "action": "resumed", "tries": attempt.tries, "gap_ms": (deps.scheduler.now - attempt.droppedAt).rounded(),
+      "action": "resumed", "tries": attempt.tries, "gap_ms": (deps.scheduler.elapsed - attempt.droppedAt).rounded(),
     ]
     if let lastReplyComplete {
       fields["last_reply_complete"] = lastReplyComplete

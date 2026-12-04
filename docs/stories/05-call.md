@@ -1953,7 +1953,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** A connection gone for 90 seconds ends the call
 - **Status:** implemented in [fe5672b0](https://github.com/idvorkin/context-grabber/commit/fe5672b0), with deadline enforcement in [74fafc30](https://github.com/idvorkin/context-grabber/commit/74fafc30) and continued retries after mismatched replies in [09cbc646](https://github.com/idvorkin/context-grabber/commit/09cbc646). `CallResumeTests` cover silent, unopened and late-answering sockets and mismatched replies on the host. A real network loss awaits the live bridge and phone.
-- **Issues:** bead context-grabber-udt4 (carried from the React Native bead 3fn; Larry for Igor, 2026-12-04; bridge side cockpit 1433042)
+- **Issues:** bead context-grabber-udt4 (carried from the React Native bead 3fn; Larry for Igor, 2026-12-04; bridge side cockpit 1433042); bead context-grabber-4016 (the 90 s ran on the wall clock)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Interruptions*
 
 #### Use Case:
@@ -1966,6 +1966,11 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a live call whose connection dropped
 - **When:** 90 seconds pass from the drop without a valid answer, including when a retry socket opens but stays silent or sends a ready for another session
 - **Then:** the call ends *connection lost*, and a tap starts a fresh call
+
+- **Scenario:** The phone's clock changes while reconnecting
+- **Given:** a live call whose connection dropped
+- **When:** the phone's clock is set forward or back before the 90 seconds are up
+- **Then:** the tries keep their 2 and 5 second spacing, a valid answer within 90 real seconds still resumes the call, the call ends *connection lost* 90 real seconds after the drop, and the call's timer is unchanged
 
 ---
 

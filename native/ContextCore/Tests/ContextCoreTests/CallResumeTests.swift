@@ -174,7 +174,7 @@ final class CallResumeTests: XCTestCase {
     goLiveResumable(t)
     let times = [0.0, 2_000, 4_000, 6_000, 8_000, 10_000] + Array(stride(from: 15_000.0, to: 90_000, by: 5_000))
     let retries = times.map { _ in t.nextSocket() }
-    let droppedAt = t.clock.now
+    let droppedAt = t.clock.elapsed
     t.socket.drop()
     for (index, retry) in retries.enumerated() {
       if index > 0 {
@@ -194,7 +194,7 @@ final class CallResumeTests: XCTestCase {
     XCTAssertEqual(t.session.snapshot.state, .ended)
     XCTAssertEqual(t.session.snapshot.endedReason, CallProtocol.connectionLost)
     XCTAssertFalse(t.session.snapshot.reconnecting)
-    XCTAssertEqual(t.clock.now - droppedAt, 90_000)
+    XCTAssertEqual(t.clock.elapsed - droppedAt, 90_000)
     XCTAssertEqual(t.connects.count, retries.count + 1, "no dial at the deadline")
     XCTAssertEqual(retries.last?.closed, true)
     XCTAssertEqual(t.last("call_resume")?["action"] as? String, "gave_up")
@@ -206,11 +206,59 @@ final class CallResumeTests: XCTestCase {
     let second = t.nextSocket()
     t.socket.drop()
     second.open()
-    t.clock.now += 90_000
+    t.clock.now += 90_000  // time passes with the timer not yet run
+    t.clock.elapsed += 90_000
     resumed(second)
     XCTAssertEqual(t.session.snapshot.endedReason, CallProtocol.connectionLost)
     XCTAssertEqual(second.types, ["resume"])
     XCTAssertEqual(t.audio.cues, [.reconnecting])
+  }
+
+  // MARK: the phone's clock set mid-reconnect (bead context-grabber-4016)
+
+  func testAClockSetForwardMidReconnectNeitherEndsTheCallNorSkipsATry() {
+    let t = CallHarness()
+    goLiveResumable(t)
+    let startedAt = t.session.snapshot.startedAt
+    let first = t.nextSocket()
+    let second = t.nextSocket()
+    t.socket.drop()
+    t.clock.now += 2 * 3_600_000  // the phone's clock set two hours forward
+    first.open()
+    XCTAssertEqual(first.types, ["resume"], "the resume still goes out")
+    t.clock.advance(1_999)
+    XCTAssertEqual(t.connects.count, 2, "the next try keeps its 2 s spacing")
+    t.clock.advance(1)
+    XCTAssertEqual(t.connects.count, 3)
+    second.open()
+    resumed(second)
+    XCTAssertEqual(t.session.snapshot.state, .live)
+    XCTAssertFalse(t.session.snapshot.reconnecting)
+    XCTAssertEqual(t.last("call_resume")?["gap_ms"] as? Double, 2_000)
+    XCTAssertEqual(t.session.snapshot.startedAt, startedAt, "the call's timer still counts from its start")
+  }
+
+  func testAClockSetBackMidReconnectStillEndsTheCallAtNinetySeconds() {
+    let t = CallHarness()
+    goLiveResumable(t)
+    for _ in 0..<30 { _ = t.nextSocket() }
+    t.socket.drop()
+    t.clock.now -= 3_600_000  // the phone's clock set an hour back
+    t.clock.advance(89_999)
+    XCTAssertTrue(t.session.snapshot.reconnecting)
+    t.clock.advance(1)
+    XCTAssertEqual(t.session.snapshot.state, .ended)
+    XCTAssertEqual(t.session.snapshot.endedReason, CallProtocol.connectionLost)
+    XCTAssertEqual(t.last("call_resume")?["action"] as? String, "gave_up")
+  }
+
+  func testTheElapsedClockCountsMilliseconds() {
+    XCTAssertEqual(CallElapsedClock.ms(.seconds(90)), 90_000)
+    XCTAssertEqual(CallElapsedClock.ms(.milliseconds(2_500)), 2_500)
+    let clock = CallElapsedClock()
+    let first = clock.ms
+    XCTAssertGreaterThanOrEqual(first, 0)
+    XCTAssertGreaterThanOrEqual(clock.ms, first)
   }
 
   func testAConnectThatThrowsIsTriedAgain() {

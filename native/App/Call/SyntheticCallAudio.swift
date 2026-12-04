@@ -84,7 +84,7 @@ final class SyntheticCallAudio: CallAudio {
   }
 }
 
-/// The wall clock and main-queue timers, for CallSession.
+/// The wall clock, the elapsed clock and main-queue timers, for CallSession.
 final class MainScheduler: CallScheduler {
   final class Item: CallTimer {
     let work: DispatchWorkItem
@@ -93,6 +93,8 @@ final class MainScheduler: CallScheduler {
   }
 
   var now: Double { Date().timeIntervalSince1970 * 1000 }
+  private let elapsedClock = CallElapsedClock()
+  var elapsed: Double { elapsedClock.ms }
 
   func after(_ ms: Double, _ block: @escaping () -> Void) -> CallTimer {
     let work = DispatchWorkItem(block: block)
