@@ -4139,7 +4139,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 - **Summary:** A tap aimed at the last decision never answers the one that replaced it
 - **Status:** implemented in [b50d7058](https://github.com/idvorkin/context-grabber/commit/b50d7058), [e5a62246](https://github.com/idvorkin/context-grabber/commit/e5a62246) , [60dcbc9a](https://github.com/idvorkin/context-grabber/commit/60dcbc9a) and [6a2da70a](https://github.com/idvorkin/context-grabber/commit/6a2da70a). Three `ChatDecisionTapGuardTests` passed on the host (rung 1), covering immediate, boundary and later taps plus the simulator override rules. The original `AskDraftUITests.testATapAsTheDecisionSwapsSendsNothing` ran on iPhone and iPad (rung 2) with the window stretched to 3 s. With the guard off, it sent an answer for the new decision on both tries. The exact request assertions, including the zero-window control in [abf5d495](https://github.com/idvorkin/context-grabber/commit/abf5d495), await a simulator run. No test checks the `decision_tap_too_soon` event. The dim and haptic on an ignored tap (Larry, 2026-12-03) add the swap test's check of the card's refused-tap count, which awaits a simulator run; keying the window to a new decision in a card's place is story 1764. The real alert tap and phone are pending
-- **Issues:** context-grabber-rr2y
+- **Issues:** context-grabber-rr2y, context-grabber-fg4h (ChatDecisionUITests tapped within the window and failed on main from #1630; its taps now wait it out)
 - **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 
 #### Use Case:

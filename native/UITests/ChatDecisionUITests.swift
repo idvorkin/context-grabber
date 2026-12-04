@@ -59,6 +59,14 @@ final class ChatDecisionUITests: XCTestCase {
     return try XCTUnwrap(json?["answers"] as? [[String: Any]])
   }
 
+  /// Story 1763 (bead context-grabber-fg4h): a card ignores taps for 0.6 s after its decision appears, so a tap that
+  /// answers, snoozes, closes or sends waits that out first, as a person reading the card would. The guard stays on:
+  /// these tests take the path Igor's taps take. `AskDraftUITests` is where the guard itself is tested.
+  private func tapOnCard(_ control: XCUIElement) {
+    Thread.sleep(forTimeInterval: 0.7)
+    control.tap()
+  }
+
   private func launch(_ cockpit: String, _ environment: [String: String]) -> XCUIApplication {
     let app = XCUIApplication.forTests()
     app.launchEnvironment["GRABBER_CHAT_URL"] = cockpit
@@ -91,7 +99,7 @@ final class ChatDecisionUITests: XCTestCase {
     XCTAssertTrue(app.otherElements["decision-card-igor2-88g.881"].appears(within: 10), app.debugDescription)
     XCTAssertTrue(app.staticTexts["Lunch on Friday: where?"].exists)
     XCTAssertTrue(app.staticTexts["Default"].exists, "the default is marked")
-    app.buttons["decision-option-ramen"].tap()
+    tapOnCard(app.buttons["decision-option-ramen"])
     let mine = app.descendants(matching: .any).matching(
       NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "chat-mine", "Decided: Ramen")
     ).firstMatch
@@ -132,7 +140,7 @@ final class ChatDecisionUITests: XCTestCase {
     for (ask, option) in [("igor2-88g.881", "tacos"), ("igor2-88g.879", "yes")] {
       let card = app.otherElements["decision-card-\(ask)"]
       XCTAssertTrue(card.appears(within: 10), app.debugDescription)
-      app.buttons["decision-option-\(option)"].tap()
+      tapOnCard(app.buttons["decision-option-\(option)"])
       XCTAssertTrue(card.waitForNonExistence(timeout: 10), "\(ask) gave way: \(app.debugDescription)")
     }
     XCTAssertEqual(lines.count, 2, app.debugDescription)
@@ -144,7 +152,7 @@ final class ChatDecisionUITests: XCTestCase {
     XCTAssertTrue(app.buttons["Abandon"].appears(within: 5), app.debugDescription)
     app.buttons["Abandon"].tap()
     XCTAssertTrue(app.buttons["Stale"].appears(within: 5), app.debugDescription)
-    app.buttons["Stale"].tap()
+    tapOnCard(app.buttons["Stale"])
     XCTAssertTrue(last.waitForNonExistence(timeout: 10), "the last card gave way: \(app.debugDescription)")
     let abandoned = lines.matching(NSPredicate(format: "label CONTAINS %@", "Abandoned")).firstMatch
     XCTAssertTrue(abandoned.appears(within: 5), "its line is on Decisions: \(app.debugDescription)")
@@ -174,7 +182,7 @@ final class ChatDecisionUITests: XCTestCase {
     shot.lifetime = .keepAlways
     add(shot)
 
-    long.tap()
+    tapOnCard(long)
     let card = app.otherElements["decision-card-igor2-88g.879"]
     XCTAssertTrue(card.waitForNonExistence(timeout: 10), app.debugDescription)
     let label = "Renew for the whole year at the old price, with the classes and the pool both included"
@@ -214,7 +222,7 @@ final class ChatDecisionUITests: XCTestCase {
     XCTAssertTrue(card.appears(within: 5), "the compact heading restores the open card")
     XCTAssertEqual(otherWords(app).value as? String, "Pho on Thursday", "the unsent answer survives the fold")
     XCTAssertTrue(send.isEnabled)
-    send.tap()
+    tapOnCard(send)
 
     let mine = app.descendants(matching: .any).matching(
       NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "chat-mine", "Decided: Pho on Thursday")
@@ -253,7 +261,7 @@ final class ChatDecisionUITests: XCTestCase {
     let field = otherWords(app)
     field.tap()
     field.typeText("Month to month")
-    send.tap()
+    tapOnCard(send)
     XCTAssertTrue(card.waitForNonExistence(timeout: 10), "the card gave way: \(app.debugDescription)")
     let posted = try answers(cockpit).filter { $0["path"] as? String == "/act" }
     XCTAssertEqual(posted.map { $0["response"] as? String }, ["DECISION: Month to month"], "\(posted)")
@@ -445,7 +453,7 @@ final class ChatDecisionUITests: XCTestCase {
     XCTAssertTrue(card.appears(within: 20), app.debugDescription)
     XCTAssertTrue(app.staticTexts["decision-expiry"].label.hasPrefix("Expired"), "expired, and still answerable")
     let move = app.buttons["decision-option-move"]
-    move.tap()
+    tapOnCard(move)
     XCTAssertTrue(app.buttons["copy-error"].appears(within: 10), "copyable: \(app.debugDescription)")
     let said = app.descendants(matching: .any).matching(
       NSPredicate(format: "label CONTAINS %@", "Could not answer this decision: bd: database is locked")
