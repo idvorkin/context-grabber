@@ -38,6 +38,7 @@ line of its own here and in the recipe; `scripts/native/test-testing-lists.sh` f
 - The board-store goldens' sums, `scripts/native/board-store-goldens.py` (which `just test` also runs): the shared board-store goldens (`Fixtures/board-store/`: one `bw_store_clash` or `bw_store_encode` input and answer each, and the shared stroke record, run by `StoreClashGoldenTests`) match their `SHA256SUMS`, which the Cockpit's sha-pinned copy checks; `--write` updates the sums after a deliberate change, and Larry is told the new ones (cockpit-8kh)
 - `scripts/native/test-ui-timings.sh`: the UI test timing digest against a real run's log
 - `scripts/native/test-device-build-check.sh`: the build each device last reported against the last install in the deploys ledger (match, mismatch, no session yet, over the air, unknown), and `just deploy` recording each installed device and checking its next session, with fakes (story 1511)
+- `scripts/native/test-pull-logs.sh`: `pull-logs.sh` against a fake devicectl (story 1915): only the device named is read, an iPad's files land in `ipad/`, logs and crashes come with no report yet, and files from an earlier pull aren't counted
 - `scripts/native/test-pen-latency.sh`: the board's Pencil-to-frame latency lines read off fake pulled logs, oldest session first (story 1311)
 - `scripts/native/test-render-preview.sh`: `render-preview.sh` names a file as Xcode's project does, asks for the iPad, and refuses a missing file, from its dry run (story 1625)
 - `scripts/native/test-ladder-report.sh`: the ladder report keeping a retry, a wrong-device skip and a missing deploy apart, on a fixture (#1038, story 1016)
@@ -342,9 +343,9 @@ tests).
 `native-run-device` needs the iPhone's hardware UDID: `DEVICE=<udid>`
 in the environment, or one line in `scripts/native/phone-udid.local`, which is gitignored because the repo is
 public (`xcrun devicectl list devices` shows the id). Without either it stops with a line saying so. `bugs-check`
-and `pull-logs` need no ids: BugKit's script finds every paired iPhone and iPad itself. Each pulled device's logs, reports and screenshots land in
-`~/tmp/agent/grabber-logs/<phone|ipad>/`. A device
-that is not plugged in or reachable is named and skipped. `native-run-device` builds under the Mac's one signing lock
+needs no ids. `pull-logs` reads the phone alone (`DEVICE=<id>` names another device, `just pull-logs ipad` the iPad in
+`ipad-udid.local`); its logs, reports and screenshots land in `~/tmp/agent/grabber-logs/<phone|ipad>/`. A device that
+is not reachable is named. `native-run-device` builds under the Mac's one signing lock
 (`~/tmp/agent/locks/xcode-signing.lock`, shared with every app and agent), so it waits while another signing build
 runs; run it bare, not inside another `lockf` on that lock. Its xcodebuild runs through BugKit's `signing-guard.sh`
 (bug-kit#53, from the pinned SwiftPM checkout): it waits while the Mac is locked rather than start a provisioning
@@ -545,7 +546,7 @@ What the native rungs can and cannot see of the Gym Timer:
 | The duck window's opening, holding and letting go | Host | `DuckWindowTests` with a hand-advanced clock |
 | The workout in the app's hands: cues on their seconds, one window per boundary, the session taken at START and let go at the end (through the last window, or at once for a finish found on coming back), a stop keeping the session, RESET letting go once, the card pushed per phase, the lit screen following the screen, yielding to breathing or a call (story 191), a workout surviving *Done* (story 188) | Host | `TimerSessionTests`, `TimerAndBreathingTests` with a fake phone and a hand-moved clock |
 | Who gives way over the audio session, and who has the microphone: a call takes it from chat's dictation or the report's, anyone else waits for whoever has it, a holder that stopped lets go ([spec](superpowers/specs/2026-11-10-microphone-floor-design.md)) | Host | `AudioFloorTests` (every pair of recorders has a row; a call refuses the timer and breathing the session, story 1071) |
-| Two recognizers on the real microphone: a call starting mid-recording, the report's mic during a chat recording; on an iPad, chat's mic beside a board's (after #821) | Phone only | record a message, start a call or shake, `just pull-logs`, read `mic_floor` / `chat_voice` |
+| Two recognizers on the real microphone: a call starting mid-recording, the report's mic during a chat recording; on an iPad, chat's mic beside a board's (after #821) | Phone only | record a message, start a call or shake, `just pull-logs phone ipad`, read `mic_floor` / `chat_voice` |
 | The Custom dials' arithmetic: drag and turn into whole steps, the flick multiplier, the ranges held, the arc's angles | Host | `TimerDialsTests` |
 | The drums (and the knobs and arc to try): their look, a swipe and a tap moving Work | Simulator | `GRABBER_TIMER_DIAL=<style>` screenshots; `GymTimerDialsUITests` (taps and a swipe on the Work drum). The haptic ticks are the phone's |
 | Custom preset snapping, the LED glyphs and geometry, the turn's margins, the stopwatch, the accessory log's SQL and grouping | Host | `CustomPresetTests`, `SevenSegmentTests`, `DeviceTurnTests`, `StopwatchTests`, `AccessoryLogTests` (real SQLite, in memory, in a pinned time zone) |
@@ -739,7 +740,7 @@ on the iPad is for Igor's eye. How faint the grid looks, and how it feels at 120
 A gesture bug on the iPad (a scratch-out that stayed ink, a shape that didn't snap, a margin hold that drew) is settled on
 the host against Igor's real stroke (stories 1104, 1105). The iPad's session log keeps each drawing touch's path
 (`board_touch` path) and the stroke each gesture judged (the `path` on `scratch`, `shape_snap`, `shape_snap_none` and
-`hold_stroke`; docs/debugging/whiteboard.md). After `just pull-logs`:
+`hold_stroke`; docs/debugging/whiteboard.md). After `just pull-logs ipad`:
 
 ```bash
 just touch-fixture ~/tmp/agent/grabber-logs/ipad/<log>.jsonl [--board <id>] [--all]

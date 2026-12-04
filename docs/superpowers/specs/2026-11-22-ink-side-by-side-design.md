@@ -46,7 +46,7 @@ does today, and nothing about the web board changes either.
   measured, the 50th and 90th percentile and the slowest, in milliseconds. `just pen-latency` prints those lines next
   to the board's own, so one pull of the iPad's logs gives both numbers.
 - **What Igor does to measure (2026-11-24, his pick on bead 2vv):** open the screen on the iPad, write a few lines
-  on each half with the Pencil, press **Clear**, then `just pull-logs` and `just pen-latency` on the Mac. If the web
+  on each half with the Pencil, press **Clear**, then `just pull-logs ipad` and `just pen-latency` on the Mac. If the web
   half's p50 is within a frame of the native half's, the board moves to the web's ink behind a switch.
 
 ## What the number means (and doesn't)

@@ -61,11 +61,15 @@ done < <(grep -E '^== [^:]+: installed' "$out" | grep -v 'dry run')
 echo "deploy: checking the build ${devices[*]} report (up to ${wait_s} s)"
 deadline=$((SECONDS + wait_s))
 while :; do
-  "$pull_logs" >/dev/null 2>&1 || true
+  pull_err=$(env -u DEVICE "$pull_logs" "${devices[@]}" 2>&1 >/dev/null)
   check=$("$here/device-build-check.py" "${devices[@]}"); code=$?
   if ! grep -q 'NO SESSION YET\|UNKNOWN\|MISMATCH' <<<"$check" || [ $SECONDS -ge $deadline ]; then break; fi
   sleep 15
 done
 echo "$check"
+if [ -n "$pull_err" ] && grep -qv ': MATCH ' <<<"$check"; then
+  echo "deploy: the last log pull said:" >&2
+  printf '%s\n' "$pull_err" >&2
+fi
 [ "$code" -eq 1 ] && exit 1
 exit "$status"

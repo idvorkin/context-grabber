@@ -41,7 +41,8 @@ compared what agents believed with what the device said.
   - **UNKNOWN:** no install recorded, or no log pulled for that device.
 - **After `just deploy`,** the logs are pulled and the check run for the devices just installed, waiting up to two
   minutes for the session that the install's launch starts. A mismatch is printed with both builds, and the deploy
-  exits non-zero.
+  exits non-zero. If a device still isn't a MATCH and the last pull failed, the pull's error is printed too, without
+  any device id.
 - **Agents install through `just deploy`,** not by calling BugKit's script directly, so no install goes unrecorded.
 
 ## Acceptance criteria
@@ -52,3 +53,4 @@ compared what agents believed with what the device said.
 - No session after the install reads NO SESSION YET, not MATCH from an older session.
 - A build posted over the air that the iPad then reports reads MATCH.
 - A device with no install recorded, or no logs, reads UNKNOWN, and the check doesn't fail.
+- A deploy whose check ends without a MATCH because the logs couldn't be pulled says why.

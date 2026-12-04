@@ -3,14 +3,14 @@
 # logs pulled off the devices, oldest first: device and session, surface, count, p50, p90, slowest (ms) and the refresh
 # rate. Surfaces (story 1324): board (the board's own, one Pencil moment in four), native and web (Ink side by side's
 # two halves, per stroke, the web board's own definition, so those two compare with each other).
-# Usage: scripts/native/pen-latency.sh [logs-dir]   (default ~/tmp/agent/grabber-logs; run `just pull-logs` first)
+# Usage: scripts/native/pen-latency.sh [logs-dir]   (default ~/tmp/agent/grabber-logs; run `just pull-logs ipad` first)
 set -euo pipefail
 if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
   sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'
   exit 0
 fi
 dir="${1:-$HOME/tmp/agent/grabber-logs}"
-[ -d "$dir" ] || { echo "pen-latency: no logs at $dir (just pull-logs)" >&2; exit 1; }
+[ -d "$dir" ] || { echo "pen-latency: no logs at $dir (just pull-logs ipad)" >&2; exit 1; }
 python3 - "$dir" <<'PY'
 import glob, json, os, sys
 root = sys.argv[1]
