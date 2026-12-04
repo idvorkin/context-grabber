@@ -34,6 +34,8 @@ final class ChatModel: ObservableObject {
   var askScreen = ScreenOwner()
   /// Story 1784: Decisions, opened by its link, with nothing before it.
   @Published var linkDecisions = false
+  /// The list's *Earlier shares*, pushed over it.
+  @Published var earlierSharesOpen = false
   /// Bead context-grabber-ght3: what Chat's own screens push, as state, so a widget tap can close them.
   /// A decision's chat, from Decisions (its card's *Open chat*, or a search hit).
   @Published var decisionsChat: ChatOpened?
@@ -53,6 +55,7 @@ final class ChatModel: ObservableObject {
   /// The list is in front: one a link opened a screen over can still say it is on screen.
   var listInFront: Bool {
     listOnScreen && !newChatAtRoot && !newChatOpen && linkThread == nil && linkAsk == nil && !linkDecisions
+      && !earlierSharesOpen
   }
   /// The + (#536): a new, empty thread is on screen, its first Send starts it.
   @Published var newChatOpen = false
@@ -965,6 +968,7 @@ final class ChatModel: ObservableObject {
     linkThread = nil
     linkAsk = nil
     linkDecisions = false
+    earlierSharesOpen = false
     clearPushedOver()
   }
 

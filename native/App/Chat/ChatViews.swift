@@ -238,8 +238,16 @@ struct ChatListView: View {
       }
       if !chat.earlierShares.isEmpty {
         Section {
-          NavigationLink("Earlier shares (\(chat.earlierShares.count))") {
-            EarlierSharesView(inbox: inbox, logger: logger)
+          Button {
+            chat.earlierSharesOpen = true
+          } label: {
+            HStack {
+              Text("Earlier shares (\(chat.earlierShares.count))").foregroundStyle(.primary)
+              Spacer()
+              Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                .foregroundStyle(Color(uiColor: .tertiaryLabel))
+                .accessibilityHidden(true)
+            }
           }
           .accessibilityIdentifier("chat-earlier-shares")
           .listRowInsets(compactRowInsets)
@@ -339,6 +347,9 @@ struct ChatListView: View {
     // Story 1784: Decisions, opened by its link.
     .navigationDestination(isPresented: open({ $0.linkDecisions }, { $0.linkDecisions = false })) {
       ChatDecisionsView(chat: chat, voice: voice, logger: logger)
+    }
+    .navigationDestination(isPresented: open({ $0.earlierSharesOpen }, { $0.earlierSharesOpen = false })) {
+      EarlierSharesView(inbox: inbox, logger: logger)
     }
     // Story 1714: a "New decision" alert's ask, its card first.
     .navigationDestination(
