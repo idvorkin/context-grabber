@@ -93,6 +93,10 @@ public enum ChatSend {
   /// A refused item's problem. A file says it is still here (story 487), or that the phone lost it (story 492).
   public static func refusal(of item: InboxItem, answeredBy: String = "Larry") -> String {
     let reason = item.refused ?? "no reason given"
+    // Story 2036: a refused picture is kept, as a file is.
+    if item.kind == .image, item.canSendAgain {
+      return "\(answeredBy) refused this picture: \(reason). It is still on this phone: Send again tries it once more."
+    }
     guard item.kind == .file else { return "\(answeredBy) refused it: \(reason)" }
     let name = item.fileName ?? "this file"
     guard item.canSendAgain else { return "\(name) could not be read from this phone, so it can't go. Pick it again." }
@@ -104,7 +108,9 @@ public enum ChatSend {
     guard first?.canSendAgain == true else {
       return "Larry refused your first message, so the next one starts the chat again."
     }
-    return "Your file stays under Not sent yet in the chat list. A new message here starts a separate chat without it."
+    let what = first?.kind == .image ? "picture" : "file"
+    return
+      "Your \(what) stays under Not sent yet in the chat list. A new message here starts a separate chat without it."
   }
 
   public static func upload(status: Int?, body: Data?, error: String? = nil) -> Upload {
@@ -112,6 +118,10 @@ public enum ChatSend {
     guard let status else { return .retry(reason: error ?? "no answer") }
     if status == 200, json?["ok"] as? Bool == true, let ref = json?["ref"] as? String, !ref.isEmpty {
       return .ref(ref)
+    }
+    // Story 2035: the same upload, from an earlier try, is still going in on the Cockpit: wait, never refuse.
+    if status == 409, json?["code"] as? String == inFlight {
+      return .retry(reason: "the Cockpit is still taking this upload from an earlier try")
     }
     // Story 1773: never followed, so the file can't go anywhere but the Cockpit; it waits, nothing is wrong with it.
     if (300..<400).contains(status) {
@@ -121,6 +131,13 @@ public enum ChatSend {
     if refusesForGood(status) { return .refused(status: status, reason: reason) }
     return .retry(reason: reason)
   }
+
+  /// Story 2034: an upload's key, the same on each retry, so the Cockpit keeps one copy (cockpit idempotency.py).
+  public static let idempotencyHeader = "Idempotency-Key"
+  /// The Cockpit's mark on a replayed first answer.
+  public static let replayHeader = "Idempotent-Replay"
+  /// The `code` of the Cockpit's 409 for a key whose first request is still running (cockpit eda8fdc).
+  public static let inFlight = "in_flight"
 
   /// A 4xx says the item itself is wrong, so it isn't sent again; except a 408 (the Cockpit gave up reading the upload,
   /// as a 2.2 MB photo on a slow link made it do, #1452) and a 429 (too many at once), which say try later.
@@ -179,4 +196,13 @@ public enum ChatSend {
 
 extension String {
   func trimmingSuffix(_ suffix: String) -> String { hasSuffix(suffix) ? String(dropLast(suffix.count)) : self }
+}
+
+extension URLRequest {
+  /// The request with its upload's Idempotency-Key (story 2034).
+  func keyed(_ key: String) -> URLRequest {
+    var request = self
+    request.setValue(key, forHTTPHeaderField: ChatSend.idempotencyHeader)
+    return request
+  }
 }

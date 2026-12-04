@@ -4865,6 +4865,69 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ---
 
+### User Story 2034:
+
+- **Summary:** A file or picture whose upload answer was lost goes up once
+- **Status:** in progress (context-grabber-vdhu)
+- **Issues:** context-grabber-vdhu
+- **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
+
+#### Use Case:
+- **As** Larry's client sending files over a patchy connection
+- **I want** an upload that went through, but whose answer I never got, not to be stored again when the app retries
+- **so that** Larry's Cockpit keeps one copy of each thing I send
+
+#### Acceptance Criteria:
+- **Scenario:** The upload's answer is lost
+- **Given:** a waiting file or picture whose upload reached the Cockpit but whose answer never came back
+- **When:** the app sends it again within a day
+- **Then:** the Cockpit recognises the same upload and answers as it did the first time, keeps one copy, and the
+  message carries it; after a refusal, *Send again* uploads afresh
+
+---
+
+### User Story 2035:
+
+- **Summary:** An upload the Cockpit is still taking waits instead of failing
+- **Status:** in progress (context-grabber-vdhu)
+- **Issues:** context-grabber-vdhu
+- **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
+
+#### Use Case:
+- **As** Larry's client sending a big file that the Cockpit is still writing from an earlier try
+- **I want** the app to wait and try again rather than call the file refused
+- **so that** nothing I send is lost or reads as wrong when the Cockpit is only slow
+
+#### Acceptance Criteria:
+- **Scenario:** The Cockpit says the same upload is still going in
+- **Given:** a waiting file or picture whose earlier upload the Cockpit is still taking
+- **When:** the app sends it and the Cockpit answers that it is still running
+- **Then:** it stays **Not sent yet**, the items behind it wait, and it goes again after the usual wait; any other
+  conflict reads as refused with the Cockpit's reason
+
+---
+
+### User Story 2036:
+
+- **Summary:** A picture the Cockpit refuses stays on the phone with Send again
+- **Status:** in progress (context-grabber-vdhu)
+- **Issues:** context-grabber-vdhu
+- **Spec:** [Chat with Larry in Grabber Native — A file the Cockpit won't take](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Larry's client sharing photos
+- **I want** a picture the Cockpit refused to stay on my phone with *Send again*, as a file does
+- **so that** a refusal never loses a picture I can't easily share again
+
+#### Acceptance Criteria:
+- **Scenario:** The Cockpit refuses a picture
+- **Given:** a picture waiting in a chat
+- **When:** the Cockpit refuses its upload
+- **Then:** the problem gives the Cockpit's reason and says the picture is still on this phone, *Send again* is
+  beside it and sends the same message once more; a picture the phone itself can't read has no *Send again*
+
+---
+
 ### User Story 1747:
 
 - **Summary:** A file too big for the Cockpit is refused on the share card

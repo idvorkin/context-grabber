@@ -890,7 +890,7 @@ private func refusalExtra(_ item: InboxItem) -> [String: JSONValue] {
   return extra
 }
 
-/// Story 488: a refused file goes again, the same message.
+/// Story 488: a refused file goes again, the same message; a refused picture too (story 2036).
 private struct SendAgainButton: View {
   let item: InboxItem
   let inbox: InboxModel

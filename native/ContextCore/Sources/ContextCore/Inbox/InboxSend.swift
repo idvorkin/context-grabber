@@ -176,7 +176,7 @@ public struct InboxSender: Sendable {
       fields["file_type"] = ChatFile.type(of: name)
       guard
         let answer = await upload(
-          { try ChatSend.uploadRequest(fileNamed: name, cockpit: cockpit) },
+          { try ChatSend.uploadRequest(fileNamed: name, cockpit: cockpit).keyed(item.uploadKey) },
           body: .file(url), itemID: item.id, fields: &fields)
       else { return nil }
       switch answer {
@@ -187,12 +187,12 @@ public struct InboxSender: Sendable {
     }
     if item.kind == .image {
       guard let raw = store.image(of: item), let ready = readyImage(raw) else {
-        return .refused(status: 0, reason: "The image could not be read or made small enough to send.")
+        return .refused(status: 0, reason: InboxItem.imageUnreadable)
       }
       fields["bytes"] = ready.count
       guard
         let answer = await upload(
-          { try ChatSend.uploadRequest(image: ready, cockpit: cockpit) },
+          { try ChatSend.uploadRequest(image: ready, cockpit: cockpit).keyed(item.uploadKey) },
           body: .bytes(ready), itemID: item.id, fields: &fields)
       else { return nil }
       switch answer {
@@ -236,8 +236,11 @@ public struct InboxSender: Sendable {
     }
     switch result {
     case .success(let (data, response)):
-      let status = (response as? HTTPURLResponse)?.statusCode
+      let http = response as? HTTPURLResponse
+      let status = http?.statusCode
       fields["status"] = status
+      // Story 2034: the Cockpit's first answer to this upload, given again; the log says so, never the key.
+      if http?.value(forHTTPHeaderField: ChatSend.replayHeader)?.lowercased() == "true" { fields["replay"] = true }
       return ChatSend.upload(status: status, body: data)
     case .failure(let error):
       if CockpitReach.isAway(error) { fields["unreachable"] = true }
