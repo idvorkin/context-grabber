@@ -5437,7 +5437,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2026:
 
 - **Summary:** A failed newer read doesn't give the watch an old list
-- **Status:** built in e06b7637, 119982ab and ebefdab6 (the watch's list published only after the read order is settled); the watch's answer host-tested through the phone's read order and list cache together (ChatReadClockTests, the three reads in order); the watch's request for its chats run on the iPhone simulator through the phone's real handler against the fake Cockpit (`GRABBER_WATCH_REQUEST=threads` in the chat smoke: it passes on ebefdab6 and fails on 119982ab, which aborted on Swift's exclusivity check); the overlapping reads not yet seen in the app, and a real watch not yet tried
+- **Status:** built in e06b7637, 119982ab and ebefdab6 (the watch's list published only after the read order is settled); the watch's answer host-tested through the phone's read order and list cache together (ChatReadClockTests, the three reads in order); the watch's request for its chats run on the iPhone simulator through the phone's real handler against the fake Cockpit (`GRABBER_WATCH_REQUEST=threads` in the chat smoke, 898dda24: it passes on ebefdab6 and fails on 119982ab, which aborted on Swift's exclusivity check); the overlapping reads not yet seen in the app, and a real watch not yet tried
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 - **Issues:** bead context-grabber-zzri
 
