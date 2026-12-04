@@ -464,6 +464,8 @@ final class LarryWidgetUITests: XCTestCase {
     let newest = springboard.descendants(matching: .any).matching(identifier: "larry-newest").count
     let rows = chatRows.count
     add(swipes: 3)
+    // Bead context-grabber-y5sv: take the widget off again, or every run adds one until the page is full.
+    addTeardownBlock { [self] in removeTheNewestMediumWidget() }
     XCTAssertTrue(link("larry-decisions").appears(within: 15), springboard.debugDescription)
     XCTAssertGreaterThan(
       springboard.descendants(matching: .any).matching(identifier: "larry-decisions").count, before, "a new widget")
@@ -472,6 +474,33 @@ final class LarryWidgetUITests: XCTestCase {
       "medium has no decision title, so a large one would fail here")
     if before == 0 { XCTAssertEqual(chatRows.count - rows, 2, "two chats") }
     shot("larry-medium")
+  }
+
+  /// Bead context-grabber-y5sv: removes the medium Larry widget `add(swipes: 3)` put on the home screen. A widget is an
+  /// icon named for the app whose value is Widget; the medium one is the short one, and a new widget lands at the top of
+  /// the page, so the topmost short one holding the Decisions button is the one this test added.
+  /// It runs from the page the test left showing: a second press of the home button there scrolls to another page.
+  private func removeTheNewestMediumWidget() {
+    let widgets = springboard.icons.matching(
+      NSPredicate(format: "identifier == 'Grabber Native' AND value == 'Widget'")
+    )
+    .containing(.button, identifier: "larry-decisions")
+    let medium = widgets.allElementsBoundByIndex.filter { $0.frame.height < 300 }.min { $0.frame.minY < $1.frame.minY }
+    guard let medium else { return XCTFail("no medium Larry widget to remove: \(springboard.debugDescription)") }
+    let count = widgets.count
+    let remove = springboard.buttons["Remove Widget"]
+    AnimationIdleWait.skippingSpringboardInTeardown {
+      medium.press(forDuration: 1.5)
+      _ = remove.appears(within: 5)
+    }
+    XCTAssertTrue(remove.exists, springboard.debugDescription)
+    remove.tap()
+    let confirm = springboard.alerts.buttons["Remove"]
+    XCTAssertTrue(confirm.appears(within: 5), springboard.debugDescription)
+    confirm.tap()
+    let deadline = Date().addingTimeInterval(10)
+    while widgets.count >= count, Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
+    XCTAssertEqual(widgets.count, count - 1, "the widget is gone: \(springboard.debugDescription)")
   }
 
   private func openTimer(_ app: XCUIApplication) {
