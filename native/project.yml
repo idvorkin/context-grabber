@@ -118,11 +118,6 @@ targets:
         showEnvVars: false
       # Story 1903 (#1585): the commit count as the build number and the commit, on every build path. It runs before
       # signing, and each extension stamps its own, so the app and its extensions always agree.
-      # Story 1920: the trace collector's address, in Igor's own builds only.
-      - name: Trace collector
-        script: '"$SRCROOT/../scripts/native/bundle-tracing.sh" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"'
-        basedOnDependencyAnalysis: false
-        showEnvVars: false
       - name: Stamp the build number
         script: '"$SRCROOT/../scripts/native/stamp-build-number.sh" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"'
         basedOnDependencyAnalysis: false

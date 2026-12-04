@@ -63,9 +63,9 @@ scripts/native/phone-udid.local
 scripts/native/ipad-udid.local
 # The App Store Connect key's ids and where its .p8 lives, for just testflight (#1012)
 scripts/native/testflight.local
-# The trace collector's address for Igor's own builds (story 1920)
+# Obsolete since story 1920's Cockpit default (2026-12-04); still ignored so an old copy is never committed: delete it
 scripts/native/tracing.local
-# The pipeline's span collector's address, for scripts/native/span.py (stories 1927-1929); not the app's tracing.local
+# The pipeline's span collector's address, for scripts/native/span.py (stories 1927-1929)
 scripts/native/pipeline-spans.local
 
 # Python bytecode (scripts/native/fake-bridge.py run by the smoke test)

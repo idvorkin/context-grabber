@@ -1,5 +1,5 @@
-//  Stories 1920–1923: Grabber's steps in the trace viewer, through BugKitTracing. Off unless an address is set. Names
-//  and routes are written here, never taken from a request.
+//  Stories 1920–1923: Grabber's steps in the trace viewer, through BugKitTracing. On by default to the Cockpit's host on
+//  port 8318; off with no Cockpit or a cleared address. Names and routes are written here, never taken from a request.
 
 import BugKitTracing
 import ContextCore
@@ -7,11 +7,10 @@ import SwiftUI
 
 enum AppTracing {
   static let savedKey = "trace_collector"
-  /// Put in Igor's own builds from a private file (scripts/native/bundle-tracing.sh); other builds have none.
-  static var built: String? { Bundle.main.object(forInfoDictionaryKey: "TraceCollector") as? String }
-  static var address: String {
-    TraceSetting.address(saved: UserDefaults.standard.string(forKey: savedKey), built: built)
-  }
+  /// The Cockpit the app talks to, whose host the default collector is on.
+  static var cockpit: String { ChatCockpit.address(override: LaunchHooks.current.chatURL) }
+  static var address: String { address(saved: UserDefaults.standard.string(forKey: savedKey)) }
+  static func address(saved: String?) -> String { TraceSetting.address(saved: saved, cockpit: cockpit) }
   @MainActor private static var launch: TraceSpan?
 
   /// First thing at launch. A test launch sends nothing unless it names an address.
@@ -25,7 +24,7 @@ enum AppTracing {
     guard
       Tracing.shared.start(
         TracingConfig(
-          endpoint: URL(string: address), cockpit: URL(string: ChatCockpit.address(override: hooks.chatURL)),
+          endpoint: URL(string: address), cockpit: URL(string: cockpit),
           service: "grabber", version: "\(version) (\(build))"))
     else { return }
     launch = Tracing.shared.span("app.launch")

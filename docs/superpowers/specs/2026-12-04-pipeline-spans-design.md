@@ -38,7 +38,7 @@ From Igor via Larry (2026-12-04, 07:04). The design is Larry's. Bead context-gra
 ## The collector's address
 - It is never in the repo, which is public. It comes from a private, never-committed file on each machine (the main
   checkout's copy serves every pool slot), or from an environment setting that overrides it.
-- It is not the app's own tracing address file: setting one never turns on tracing in app builds.
+- It is separate from the app's own tracing: setting one never changes where the app sends its traces.
 
 ## Which steps send spans
 - Without anyone changing how they work: every Xcode build and UI test run, each job in a build lane or host slot,
