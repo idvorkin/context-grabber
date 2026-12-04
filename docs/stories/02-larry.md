@@ -4931,7 +4931,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2037:
 
 - **Summary:** A waiting file that has become empty says so instead of reading as unreadable
-- **Status:** native app only: implemented in [650eefe9d](https://github.com/idvorkin/context-grabber/commit/650eefe9d); verified by `InboxUploadKeyTests` (host: an empty waiting file sends nothing, says it is empty with no Send again, and the items behind it still go)
+- **Status:** native app only: implemented in [fa025923](https://github.com/idvorkin/context-grabber/commit/fa025923); verified by `InboxUploadKeyTests` (host: an empty waiting file sends nothing, says it is empty with no Send again, and the items behind it still go)
 - **Issues:** context-grabber-ue7e
 - **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
 
