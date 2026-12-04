@@ -32,18 +32,22 @@ enum AnimationIdleWait {
   /// `steps` run with the home screen skipping that wait; the wait is back once they end, so the gallery's sheet, its
   /// search field and the typing wait for their animations (the fg4h failure). A step after `steps` waits for its own
   /// element (exists and hittable) rather than on idle.
-  static func skippingSpringboard(_ steps: () -> Void) {
+  static func skippingSpringboard(in test: XCTestCase, _ steps: () -> Void) {
     guard installed == true else {
       steps()
       return
     }
-    print("story 1924: springboard skips the wait for the home screen's edit menu")
+    test.addTeardownBlock { restoreSpringboardWait() }
     springboardSkip = true
-    defer {
-      springboardSkip = false
-      print("story 1924: springboard waits for animations again")
-    }
+    defer { restoreSpringboardWait() }
+    print("story 1924: springboard skips the wait for the home screen's edit menu")
     steps()
+  }
+
+  static func restoreSpringboardWait() {
+    guard springboardSkip else { return }
+    springboardSkip = false
+    print("story 1924: springboard waits for animations again")
   }
 
   private static let className = "XCUIApplicationProcess"

@@ -499,14 +499,22 @@ final class LarryWidgetUITests: XCTestCase {
   /// Today's hand, Larry medium, Larry large.
   private func add(swipes: Int) {
     let hittable = NSPredicate(format: "hittable == true")
-    AnimationIdleWait.skippingSpringboard {
+    // On a home screen that already holds a widget there, the press opens that widget's menu: its Edit Home Screen.
+    let rearrange = springboard.buttons["com.apple.springboardhome.application-shortcut-item.rearrange-icons"]
+    let editMenuTimeout: TimeInterval = 5
+    var editMenuTimedOut = false
+    AnimationIdleWait.skippingSpringboard(in: self) {
       springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).press(forDuration: 1.5)
-      // On a home screen that already holds a widget there, the press opens that widget's menu: its Edit Home Screen.
-      let rearrange = springboard.buttons["com.apple.springboardhome.application-shortcut-item.rearrange-icons"]
-      if rearrange.appears(within: 2) {
-        waitUntil(hittable, rearrange, timeout: 5, diagnosticApp: springboard)
-        rearrange.tap()
+      guard rearrange.appears(within: 2) else { return }
+      guard pollUntil(hittable, rearrange, timeout: editMenuTimeout) else {
+        editMenuTimedOut = true
+        return
       }
+      rearrange.tap()
+    }
+    if editMenuTimedOut {
+      failWaitUntil(hittable, rearrange, timeout: editMenuTimeout, diagnosticApp: springboard)
+      return
     }
     let edit = springboard.buttons["Edit"]
     if edit.appears(within: 5) {

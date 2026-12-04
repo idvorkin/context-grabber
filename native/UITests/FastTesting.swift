@@ -35,29 +35,40 @@ extension XCTestCase {
     _ predicate: NSPredicate, _ object: Any?, timeout: TimeInterval, diagnosticApp: XCUIApplication? = nil,
     file: StaticString = #filePath, line: UInt = #line
   ) {
+    if !pollUntil(predicate, object, timeout: timeout) {
+      failWaitUntil(predicate, object, timeout: timeout, diagnosticApp: diagnosticApp, file: file, line: line)
+    }
+  }
+
+  func pollUntil(_ predicate: NSPredicate, _ object: Any?, timeout: TimeInterval) -> Bool {
     let deadline = Date().addingTimeInterval(timeout)
     // An element that is gone for a moment (mid-navigation) reads as not yet, rather than failing on the read.
     let element = object as? XCUIElement
     while !(element.map { $0.exists } ?? true) || !predicate.evaluate(with: object) {
-      guard Date() < deadline else {
-        // What it was, so a miss says where it went (7 Nov: two misses showed only what was wanted).
-        let seen = element.map { $0.exists ? "label is \"\($0.label)\"" : "element not found" } ?? "no element"
-        // #850: and the screen and its tree as they were, kept in the result, so a flaky miss shows what covered it.
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = "waitUntil miss"
-        shot.lifetime = .keepAlways
-        add(shot)
-        let description = (diagnosticApp ?? XCUIApplication()).debugDescription
-        let tree = XCTAttachment(string: description)
-        tree.name = "waitUntil miss: the app's tree"
-        tree.lifetime = .keepAlways
-        add(tree)
-        let details = diagnosticApp == nil ? "" : "\n\(description)"
-        XCTFail("not within \(timeout) s: \(predicate.predicateFormat); \(seen)\(details)", file: file, line: line)
-        return
-      }
+      guard Date() < deadline else { return false }
       RunLoop.current.run(until: Date().addingTimeInterval(0.1))
     }
+    return true
+  }
+
+  func failWaitUntil(
+    _ predicate: NSPredicate, _ object: Any?, timeout: TimeInterval, diagnosticApp: XCUIApplication?,
+    file: StaticString = #filePath, line: UInt = #line
+  ) {
+    // What it was, so a miss says where it went (7 Nov: two misses showed only what was wanted).
+    let seen = (object as? XCUIElement).map { $0.exists ? "label is \"\($0.label)\"" : "element not found" } ?? "no element"
+    // #850: and the screen and its tree as they were, kept in the result, so a flaky miss shows what covered it.
+    let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    shot.name = "waitUntil miss"
+    shot.lifetime = .keepAlways
+    add(shot)
+    let description = (diagnosticApp ?? XCUIApplication()).debugDescription
+    let tree = XCTAttachment(string: description)
+    tree.name = "waitUntil miss: the app's tree"
+    tree.lifetime = .keepAlways
+    add(tree)
+    let details = diagnosticApp == nil ? "" : "\n\(description)"
+    XCTFail("not within \(timeout) s: \(predicate.predicateFormat); \(seen)\(details)", file: file, line: line)
   }
 }
 
@@ -73,6 +84,7 @@ extension XCUIApplication {
   /// socket waits out its ten seconds rather than failing at once and filing an automatic report. A test that wants a
   /// bridge names its fake one with `GRABBER_CALL`, which wins.
   static func forTests(animated: Bool = false) -> XCUIApplication {
+    AnimationIdleWait.restoreSpringboardWait()
     let app = XCUIApplication()
     if !animated { app.launchEnvironment["GRABBER_NO_ANIMATIONS"] = "1" }
     // Story 1924: nor does XCTest wait for the glass's never-ending animations after each step.
