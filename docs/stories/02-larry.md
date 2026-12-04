@@ -4806,7 +4806,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1772:
 
 - **Summary:** Sending a big file to Larry doesn't need the phone's memory for the whole file
-- **Status:** in progress (context-grabber-vdhu)
+- **Status:** native app only: implemented in [aa142ccfb](https://github.com/idvorkin/context-grabber/commit/aa142ccfb); verified by `InboxUploadLiveTests` (host, a real server and URLSession: a 100 MB file grew memory 1–2 MB, 111–115 MB before; a missing file throws before sending) and `ChatFileTests` (host: the request carries no bytes, a file gone mid-upload is refused as unreadable); a big share on the phone still for Igor
 - **Issues:** context-grabber-vdhu
 - **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
 
@@ -4831,7 +4831,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1773:
 
 - **Summary:** An upload the Cockpit's address points elsewhere is never sent there
-- **Status:** in progress (context-grabber-vdhu)
+- **Status:** native app only: implemented in [aa142ccfb](https://github.com/idvorkin/context-grabber/commit/aa142ccfb); verified by `InboxUploadLiveTests` (host, a real server and URLSession: a 307 is answered as itself, not followed) and `ChatFileTests`, `ChatTests` (host: a redirected file or picture waits, nothing lost, no message posted)
 - **Issues:** context-grabber-vdhu
 - **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
 
