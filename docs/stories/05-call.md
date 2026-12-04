@@ -1903,3 +1903,83 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a breathing session is running and a call is live
 - **When:** I tap the call's card
 - **Then:** the call screen comes up, the breathing session ends as Back ends it, and the minutes breathed so far are saved to Health (under a minute is not, as with Back)
+
+---
+
+### User Story 1810:
+
+- **Summary:** A dropped call reconnects to the same conversation
+- **Status:** not implemented
+- **Issues:** bead context-grabber-udt4 (carried from the React Native bead 3fn; Larry for Igor, 2026-12-04; bridge side cockpit 1433042)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Interruptions*
+
+#### Use Case:
+- **As Igor,** on a call with Larry, often on earbuds with the phone in my pocket
+- **I want** a call whose connection drops to come back to the same conversation, and to hear when it drops and when it's back
+- **so that** a walk out of Wi-Fi or a tunnel doesn't cost me the conversation, and I know what happened without looking
+
+#### Acceptance Criteria:
+- **Scenario:** The connection drops and comes back
+- **Given:** a live call, muted, with Larry partway through a reply
+- **When:** the connection drops and the bridge is reachable again within 90 seconds
+- **Then:** a soft tone plays and the screen says *Reconnecting…*; then a different tone plays, the same conversation carries on with me still muted and the timer still counting, Larry's words from the gap appear once, and *Larry was cut off* says his reply was cut short
+
+---
+
+### User Story 1811:
+
+- **Summary:** A call the bridge can't resume starts fresh and says so
+- **Status:** not implemented
+- **Issues:** bead context-grabber-udt4 (carried from the React Native bead 3fn; Larry for Igor, 2026-12-04; bridge side cockpit 1433042)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Interruptions*
+
+#### Use Case:
+- **As Igor,** on a call with Larry, often on earbuds with the phone in my pocket
+- **I want** a fresh call at once when the bridge no longer has the conversation
+- **so that** I'm still talking to Larry, and I know he's lost the thread
+
+#### Acceptance Criteria:
+- **Scenario:** The bridge refuses to resume
+- **Given:** a live call whose connection dropped
+- **When:** the phone reconnects and the bridge refuses to resume the conversation
+- **Then:** a fresh call starts at once, the "back" tone plays, and a caption line says *Reconnected as a new call*
+
+---
+
+### User Story 1812:
+
+- **Summary:** A connection gone for 90 seconds ends the call
+- **Status:** not implemented
+- **Issues:** bead context-grabber-udt4 (carried from the React Native bead 3fn; Larry for Igor, 2026-12-04; bridge side cockpit 1433042)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Interruptions*
+
+#### Use Case:
+- **As Igor,** on a call with Larry, often on earbuds with the phone in my pocket
+- **I want** the call to end when the connection can't come back
+- **so that** I'm not left on a call that can never return
+
+#### Acceptance Criteria:
+- **Scenario:** Nothing answers
+- **Given:** a live call whose connection dropped
+- **When:** 90 seconds pass without the bridge answering
+- **Then:** the call ends *connection lost*, and a tap starts a fresh call
+
+---
+
+### User Story 1813:
+
+- **Summary:** Reconnect tones mix into the call without breaking it
+- **Status:** not implemented
+- **Issues:** bead context-grabber-udt4 (carried from the React Native bead 3fn; Larry for Igor, 2026-12-04; bridge side cockpit 1433042)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Interruptions*
+
+#### Use Case:
+- **As Igor,** on a call with Larry, often on earbuds with the phone in my pocket
+- **I want** the two tones to sound like part of the call and leave its echo cancelling alone
+- **so that** the tones never make Larry hear himself or cut his voice
+
+#### Acceptance Criteria:
+- **Scenario:** A tone during a call
+- **Given:** a live call on the phone's speaker or earbuds
+- **When:** the connection drops and comes back
+- **Then:** each tone plays quietly over the call's audio from a sound file bundled with the app, and the call's voice processing stays on throughout

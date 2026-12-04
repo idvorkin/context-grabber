@@ -16,6 +16,7 @@
 **Amended:** 2026-11-03, [#532](https://github.com/idvorkin/context-grabber/issues/532) — a half-said sentence stays in the live line when something else arrives
 **Amended:** 2026-11-19, [#433](https://github.com/idvorkin/context-grabber/issues/433) — the microphone's startup window starts again whenever the audio rebuilds itself before the first buffer
 **Amended:** 2026-11-19, [#897](https://github.com/idvorkin/context-grabber/issues/897) — Igor's latest sentence shows *sent* when it has left the phone, then *heard* when the agent has it
+**Amended:** 2026-12-04, bead `context-grabber-udt4` — a dropped connection reconnects to the same conversation (Larry's bridge keeps it 90 s), with a tone each way
 **Amended:** 2026-11-14, [#582](https://github.com/idvorkin/context-grabber/issues/582) — a call whose microphone is refused because the app is not in front holds, asks Igor to open Grabber, and starts the mic when he does, instead of resetting and redialling
 
 ## Summary
@@ -682,9 +683,26 @@ screen's, and they do not care which client is connected.
   of silence), the bridge hangs up and the screen shows *idle 2 min* when
   Igor returns. Phase 2 (CallKit) makes the phone-call case graceful; phase
   1 only promises "resume if the bridge is still there".
-- **Losing the network** (walking out of Wi-Fi with no cell coverage, the
-  tailnet dropping): the call ends with a *connection lost* reason; a fresh
-  tap starts a fresh call.
+- **A dropped connection reconnects to the same conversation** (bead `context-grabber-udt4`; Larry for Igor,
+  2026-12-04). Once a call is live, the bridge keeps its conversation for 90 seconds after the connection drops,
+  for any reason: losing the network, a handoff between networks, the tailnet re-homing. The call doesn't end:
+  - The screen says *Reconnecting…* under the call line; the call's timer and its card on the lock screen keep
+    going; nothing Igor says is sent until it's back, and Larry's audio that was playing stops.
+  - **A soft tone** plays as reconnecting starts, and **a different soft tone** when the call is back, so Igor hears
+    it on earbuds with the phone in his pocket. The tones mix into the call's own audio (bundled sound files, as
+    the Gym Timer's cues are), quiet enough not to talk over anyone; Larry says nothing about it unless asked.
+  - The phone tries again every 2 seconds for the first 10 seconds, then every 5 seconds.
+  - **Back:** the same conversation carries on, the microphone on as Igor left it (muted stays muted). Anything Larry
+    said while the phone was away appears in the captions, oldest first, never twice. If Larry was cut off
+    mid-reply, a quiet caption line says *Larry was cut off*.
+  - **The bridge no longer has the conversation** (it refused to resume): the phone starts a fresh call at once,
+    plays the "back" tone, and a caption line says *Reconnected as a new call*: Larry has lost the thread.
+  - **Nothing for 90 seconds:** the call ends *connection lost*, as before; a fresh tap starts a fresh call.
+  - A call that isn't live yet, or a bridge too old to keep conversations, behaves as before: a handoff redials
+    as a fresh call (below), anything else ends the call.
+- **Losing the network** with a bridge too old to keep the conversation, or before the call is live (walking out of
+  Wi-Fi with no cell coverage, the tailnet dropping): the call ends with a *connection lost* reason; a fresh tap
+  starts a fresh call.
 - **A handoff between networks redials** ([#440](https://github.com/idvorkin/context-grabber/issues/440),
   [#575](https://github.com/idvorkin/context-grabber/issues/575); Igor, 2026-10-31). When the phone moves the
   call from cellular to Wi-Fi or back (arriving home, the car finding a hotspot), the connection to the bridge
@@ -1264,6 +1282,12 @@ delivers is separate and unchanged: once per dead burst.
     Cockpit makes the call's thread, *This call's chat →* appears under the call line. Tap it: the call screen
     closes, the call goes on, and Chat opens on that thread. Hang up: the ended screen still shows the link. Place
     a new call: no link until that call's own thread exists.
+
+- A call whose connection drops while live says *Reconnecting…* and plays the reconnecting tone; within 90 seconds
+  it is back on the same conversation with the "back" tone, the timer still counting, muted still muted, and no
+  caption shown twice; *Larry was cut off* when his reply was cut short.
+- A refused resume starts a fresh call at once with the "back" tone and *Reconnected as a new call*.
+- No answer for 90 seconds ends the call *connection lost*.
 
 ## Rationale and risks
 **Why native rather than fixing the web view.** WebKit on iOS suspends
