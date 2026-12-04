@@ -1,41 +1,6 @@
 {
  "reservations": [
   {
-   "id": 1905,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/hot-reload-spike",
-   "at": 1796313081.151019,
-   "until": "2026-12-04T15:51:21Z"
-  },
-  {
-   "id": 1906,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/hot-reload-spike",
-   "at": 1796313081.151019,
-   "until": "2026-12-04T15:51:21Z"
-  },
-  {
-   "id": 1907,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/hot-reload-spike",
-   "at": 1796313081.151019,
-   "until": "2026-12-04T15:51:21Z"
-  },
-  {
-   "id": 1908,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/hot-reload-spike",
-   "at": 1796313081.151019,
-   "until": "2026-12-04T15:51:21Z"
-  },
-  {
-   "id": 1909,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/hot-reload-spike",
-   "at": 1796313081.151019,
-   "until": "2026-12-04T15:51:21Z"
-  },
-  {
    "id": 1910,
    "journey": "11-building-and-testing.md",
    "branch": "native/hot-reload-spike",
@@ -99,13 +64,6 @@
    "until": "2026-12-05T07:12:57Z"
   },
   {
-   "id": 1371,
-   "journey": "10-whiteboard-boards.md",
-   "branch": "native/zoomed-real-hxzv",
-   "at": 1796372345.632944,
-   "until": "2026-12-05T08:19:05Z"
-  },
-  {
    "id": 1774,
    "journey": "02-larry.md",
    "branch": "native/upload-from-disk",
@@ -113,32 +71,11 @@
    "until": "2026-12-05T08:40:24Z"
   },
   {
-   "id": 1925,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/hot-reload-spike",
-   "at": 1796374709.378347,
-   "until": "2026-12-05T08:58:29Z"
-  },
-  {
-   "id": 1926,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/hot-reload-spike",
-   "at": 1796374709.378347,
-   "until": "2026-12-05T08:58:29Z"
-  },
-  {
-   "id": 2031,
+   "id": 2033,
    "journey": "02-larry.md",
-   "branch": "native/cockpit-no-redirects-6o0h",
-   "at": 1796375294.0346859,
-   "until": "2026-12-05T09:08:14Z"
-  },
-  {
-   "id": 2032,
-   "journey": "02-larry.md",
-   "branch": "native/cockpit-no-redirects-6o0h",
-   "at": 1796375294.0346859,
-   "until": "2026-12-05T09:08:14Z"
+   "branch": "?",
+   "at": 1796380010.5549068,
+   "until": "2026-12-05T10:26:50Z"
   }
  ]
 }
