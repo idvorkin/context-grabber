@@ -5347,7 +5347,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2003:
 
 - **Summary:** A reply I saw never notifies again because of a slow read
-- **Status:** built in bd594cf52, e2c845004; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
+- **Status:** built in ca1703ec, 8b67e256; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 - **Issues:** bead context-grabber-zzri
 
@@ -5365,7 +5365,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2004:
 
 - **Summary:** A slow background check still tells me about the newest reply
-- **Status:** built in bd594cf52, e2c845004; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
+- **Status:** built in ca1703ec, 8b67e256; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 - **Issues:** bead context-grabber-zzri
 
@@ -5383,7 +5383,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2005:
 
 - **Summary:** A late answer or failure never sets the chat list back
-- **Status:** built in bd594cf52; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
+- **Status:** built in ca1703ec; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 - **Issues:** bead context-grabber-zzri
 
@@ -5401,7 +5401,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2006:
 
 - **Summary:** The watch gets the newest chat list
-- **Status:** built in bd594cf52, e2c845004; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
+- **Status:** built in ca1703ec, 8b67e256; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 - **Issues:** bead context-grabber-zzri
 
