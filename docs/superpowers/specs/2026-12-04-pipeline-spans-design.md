@@ -42,8 +42,10 @@ From Igor via Larry (2026-12-04, 07:04). The design is Larry's. Bead context-gra
 
 ## Which steps send spans
 - Without anyone changing how they work: every Xcode build and UI test run, each job in a build lane or host slot,
-  the host tests, the simulator smoke, the Linux rung, the wasm build and test, the merge check, the network install,
-  the over-the-air build, and each install the deploy ledger records.
+  the host tests, the simulator smoke, the merge check, the network install, the over-the-air build, and each install
+  the deploy ledger records.
+- From Larry's VM, by his own emitter: the Linux rung and the wasm build and test, when the request for that check
+  carries the bead. This repo does not wrap them, so they are never sent twice.
 - By the worker: its start and finish, each review round, and the merge, through the same wrapper.
 
 ## Acceptance

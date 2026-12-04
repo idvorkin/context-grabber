@@ -140,6 +140,12 @@ check("mark sends a span from --start, under the top span",
       and attrs(s[0]).get("round") == "1"
       and int(s[0]["endTimeUnixNano"]) - int(s[0]["startTimeUnixNano"]) >= 59_000_000_000, s)
 
+p, _ = run(["mark", BEAD, "install", "sha=01234567", "round=2"])
+s = spans()
+vals = {a["key"]: a["value"] for a in s[0]["attributes"]} if len(s) == 1 else {}
+check("an all-digit sha stays a string, a numeric key is an int",
+      vals.get("sha") == {"stringValue": "01234567"} and vals.get("round") == {"intValue": "2"}, vals)
+
 # A stopped command: SIGTERM to the wrapper reaches the command, and the wrapper exits as it did.
 e = dict(os.environ, PIPELINE_TRACES=UP, SPAN_STATE_DIR=state)
 Collector.bodies.clear()

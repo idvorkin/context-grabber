@@ -99,7 +99,8 @@ def pairs(args):
         if "=" not in arg:
             raise SystemExit(f"span: {arg!r} is not key=value")
         k, v = arg.split("=", 1)
-        out[k] = int(v) if re.fullmatch(r"-?\d{1,15}", v) else v
+        numeric = k in ("round", "exit_code", "attempt") or k.endswith("_count")
+        out[k] = int(v) if numeric and re.fullmatch(r"-?\d{1,15}", v) else v
     return out
 
 
