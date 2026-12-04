@@ -152,10 +152,12 @@ Read `call_playback` and `call_out_level` against the bridge's `speaker.wav` for
   tries went out by the 90-second deadline. A successful `resumed` records the gap, tries and
   `last_reply_complete` (true, false or `unknown`). `refused` names the reason and `fresh` marks the new call.
   The `call_sent` event for `resume` names the session. The token stays out of the log.
+- `call_socket` with `action: redirect_refused` records the HTTP status at the handshake. The redirect destination stays out of the log.
 - `call_caption` with `who: note` records the displayed *Larry was cut off* or *Reconnected as a new call* line.
 - `call_cue` names `reconnecting` or `back`. On the real engine, `ok: true` records scheduling, the cue duration
-  in seconds and the state of `voice_processing`. A missing bundled file or stopped engine gives `ok: false`
-  and a message. `action: cut` records a scheduled cue when the engine tears down before playback completes.
+  in seconds and the state of `voice_processing`. A missing bundled file gives `ok: false` and a message.
+  A cue requested while the engine is down waits for the audio to restart. `action: cut` records a scheduled
+  cue when the engine tears down before playback completes. `action: discarded` records a waiting cue when the call ends.
   With `synthetic: true`, the event records a cue request and `ok` reports whether its bundled file exists.
 
 ### Call audio route changes

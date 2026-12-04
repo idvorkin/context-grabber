@@ -5,7 +5,7 @@
 import ContextCore
 import Foundation
 
-final class BridgeWebSocket: NSObject, BridgeSocket, URLSessionWebSocketDelegate {
+final class BridgeWebSocket: CockpitRedirectRefusal, BridgeSocket, URLSessionWebSocketDelegate, @unchecked Sendable {
   var onOpen: (() -> Void)?
   var onText: ((String) -> Void)?
   var onBinary: ((Data) -> Void)?
@@ -116,6 +116,18 @@ final class BridgeWebSocket: NSObject, BridgeSocket, URLSessionWebSocketDelegate
   }
 
   // MARK: - URLSessionWebSocketDelegate (on the main queue)
+
+  override func urlSession(
+    _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+    newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
+  ) {
+    super.urlSession(
+      session, task: task, willPerformHTTPRedirection: response, newRequest: request,
+      completionHandler: completionHandler)
+    guard !gone else { return }
+    log("call_socket", ["action": "redirect_refused", "status": response.statusCode])
+    finish("\(CallProtocol.bridgeRedirectRefused) (HTTP \(response.statusCode))")
+  }
 
   func urlSession(_ session: URLSession, webSocketTask: URLSessionWebSocketTask, didOpenWithProtocol protocol: String?)
   {

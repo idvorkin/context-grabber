@@ -96,7 +96,7 @@ public struct CockpitRedirect: LocalizedError, CustomStringConvertible, CustomDe
   open class CockpitRedirectRefusal: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     public override init() { super.init() }
 
-    public func urlSession(
+    open func urlSession(
       _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
       newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
     ) {

@@ -96,8 +96,9 @@ final class FakeAudio: CallAudio {
   var prepareError: Error?
   var startMicError: Error?
   var restartError: Error?
-  var onBuffer: (([Float], Double) -> Void)?
-  var firstOnBuffer: (([Float], Double) -> Void)?
+  var onBuffer: CallMicBufferHandler?
+  var firstOnBuffer: CallMicBufferHandler?
+  var micCaptureTime: UInt64 = 0
   var restarts = 0
   var played: [Data] = []
   var flushes = 0
@@ -112,7 +113,7 @@ final class FakeAudio: CallAudio {
     calls.append("prepare")
     done(prepareError)
   }
-  func startMic(_ onBuffer: @escaping ([Float], Double) -> Void, _ done: @escaping (Error?) -> Void) {
+  func startMic(_ onBuffer: @escaping CallMicBufferHandler, _ done: @escaping (Error?) -> Void) {
     calls.append("startMic")
     self.onBuffer = onBuffer
     if firstOnBuffer == nil { firstOnBuffer = onBuffer }
@@ -133,7 +134,14 @@ final class FakeAudio: CallAudio {
 
   /// The engine delivering one buffer.
   func mic(_ samples: Int = 480, rate: Double = 48000, value: Float = 0) {
-    onBuffer?([Float](repeating: value, count: samples), rate)
+    captureMic(samples, rate: rate, value: value)()
+  }
+
+  func captureMic(_ samples: Int = 480, rate: Double = 48000, value: Float = 0) -> () -> Void {
+    micCaptureTime += 1
+    let capturedAt = micCaptureTime
+    let listener = onBuffer
+    return { listener?([Float](repeating: value, count: samples), rate, capturedAt) }
   }
 }
 
@@ -1735,7 +1743,7 @@ final class CallSessionEndingTests: XCTestCase {
     t.session.start(.gemini)
     second.open()
     second.say(["type": "ready", "out_rate": 16000])
-    stale([Float](repeating: 0.3, count: 480), 48000)
+    stale([Float](repeating: 0.3, count: 480), 48000, t.audio.micCaptureTime)
     XCTAssertTrue(second.binaries.isEmpty)
   }
 }

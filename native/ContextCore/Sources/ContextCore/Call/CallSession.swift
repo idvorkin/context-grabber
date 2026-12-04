@@ -128,6 +128,8 @@ public protocol BridgeSocket: AnyObject {
   func close()
 }
 
+public typealias CallMicBufferHandler = (_ samples: [Float], _ sampleRate: Double, _ capturedAt: UInt64?) -> Void
+
 /// The audio half: microphone in, speaker out. Completions and buffers arrive on the main thread.
 public protocol CallAudio: AnyObject {
   /// The audio layer's own verdict — a mic that stopped, audio not playing — or nil when fine. Set by the session.
@@ -137,8 +139,9 @@ public protocol CallAudio: AnyObject {
   var onMicReopened: ((String) -> Void)? { get set }
   /// Session, permission, echo cancellation. Called before the socket opens, so the prompt comes first.
   func prepare(_ done: @escaping (Error?) -> Void)
-  /// Open the mic; every buffer arrives with the engine's actual rate.
-  func startMic(_ onBuffer: @escaping ([Float], Double) -> Void, _ done: @escaping (Error?) -> Void)
+  /// Open the mic; the capture timestamp and this clock use the same timebase.
+  var micCaptureTime: UInt64 { get }
+  func startMic(_ onBuffer: @escaping CallMicBufferHandler, _ done: @escaping (Error?) -> Void)
   /// Close and reopen the mic — a heal.
   func restartMic(_ done: @escaping (Error?) -> Void)
   /// Playback at the rate the bridge named.
@@ -234,6 +237,8 @@ public final class CallSession {
   private var socket: BridgeSocket?
   /// Bumped by every start: a completion from an earlier call must not act on this one.
   private var generation = 0
+  private var micGeneration: Int?
+  private var micCaptureAfter: UInt64?
   /// Bead context-grabber-udt4: the bridge's word for this conversation and its token (never logged), from `ready`.
   private var resumable: (session: String, token: String)?
   /// A drop being taken up again: when it dropped, how many tries went out, and when to try again or end.
@@ -344,6 +349,11 @@ public final class CallSession {
         "build": deps.build, "bridge": url, "model_source": fields.source, "stt": sttField,
       ])
     emit()
+    guard snapshot.state == .connecting else { return }
+    if afterRefusal {
+      connect(backend: backend, frame: (fields.voice, fields.model, sttField))
+      return
+    }
     let call = generation
     deps.audio.prepare { [weak self] error in
       guard let self, call == self.generation else { return }
@@ -498,6 +508,10 @@ public final class CallSession {
     }
     if snapshot.state == .live, resumable != nil {
       beginReconnect(why)
+      return
+    }
+    if why.hasPrefix(CallProtocol.bridgeRedirectRefused) {
+      finish(why, badly: true)
       return
     }
     let now = deps.scheduler.now
@@ -659,6 +673,9 @@ public final class CallSession {
   }
 
   private func onReady(outRate: Double, backend: String, session: String) {
+    let continuedAudio = freshAfterRefusal
+    freshAfterRefusal = false
+    if continuedAudio { micCaptureAfter = deps.audio.micCaptureTime }
     log("call_ready", ["out_rate": outRate, "backend": backend, "session": session])
     update {
       $0.state = .live
@@ -668,25 +685,28 @@ public final class CallSession {
     deps.audio.openPlayback(outRate: outRate)
     scheduleStats()
     send(CallProtocol.sttStartFrame(), frame: "stt_start")
-    openMic()
-    if freshAfterRefusal {
+    if continuedAudio {
       // Story 1811: the bridge had lost the conversation; a fresh one is live, and Igor is told.
-      freshAfterRefusal = false
+      send(CallProtocol.micFrame(muted: snapshot.muted), frame: "mic", ["muted": snapshot.muted])
+      armFirstFrameWatch()
       deps.audio.playCue(.back)
       addResumeNote("Reconnected as a new call")
+    } else {
+      openMic()
     }
   }
 
   /// The call's mic, from `ready` and from a hold the app came forward for.
   private func openMic() {
     let call = generation
+    micGeneration = call
     // the samples handler and the failure handler, kept apart.
     // swift-format-ignore: OnlyOneTrailingClosureArgument
-    deps.audio.startMic({ [weak self] samples, rate in
-      guard let self, call == self.generation else { return }
-      self.onMicBuffer(samples, rate)
+    deps.audio.startMic({ [weak self] samples, rate, capturedAt in
+      guard let self, call == self.micGeneration else { return }
+      self.onMicBuffer(samples, rate, capturedAt: capturedAt)
     }) { [weak self] error in
-      guard let self, call == self.generation else { return }
+      guard let self, call == self.generation, self.snapshot.state == .live else { return }
       if let error {
         // #582, story 829: refused with the app not in front is iOS's rule, not a broken mic: wait for the app.
         let appState = self.deps.appState()
@@ -820,8 +840,11 @@ public final class CallSession {
     setProblems { $0.micSilent = true }
   }
 
-  private func onMicBuffer(_ samples: [Float], _ sampleRate: Double) {
+  private func onMicBuffer(_ samples: [Float], _ sampleRate: Double, capturedAt: UInt64?) {
     guard snapshot.state == .live else { return }
+    if let micCaptureAfter {
+      guard let capturedAt, capturedAt > micCaptureAfter else { return }
+    }
     micBuffers += 1
     if micBuffers == 1 {
       firstFrameTimer?.cancel()
@@ -1170,6 +1193,7 @@ public final class CallSession {
   private func resetForCall(backend: CallBackend, voice: CallVoice, stt: CallSTT, redial: Bool) {
     generation += 1
     resumable = nil
+    micCaptureAfter = nil
     var next = CallSnapshot()
     next.state = .connecting
     next.backend = backend
@@ -1230,6 +1254,10 @@ public final class CallSession {
     firstFrameTimer = nil
     zeroRun = 0
     closeLarryRow()
+    promoteIgor()
+    clearHeard()
+    restateWindow = false
+    toolRowId = nil
     deps.audio.flush()  // Larry's audio from before the drop stops
     deps.audio.playCue(.reconnecting)
     update { $0.reconnecting = true }
@@ -1287,6 +1315,7 @@ public final class CallSession {
   private func onResumed(session: String, token: String?, lastReplyComplete: Bool?) {
     guard let attempt = reconnect else { return }
     attempt.timer?.cancel()
+    micCaptureAfter = deps.audio.micCaptureTime
     reconnect = nil
     if let token { resumable = (session, token) }
     var fields: [String: Any] = [
@@ -1314,7 +1343,7 @@ public final class CallSession {
     let voice = snapshot.voice
     let stt = snapshot.stt
     log("call_resume", ["action": "fresh"])
-    finish(CallProtocol.connectionLost, badly: true, redialing: true)
+    finish(CallProtocol.connectionLost, badly: true, redialing: true, keepAudio: true)
     start(backend, voice: voice, stt: stt, afterRefusal: true)
   }
 
@@ -1335,7 +1364,7 @@ public final class CallSession {
     socket.close()
   }
 
-  private func finish(_ reason: String, badly: Bool, redialing: Bool = false) {
+  private func finish(_ reason: String, badly: Bool, redialing: Bool = false, keepAudio: Bool = false) {
     guard snapshot.isActive else { return }
     reconnect?.timer?.cancel()
     closeLarryRow()
@@ -1371,7 +1400,10 @@ public final class CallSession {
       $0.redialing = redialing
       $0.reconnecting = false
     }
-    deps.audio.stop()
+    if !keepAudio {
+      micGeneration = nil
+      deps.audio.stop()
+    }
     onLevel?(0)
   }
 

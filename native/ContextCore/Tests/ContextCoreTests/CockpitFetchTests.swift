@@ -44,6 +44,24 @@
       XCTAssertEqual(server.hits("/elsewhere"), 0)
     }
 
+    func testAWebSocketHandshakeDoesNotFollowARedirect() async throws {
+      var address = try XCTUnwrap(URLComponents(url: server.url("/redirect/307"), resolvingAgainstBaseURL: false))
+      address.scheme = "ws"
+      let configuration = URLSessionConfiguration.ephemeral
+      configuration.timeoutIntervalForRequest = 2
+      let session = URLSession(configuration: configuration, delegate: CockpitRedirectRefusal(), delegateQueue: nil)
+      defer { session.invalidateAndCancel() }
+      let socket = session.webSocketTask(with: try XCTUnwrap(address.url))
+      socket.resume()
+      do {
+        _ = try await socket.receive()
+        XCTFail("The handshake should fail when the Cockpit redirects it")
+      } catch {
+        XCTAssertEqual(server.hits("/redirect/307"), 1)
+        XCTAssertEqual(server.hits("/elsewhere"), 0)
+      }
+    }
+
     func testAReadOfAnAddressDoesNotFollowEither() async throws {
       let (_, response) = try await CockpitFetch.data(from: server.url("/redirect/302"))
       XCTAssertEqual(CockpitRedirect(response)?.status, 302)

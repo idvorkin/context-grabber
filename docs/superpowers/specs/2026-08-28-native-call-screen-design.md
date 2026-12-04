@@ -687,24 +687,30 @@ screen's, and they do not care which client is connected.
   2026-12-04). Once a call is live, the bridge keeps its conversation for 90 seconds after the connection drops,
   for any reason: losing the network, a handoff between networks, the tailnet re-homing. The call doesn't end:
   - The screen says *Reconnecting…* under the call line; the call's timer and its card on the lock screen keep
-    going; nothing Igor says is sent until it's back, and Larry's audio that was playing stops.
+    going, and Larry's audio that was playing stops. Speech captured before the connection is accepted is
+    discarded even if it arrives later.
   - **A soft tone** plays as reconnecting starts, and **a different soft tone** when the call is back, so Igor hears
     it on earbuds with the phone in his pocket. The tones mix into the call's own audio (bundled sound files, as
-    the Gym Timer's cues are), quiet enough not to talk over anyone; Larry says nothing about it unless asked.
+    the Gym Timer's cues are), quiet enough not to talk over anyone. When the audio is coming back after a
+    route change or interruption, the tones wait and play in order.
   - The phone tries immediately, then every 2 seconds for the first 10 seconds and every 5 seconds after that,
     measured from the drop. An unanswered attempt gives way to the next one. Until accepted, the phone sends only
     the resume request; hanging up ends the call locally.
   - **Back:** the same conversation carries on, the microphone on as Igor left it (muted stays muted). Anything Larry
-    held by the bridge appears in the captions once, oldest first, including words that happen to repeat. The
+    held by the bridge appears in the captions once, oldest first, including words that happen to repeat.
+    Pre-drop captions are settled before held transcripts, context or consult updates appear. The
     bridge holds only frames its old socket never accepted. A frame lost after the old socket accepted it may leave
     a gap in the captions; the bridge's `last_reply_complete` flag tells whether to show *Larry was cut off*.
     An unknown flag leaves the line out. Report any actual replay duplicate to Larry for event sequencing.
   - **The bridge no longer has the conversation** (it refused to resume): the phone starts a fresh call at once,
-    plays the "back" tone once the new call's audio is running, and a caption line says *Reconnected as a new call*.
+    using the audio and microphone already running, including when the phone is locked. It plays the "back" tone
+    when the audio can play it, and a caption line says *Reconnected as a new call*.
     The lock-screen card keeps counting from the original call. The new call's chat link waits for its own thread.
   - **Nothing for 90 seconds:** the call ends *connection lost*, as before; a fresh tap starts a fresh call.
   - A call that isn't live yet, or a bridge too old to keep conversations, behaves as before: a handoff redials
     as a fresh call (below), anything else ends the call.
+- **The configured Cockpit is the only destination.** An initial call, a reconnect, and a fresh call after refusal
+  all reject a WebSocket redirect. The log records the refusal and HTTP status without the redirect destination.
 - **Losing the network** with a bridge too old to keep the conversation, or before the call is live (walking out of
   Wi-Fi with no cell coverage, the tailnet dropping): the call ends with a *connection lost* reason; a fresh tap
   starts a fresh call.
