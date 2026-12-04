@@ -1975,7 +1975,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 ### User Story 1371:
 
 - **Summary:** The log says a touch zoomed only when the zoom really changed
-- **Status:** Logging in [681bd2df5](https://github.com/idvorkin/context-grabber/commit/681bd2df5), verified by host tests (`PaperZoomNudgeTests`) and on the 11-inch iPad Pro simulator (`WhiteboardOnPaperUITests`, redraw overlap logged with zero zoom change). Pinch and pan preservation in [74595797](https://github.com/idvorkin/context-grabber/commit/74595797), verified by the host tests. Simulator verification of gesture preservation is pending.
+- **Status:** implemented in [681bd2df5](https://github.com/idvorkin/context-grabber/commit/681bd2df5) (the logging) and [74595797](https://github.com/idvorkin/context-grabber/commit/74595797) and [7e318940](https://github.com/idvorkin/context-grabber/commit/7e318940) and the half-point tolerance after them (a pinch or pan made during the redraw nudge is kept; `paper_redraw_nudge` says `restored`); verified by host tests (`PaperZoomNudgeTests`: `testAPinchDuringTheNudgeStillZooms`, `testAPanDuringTheNudgeKeepsItsPosition`, `testLayoutRoundingStillPutsTheViewBackAndAPanDoesNot`) and, for the logging, on the 11-inch iPad Pro simulator (`WhiteboardOnPaperUITests`, a redraw overlapping a touch logged `app_nudged` with zero zoom change and no `zoomed`); the simulator check of a kept pinch or pan is still to come
 - **Issues:** bead context-grabber-hxzv (2026-12-04: after story 1284, 28 Pencil strokes on the iPad, 11-24 to 11-26, were logged `zoomed`; their zoom was 1 before and after, and each landed in the app's own redraw nudge, a zoom of 1.002 and back)
 - **Spec:** [Whiteboard with Claude](../superpowers/specs/2026-11-01-whiteboard-design.md), Ink the app adds is on the screen
 
@@ -1993,6 +1993,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **And:** a pinch that changes the zoom during the redraw keeps its new zoom and is logged `zoomed`
 - **And:** a pan during either kind of redraw keeps its new position
 - **And:** the log marks a redraw only when it overlaps a finger or Pencil on the glass
+- **And:** a redraw with nothing on the glass always puts the view back, even when the board shifts it by a fraction of a point, and the redraw's log line says whether it did
 
 ---
 

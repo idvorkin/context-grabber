@@ -246,4 +246,16 @@ final class PaperZoomNudgeTests: XCTestCase {
     let nudged = CGRect(x: 40, y: 101, width: 600, height: 800)
     XCTAssertTrue(PaperProbe.restoresView(current: nudged, nudged: nudged))
   }
+
+  func testLayoutRoundingStillPutsTheViewBackAndAPanDoesNot() {
+    let nudged = CGRect(x: 40, y: 101, width: 600, height: 800)
+    for laidOut in [
+      nudged.offsetBy(dx: 0.3, dy: 0), nudged.offsetBy(dx: 0, dy: -0.3),
+      CGRect(x: 40, y: 101, width: 600.3, height: 799.7),
+    ] {
+      XCTAssertTrue(PaperProbe.restoresView(current: laidOut, nudged: nudged), "\(laidOut)")
+    }
+    XCTAssertFalse(PaperProbe.restoresView(current: nudged.offsetBy(dx: 0, dy: 5), nudged: nudged))
+    XCTAssertFalse(PaperProbe.restoresView(current: nudged.offsetBy(dx: -5, dy: 0), nudged: nudged))
+  }
 }

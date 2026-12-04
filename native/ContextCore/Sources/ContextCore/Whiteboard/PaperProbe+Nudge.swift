@@ -34,7 +34,13 @@ extension PaperProbe {
     return nudge.base
   }
 
-  public static func restoresView(current: CGRect, nudged: CGRect) -> Bool { current == nudged }
+  /// The view goes back when it is still where the nudge left it, within half a point: PaperKit's own layout rounds and
+  /// re-centres by less than that, a pan moves it further.
+  public static func restoresView(current: CGRect, nudged: CGRect) -> Bool {
+    let tolerance: CGFloat = 0.5
+    return abs(current.minX - nudged.minX) <= tolerance && abs(current.minY - nudged.minY) <= tolerance
+      && abs(current.width - nudged.width) <= tolerance && abs(current.height - nudged.height) <= tolerance
+  }
 
   /// How far the zoom went, in thousandths: the log rounds `zoom_from` and `zoom_to` to hundredths.
   public static func zoomChange(from: CGFloat, to: CGFloat) -> Int {
