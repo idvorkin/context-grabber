@@ -378,6 +378,7 @@ targets:
       - UITests/WhiteboardEraserUITests.swift
       - UITests/WhiteboardTitleRenameUITests.swift
       - UITests/FastTesting.swift
+      - UITests/AnimationIdleWait.swift
       - UITests/SettledTap.swift
       # PaperScreen lives here until it has a file of its own (two open PRs edit this one); its tests aren't run here.
       - UITests/WhiteboardPaperGhostsUITests.swift
