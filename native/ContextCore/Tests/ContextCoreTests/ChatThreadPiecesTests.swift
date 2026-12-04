@@ -10,6 +10,10 @@ import XCTest
 
 @testable import ContextCore
 
+#if canImport(FoundationNetworking)
+  import FoundationNetworking
+#endif
+
 final class ChatThreadPiecesTests: XCTestCase {
   private func row(_ thread: String) throws -> ChatSummary {
     let body = "{\"ok\": true, \"threads\": [" + thread + "]}"

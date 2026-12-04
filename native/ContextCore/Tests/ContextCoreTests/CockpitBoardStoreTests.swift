@@ -6,6 +6,10 @@ import XCTest
 
 @testable import ContextCore
 
+#if canImport(FoundationNetworking)
+  import FoundationNetworking
+#endif
+
 /// A Cockpit that answers like the fake's store routes, and records what it was asked.
 private actor FakeStore {
   var rev = 5

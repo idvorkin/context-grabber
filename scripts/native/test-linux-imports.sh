@@ -5,6 +5,7 @@
 # could see it: `just test-linux` runs only on a Linux box. Bead context-grabber-cmk: it also fails on an Apple-only
 # framework import (CoreGraphics and the like) that a Linux build of the package's sources or tests would reach,
 # judged by swiftc's import prescan for a Linux target, so `#if canImport`/`#if os` branches count as Linux would.
-# This runs on the Mac's host rung and on the Linux one.
+# The FoundationNetworking rule covers the tests as well as the sources. This runs on the Mac's host rung and on the
+# Linux one.
 cd "$(dirname "$0")/../../native/ContextCore" || exit 2
 exec python3 ../../scripts/native/check-linux-imports.py
