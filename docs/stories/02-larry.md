@@ -5502,12 +5502,15 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Then:** the report and its words stay in front; when I close it, the chat I tapped is in front, and the first
   chat still holds its half-written words when I open it again. If Chat has its own iPad window, that window comes
   forward with the tapped chat once the report closes.
-- **Known gap (bead context-grabber-hr13):** on the iPad, with Chat in its own window and the report written in that
-  window, the home window currently comes forward over the report when the widget is tapped; the report's words are
-  not lost, but it is no longer in front. Its UI test is marked as an expected failure until hr13 lands.
+- **Scenario:** On the iPad, the report is in Chat's own window (bead context-grabber-hr13)
+- **Given:** Chat in a window of its own, half-written words in a chat there, and a problem report with my words in
+  it over that chat, in that window
+- **When:** I tap another chat on the widget
+- **Then:** that window stays in front with the report and its words; the home window does not come forward; when I
+  close the report, the chat I tapped is in that window, and the first chat still holds its words
 - **What's new:** a Larry widget tap while a problem report is being written now opens the chat behind the report
-  and keeps both sets of words; on the iPad, with Chat in its own window, the home window can come forward over the
-  report for now.
+  and keeps both sets of words; on the iPad, the window holding the report takes the tap, so nothing comes forward
+  over it (hr13).
 
 ### User Story 1761:
 

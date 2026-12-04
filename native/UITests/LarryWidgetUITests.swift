@@ -367,11 +367,7 @@ final class LarryWidgetUITests: XCTestCase {
     composer.tap()
     composer.typeText("half written in this window")
 
-    // Known gap, bead context-grabber-hr13: iOS delivers the widget link to the backgrounded home scene and brings it
-    // forward over the report in Chat's window. Strict: once that is fixed this test fails until the mark comes off.
-    let gap = XCTExpectedFailure.Options()
-    gap.isStrict = true
-    XCTExpectFailure("context-grabber-hr13: the home window comes forward over the report", options: gap)
+    // Bead context-grabber-hr13: the link goes to this window, which holds the report; the home window stays back.
     openLinkWhileWritingReport(app, chatLink, screenshot: "link-report-over-chat-window-behind")
     let tapped = app.navigationBars["Larry asks"]
     assertDirect(watch(app) { tapped.isHittable }, "Cancel reveals the tapped chat")

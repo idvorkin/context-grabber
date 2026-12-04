@@ -69,6 +69,13 @@ extension AppModel {
     }
   }
 
+  /// Bead context-grabber-hr13: whether a window with no screen of its own prefers the app's links. It does unless a
+  /// report is up in another window, which takes them instead.
+  func linksGoTo(_ window: String?) -> Bool {
+    guard let reportWindow else { return true }
+    return reportWindow == window
+  }
+
   /// What a report calls the screen: the window in front, when that window holds one screen.
   var reportScreen: String {
     frontWindow.flatMap { ledger.screen(in: $0) }?.rawValue ?? screen

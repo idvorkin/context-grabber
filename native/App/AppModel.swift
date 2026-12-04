@@ -45,6 +45,9 @@ final class AppModel: ObservableObject {
   private var reporterStatus: AnyCancellable?
   private var reporterPresentationWatch: AnyCancellable?
   private var chatWindowWaitingForReport = false
+  /// Bead context-grabber-hr13: the persistent identifier of the scene a problem report is presented in, while one is
+  /// up. That window takes the app's links, so iOS never brings another window forward over the report.
+  @Published private(set) var reportWindow: String?
   /// #107: the tracker's fixes, passed to a live call.
   private var callLocationWatch: AnyCancellable?
   /// Audit finding 4: who has the microphone, one holder or nobody (`MicFloor`, ContextCore, host-tested).
@@ -702,8 +705,10 @@ final class AppModel: ObservableObject {
             return log.bugLogger(type, fields)
           }
           MainActor.assumeIsolated {
-            let scene = self.map { $0.sceneFields($0.reportScene) } ?? [:]
+            let held = self?.reportScene
+            let scene = self.map { $0.sceneFields(held) } ?? [:]
             log.event(type, fields.mapValues(\.foundation).merging(scene) { kept, _ in kept })
+            self?.reportWindow = held?.session.persistentIdentifier
           }
         },
         // #239, #559: the microphone's floor; a call or a chat recording has it, so the dialog's mic stands down.
@@ -715,7 +720,10 @@ final class AppModel: ObservableObject {
     // Wait for BugKit to request dismissal, keeping the window back through “Log it and another.”
     reporterPresentationWatch = reporter.$flow.map { $0.isPresented || $0.reopenPending }
       .removeDuplicates().dropFirst().filter { !$0 }.receive(on: DispatchQueue.main)
-      .sink { [weak self] _ in self?.bringChatForwardAfterReport() }
+      .sink { [weak self] _ in
+        self?.reportWindow = nil
+        self?.bringChatForwardAfterReport()
+      }
     // Stories 155 and 156 (#876): every error on screen files an automatic report, once per context per 10 minutes
     // (BugKit's window), except while the phone is offline, when a failed load or send is expected, not a bug.
     BugProblemFiler.current = BugProblemFiler { [weak self, weak reporter] problem in
