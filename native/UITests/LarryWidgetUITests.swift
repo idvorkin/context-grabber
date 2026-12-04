@@ -207,6 +207,26 @@ final class LarryWidgetUITests: XCTestCase {
     }
   }
 
+  /// Bead context-grabber-ght3: a row is a button now; on the iPad its link chip is still its own target, and the rest
+  /// of the row still opens the row's chat.
+  func testAWideRowsChipOpensItsLinkAndTheRowItsChat() throws {
+    try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "a phone's rows show no chips")
+    let app = try launch(cockpit())
+    _ = trace(app, "grabbernative://larry?open=list") { app.navigationBars["Chat"].isHittable }
+    let row = app.buttons["chat-thread-igor2-88g.878"]
+    XCTAssertTrue(row.appears(within: 15), app.debugDescription)
+    let chip = row.buttons["chat-link-chip"].firstMatch
+    XCTAssertTrue(chip.appears(within: 15), app.debugDescription)
+    chip.tap()
+    XCTAssertTrue(
+      app.navigationBars["Larry asks"].appears(within: 10), "the chip opened its link: \(app.debugDescription)")
+    XCTAssertFalse(app.navigationBars["Lunch on Friday"].exists, "not the row's own chat")
+    app.navigationBars.buttons.element(boundBy: 0).tap()
+    XCTAssertTrue(app.navigationBars["Chat"].appears(within: 10))
+    row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+    XCTAssertTrue(app.navigationBars["Lunch on Friday"].appears(within: 10), "the row opened its chat")
+  }
+
   func testTheLinkToTheChatInFrontKeepsItsUnsentWords() throws {
     let app = try launch(cockpit())
     assertDirect(trace(app, chatLink) { app.navigationBars["Larry asks"].exists }, "chat", from: "Grabber's home")

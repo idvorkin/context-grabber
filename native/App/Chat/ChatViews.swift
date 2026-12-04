@@ -71,7 +71,8 @@ struct ChatListView: View {
         HStack {
           ChatDecisionsRow(count: decisions.shown.count)
           Spacer()
-          Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+          Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+            .foregroundStyle(Color(uiColor: .tertiaryLabel))
             .accessibilityHidden(true)
         }
       }
