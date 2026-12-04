@@ -118,6 +118,13 @@
    "branch": "native/board-recording-ng33",
    "at": 1796395062.8242261,
    "until": "2026-12-05T14:37:42Z"
+  },
+  {
+   "id": 1820,
+   "journey": "05-call.md",
+   "branch": "?",
+   "at": 1796395118.088181,
+   "until": "2026-12-05T14:38:38Z"
   }
  ]
 }
