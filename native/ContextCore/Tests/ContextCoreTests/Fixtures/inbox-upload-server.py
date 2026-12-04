@@ -1,7 +1,9 @@
 import hashlib
 import json
+import os
+import threading
 import time
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
 class Cockpit(BaseHTTPRequestHandler):
@@ -57,6 +59,16 @@ class Cockpit(BaseHTTPRequestHandler):
         pass
 
 
-with HTTPServer(("127.0.0.1", 0), Cockpit) as server:
+def exit_with_the_tests(parent):
+    # Ends with the test run that started it, or after five minutes, whichever is first, so it never outlives a test.
+    deadline = time.monotonic() + 300
+    while os.getppid() == parent and time.monotonic() < deadline:
+        time.sleep(0.5)
+    os._exit(0)
+
+
+threading.Thread(target=exit_with_the_tests, args=(os.getppid(),), daemon=True).start()
+with ThreadingHTTPServer(("127.0.0.1", 0), Cockpit) as server:
+    server.daemon_threads = True
     print(server.server_port, flush=True)
     server.serve_forever()

@@ -13,7 +13,7 @@
       defer { try? FileManager.default.removeItem(at: file) }
       let bytes = Data("private file".utf8)
       try bytes.write(to: file)
-      let request = try ChatSend.uploadRequest(fileNamed: "a.bin", cockpit: redirectingCockpit)
+      let request = try UploadServer.bounded(ChatSend.uploadRequest(fileNamed: "a.bin", cockpit: redirectingCockpit))
       let (_, fileResponse) = try await InboxSender.urlSessionUpload(request, .file(file))
       let picture = TestImages.png
       let (_, pictureResponse) = try await InboxSender.urlSessionUploadImage(picture, cockpit: redirectingCockpit)
@@ -30,7 +30,8 @@
 
     func testAMissingFileThrowsBeforeAnythingIsSent() async throws {
       let server = try UploadServer()
-      let request = try ChatSend.uploadRequest(fileNamed: "gone.bin", cockpit: server.base.absoluteString)
+      let request = try UploadServer.bounded(
+        ChatSend.uploadRequest(fileNamed: "gone.bin", cockpit: server.base.absoluteString))
       let gone = FileManager.default.temporaryDirectory.appendingPathComponent("gone-\(UUID().uuidString).bin")
       do {
         _ = try await InboxSender.urlSessionUpload(request, .file(gone))
@@ -57,8 +58,9 @@
       let item = try store.add(InboxItem(kind: .file, sharedAt: 1, fileName: "big file.bin"), copying: source)
 
       let sender = InboxSender(
-        store: store, cockpit: server.base.absoluteString, upload: InboxSender.urlSessionUpload,
-        transport: { try await URLSession.shared.data(for: $0) })
+        store: store, cockpit: server.base.absoluteString,
+        upload: { try await InboxSender.urlSessionUpload(UploadServer.bounded($0), $1) },
+        transport: { try await URLSession.shared.data(for: UploadServer.bounded($0)) })
       let baseline = try XCTUnwrap(Self.footprint())
       let sampler = Task.detached {
         var peak: Int?
@@ -107,31 +109,72 @@
       let attachments: [String]?
     }
 
+    /// No request to the fixture may wait longer than this, so a stuck fixture fails a test instead of the suite.
+    static let requestTimeout: TimeInterval = 10
+
+    static func bounded(_ request: URLRequest) -> URLRequest {
+      var request = request
+      request.timeoutInterval = requestTimeout
+      return request
+    }
+
     let base: URL
-    private let process = Process()
+    private let process: Process
 
     init() throws {
       let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .appendingPathComponent("Fixtures/inbox-upload-server.py")
+      let process = Process()
       let output = Pipe()
       process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
       process.arguments = ["python3", fixture.path]
       process.standardOutput = output
+      // Never the test run's own output: a fixture left alive would hold it open and keep the run from ending.
+      process.standardError = FileHandle.nullDevice
       try process.run()
-      let ready = String(decoding: output.fileHandleForReading.availableData, as: UTF8.self)
-        .trimmingCharacters(in: .whitespacesAndNewlines)
-      let port = try XCTUnwrap(Int(ready), "the upload fixture did not publish its port")
-      base = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)"))
+      // The handshake is read off the test's thread with a deadline: a fixture that never answers fails the test.
+      let ready = DispatchSemaphore(value: 0)
+      let line = LockedLine()
+      DispatchQueue.global().async {
+        line.value = String(decoding: output.fileHandleForReading.availableData, as: UTF8.self)
+        ready.signal()
+      }
+      guard ready.wait(timeout: .now() + 10) == .success,
+        let port = Int(line.value.trimmingCharacters(in: .whitespacesAndNewlines)),
+        let base = URL(string: "http://127.0.0.1:\(port)")
+      else {
+        Self.stop(process)
+        throw FixtureError(description: "the upload fixture (python3) did not publish its port within 10 s")
+      }
+      self.process = process
+      self.base = base
     }
 
-    deinit {
-      if process.isRunning { process.terminate() }
+    deinit { Self.stop(process) }
+
+    private static func stop(_ process: Process) {
+      guard process.isRunning else { return }
+      process.terminate()
       process.waitUntilExit()
     }
 
     func posts() async throws -> [Post] {
-      let (data, _) = try await URLSession.shared.data(from: base.appendingPathComponent("observed"))
+      let observed = Self.bounded(URLRequest(url: base.appendingPathComponent("observed")))
+      let (data, _) = try await URLSession.shared.data(for: observed)
       return try JSONDecoder().decode([Post].self, from: data)
+    }
+  }
+
+  private struct FixtureError: Error, CustomStringConvertible {
+    let description: String
+  }
+
+  private final class LockedLine: @unchecked Sendable {
+    private let lock = NSLock()
+    private var line = ""
+    var value: String {
+      get { lock.withLock { line } }
+      set { lock.withLock { line = newValue } }
     }
   }
 #endif

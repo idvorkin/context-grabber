@@ -4806,7 +4806,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1772:
 
 - **Summary:** Sending a big file to Larry doesn't need the phone's memory for the whole file
-- **Status:** native app only: implemented in [5c41041e](https://github.com/idvorkin/context-grabber/commit/5c41041e); host coverage in `InboxUploadLiveTests` (real server and URLSession: bytes, filename, message attachment and memory bound) and `ChatFileTests` (the file body comes from disk); a big share on the phone still for Igor
+- **Status:** native app only: implemented in [38dcdfb4](https://github.com/idvorkin/context-grabber/commit/38dcdfb4); host coverage in `InboxUploadLiveTests` (real server and URLSession: bytes, filename, message attachment and memory bound) and `ChatFileTests` (the file body comes from disk); a big share on the phone still for Igor
 - **Issues:** context-grabber-vdhu
 - **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
 
@@ -4827,7 +4827,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1773:
 
 - **Summary:** An upload the Cockpit's address points elsewhere is never sent there
-- **Status:** native app only: implemented in [5c41041e](https://github.com/idvorkin/context-grabber/commit/5c41041e) and extended to whiteboard handoffs in review; host coverage in `InboxUploadLiveTests` (the file and whiteboard picture uploads stop at the 307) and `ChatFileTests`, `ChatTests` (a redirected Inbox file or picture waits with nothing lost and no message posted)
+- **Status:** native app only: implemented in [38dcdfb4](https://github.com/idvorkin/context-grabber/commit/38dcdfb4) and extended to whiteboard handoffs in [9ff47c9b](https://github.com/idvorkin/context-grabber/commit/9ff47c9b); upload tracing kept in [9e8fe63e](https://github.com/idvorkin/context-grabber/commit/9e8fe63e); host coverage in `InboxUploadLiveTests` (the file and whiteboard picture uploads stop at the 307) and `ChatFileTests`, `ChatTests` (a redirected Inbox file or picture waits with nothing lost and no message posted)
 - **Issues:** context-grabber-vdhu
 - **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
 
@@ -4848,7 +4848,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1774:
 
 - **Summary:** A missing Inbox file is refused as unreadable
-- **Status:** native app only: implemented in [5c41041e](https://github.com/idvorkin/context-grabber/commit/5c41041e) and corrected in review; host coverage in `InboxUploadLiveTests` (a missing file makes no request) and `ChatFileTests` (an upload reply arrives after its file disappears or its item is deleted)
+- **Status:** native app only: implemented in [38dcdfb4](https://github.com/idvorkin/context-grabber/commit/38dcdfb4) and corrected in [9ff47c9b](https://github.com/idvorkin/context-grabber/commit/9ff47c9b) (a vanished file is refused) and [82e1f473](https://github.com/idvorkin/context-grabber/commit/82e1f473) (an item deleted mid-send gets no outcome); host coverage in `InboxUploadLiveTests` (a missing file makes no request) and `ChatFileTests` (an upload reply arrives after its file disappears or its item is deleted)
 - **Issues:** context-grabber-vdhu
 - **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
 
