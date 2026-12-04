@@ -5202,7 +5202,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2011:
 
 - **Summary:** A widget tap lands when its destination is covered
-- **Status:** built in 7da387159, and e1cc1f74b for the screens' owners and the list in front; host-tested (ScreenOwnerTests); by link, for Decisions, a card and a chat, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; not yet on a device
+- **Status:** built in 7da387159, and e1cc1f74b for the screens' owners and the list in front; host-tested (ScreenOwnerTests); by link, for Decisions, a card and a chat, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; not yet on a device; known bug context-grabber-ght3: the widget's chat list tap leaves a chat in front when that chat was opened from the list, from Chat's own iPad window, or (sometimes) from Decisions, and when it comes within about a second of a chat tap; the other four taps land from every one of these
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
