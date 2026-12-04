@@ -176,7 +176,13 @@ final class ChatDecisionUITests: XCTestCase {
     XCTAssertTrue(long.appears(within: 10), app.debugDescription)
     let short = app.buttons["decision-option-tacos"]
     XCTAssertTrue(short.appears(within: 10), app.debugDescription)
-    XCTAssertGreaterThan(long.frame.height, short.frame.height * 2, "the option runs to several lines")
+    // Bead context-grabber-46no: an iPhone's card wraps the long option onto several lines; an iPad's is wide enough
+    // for it on one, under which its caption sits just as the short option's does.
+    if app.windows.firstMatch.horizontalSizeClass == .compact {
+      XCTAssertGreaterThan(long.frame.height, short.frame.height * 2, "the option runs to several lines")
+    } else {
+      XCTAssertGreaterThanOrEqual(long.frame.height, short.frame.height, "the option and its caption show whole")
+    }
     let shot = XCTAttachment(screenshot: app.screenshot())
     shot.name = "decision-long-options"
     shot.lifetime = .keepAlways
