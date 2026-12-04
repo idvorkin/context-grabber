@@ -31,6 +31,8 @@ final class ChatDecisionsModel: ObservableObject {
   private let foldsKey: String
   /// Stories 2015-2018: what Igor typed on each card, under its own ask. Not published: a card watches only its own ask's.
   var drafts = ChatDecisionDrafts()
+  /// Story 1763: which decision each card place shows and since when, so only a new one there starts the tap guard.
+  var tapPlaces = ChatDecisionTapGuard.Places()
 
   /// The search on Decisions logs with it (story 1132).
   let log: SessionLog

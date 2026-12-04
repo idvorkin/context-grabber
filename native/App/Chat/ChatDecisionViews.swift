@@ -68,8 +68,11 @@ struct ChatDecisionCard: View {
   @Bindable private var draft: ChatDecisionDraft
   @Binding private var contextOpen: Bool
   @State private var closing = false
-  private let guardsTaps: Bool
-  @State private var shownAt: ContinuousClock.Instant?
+  /// Story 1763: the card's place for the tap guard; nil where taps are never guarded (the board's popup).
+  private let tapPlace: String?
+  /// A tap refused as too soon dims the buttons a moment.
+  @State private var refusals = 0
+  @State private var dimmed = false
   #if targetEnvironment(simulator)
     private static let simulatorWindow = ChatDecisionTapGuard.simulatorWindow(
       ProcessInfo.processInfo.environment["GRABBER_DECISION_TAP_GUARD"])
@@ -80,7 +83,7 @@ struct ChatDecisionCard: View {
   init(
     decisions: ChatDecisionsModel, ask: ChatAsk, place: String, voice: ChatVoiceModel?, logger: @escaping BugLogger,
     ownAnswer: (() -> Void)? = nil, draft: ChatDecisionDraft, contextOpen: Binding<Bool>, fold: @escaping () -> Void,
-    bodyCap: CGFloat? = nil, guardsTaps: Bool = false,
+    bodyCap: CGFloat? = nil, tapPlace: String? = nil,
     done: @escaping (ChatDecisions.Verb, ChatDecisions.Outcome) -> Void = { _, _ in }
   ) {
     self.decisions = decisions
@@ -93,7 +96,7 @@ struct ChatDecisionCard: View {
     _contextOpen = contextOpen
     self.fold = fold
     self.bodyCap = bodyCap
-    self.guardsTaps = guardsTaps
+    self.tapPlace = tapPlace
     self.done = done
   }
 
@@ -170,13 +173,18 @@ struct ChatDecisionCard: View {
           }
         }
       }
+      .opacity(dimmed ? 0.4 : 1)
     }
     .padding(12)
     .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("decision-card-\(ask.id)")
-    .onAppear {
-      if guardsTaps { shownAt = ContinuousClock.now }
+    .accessibilityValue(dimmed ? "Tap too soon" : "")
+    .sensoryFeedback(.impact(weight: .light), trigger: refusals)
+    .task(id: refusals) {
+      guard dimmed else { return }
+      try? await Task.sleep(for: .milliseconds(300))
+      if !Task.isCancelled { dimmed = false }
     }
     .task(id: ask.id) {
       decisions.shown(ask, from: place, other: ChatDecisions.otherLogName(ask, addsOwn: voice != nil))
@@ -249,8 +257,10 @@ struct ChatDecisionCard: View {
 
   private func go(_ verb: ChatDecisions.Verb) {
     let now = ContinuousClock.now
-    if guardsTaps, !ChatDecisionTapGuard.accepts(shownAt: shownAt ?? now, now: now, window: Self.tapGuard) {
+    if let tapPlace, !decisions.tapPlaces.accepts(ask.id, in: tapPlace, at: now, window: Self.tapGuard) {
       decisions.tooSoon(ask, from: place)
+      dimmed = true
+      refusals += 1
       return
     }
     if case .ownWords = verb { voice?.sent(thread: ChatDecisionOtherField.voiceThread(ask)) }

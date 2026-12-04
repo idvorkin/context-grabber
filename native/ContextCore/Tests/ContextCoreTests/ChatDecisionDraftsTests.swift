@@ -147,4 +147,31 @@ final class ChatDecisionTapGuardTests: XCTestCase {
     XCTAssertFalse(ChatDecisionTapGuard.accepts(shownAt: shown, now: shown + .seconds(2), window: stretched))
     XCTAssertTrue(ChatDecisionTapGuard.accepts(shownAt: shown, now: shown + .seconds(3), window: stretched))
   }
+
+  func testTheSameDecisionAppearingAgainStartsNoWindow() {
+    var places = ChatDecisionTapGuard.Places()
+    places.appeared("a", in: "alert", at: shown)
+    let back = shown + .seconds(5)
+    places.appeared("a", in: "alert", at: back)
+    XCTAssertTrue(places.accepts("a", in: "alert", at: back))
+  }
+
+  func testAnotherDecisionInThePlaceStartsAWindow() {
+    var places = ChatDecisionTapGuard.Places()
+    places.appeared("a", in: "alert", at: shown)
+    let swap = shown + .seconds(5)
+    places.appeared("b", in: "alert", at: swap)
+    XCTAssertFalse(places.accepts("b", in: "alert", at: swap + .milliseconds(300)))
+    XCTAssertTrue(places.accepts("b", in: "alert", at: swap + .milliseconds(600)))
+    XCTAssertFalse(places.accepts("a", in: "alert", at: swap + .seconds(5)), "a tap for the decision that left")
+  }
+
+  func testANewPlaceStartsAWindowForADecisionShownElsewhere() {
+    var places = ChatDecisionTapGuard.Places()
+    places.appeared("a", in: "alert", at: shown)
+    let opened = shown + .seconds(5)
+    places.appeared("a", in: "thread", at: opened)
+    XCTAssertFalse(places.accepts("a", in: "thread", at: opened + .milliseconds(300)))
+    XCTAssertTrue(places.accepts("a", in: "alert", at: opened))
+  }
 }

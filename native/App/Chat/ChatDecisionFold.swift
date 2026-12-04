@@ -17,6 +17,8 @@ struct ChatDecisionFoldable: View {
   var bodyCap: CGFloat?
   let dismissKeyboard: (() -> Void)?
   @State private var contextOpen = false
+  /// Story 1763: this card's place on its screen, kept while the screen is.
+  @State private var tapPlace = UUID().uuidString
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -28,11 +30,15 @@ struct ChatDecisionFoldable: View {
           decisions: decisions, ask: ask, place: place, voice: voice, logger: logger,
           // Story 2016: the ask's one draft, which every card of it reads and writes.
           draft: decisions.drafts.draft(for: ask.id),
-          contextOpen: $contextOpen, fold: { fold(true) }, bodyCap: bodyCap, guardsTaps: true)
+          contextOpen: $contextOpen, fold: { fold(true) }, bodyCap: bodyCap, tapPlace: tapPlace)
       }
     }
     .id(ask.id)
-    .onChange(of: ask.id) { contextOpen = false }
+    .onAppear { decisions.tapPlaces.appeared(ask.id, in: tapPlace, at: .now) }
+    .onChange(of: ask.id) {
+      contextOpen = false
+      decisions.tapPlaces.appeared(ask.id, in: tapPlace, at: .now)
+    }
     #if targetEnvironment(simulator)
       .task(id: ask.id) {
         guard ProcessInfo.processInfo.environment["GRABBER_CHAT_DECISION_FOLD"] == ask.id else { return }

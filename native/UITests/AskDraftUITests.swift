@@ -187,9 +187,13 @@ final class AskDraftUITests: XCTestCase {
     if confirm.waitForExistence(timeout: 1) { confirm.tap() }
     let deadline = ContinuousClock.now + .milliseconds(1500)
     var taps = 0
+    var dimmed = false
+    let dim = app.descendants(matching: .any).matching(
+      NSPredicate(format: "identifier == %@ AND value == %@", "decision-card-\(second)", "Tap too soon"))
     while ContinuousClock.now < deadline {
       spot.tap()
       taps += 1
+      if !dimmed { dimmed = dim.count > 0 }
     }
     Thread.sleep(forTimeInterval: guardSeconds + 1)
     let sent = try answers(cockpit)
@@ -203,7 +207,28 @@ final class AskDraftUITests: XCTestCase {
       return
     }
     XCTAssertEqual(sent, [], "a tap during the swap sent a request (\(taps) taps)")
+    XCTAssertTrue(dimmed, "a refused tap dimmed the card (\(taps) taps)")
     XCTAssertTrue(card(app, second).waitForExistence(timeout: 15), app.debugDescription)
     try answerSecond(app, cockpit)
+  }
+
+  /// Story 1763: the same decision's card coming back (here Back from its chat) starts no new window.
+  func testAnOptionAnswersAtOnceAfterBackFromItsChat() throws {
+    let guardSeconds: TimeInterval = 3
+    let (app, cockpit) = try launch(tapGuard: guardSeconds)
+    open(first)
+    XCTAssertTrue(card(app, first).waitForExistence(timeout: 15), app.debugDescription)
+    Thread.sleep(forTimeInterval: guardSeconds + 0.5)
+    app.descendants(matching: .any)["ask-open-chat"].tap()
+    XCTAssertTrue(
+      app.descendants(matching: .any)["ask-open-chat"].waitForNonExistence(timeout: 10), app.debugDescription)
+    app.navigationBars.buttons.element(boundBy: 0).tap()
+    let shown = card(app, first)
+    let option = shown.buttons["decision-option-tacos"]
+    XCTAssertTrue(option.waitForExistence(timeout: 10), app.debugDescription)
+    option.tap()
+    XCTAssertTrue(shown.waitForNonExistence(timeout: 10), app.debugDescription)
+    XCTAssertEqual(
+      try answers(cockpit), [.init(path: "/act", id: first, action: "respond", response: "DECISION: Tacos")])
   }
 }

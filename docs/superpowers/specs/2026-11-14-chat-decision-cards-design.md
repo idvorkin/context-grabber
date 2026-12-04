@@ -233,8 +233,12 @@ problem carries. Every problem is copyable, naming the screen, the operation and
   A snooze clears nothing, and a decision that leaves the open list any other way keeps its words until Grabber closes,
   shown again if it comes back (Larry's decision, 2026-12-03: the open list can't tell one snoozed elsewhere from one
   answered elsewhere).
-- For 0.6 seconds after a decision appears in Chat, its card ignores taps that would send an option, send your own
-  words, confirm Close, Snooze, or Abandon. A tap after that works as usual. Opening *Other…*, folding, expanding
+- For 0.6 seconds after a decision appears in a card's place in Chat (a screen opening on it, or an alert, a link or
+  the widget putting it where another decision was), its card ignores taps that would send an option, send your own
+  words, confirm Close, Snooze, or Abandon. A tap after that works as usual. The same decision's card coming back
+  (Back from its chat, scrolling *Decisions*, unfolding it) starts no new wait, so its taps work at once (Larry,
+  2026-12-03). An ignored tap is never silent: the card's buttons dim for a moment, with a light tap of haptics where
+  the device has them. Opening *Other…*, folding, expanding
   context, opening a menu or prompt, and using the mic work immediately. A whiteboard question popup accepts taps
   immediately.
 - A refused answer leaves the card with a copyable problem, and the buttons work again.
