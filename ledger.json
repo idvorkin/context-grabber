@@ -1,69 +1,6 @@
 {
  "reservations": [
   {
-   "id": 1761,
-   "journey": "02-larry.md",
-   "branch": "native/watch-unread",
-   "at": 1796255121.399505,
-   "until": "2026-12-03T23:45:21Z"
-  },
-  {
-   "id": 1763,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796258235.9435399,
-   "until": "2026-12-04T00:37:15Z"
-  },
-  {
-   "id": 1764,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796258235.9435399,
-   "until": "2026-12-04T00:37:15Z"
-  },
-  {
-   "id": 1765,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796258235.9435399,
-   "until": "2026-12-04T00:37:15Z"
-  },
-  {
-   "id": 1766,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796258235.9435399,
-   "until": "2026-12-04T00:37:15Z"
-  },
-  {
-   "id": 1771,
-   "journey": "02-larry.md",
-   "branch": "native/chat-file-chip-1605",
-   "at": 1796259966.132919,
-   "until": "2026-12-04T01:06:06Z"
-  },
-  {
-   "id": 1772,
-   "journey": "02-larry.md",
-   "branch": "native/chat-file-chip-1605",
-   "at": 1796259966.132919,
-   "until": "2026-12-04T01:06:06Z"
-  },
-  {
-   "id": 1773,
-   "journey": "02-larry.md",
-   "branch": "native/chat-file-chip-1605",
-   "at": 1796259966.132919,
-   "until": "2026-12-04T01:06:06Z"
-  },
-  {
-   "id": 1774,
-   "journey": "02-larry.md",
-   "branch": "native/chat-file-chip-1605",
-   "at": 1796259966.132919,
-   "until": "2026-12-04T01:06:06Z"
-  },
-  {
    "id": 1781,
    "journey": "02-larry.md",
    "branch": "native/larry-widget",
@@ -524,6 +461,13 @@
    "branch": "native/watch-seen-7mlv",
    "at": 1796325869.686396,
    "until": "2026-12-04T19:24:29Z"
+  },
+  {
+   "id": 1763,
+   "journey": "02-larry.md",
+   "branch": "native/answer-bound-to-decision",
+   "at": 1796352736.979656,
+   "until": "2026-12-05T02:52:16Z"
   }
  ]
 }
