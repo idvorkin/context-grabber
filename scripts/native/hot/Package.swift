@@ -5,7 +5,7 @@ import PackageDescription
 
 let package = Package(
   name: "HotShim",
-  platforms: [.iOS(.v17)],
+  platforms: [.iOS("18.0")],
   products: [.library(name: "HotShim", type: .dynamic, targets: ["HotShim"])],
   dependencies: [
     .package(url: "https://github.com/johnno1962/InjectionLite", revision: "a74f69ece85789c565760a8fca2d6eb8bea57eda"),
@@ -16,6 +16,6 @@ let package = Package(
   ],
   targets: [
     .target(name: "HotBoot"),
-    .target(name: "HotShim", dependencies: ["HotBoot", .product(name: "InjectionLite", package: "InjectionLite")]),
+    .target(name: "HotShim", dependencies: ["HotBoot", .product(name: "InjectionImpl", package: "InjectionLite"), .product(name: "InjectionLite", package: "InjectionLite")]),
   ]
 )

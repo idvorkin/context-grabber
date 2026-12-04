@@ -41,14 +41,13 @@ sha=$(git -C "$repo" rev-parse HEAD) || { echo "deploy: can't read the commit of
 [ "$repo" -ef "$here/../.." ] || echo "deploy: BugKit builds $repo at ${sha:0:8}, not this checkout"
 out=$(mktemp "${TMPDIR:-/tmp}/cg-deploy.XXXXXX")
 trap 'rm -f "$out"' EXIT
+# Bead context-grabber-8eyz: deploy-all builds and installs in one go, so a build carrying hot reload is stopped by the
+# project's own build phase (native/project.yml): the build fails, and deploy-all installs and uploads nothing.
 # The install time is the deploy's start: deploy-all launches the app, starting its session, before it returns.
 started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 # ${args[@]+…}: macOS bash 3.2 under set -u calls an empty array unbound (bead context-grabber-hb5y).
 "$deploy_all" context-grabber ${args[@]+"${args[@]}"} 2>&1 | tee "$out"
 status=${PIPESTATUS[0]}
-# Bead context-grabber-8eyz: an installed build never carries the simulator's hot reload.
-product=$repo/native/Build/Build/Products/Debug-iphoneos/GrabberNative.app
-if [ -d "$product" ]; then "$here/hot.py" check "$product" || status=1; fi
 
 # Each device that reports "installed" (launched or not) is in the ledger; a dry run installs nothing.
 devices=()
