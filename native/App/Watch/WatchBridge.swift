@@ -410,7 +410,8 @@
           return Answer(reply: .failed(reason: "Another reply arrived in the same second"), failure: "same_second")
         }
         guard status == 200 else {
-          return Answer(reply: .failed(reason: "Couldn't mark this chat read: HTTP \(status)"), failure: "http_\(status)")
+          return Answer(
+            reply: .failed(reason: "Couldn't mark this chat read: HTTP \(status)"), failure: "http_\(status)")
         }
         Task { _ = await chat.readWatchThreads(timeout: WatchRelay.cockpitTimeout) }
         return Answer(reply: .seen(thread: key, upToID: upToID))

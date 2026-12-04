@@ -83,7 +83,8 @@ public struct WatchGlance: Codable, Equatable, Sendable {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     let countedAt = try c.decode(Date.self, forKey: .countedAt)
     if c.contains(.kind) {
-      self.init(try c.decode(Kind.self, forKey: .kind), count: try c.decode(Int.self, forKey: .count), countedAt: countedAt)
+      self.init(
+        try c.decode(Kind.self, forKey: .kind), count: try c.decode(Int.self, forKey: .count), countedAt: countedAt)
     } else {
       self.init(decisions: try c.decode(Int.self, forKey: .decisions), countedAt: countedAt)
     }
