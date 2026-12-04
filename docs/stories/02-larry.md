@@ -5347,7 +5347,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2003:
 
 - **Summary:** A reply I saw never notifies again because of a slow read
-- **Status:** built in bd594cf52, e2c845004; the rule host-tested (ChatListCacheTests); the overlapping reads and the list opened from memory not yet seen in the app
+- **Status:** built in bd594cf52, e2c845004; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 - **Issues:** bead context-grabber-zzri
 
@@ -5361,11 +5361,6 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** a background read that began before the chat list showed me Larry's newest reply
 - **When:** that older read ends
 - **Then:** that reply notifies neither now nor at the next check
-
-- **Scenario:** The list opens from memory
-- **Given:** a read behind Home already brought a new reply, and a slower background read is on its way
-- **When:** I open the chat list and see that reply, then the background read ends
-- **Then:** that reply doesn't notify, even if the read started by opening the list hasn't finished or fails
 
 ### User Story 2004:
 
@@ -5421,6 +5416,37 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** the watch's read ends
 - **Then:** the watch gets the newer list
 
+### User Story 2025:
+
+- **Summary:** A reply I see in a list opened from memory never notifies
+- **Status:** built in 8b67e256; no test covers it; not yet seen in the app
+- **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
+- **Issues:** bead context-grabber-zzri
+
+#### Use Case:
+- **As** Igor, opening my chats while a slow read is on its way
+- **I want** the replies on screen to count as seen at once
+- **so that** I'm not notified about what I'm looking at
+
+#### Acceptance Criteria:
+- **Scenario:** The list opens from memory
+- **Given:** a read behind Home already brought a new reply, and a slower background read is on its way
+- **When:** I open the chat list and see that reply, then the background read ends
+- **Then:** that reply doesn't notify, even if the read started by opening the list hasn't finished or fails
+
+### User Story 2026:
+
+- **Summary:** A failed newer read doesn't give the watch an old list
+- **Status:** built in 8b67e256; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
+- **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
+- **Issues:** bead context-grabber-zzri
+
+#### Use Case:
+- **As** Igor, reading my chats on the watch
+- **I want** the newest list that got through, even after a failed read
+- **so that** a failure doesn't bring back old chats
+
+#### Acceptance Criteria:
 - **Scenario:** A still newer read failed
 - **Given:** three reads, of which the newest failed and the middle one brought the list
 - **When:** the watch's read, the oldest, ends
