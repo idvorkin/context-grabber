@@ -509,10 +509,19 @@ public enum ChatNotify {
     }
   }
 
-  /// Every thread's latest stamp, merged over what was recorded: what the app has now shown or notified.
+  /// Every thread's latest stamp, merged over what was recorded: what the app has now shown or notified. A thread's
+  /// stamp never moves back, so a list read late can't make a shown reply notify again (bead context-grabber-zzri).
   public static func record(_ summaries: [ChatSummary], into notified: [String: String]) -> [String: String] {
+    summaries.reduce(into: notified) { $0 = record($1.key, $1.lastTs, into: $0) }
+  }
+
+  public static func record(_ key: String, _ stamp: String, into notified: [String: String]) -> [String: String] {
+    guard !stamp.isEmpty else { return notified }
+    if let before = notified[key].flatMap(ChatWire.date), let now = ChatWire.date(stamp), now < before {
+      return notified
+    }
     var out = notified
-    for summary in summaries where !summary.lastTs.isEmpty { out[summary.key] = summary.lastTs }
+    out[key] = stamp
     return out
   }
 }

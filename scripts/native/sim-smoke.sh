@@ -557,6 +557,13 @@ if want chat; then
     and .action=="decision_composer_layout") | .compact] == [true, false]' 20; then
     ok "chat: the compact decision heading dismissed the keyboard"
   else bad "chat: missing the compact and restored composer layout events in order"; fi
+  # Bead context-grabber-zzri: the watch's request for its chats, through the phone's real handler, lands the list while
+  # the widget and the watch's counts are listening. Their read of the list's time once tripped Swift's exclusivity
+  # check and killed the app; a crash leaves no hook_reply.
+  SIMCTL_CHILD_GRABBER_CHAT_URL="http://localhost:$CHAT_PORT" SIMCTL_CHILD_GRABBER_WATCH_REQUEST=threads relaunch
+  if wait_jq 'select(.type=="watch" and .action=="hook_reply" and .threads > 0)' 20; then
+    ok "chat: the watch's request for its chats got the list, and the app is still running"
+  else bad "chat: no watch hook_reply with chats (the app crashed, or the watch got nothing)"; fi
 fi
 if want whiteboard; then
   curl -fsS -d '{"open":true,"board":"smoke-question-fold"}' "http://localhost:$CHAT_PORT/fake/asks" >/dev/null
