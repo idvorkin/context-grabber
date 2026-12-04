@@ -14,7 +14,7 @@ struct ThreadView: View {
   /// Something is over the thread, so nothing in it is being read.
   var covered = false
   var sawEnd: (WatchMessage) -> Void = { _ in }
-  @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.scenePhase) var scenePhase
 
   var body: some View {
     ScrollViewReader { scroller in

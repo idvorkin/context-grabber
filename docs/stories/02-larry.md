@@ -5441,10 +5441,10 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ### User Story 2000:
 
-- **Summary:** A chat read on the phone or the laptop lowers the unread count on my watch face
+- **Summary:** A chat read on the phone, the laptop or the watch lowers the unread count on my watch face
 - **Status:** built in ce7980413; the push rule host-tested (WatchGlanceFeedTests); not yet seen on a phone and watch
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
-- **Issues:** bead context-grabber-lv6d (Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)"; reading on the watch left as it is: Larry, 2026-12-03)
+- **Issues:** bead context-grabber-lv6d (Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)"; reading on the watch counts since stories 2027–2030, bead context-grabber-7mlv: Larry, 2026-12-03)
 
 #### Use Case:
 - **As** Igor, glancing at my watch
@@ -5454,7 +5454,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 #### Acceptance Criteria:
 - **Scenario:** Read elsewhere
 - **Given:** the face shows 2 and the iPhone is near
-- **When:** I read one of those chats on the phone or the laptop, and the iPhone's Grabber learns of it
+- **When:** I read one of those chats on the phone, the laptop or the watch, and the iPhone's Grabber learns of it
 - **Then:** the face shows 1 within about a minute, or as soon as Apple's limit on face updates allows, and the
   decisions count beside it keeps its own time
 
