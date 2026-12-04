@@ -2560,7 +2560,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1905:
 
 - **Summary:** A saved view edit shows in the running simulator app in about two seconds
-- **Status:** implemented in [084c13af](https://github.com/idvorkin/context-grabber/commit/084c13af), [ec453c4b](https://github.com/idvorkin/context-grabber/commit/ec453c4b); verified on the host rung by `scripts/native/test-hot.sh`; on the iPhone 17 simulator (2026-12-04, each case a fresh session): a plain edit, a ContextCore edit, an untouched App file, two files together, an enum case and a new generic each 0 with the screen already changed; edit to screen median 1.93 s over 8 runs
+- **Status:** implemented in [c0d6d2cb](https://github.com/idvorkin/context-grabber/commit/c0d6d2cb), [ec453c4b](https://github.com/idvorkin/context-grabber/commit/ec453c4b); verified on the host rung by `scripts/native/test-hot.sh`; on the iPhone 17 simulator (2026-12-04, each case a fresh session): a plain edit, a ContextCore edit, an untouched App file, two files together, an enum case and a new generic each 0 with the screen already changed; edit to screen median 1.93 s over 8 runs
 - **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
 
 #### Use Case:
@@ -2578,7 +2578,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1906:
 
 - **Summary:** An edit that does not compile says where
-- **Status:** implemented in [084c13af](https://github.com/idvorkin/context-grabber/commit/084c13af), [ec453c4b](https://github.com/idvorkin/context-grabber/commit/ec453c4b); verified on the host rung by `scripts/native/test-hot.sh`; on the iPhone 17 simulator (2026-12-04, each case a fresh session): a compile error 1 with file:line
+- **Status:** implemented in [c0d6d2cb](https://github.com/idvorkin/context-grabber/commit/c0d6d2cb), [ec453c4b](https://github.com/idvorkin/context-grabber/commit/ec453c4b); verified on the host rung by `scripts/native/test-hot.sh`; on the iPhone 17 simulator (2026-12-04, each case a fresh session): a compile error 1 with file:line
 - **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
 
 #### Use Case:
@@ -2595,7 +2595,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1907:
 
 - **Summary:** An edit hot reload cannot show asks for a rebuild
-- **Status:** implemented in [084c13af](https://github.com/idvorkin/context-grabber/commit/084c13af), [ec453c4b](https://github.com/idvorkin/context-grabber/commit/ec453c4b); verified on the host rung by `scripts/native/test-hot.sh`; on the iPhone 17 simulator (2026-12-04, each case a fresh session): a class that grew after a warm edit, one save, 3 "a type's layout changed", the app alive
+- **Status:** implemented in [c0d6d2cb](https://github.com/idvorkin/context-grabber/commit/c0d6d2cb), [ec453c4b](https://github.com/idvorkin/context-grabber/commit/ec453c4b); verified on the host rung by `scripts/native/test-hot.sh`; on the iPhone 17 simulator (2026-12-04, each case a fresh session): a class that grew after a warm edit, one save, 3 "a type's layout changed", the app alive
 - **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
 
 #### Use Case:
@@ -2612,7 +2612,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1908:
 
 - **Summary:** Ending hot reload leaves nothing of it running or installed
-- **Status:** implemented in [084c13af](https://github.com/idvorkin/context-grabber/commit/084c13af), [ec453c4b](https://github.com/idvorkin/context-grabber/commit/ec453c4b); verified on the host rung by `scripts/native/test-hot.sh`; on the iPhone 17 simulator (2026-12-04, each case a fresh session): stop during the build 0 with nothing left running and the normal app still installed; stop after a session put the normal app back over the hot one, a marker in its data kept
+- **Status:** implemented in [c0d6d2cb](https://github.com/idvorkin/context-grabber/commit/c0d6d2cb), [ec453c4b](https://github.com/idvorkin/context-grabber/commit/ec453c4b); verified on the host rung by `scripts/native/test-hot.sh`; on the iPhone 17 simulator (2026-12-04, each case a fresh session): stop during the build 0 with nothing left running and the normal app still installed; stop after a session put the normal app back over the hot one, a marker in its data kept
 - **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
 
 #### Use Case:
@@ -2630,7 +2630,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1909:
 
 - **Summary:** No device or upload build carries hot reload
-- **Status:** implemented in [084c13af](https://github.com/idvorkin/context-grabber/commit/084c13af), [9f9642ac](https://github.com/idvorkin/context-grabber/commit/9f9642ac), [ec453c4b](https://github.com/idvorkin/context-grabber/commit/ec453c4b); verified on the host rung by `scripts/native/test-hot.sh` and `scripts/native/test-hot-delivery.sh` (deploy's `deploy-all.sh` is a stand-in there); the check on the hot app (fails) and normal Debug and Release simulator builds (pass); `just hot-package-check` 19 of 19 on build 4391's development package; the device build's phase on unsigned generic iOS builds (`just hot-device-check`: plain passes, hot-linked fails naming all five bundles). No signed device build, install, upload or TestFlight run was made
+- **Status:** implemented in [c0d6d2cb](https://github.com/idvorkin/context-grabber/commit/c0d6d2cb), [9f9642ac](https://github.com/idvorkin/context-grabber/commit/9f9642ac), [ec453c4b](https://github.com/idvorkin/context-grabber/commit/ec453c4b); verified on the host rung by `scripts/native/test-hot.sh` and `scripts/native/test-hot-delivery.sh` (deploy's `deploy-all.sh` is a stand-in there); the check on the hot app (fails) and normal Debug and Release simulator builds (pass); `just hot-package-check` 19 of 19 on build 4391's development package; the device build's phase on unsigned generic iOS builds (`just hot-device-check`: plain passes, hot-linked fails naming all five bundles). No signed device build, install, upload or TestFlight run was made
 - **Issues:** Igor, 2026-12-03 (Cockpit thread igor2-88g.2025), bead context-grabber-8eyz
 
 #### Use Case:
