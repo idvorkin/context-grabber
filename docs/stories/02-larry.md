@@ -4953,7 +4953,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2038:
 
 - **Summary:** A thread my Macs post in never notifies me, Larry's replies there included
-- **Status:** in progress (context-grabber-jqfr)
+- **Status:** native app only: implemented in [a039600b2](https://github.com/idvorkin/context-grabber/commit/a039600b2); verified by `ChatNotifyQuietTests` (host, real rows captured from the live Cockpit: Larry's reply in the Mac builder thread igor2-88g.2035 is quiet, his reply in igor2-88g.2044, which Igor started, notifies; the Mac-thread case fails with the rule off; a thread that can't be read still notifies; the log line names thread, speaker and why); a background check on the phone still for Igor
 - **Issues:** context-grabber-jqfr
 - **Spec:** [Chat with Larry in Grabber Native — Mac threads stay quiet](../superpowers/specs/2026-10-25-native-chat-design.md)
 
