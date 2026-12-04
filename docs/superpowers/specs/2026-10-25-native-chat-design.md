@@ -828,7 +828,7 @@ newest read that finished. An older read that finishes after a newer one has sho
 puts its own back over it.
 
 **On the iPad, Chat in two windows** (Larry for Igor, 2026-12-03; story 1765). Chat on the home screen and in a window
-of its own show the same chat: a chat or Decisions opened in one opens in the other, and Back in either closes it in
+of its own show the same chat: a chat, Decisions or *Earlier shares* opened in one opens in the other, and Back in either closes it in
 both. Each window keeping its own is bead context-grabber-b2fk.
 
 **How old a list is** (bead context-grabber-sv12; Larry, 2026-12-03). The open decisions follow the same rule: a read that
