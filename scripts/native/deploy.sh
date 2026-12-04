@@ -8,6 +8,11 @@
 # the device's next session after the install (default 120; 0 skips the check). PULL_LOGS: the log puller
 # (default scripts/native/pull-logs.sh).
 set -uo pipefail
+# Stories 1927-1929: with BEAD set and a collector, this run is a span "deploy" in the bead's trace (span.py passes the
+# output and exit code through; nothing changes without BEAD).
+if [ -n "${BEAD:-}" ] && [ -z "${SPAN_DEPLOY:-}" ] && [ -x "$(dirname "$0")/span.py" ]; then
+  SPAN_DEPLOY=1 exec "$(dirname "$0")/span.py" "$BEAD" deploy -- "$0" "$@"
+fi
 here=$(cd "$(dirname "$0")" && pwd)
 deploy_all=${DEPLOY_ALL:-$HOME/gits/bug-kit/scripts/deploy-all.sh}
 pull_logs=${PULL_LOGS:-$here/pull-logs.sh}

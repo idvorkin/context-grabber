@@ -2677,3 +2677,57 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** Xcode prints an account token during the hot build
 - **When:** the build passes, fails or is stopped
 - **Then:** the token is in no hot reload log and not on the screen, and only the owner can read the logs
+
+### User Story 1927:
+
+- **Summary:** A bead's steps are one trace in the trace viewer
+- **Status:** implemented in [63c4f3a14](https://github.com/idvorkin/context-grabber/commit/63c4f3a14) and [2d418aa07](https://github.com/idvorkin/context-grabber/commit/2d418aa07); host: `scripts/native/test-span.py` (the trace id from the bead, the parent from `SPAN_PARENT` or the bead's top span, a nested wrap under its parent). On this Mac, 2026-12-04: `just native-lint` wrapped for the bead landed in its trace in the trace viewer, its host slot's span under it and it under the bead's top span. Larry's Linux and wasm spans in the same trace are his to show
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** Igor via Larry, 2026-12-04 07:04, bead context-grabber-30h7
+
+#### Use Case:
+- **As Igor,** who wants to see where a feature's time goes
+- **I want** every step for one bead, on the Mac and on Larry's machine, in one trace, nested as they ran
+- **so that** I can watch a feature go from request through review, builds and tests to merge and install
+
+#### Acceptance Criteria:
+- **Scenario:** Steps for one bead on two machines
+- **Given:** a collector is set and a bead is named
+- **When:** a step runs on the Mac, another runs inside it, and a third runs on another machine for the same bead
+- **Then:** all three are in that bead's trace, the inner one under the step it ran in and the others under the bead's top span
+
+### User Story 1928:
+
+- **Summary:** A traced step ends as it would untraced
+- **Status:** implemented in [63c4f3a14](https://github.com/idvorkin/context-grabber/commit/63c4f3a14) and [2d418aa07](https://github.com/idvorkin/context-grabber/commit/2d418aa07); host: `scripts/native/test-span.py` (output and exit code through with the collector up, refusing, or 8 s slow, which adds at most about 2 s; a stopped command exits 143)
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** Igor via Larry, 2026-12-04 07:04, bead context-grabber-30h7
+
+#### Use Case:
+- **As an agent** running a build lane
+- **I want** a traced step's output and exit code unchanged, whatever the collector does
+- **so that** tracing never fails or stalls a build, a test or a merge
+
+#### Acceptance Criteria:
+- **Scenario:** The collector is down or slow
+- **Given:** a bead is named and the collector refuses or never answers
+- **When:** a step runs and exits with any code
+- **Then:** its output and exit code are the step's own, and it ends within about 2 seconds of the step
+
+### User Story 1929:
+
+- **Summary:** Nothing is traced without a bead
+- **Status:** implemented in [63c4f3a14](https://github.com/idvorkin/context-grabber/commit/63c4f3a14) and [2d418aa07](https://github.com/idvorkin/context-grabber/commit/2d418aa07); host: `scripts/native/test-span.py` (no bead or no collector: nothing sent, the command exec'd as is)
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** Igor via Larry, 2026-12-04 07:04, bead context-grabber-30h7
+
+#### Use Case:
+- **As Igor,** whose repo is public and whose gate runs the same recipes
+- **I want** steps run without a bead, or on a machine with no collector set, to send nothing
+- **so that** only the work I asked to watch reaches the collector, and its address never enters the repo
+
+#### Acceptance Criteria:
+- **Scenario:** A step with no bead named
+- **Given:** a collector is set
+- **When:** a step runs with no bead named
+- **Then:** nothing is sent and the step runs as it would unwrapped

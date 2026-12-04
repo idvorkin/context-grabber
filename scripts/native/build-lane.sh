@@ -62,6 +62,8 @@ run() {
   if [ "$n" -eq 1 ]; then
     # One lane: the lock as it always was.
     export BUILD_LANE=1 BUILD_LANE_PORT_OFFSET=0
+    # Stories 1927-1929: with BEAD set and a collector, the lane's job is a span in the bead's trace.
+    [ -n "${BEAD:-}" ] && [ -x "$here/span.py" ] && set -- "$here/span.py" "$BEAD" build-lane -- "$@"
     exec lockf -k -t "$wait" "$(lock 1)" "$@"
   fi
   # The command's own exit status can be 75, as lockf's is for a busy lock: the marker says the command ran.
@@ -90,6 +92,8 @@ ran() {  # <marker> <command…>: inside the lane's lock
   : >"$1"
   shift
   echo "build lane $BUILD_LANE of $BUILD_LANES"
+  # Stories 1927-1929: with BEAD set and a collector, the lane's job is a span in the bead's trace (else plain exec).
+  [ -n "${BEAD:-}" ] && [ -x "$here/span.py" ] && exec "$here/span.py" "$BEAD" build-lane -- "$@"
   exec "$@"
 }
 

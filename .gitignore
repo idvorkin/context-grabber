@@ -65,6 +65,8 @@ scripts/native/ipad-udid.local
 scripts/native/testflight.local
 # The trace collector's address for Igor's own builds (story 1920)
 scripts/native/tracing.local
+# The pipeline's span collector's address, for scripts/native/span.py (stories 1927-1929); not the app's tracing.local
+scripts/native/pipeline-spans.local
 
 # Python bytecode (scripts/native/fake-bridge.py run by the smoke test)
 __pycache__/

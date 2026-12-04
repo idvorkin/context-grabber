@@ -15,6 +15,11 @@
 # running or main advanced since the watcher polled; 78 a person must act (ID, profile or Xcode account);
 # 80 the Mac stayed locked (BugKit's guard); a failed build's own code otherwise.
 set -uo pipefail
+# Stories 1927-1929: with BEAD set and a collector, this run is a span "ota" in the bead's trace (span.py passes the
+# output and exit code through; nothing changes without BEAD).
+if [ -n "${BEAD:-}" ] && [ -z "${SPAN_OTA:-}" ] && [ -x "$(dirname "$0")/span.py" ]; then
+  SPAN_OTA=1 exec "$(dirname "$0")/span.py" "$BEAD" ota -- "$0" "$@"
+fi
 repo=$(cd "$(dirname "$0")/../.." && pwd) || exit 1
 cd "$repo" || exit 1
 args=("$@")

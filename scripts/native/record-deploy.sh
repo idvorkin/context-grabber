@@ -18,3 +18,5 @@ mkdir -p "${ledger%/*}" || exit 1
 printf '{"at":"%s","app":"context-grabber","device":"%s","sha":"%s","kind":"%s"}\n' \
   "${RECORD_DEPLOY_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" "$device" "$sha" "$kind" >>"$ledger"
 echo "record-deploy: $kind of ${sha:0:8} to $device, in $ledger"
+# Stories 1927-1929: the install as a moment in the bead's trace (nothing without BEAD or a collector; never fails).
+[ -x "$(dirname "$0")/span.py" ] && "$(dirname "$0")/span.py" mark "${BEAD:-}" install "device=$device" "kind=$kind" "sha=$sha" >/dev/null 2>&1 || true
