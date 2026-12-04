@@ -26,10 +26,7 @@ struct ChatDecisionOtherField: View {
           .accessibilityIdentifier("decision-other-words")
         MicButton(voice: voice, thread: thread, draft: words, identifier: "decision-other-mic")
           .disabled(sending)
-        Button {
-          voice.sent(thread: thread)
-          send()
-        } label: {
+        Button(action: send) {
           Text("Send").frame(minWidth: 44, minHeight: 44)
         }
         .buttonStyle(.borderedProminent)

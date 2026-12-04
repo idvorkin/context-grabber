@@ -13,9 +13,11 @@
   }
 
   #Preview("Decision card") {
+    @Previewable @State var contextOpen = false
     ChatDecisionCard(
       decisions: PreviewFixtures.chat.decisions, ask: PreviewFixtures.ask, place: "thread", voice: nil,
-      logger: PreviewFixtures.logger, draft: ChatDecisionDraft(ask: PreviewFixtures.ask.id), fold: {}
+      logger: PreviewFixtures.logger, draft: ChatDecisionDraft(ask: PreviewFixtures.ask.id),
+      contextOpen: $contextOpen, fold: {}
     )
     .padding()
   }

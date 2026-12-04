@@ -227,12 +227,15 @@ problem carries. Every problem is copyable, naming the screen, the operation and
   still on the first card when he goes back to it while Grabber is running. Every card of one decision in Chat shows
   the same words, so going from one to another and typing on loses none. Words are sent only for the decision they
   were typed on; anything else is refused, with nothing sent and the words kept.
+- A whiteboard question popup keeps its own words. Expanding the context is local to each card and survives folding it.
 - A decision's words go when it is answered, closed or abandoned here, or when a verb here finds it already answered.
   A snooze clears nothing, and a decision that leaves the open list any other way keeps its words until Grabber closes,
   shown again if it comes back (Larry's decision, 2026-12-03: the open list can't tell one snoozed elsewhere from one
   answered elsewhere).
-- A decision that appears in a card's place (an alert, a link) ignores taps on its buttons for about half a second,
-  so a tap meant for the card that was there sends nothing; a tap after that works as usual.
+- For 0.6 seconds after a decision appears in Chat, its card ignores taps that would send an option, send your own
+  words, confirm Close, Snooze, or Abandon. A tap after that works as usual. Opening *Other…*, folding, expanding
+  context, opening a menu or prompt, and using the mic work immediately. A whiteboard question popup accepts taps
+  immediately.
 - A refused answer leaves the card with a copyable problem, and the buttons work again.
 - An ask answered elsewhere says *Already answered elsewhere* and leaves; one changed says so and shows the new version.
 - Typing words into *Decisions*' search box shows, once he pauses, the asks that say every word anywhere (the question,

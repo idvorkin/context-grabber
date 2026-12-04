@@ -33,7 +33,6 @@ final class ChatDecisionDraftsTests: XCTestCase {
     let alertCard = drafts.draft(for: "a")
     let threadCard = drafts.draft(for: "a")
     threadCard.otherWords = "Thai, at noon"
-    alertCard.contextOpen = true
     alertCard.otherWords += ", or ramen"
     XCTAssertEqual(words("a"), "Thai, at noon, or ramen")
     XCTAssertEqual(threadCard.otherWords, "Thai, at noon, or ramen")
@@ -122,21 +121,30 @@ final class ChatDecisionDraftsTests: XCTestCase {
 
 private final class Redrawn: @unchecked Sendable {
   var cards: [String] = []
+}
+
+final class ChatDecisionTapGuardTests: XCTestCase {
+  private let shown = ContinuousClock.now
 
   func testATapRightAfterTheDecisionAppearsIsIgnored() {
-    let shown = Date(timeIntervalSince1970: 1_000)
     XCTAssertFalse(ChatDecisionTapGuard.accepts(shownAt: shown, now: shown))
-    XCTAssertFalse(ChatDecisionTapGuard.accepts(shownAt: shown, now: shown.addingTimeInterval(0.59)))
+    XCTAssertFalse(ChatDecisionTapGuard.accepts(shownAt: shown, now: shown + .nanoseconds(599_999_999)))
   }
 
   func testATapAMomentLaterWorks() {
-    let shown = Date(timeIntervalSince1970: 1_000)
-    XCTAssertTrue(ChatDecisionTapGuard.accepts(shownAt: shown, now: shown.addingTimeInterval(0.6)))
-    XCTAssertTrue(ChatDecisionTapGuard.accepts(shownAt: shown, now: shown.addingTimeInterval(5)))
+    XCTAssertTrue(ChatDecisionTapGuard.accepts(shownAt: shown, now: shown + .milliseconds(600)))
+    XCTAssertTrue(ChatDecisionTapGuard.accepts(shownAt: shown, now: shown + .seconds(5)))
   }
 
-  func testTheWindowIsShortEnoughNotToFeelDead() {
-    XCTAssertLessThanOrEqual(ChatDecisionTapGuard.window, 1)
-    XCTAssertGreaterThan(ChatDecisionTapGuard.window, 0.3)
+  func testTheSimulatorCanStretchOrDisableTheWindow() throws {
+    for invalid in [nil, "", "bad", "-1", "0.59", "nan", "inf"] {
+      XCTAssertNil(ChatDecisionTapGuard.simulatorWindow(invalid))
+    }
+    XCTAssertEqual(ChatDecisionTapGuard.simulatorWindow("0.6"), 0.6)
+    let off = try XCTUnwrap(ChatDecisionTapGuard.simulatorWindow("0"))
+    XCTAssertTrue(ChatDecisionTapGuard.accepts(shownAt: shown, now: shown, window: off))
+    let stretched = try XCTUnwrap(ChatDecisionTapGuard.simulatorWindow("3"))
+    XCTAssertFalse(ChatDecisionTapGuard.accepts(shownAt: shown, now: shown + .seconds(2), window: stretched))
+    XCTAssertTrue(ChatDecisionTapGuard.accepts(shownAt: shown, now: shown + .seconds(3), window: stretched))
   }
 }

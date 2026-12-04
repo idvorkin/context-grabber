@@ -151,6 +151,7 @@ private struct WhiteboardQuestionPopup: View {
   let logger: BugLogger
   let cardID: String
   @State var draft: ChatDecisionDraft
+  @State private var contextOpen = false
   @State private var words = ""
   /// Story 1130: Larry's own-answer option puts the cursor here.
   @FocusState private var wordsFocused: Bool
@@ -188,7 +189,7 @@ private struct WhiteboardQuestionPopup: View {
       let fold = { questions.fold(card) }
       ChatDecisionCard(
         decisions: decisions, ask: ask, place: "board", voice: nil, logger: logger, ownAnswer: { wordsFocused = true },
-        draft: draft,
+        draft: draft, contextOpen: $contextOpen,
         fold: fold,
         done: { verb, outcome in questions.decided(card, ask: ask, verb: verb, outcome: outcome) }
       )

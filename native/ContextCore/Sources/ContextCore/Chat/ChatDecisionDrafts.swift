@@ -9,7 +9,6 @@ import Observation
 @Observable
 public final class ChatDecisionDraft {
   public let ask: String
-  public var contextOpen = false
   public var otherOpen = false
   public var otherWords = ""
   public var closeReason = ""
@@ -56,7 +55,17 @@ public enum ChatDecisionTapGuard {
   /// Long enough to cover a tap already on its way, short enough not to feel dead.
   public static let window: TimeInterval = 0.6
 
-  public static func accepts(shownAt: Date, now: Date, window: TimeInterval = window) -> Bool {
-    now.timeIntervalSince(shownAt) >= window
+  public static func accepts(
+    shownAt: ContinuousClock.Instant, now: ContinuousClock.Instant, window: TimeInterval = window
+  ) -> Bool {
+    let elapsed = shownAt.duration(to: now).components
+    return Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18 >= window
+  }
+
+  public static func simulatorWindow(_ raw: String?) -> TimeInterval? {
+    guard let raw, let seconds = TimeInterval(raw), seconds.isFinite, seconds == 0 || seconds >= window else {
+      return nil
+    }
+    return seconds
   }
 }

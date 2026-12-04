@@ -16,25 +16,7 @@ struct ChatDecisionFoldable: View {
   /// Story 1603: in its thread, how tall the opened card may grow under its heading before it scrolls.
   var bodyCap: CGFloat?
   let dismissKeyboard: (() -> Void)?
-
-  var body: some View {
-    // Story 2015: one ask's view never becomes another's, whoever swaps the ask in place (an alert, a link).
-    ChatDecisionFoldableBody(
-      decisions: decisions, ask: ask, place: place, voice: voice, logger: logger, bodyCap: bodyCap,
-      dismissKeyboard: dismissKeyboard
-    )
-    .id(ask.id)
-  }
-}
-
-private struct ChatDecisionFoldableBody: View {
-  @ObservedObject var decisions: ChatDecisionsModel
-  let ask: ChatAsk
-  let place: String
-  let voice: ChatVoiceModel?
-  let logger: BugLogger
-  let bodyCap: CGFloat?
-  let dismissKeyboard: (() -> Void)?
+  @State private var contextOpen = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -46,9 +28,11 @@ private struct ChatDecisionFoldableBody: View {
           decisions: decisions, ask: ask, place: place, voice: voice, logger: logger,
           // Story 2016: the ask's one draft, which every card of it reads and writes.
           draft: decisions.drafts.draft(for: ask.id),
-          fold: { fold(true) }, bodyCap: bodyCap)
+          contextOpen: $contextOpen, fold: { fold(true) }, bodyCap: bodyCap, guardsTaps: true)
       }
     }
+    .id(ask.id)
+    .onChange(of: ask.id) { contextOpen = false }
     #if targetEnvironment(simulator)
       .task(id: ask.id) {
         guard ProcessInfo.processInfo.environment["GRABBER_CHAT_DECISION_FOLD"] == ask.id else { return }

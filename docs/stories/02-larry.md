@@ -4079,7 +4079,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2016:
 
 - **Summary:** Words typed for a decision are there when I go back
-- **Status:** implemented in [e7d680e9b](https://github.com/idvorkin/context-grabber/commit/e7d680e9b), [73ed370d7](https://github.com/idvorkin/context-grabber/commit/73ed370d7) and [70cc4371a](https://github.com/idvorkin/context-grabber/commit/70cc4371a); simulator-verified on iPhone and iPad by `AskDraftUITests` (rung 2), the thread card and back on iPhone only; rules host-verified by `ChatDecisionDraftsTests`; phone not verified
+- **Status:** implemented in [e7d680e9b](https://github.com/idvorkin/context-grabber/commit/e7d680e9b), [73ed370d7](https://github.com/idvorkin/context-grabber/commit/73ed370d7) and [70cc4371a](https://github.com/idvorkin/context-grabber/commit/70cc4371a); simulator-verified on iPhone and iPad by `AskDraftUITests` (rung 2), including the thread card and Back on both; rules host-verified by `ChatDecisionDraftsTests`; phone not verified
 - **Issues:** context-grabber-rr2y
 - **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 
@@ -4096,6 +4096,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **And:** words typed on its thread's card, opened with *Open chat*, are on the card I go back to, and stay when I type on there
 - **And:** they are kept when it is snoozed, or leaves the open list without being finished here, and are there if it comes back
 - **And:** they are gone once I answer, close or abandon it here, or try to and it was already answered
+- **And:** a whiteboard question popup keeps its own words
 
 ### User Story 2017:
 
@@ -4118,7 +4119,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2018:
 
 - **Summary:** A close reason stays with its decision
-- **Status:** implemented in [e7d680e9b](https://github.com/idvorkin/context-grabber/commit/e7d680e9b), [73ed370d7](https://github.com/idvorkin/context-grabber/commit/73ed370d7) and [70cc4371a](https://github.com/idvorkin/context-grabber/commit/70cc4371a); host-verified by `ChatDecisionDraftsTests`; the close prompt itself is not simulator-verified
+- **Status:** implemented in [e7d680e9b](https://github.com/idvorkin/context-grabber/commit/e7d680e9b), [73ed370d7](https://github.com/idvorkin/context-grabber/commit/73ed370d7) and [70cc4371a](https://github.com/idvorkin/context-grabber/commit/70cc4371a); host-verified by `ChatDecisionDraftsTests`; the close prompt was simulator-verified on iPhone and iPad by `AskDraftUITests.testACloseReasonStaysWithItsDecision` (rung 2)
 - **Issues:** context-grabber-rr2y
 - **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 
@@ -4132,11 +4133,12 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** a reason half typed in *Close this decision*, and another decision opened in its place
 - **When:** I choose *Close…* on the new card, and later on the first one
 - **Then:** the new card's reason is empty, and the first one's is as I left it, on each of its cards in Chat
+- **And:** a whiteboard question popup keeps its own close reason
 
 ### User Story 1763:
 
 - **Summary:** A tap aimed at the last decision never answers the one that replaced it
-- **Status:** implemented in [322f2fea8](https://github.com/idvorkin/context-grabber/commit/322f2fea8) and [b538a3433](https://github.com/idvorkin/context-grabber/commit/b538a3433); host-verified by `ChatDecisionDraftsTests`; simulator-verified on iPhone and iPad by `AskDraftUITests.testATapAsTheDecisionSwapsSendsNothing`, which with the guard off (`GRABBER_DECISION_TAP_GUARD=0`) sent an answer for the new decision on both tries; the test stretches the 0.6 s window to 3 s, as its taps are slower than a finger's; a tapped real alert and a phone are not verified
+- **Status:** implemented in [322f2fea8](https://github.com/idvorkin/context-grabber/commit/322f2fea8) and [b538a3433](https://github.com/idvorkin/context-grabber/commit/b538a3433); rung 1 coverage in `ChatDecisionTapGuardTests` checks immediate, boundary and later taps plus the simulator override rules. The original `AskDraftUITests.testATapAsTheDecisionSwapsSendsNothing` ran on iPhone and iPad (rung 2) with the window stretched to 3 s and sent an answer for the new decision with the guard off on both tries. The added rejection and exact request assertions await a simulator run. The real alert tap and phone are pending
 - **Issues:** context-grabber-rr2y
 - **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 
@@ -4148,8 +4150,9 @@ Part of the [user stories](README.md); persona and format are described there. T
 #### Acceptance Criteria:
 - **Scenario:** A tap lands as an alert or a link swaps the decision
 - **Given:** a decision's card on screen, and another decision opening in its place
-- **When:** my tap reaches the new card within about half a second of it appearing
+- **When:** a tap to answer, confirm Close, Snooze or Abandon reaches the new Chat card less than 0.6 seconds after it appears
 - **Then:** nothing is sent for either decision, the session log says the tap came too soon, and a tap after that answers the new decision as usual
+- **And:** opening *Other…*, opening a menu or prompt, folding, expanding context, and using the mic all work immediately, as do the board popup's buttons
 
 ### User Story 1715:
 
