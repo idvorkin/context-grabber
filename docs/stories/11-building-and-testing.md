@@ -2476,7 +2476,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1920:
 
 - **Summary:** Tracing goes to my Cockpit's collector unless I change it
-- **Status:** implemented in [022ef45a0](https://github.com/idvorkin/context-grabber/commit/022ef45a0) and [d7499ca5f](https://github.com/idvorkin/context-grabber/commit/d7499ca5f) with BugKit 0.4.1's tracing; a simulator or Mac build sending only to a test's collector in [6b5566126](https://github.com/idvorkin/context-grabber/commit/6b5566126). Host: `TraceSettingTests` (a cleared address stays cleared, only https or this device counts, a test build ignores the saved and default address) (until 2026-12-04 Igor's own builds carried an address from a private file). The default became the Cockpit's host on port 8318 in [2ad0b37cf](https://github.com/idvorkin/context-grabber/commit/2ad0b37cf) (bead context-grabber-9q7x; the private-file address removed). Host: `TraceSettingTests` (the default is the Cockpit's host on port 8318, an empty or unreachable-by-design Cockpit is off, a saved address wins). The iPad simulator's launches name their collector through a test hook, so the default and the saved setting at the next launch are still to check on the phone.
+- **Status:** implemented in [022ef45a0](https://github.com/idvorkin/context-grabber/commit/022ef45a0) and [d7499ca5f](https://github.com/idvorkin/context-grabber/commit/d7499ca5f) with BugKit 0.4.1's tracing; a simulator or Mac build sending only to a test's collector in [6b5566126](https://github.com/idvorkin/context-grabber/commit/6b5566126); the default became the Cockpit's host on port 8318 in [2ad0b37cf](https://github.com/idvorkin/context-grabber/commit/2ad0b37cf) (bead context-grabber-9q7x; until 2026-12-04 Igor's own builds carried an address from a private file, now removed). Host: `TraceSettingTests` (the default is the Cockpit's host on port 8318, only https or this device counts, a test build ignores the saved and default address). The iPad simulator's launches name their collector through a test hook, so the default at the next launch is still to check on the phone.
 - **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
 
 #### Use Case:
@@ -2490,20 +2490,48 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** I open the app and send a message
 - **Then:** the steps go to the Cockpit's host on port 8318, and Settings shows that address and *On*
 
+- **Scenario:** A test build never sends to my collector
+- **Given:** a simulator or Mac build, with a saved or default tracing address
+- **When:** a launch names no collector for the test
+- **Then:** no request goes to a collector, and a launch that names one sends only there
+
+---
+
+### User Story 1910:
+
+- **Summary:** An address I set or clear wins over the Cockpit default
+- **Status:** implemented in [2ad0b37cf](https://github.com/idvorkin/context-grabber/commit/2ad0b37cf) (bead context-grabber-9q7x). Host: `TraceSettingTests` (a saved address wins over the default, a cleared address stays cleared). The saved setting at the next launch is still to check on the phone.
+- **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
+
+#### Use Case:
+- **As someone** who wants slow steps found and fixed
+- **I want to** have the address I typed, or my clearing it, win over the Cockpit default
+- **so that** I can point tracing elsewhere or turn it off
+
+#### Acceptance Criteria:
 - **Scenario:** An address I set or clear wins
 - **Given:** I typed another collector address, or cleared it
 - **When:** I open the app and send a message
 - **Then:** the steps go only to the address I typed, or, cleared, to no collector
 
+---
+
+### User Story 1911:
+
+- **Summary:** No Cockpit address means no tracing
+- **Status:** implemented in [2ad0b37cf](https://github.com/idvorkin/context-grabber/commit/2ad0b37cf) (bead context-grabber-9q7x). Host: `TraceSettingTests` (an empty, invalid or non-https Cockpit gives no default address).
+- **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
+
+#### Use Case:
+- **As someone** who wants slow steps found and fixed
+- **I want to** have tracing off when the app has no Cockpit to derive a collector from
+- **so that** the app never sends my steps to a guessed address
+
+#### Acceptance Criteria:
 - **Scenario:** No Cockpit, no tracing
 - **Given:** no tracing address is saved and the app has no Cockpit address
 - **When:** I open the app and send a message
 - **Then:** no request goes to a collector
-
-- **Scenario:** A test build never sends to my collector
-- **Given:** a simulator or Mac build, with a saved or default tracing address
-- **When:** a launch names no collector for the test
-- **Then:** no request goes to a collector, and a launch that names one sends only there
 
 ---
 
