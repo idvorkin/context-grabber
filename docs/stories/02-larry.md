@@ -5349,7 +5349,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2007:
 
 - **Summary:** The Smart Stack card shows the top decision and its recommended option
-- **Status:** built in 9a49eb572 and 38190c717; host-tested (WatchDecisionCardTests); drawn at the 46 mm Smart Stack size in the watch simulator's gallery (a long title keeps one line beside the option); not yet seen in a watch's Smart Stack
+- **Status:** built in 9a49eb572 and 38190c717, its push capped in bytes as well as characters in 52a8fd838; host-tested (WatchDecisionCardTests); drawn at the 46 mm Smart Stack size in the watch simulator's gallery (a long title keeps one line beside the option); not yet seen in a watch's Smart Stack
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)"
 
