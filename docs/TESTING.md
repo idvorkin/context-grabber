@@ -55,7 +55,6 @@ line of its own here and in the recipe; `scripts/native/test-testing-lists.sh` f
 - `scripts/native/test-testflight.sh`: what `just testflight` refuses before it builds, from its dry run (stories 1012, 1013)
 - `scripts/native/test-ota.sh`: `just ota`'s arguments and dry run; ota-watch's batch rule and post (stories 1027–1029)
 - `scripts/native/test-stamp-build-number.sh`: every build's "Stamp the build number" phase writes the commit count and the commit over the project's placeholders, leaves passed-in values alone, and never fails a build (shallow clone, missing plist), including under `/bin/bash` 3.2 (story 1903, #1585)
-- `scripts/native/test-bundle-tracing.sh`: Igor's own builds carry the trace collector's address from the gitignored private file, any other build carries none, a bad line leaves tracing off, the address is never printed, and git never tracks the file (story 1920).
 - `scripts/native/test-span.py`: the pipeline's span emitter against a local collector: the trace id from the bead, the parent from `SPAN_PARENT` or the bead's top span, a nested wrap under its parent, the command's output and exit code through with the collector up, down or slow (about 2 s at most), a stopped command, the bead's top span and a span after the fact, and nothing sent without a bead or a collector (stories 1927-1929)
 - `scripts/native/test-linux-imports.sh`: Apple-only imports checked against Linux branches, including `#if canImport` and `#if os` (#943, bead context-grabber-cmk); every ContextCore source and test that names a URL-loading type imports FoundationNetworking on Linux (tests since 2026-12-04)
 - `scripts/native/test-ios-cross-build.sh`: ContextCore and its tests compiled for the iOS simulator, not run, in a host slot with its own kept build folder (`native/Build/ios-sim-tests`; about 15 s the first time, 2 s after). An API iOS lacks, used where iOS sees it, fails here instead of first in the Linux rung's iOS cross-builds (2026-12-04: `Process` in `InboxUploadLiveTests`)
@@ -1072,7 +1071,7 @@ With `BEAD=<bead id>` in a lane's environment and a collector set, its steps go 
 trace per bead (spec `docs/superpowers/specs/2026-12-04-pipeline-spans-design.md`). Without either, everything runs as
 before and nothing is sent. The collector's base address is the first line of the gitignored
 `scripts/native/pipeline-spans.local` (the main checkout's copy serves every pool slot; `PIPELINE_TRACES` overrides it,
-empty for off). It is not `tracing.local`, which the app's builds carry.
+empty for off).
 
 - The trace id is the SHA-256 of the bead id (no newline), hex, first 32; the bead's top span id the SHA-256 of
   `<bead>:root`, first 16. A span with no `SPAN_PARENT` hangs under the top span, so another machine (Larry's Linux

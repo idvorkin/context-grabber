@@ -493,7 +493,7 @@ private struct HomeSettingsView: View {
           } label: {
             LabeledContent(
               "Tracing",
-              value: TraceSetting.state(TraceSetting.address(saved: savedTraceAddress, built: AppTracing.built)) == .on
+              value: TraceSetting.state(AppTracing.address(saved: savedTraceAddress)) == .on
                 ? "On" : "Off")
           }
           .accessibilityIdentifier("home-settings-tracing")

@@ -197,7 +197,6 @@ native-test-host:
     scripts/native/test-ota.sh
     # Story 1903 (#1585): every build carries the commit count as its build number and names its commit.
     scripts/native/test-stamp-build-number.sh
-    scripts/native/test-bundle-tracing.sh
     # Stories 1927-1929 (bead 30h7): the pipeline's span emitter against a local collector: the bead's trace, nesting,
     # the exit code and output through with the collector down or slow, nothing without a bead.
     scripts/native/test-span.py

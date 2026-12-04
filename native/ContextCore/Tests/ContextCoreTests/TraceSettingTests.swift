@@ -8,13 +8,28 @@ import XCTest
 
 /// Stories 1920, 1921.
 final class TraceSettingTests: XCTestCase {
-  func testIgorsBuildStartsWithItsAddressAndAClearedOneStaysCleared() {
-    let built = "https://collector.example/v1/traces"
-    XCTAssertEqual(TraceSetting.address(saved: nil, built: built), built)
-    XCTAssertEqual(TraceSetting.address(saved: "", built: built), "")
-    XCTAssertEqual(TraceSetting.address(saved: "", built: "https://next.example/"), "", "an update changes nothing")
-    XCTAssertEqual(TraceSetting.address(saved: " https://mine.example/ ", built: built), "https://mine.example/")
-    XCTAssertEqual(TraceSetting.address(saved: nil, built: nil), "")
+  func testTheDefaultIsTheCockpitsHostOnPort8318() {
+    let cockpit = "https://cockpit.example.ts.net"
+    let expected = "https://cockpit.example.ts.net:8318/v1/traces"
+    XCTAssertEqual(TraceSetting.defaultAddress(cockpit: cockpit), expected)
+    XCTAssertEqual(TraceSetting.defaultAddress(cockpit: "https://cockpit.example.ts.net:8443/board/?x=1"), expected)
+    XCTAssertEqual(TraceSetting.defaultAddress(cockpit: " https://Cockpit.Example.ts.net/ "), expected)
+    XCTAssertEqual(TraceSetting.state(TraceSetting.defaultAddress(cockpit: cockpit)), .on)
+  }
+
+  func testNoCockpitMeansNoDefault() {
+    for none in ["", "  ", ChatCockpit.nowhere, "cockpit.example", "http://cockpit.example", "https://"] {
+      XCTAssertEqual(TraceSetting.defaultAddress(cockpit: none), "", none)
+    }
+  }
+
+  func testASavedAddressWinsAndAClearedOneStaysCleared() {
+    let cockpit = "https://cockpit.example.ts.net"
+    XCTAssertEqual(TraceSetting.address(saved: nil, cockpit: cockpit), "https://cockpit.example.ts.net:8318/v1/traces")
+    XCTAssertEqual(TraceSetting.address(saved: "", cockpit: cockpit), "", "cleared stays off")
+    XCTAssertEqual(TraceSetting.address(saved: " https://mine.example/ ", cockpit: cockpit), "https://mine.example/")
+    XCTAssertEqual(TraceSetting.address(saved: nil, cockpit: ""), "")
+    XCTAssertEqual(TraceSetting.address(saved: nil, cockpit: ChatCockpit.nowhere), "")
   }
 
   func testOnlyAnAddressThatCanBeUsedIsOn() {
