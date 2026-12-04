@@ -5202,9 +5202,9 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2011:
 
 - **Summary:** A widget tap lands when its destination is covered
-- **Status:** built in 7da387159, and e1cc1f74b for the screens' owners and the list in front; host-tested (ScreenOwnerTests); by link, for Decisions, a card and a chat, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; not yet on a device; known bug context-grabber-ght3: the widget's chat list tap leaves a chat in front when that chat was opened from the list, from Chat's own iPad window, or (sometimes) from Decisions, and when it comes within about a second of a chat tap; the other four taps land from every one of these
+- **Status:** built in 7da387159, and e1cc1f74b for the screens' owners and the list in front; host-tested (ScreenOwnerTests); by link, for Decisions, a card and a chat, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn; 7705f3fa5 adds every tap from a chat opened in the list, in Decisions and in Chat's own iPad window, run by the lane on the iPad (24 of 24) and iPhone (22 of 24, the two failures the fast-tap case below, now expected failures) simulators; not yet on a device; known bug context-grabber-ght3: the widget's chat list tap leaves a chat in front when that chat was opened from the list, from Chat's own iPad window, or (sometimes) from Decisions, and when it comes within about a second of a chat tap; the other four taps land from every one of these
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
-- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-ght3 (the list tap, known, open)
 
 #### Use Case:
 - **As** Igor, with Decisions, a decision's card or a chat open under another Chat screen
