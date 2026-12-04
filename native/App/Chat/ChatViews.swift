@@ -59,10 +59,13 @@ struct ChatListView: View {
       Button {
         chat.linkDecisions = true
       } label: {
-        ChatDecisionsRow(count: decisions.shown.count).frame(maxWidth: .infinity, alignment: .leading)
-          .contentShape(.rect)
+        HStack {
+          ChatDecisionsRow(count: decisions.shown.count)
+          Spacer()
+          Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            .accessibilityHidden(true)
+        }
       }
-      .buttonStyle(.plain)
       .accessibilityIdentifier("chat-decisions")
       .listRowInsets(compactRowInsets)
     }
@@ -441,8 +444,6 @@ struct ChatListView: View {
     // Drawn as the link it was: the row's own colours, the whole row a target, the chips still their own.
     .buttonStyle(.plain)
     .accessibilityIdentifier("chat-thread-\(thread.key)")
-    // #1579, story 1712: no chevron; a row opening its thread goes without saying, and the width goes to the text.
-    .navigationLinkIndicatorVisibility(.hidden)
     // #1576, story 1710: on an iPhone a row's text starts near the card's edge; nil keeps the system's insets elsewhere.
     .listRowInsets(compactRowInsets)
     // #1564, story 1706: a thread the Cockpit gave a link offers it on a long press.

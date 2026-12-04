@@ -5370,7 +5370,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1765:
 
 - **Summary:** On the iPad, a chat opened in one Chat window opens in the other too
-- **Status:** built in 130118598 with bead context-grabber-ght3's fix, accepted by Larry for Igor on 2026-12-03 so a widget tap can close what Chat has open; each window keeping its own chat is bead context-grabber-b2fk
+- **Status:** built in 130118598 with bead context-grabber-ght3's fix, accepted by Larry for Igor on 2026-12-03 so a widget tap can close what Chat has open; not verified yet, since no test opens Chat in two windows at once; each window keeping its own chat is bead context-grabber-b2fk
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 - **Issues:** bead context-grabber-b2fk
 
