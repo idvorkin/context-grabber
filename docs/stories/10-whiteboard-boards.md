@@ -1975,7 +1975,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 ### User Story 1371:
 
 - **Summary:** The log says a touch zoomed only when the zoom really changed
-- **Status:** not implemented
+- **Status:** implemented (the logging alone) in [681bd2df5](https://github.com/idvorkin/context-grabber/commit/681bd2df5); verified by host tests (`PaperZoomNudgeTests`). Not yet on the iPad
 - **Issues:** bead context-grabber-hxzv (2026-12-04: after story 1284, 28 Pencil strokes on the iPad, 11-24 to 11-26, were logged `zoomed`; their zoom was 1 before and after, and each landed in the app's own redraw nudge, a zoom of 1.002 and back)
 
 #### Use Case:
