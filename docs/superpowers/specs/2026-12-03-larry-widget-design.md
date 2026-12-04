@@ -82,8 +82,9 @@ read keeps the last real reading and its age.
 - Each tap lands as listed, and neither the chat list nor the home screen shows on the way.
 - The same with Settings, What's new or the eulogy song's sheet up (the song plays on), and with the destination open
   under another Chat screen.
-- A tap while a report is being written leaves the report, its words and the screen under it as they are. With Chat
-  open, the hint shows and Chat's own half-written words stay too.
+- A tap while a report is being written opens the destination behind the report, which stays in front with its text,
+  focus and keyboard. This also works with Chat already in front, covered by another screen or in its own window.
+  Any screens covering Chat stay in place, and returning to the previous chat restores its unsent words.
 - Before any read, and once a 0 is over an hour old, the count is a dash.
 - No 0 is written by going offline or by a failed read.
 
