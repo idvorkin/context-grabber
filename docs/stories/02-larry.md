@@ -4803,6 +4803,52 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ---
 
+### User Story 1772:
+
+- **Summary:** Sending a big file to Larry doesn't need the phone's memory for the whole file
+- **Status:** in progress (context-grabber-vdhu)
+- **Issues:** context-grabber-vdhu
+- **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
+
+#### Use Case:
+- **As** Larry's client who shares videos and long recordings up to the Cockpit's 100 MB
+- **I want** the app to send a big file without loading all of it at once
+- **so that** sending it doesn't push out what else the phone is doing, or get the app stopped for using too much memory
+
+#### Acceptance Criteria:
+- **Scenario:** A 100 MB file goes to Larry
+- **Given:** a 100 MB file waiting in the Inbox
+- **When:** the app sends it
+- **Then:** the Cockpit gets the whole file under its name, the message carries it, and the app's memory rises by
+  only a small part of the file's size
+- **Scenario:** The file is gone
+- **Given:** a waiting file the phone no longer has
+- **When:** the app sends
+- **Then:** it is refused as *could not be read from this phone*, no message goes, and the items behind it still go
+
+---
+
+### User Story 1773:
+
+- **Summary:** An upload the Cockpit's address points elsewhere is never sent there
+- **Status:** in progress (context-grabber-vdhu)
+- **Issues:** context-grabber-vdhu
+- **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
+
+#### Use Case:
+- **As** Larry's client sending private files
+- **I want** a file to go only to the Cockpit I set
+- **so that** a misconfigured or hijacked address can't carry it somewhere else
+
+#### Acceptance Criteria:
+- **Scenario:** The upload is redirected
+- **Given:** a waiting file or picture
+- **When:** the Cockpit's address answers its upload by pointing to another address
+- **Then:** nothing is sent to that address, the item stays **Not sent yet** with nothing lost, and the log names the
+  answer
+
+---
+
 ### User Story 1747:
 
 - **Summary:** A file too big for the Cockpit is refused on the share card

@@ -247,6 +247,13 @@ public struct InboxStore: Sendable {
     item.attachedFile.flatMap { try? Data(contentsOf: directory.appendingPathComponent($0)) }
   }
 
+  /// Where a document's bytes are (story 1772), nil when the phone no longer has them: sent from there, never read whole.
+  public func fileURL(of item: InboxItem) -> URL? {
+    guard let name = item.attachedFile else { return nil }
+    let url = directory.appendingPathComponent(name)
+    return FileManager.default.fileExists(atPath: url.path) ? url : nil
+  }
+
   /// A board's strokes beside the item (story 424), nil without them.
   public func strokes(of item: InboxItem) -> Data? {
     item.strokesFile.flatMap { try? Data(contentsOf: directory.appendingPathComponent($0)) }

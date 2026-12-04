@@ -70,7 +70,14 @@ public enum ChatSend {
   /// here (#1605, story 1746), so a Cockpit can keep a type it does not sniff as a download under that name; one that
   /// ignores the header answers as before.
   public static func uploadRequest(file: Data, name: String, cockpit: String) throws -> URLRequest {
-    var request = try uploadRequest(bytes: file, mime: ChatFile.mime(name: name), cockpit: cockpit)
+    var request = try uploadRequest(fileNamed: name, cockpit: cockpit)
+    request.httpBody = file
+    return request
+  }
+
+  /// A document's upload with no body: the bytes go from the file on disk, a piece at a time (story 1772).
+  public static func uploadRequest(fileNamed name: String, cockpit: String) throws -> URLRequest {
+    var request = try uploadRequest(bytes: nil, mime: ChatFile.mime(name: name), cockpit: cockpit)
     request.setValue(attachmentName(name), forHTTPHeaderField: "X-Attachment-Name")
     return request
   }
@@ -82,7 +89,7 @@ public enum ChatSend {
     return name.addingPercentEncoding(withAllowedCharacters: unreserved) ?? "file"
   }
 
-  private static func uploadRequest(bytes: Data, mime: String, cockpit: String) throws -> URLRequest {
+  private static func uploadRequest(bytes: Data?, mime: String, cockpit: String) throws -> URLRequest {
     guard let base = URL(string: cockpit) else { throw URLError(.badURL) }
     var request = URLRequest(url: base.appendingPathComponent("attachments"))
     request.httpMethod = "POST"
@@ -116,10 +123,15 @@ public enum ChatSend {
     if status == 200, json?["ok"] as? Bool == true, let ref = json?["ref"] as? String, !ref.isEmpty {
       return .ref(ref)
     }
+    // Story 1773: never followed, so the file can't go anywhere but the Cockpit; it waits, nothing is wrong with it.
+    if (300..<400).contains(status) { return .retry(reason: "\(redirected) (HTTP \(status))") }
     let reason = (json?["error"] as? String) ?? "HTTP \(status)"
     if refusesForGood(status) { return .refused(status: status, reason: reason) }
     return .retry(reason: reason)
   }
+
+  /// Why an upload the Cockpit's address pointed elsewhere still waits (story 1773).
+  public static let redirected = "the Cockpit's address pointed the upload elsewhere; not followed"
 
   /// A 4xx says the item itself is wrong, so it isn't sent again; except a 408 (the Cockpit gave up reading the upload,
   /// as a 2.2 MB photo on a slow link made it do, #1452) and a 429 (too many at once), which say try later.

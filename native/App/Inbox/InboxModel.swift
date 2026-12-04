@@ -44,6 +44,7 @@ final class InboxModel: ObservableObject {
         return Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
       },
       schedule: InboxTaskTimer.schedule, log: { [log] type, fields in log.event(type, fields) },
+      upload: InboxSender.urlSessionUpload,
       transport: {
         // Story 1921: a message and its file are timed; anything else this sends goes as it did.
         try await AppTracing.data(for: $0, step: TraceStep.sending($0, cockpit: cockpit))

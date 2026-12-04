@@ -177,6 +177,33 @@ final class ChatTests: XCTestCase {
     XCTAssertEqual(body["text"] as? String, "look")
   }
 
+  // Story 1773: a picture's upload goes through the same upload as a file's, so it is never redirected either.
+  func testAPictureGoesThroughTheUploadAsItsBytes() async throws {
+    let png = TestImages.png
+    try store.add(InboxItem(id: "photo-0002", kind: .image, sharedAt: 1), image: png, imageExtension: "png")
+    let bodies = Bodies()
+    let sender = InboxSender(
+      store: store, cockpit: cockpit, readyImage: TestImages.asTheyAre,
+      upload: { request, body in
+        await bodies.add(body)
+        return Self.answer(request, 307, "")
+      },
+      transport: { request in
+        XCTFail("no message goes when the upload was pointed elsewhere")
+        return Self.answer(request, 500, "{}")
+      })
+    let report = await sender.sendWaiting { _, _ in }
+    let sent = await bodies.all
+    XCTAssertEqual(sent, [.bytes(png)])
+    XCTAssertTrue(report.retry?.contains(ChatSend.redirected) == true, report.retry ?? "no retry")
+    XCTAssertEqual(store.item("photo-0002")?.status, .waiting)
+  }
+
+  private actor Bodies {
+    var all: [InboxSender.UploadBody] = []
+    func add(_ body: InboxSender.UploadBody) { all.append(body) }
+  }
+
   // Story 1176: deleted from the Inbox while its picture went up, it is never posted.
   func testAnItemDeletedDuringItsUploadIsNeverPosted() async throws {
     let store = store

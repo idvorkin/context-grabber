@@ -341,6 +341,87 @@ final class ChatFileTests: XCTestCase {
     XCTAssertTrue(store.items().items.isEmpty)
   }
 
+  // MARK: - context-grabber-vdhu, stories 1772–1773: from disk, and never sent elsewhere
+
+  private actor Uploads {
+    var all: [(URLRequest, InboxSender.UploadBody)] = []
+    func add(_ request: URLRequest, _ body: InboxSender.UploadBody) { all.append((request, body)) }
+  }
+
+  func testAFileGoesFromDiskAndIsNeverReadIntoTheRequest() async throws {
+    let item = try saved(note: "look")
+    let uploads = Uploads()
+    let lines = Lines()
+    let sender = InboxSender(
+      store: store, cockpit: cockpit,
+      upload: { request, body in
+        await uploads.add(request, body)
+        return ChatTests.answer(request, 200, #"{"ok": true, "ref": "2026-12-03/0123456789abcdef.pdf"}"#)
+      },
+      transport: { request in
+        XCTAssertNotEqual(request.url?.path, "/attachments", "an upload never goes through the plain transport")
+        return ChatTests.answer(request, 200, #"{"ok": true, "thread": "igor2-88g.9"}"#)
+      })
+    let report = await sender.sendWaiting { _, fields in lines.add(fields) }
+    XCTAssertEqual(report.sent, [item.id])
+    let sent = await uploads.all
+    XCTAssertEqual(sent.count, 1)
+    let (request, body) = try XCTUnwrap(sent.first)
+    XCTAssertNil(request.httpBody, "the bytes are not in the request")
+    XCTAssertEqual(request.url?.path, "/attachments")
+    XCTAssertEqual(request.value(forHTTPHeaderField: "X-Attachment-Name"), "report.pdf")
+    XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/pdf")
+    XCTAssertEqual(body, .file(try XCTUnwrap(store.fileURL(of: item))))
+    XCTAssertEqual(lines.all.last?["bytes"] as? Int, pdf.count, "the size comes from the disk")
+  }
+
+  func testAFileGoneWhileItWentUpIsRefusedAsUnreadableNotRetried() async throws {
+    let item = try saved()
+    let store = self.store
+    let sender = InboxSender(
+      store: store, cockpit: cockpit,
+      upload: { _, body in
+        if case .file(let url) = body { try FileManager.default.removeItem(at: url) }
+        throw URLError(.networkConnectionLost)
+      },
+      transport: { request in
+        XCTFail("no message goes without its file")
+        return ChatTests.answer(request, 500, "{}")
+      })
+    let report = await sender.sendWaiting { _, _ in }
+    XCTAssertEqual(report.refused, [item.id])
+    XCTAssertNil(report.retry)
+    XCTAssertEqual(store.item(item.id)?.refused, InboxItem.fileUnreadable)
+  }
+
+  func testARedirectedUploadIsNotFollowedAndTheFileWaits() async throws {
+    let item = try saved()
+    let lines = Lines()
+    let sender = InboxSender(
+      store: store, cockpit: cockpit,
+      upload: { request, _ in ChatTests.answer(request, 307, "") },
+      transport: { request in
+        XCTFail("no message goes when the upload was pointed elsewhere")
+        return ChatTests.answer(request, 500, "{}")
+      })
+    let report = await sender.sendWaiting { _, fields in lines.add(fields) }
+    XCTAssertEqual(report.sent, [])
+    XCTAssertEqual(report.refused, [])
+    XCTAssertTrue(report.retry?.contains(ChatSend.redirected) == true, report.retry ?? "no retry")
+    XCTAssertEqual(store.item(item.id)?.status, .waiting)
+    XCTAssertNotNil(store.fileURL(of: item), "nothing is lost")
+    XCTAssertEqual(lines.all.last?["status"] as? Int, 307)
+  }
+
+  func testEveryRedirectStatusWaits() {
+    for status in [301, 302, 303, 307, 308] {
+      guard case .retry(let reason) = ChatSend.upload(status: status, body: nil) else {
+        return XCTFail("HTTP \(status) should wait")
+      }
+      XCTAssertTrue(reason.contains(ChatSend.redirected))
+    }
+  }
+
   private actor Paths {
     var all: [URLRequest] = []
     func add(_ request: URLRequest) { all.append(request) }

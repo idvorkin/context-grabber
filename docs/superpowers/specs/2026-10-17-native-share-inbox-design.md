@@ -74,6 +74,13 @@ How it goes (the Cockpit's side shipped 2026-10-18, cockpit#63):
   a send requests at most one more pass after that send ends. Sharing from another app never waits on the network.
 - **Once each**: an item resent after a lost answer is recognised by the Cockpit as one it already has, and reads
   *sent to Larry* like any other.
+- **A big file costs the phone almost no memory to send** (context-grabber-vdhu, story 1772). A shared or picked file
+  goes from where the phone keeps it, a piece at a time, so sending a 100 MB video takes about the memory of a small
+  one. A file the phone no longer has is refused as before (*could not be read from this phone*), and one deleted
+  while it goes up never posts its message.
+- **An upload is never sent on elsewhere** (story 1773). If the Cockpit's address answers an upload by pointing
+  somewhere else, the app doesn't follow it: the file and anything sent with it would go to that other place. The item
+  stays **Not sent yet**, and the log says it was pointed elsewhere.
 - **HEIC photos go as JPEG**; PNG, JPEG, GIF and WebP go as they are. Any photo is made smaller (as a JPEG) if
   needed so each fits the Cockpit's 100 MB (10 MB until 2026-11-24, #1426).
 - **Refused**: when the Cockpit says an item itself is wrong (too big, an unreadable image), it is not retried. It
