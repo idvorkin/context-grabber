@@ -5,6 +5,10 @@
 
   @testable import ContextCore
 
+  #if canImport(FoundationNetworking)
+    import FoundationNetworking
+  #endif
+
   final class InboxUploadLiveTests: XCTestCase {
     func testFileAndWhiteboardPictureUploadsStopAtTheRedirect() async throws {
       let server = try UploadServer()

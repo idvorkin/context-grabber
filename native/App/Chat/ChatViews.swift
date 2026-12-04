@@ -1676,9 +1676,9 @@ struct BoardJump: Hashable, Identifiable {
 extension EnvironmentValues {
   /// Bead context-grabber-dbku: how a picture inside a thread jumps to its board, over that same thread (nil outside
   /// one, where the jump goes the link's way).
-  @Entry var jumpToBoard: (@MainActor (_ board: String, _ from: String) -> Void)?
+  @Entry var jumpToBoard: (@MainActor (_ board: String, _ from: String) -> Void)? = nil
   /// Story 1277 (#1384): who logs a tapped chip in a bubble's text; nil logs it as Chat's own (story 1127).
-  @Entry var bubbleLinkOpened: (@MainActor (ChatLink) -> Void)?
+  @Entry var bubbleLinkOpened: (@MainActor (ChatLink) -> Void)? = nil
 }
 
 private struct ChatImage: View {

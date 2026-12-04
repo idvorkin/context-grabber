@@ -81,8 +81,12 @@ if swift sdk list 2>/dev/null | grep -qx darwin; then
   for triple in arm64-apple-macosx arm64-apple-ios arm64-apple-ios-simulator; do
     sdk=$(swift sdk configure --show-configuration darwin "$triple" 2>/dev/null | sed -n 's/^sdkRootPath: //p')
     log=$build/$triple.log
+    # A debug macOS executable (BoardWasm) gets the get-task-allow entitlement through codesign, which Linux doesn't
+    # have ("unable to spawn codesign"). Nothing here is run, so it goes without.
+    unsigned=()
+    [ "$triple" = arm64-apple-macosx ] && unsigned=(--disable-get-task-allow-entitlement)
     if low swift build --build-tests --build-system native --swift-sdk darwin --triple "$triple" -j "$jobs" \
-      --scratch-path "$build/$triple" >"$log" 2>&1; then
+      ${unsigned[@]+"${unsigned[@]}"} --scratch-path "$build/$triple" >"$log" 2>&1; then
       echo "ok   cross-build $triple: ContextCore + tests compiled, not run (SDK $(basename "${sdk:-?}"))"
     else
       grep -E "error:" "$log" | head -20
