@@ -32,7 +32,7 @@ final class LiveContextModel: ObservableObject {
   init(log: SessionLog, database: AppDatabase, cockpit: String) {
     self.log = log
     self.database = database
-    sender = LiveContextSender(cockpit: cockpit, transport: { try await URLSession.shared.data(for: $0) })
+    sender = LiveContextSender(cockpit: cockpit, transport: { try await CockpitHTTP.data(for: $0) })
     state = LiveContext()
     on = database.setting(Self.onKey) != "0"
     if let raw = database.setting(Self.stateKey) {

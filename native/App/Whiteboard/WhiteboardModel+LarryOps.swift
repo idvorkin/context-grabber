@@ -151,7 +151,7 @@ extension WhiteboardModel {
     Task { [weak self] in
       let answer: BoardEventsSend.Answer
       do {
-        let (_, response) = try await URLSession.shared.data(for: request)
+        let (_, response) = try await CockpitHTTP.data(for: request)
         answer = BoardEventsSend.answer(status: (response as? HTTPURLResponse)?.statusCode)
       } catch {
         answer = BoardEventsSend.answer(status: nil, error: error.localizedDescription)

@@ -52,7 +52,7 @@ enum BoardThreadLookup {
       return answered(.problem(problem), board: board, from: from, log: log, fields: ["outcome": "no_address"])
     }
     do {
-      let (data, response) = try await URLSession.shared.data(for: try ChatWire.listRequest(cockpit: cockpit))
+      let (data, response) = try await CockpitHTTP.data(for: try ChatWire.listRequest(cockpit: cockpit))
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200, let threads = ChatWire.summaries(data) else {
         extra["status"] = .int(status)
@@ -65,7 +65,7 @@ enum BoardThreadLookup {
       let candidates = BoardThreadFind.candidates(title: title, threads: threads)
       var checked = 0
       for key in candidates {
-        let (data, response) = try await URLSession.shared.data(for: try ChatWire.threadRequest(key, cockpit: cockpit))
+        let (data, response) = try await CockpitHTTP.data(for: try ChatWire.threadRequest(key, cockpit: cockpit))
         checked += 1
         guard (response as? HTTPURLResponse)?.statusCode == 200, let messages = ChatWire.messages(data) else {
           continue

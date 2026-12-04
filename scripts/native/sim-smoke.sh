@@ -631,6 +631,27 @@ if [ "$reviewed" = 1 ] && [ "$archived" = igor2-88g.593 ] && [ "$posted" = 1 ] &
   ok "chat: Review ticked the one that looks done and Archive (1) archived it, no error events"
 else bad "chat: reviewed $reviewed, archived '$archived', POST archive x$posted, errors: $failed"; fi
 
+# Bead context-grabber-6o0h: the Cockpit answers a send with a 307 to another address. The app never goes there: the
+# message stays waiting, the log has the refusal but never the text or where it pointed, and once the Cockpit answers
+# normally a later launch sends it, once. Last of the sends, since the waiting message holds the outbox meanwhile.
+curl -fsS -d '{"status":307}' "http://localhost:$CHAT_PORT/fake/redirect" >/dev/null
+SIMCTL_CHILD_GRABBER_CHAT_URL="http://localhost:$CHAT_PORT" SIMCTL_CHILD_GRABBER_CHAT_SEND="new|smoke: never elsewhere" relaunch
+wait_jq 'select(.type=="error" and .where=="cockpit_redirect" and .status==307 and .method=="POST")' 20 || true  # a timeout marks the run failed; the line below says what
+curl -fsS -d '{"status":0}' "http://localhost:$CHAT_PORT/fake/redirect" >/dev/null
+f=$(newest_log)
+refused=$(jq -sr '[.[] | select(.type=="error" and .where=="cockpit_redirect" and .status==307)] | length' "$f")
+elsewhere=$(jq -sr '[.[] | select(.path=="/elsewhere")] | length' "$CHAT_REPORT")
+redirected=$(jq -sr '[.[] | select(.redirected==307)] | length' "$CHAT_REPORT")
+leaked=$(grep -c -e "smoke: never elsewhere" -e "/elsewhere" "$f" || true)
+SIMCTL_CHILD_GRABBER_CHAT_URL="http://localhost:$CHAT_PORT" relaunch
+wait_jq 'select(.type=="chat" and .action=="sent" and .new_thread==true)' 60 || true  # a timeout marks the run failed; the line below says what
+later=$(jq -sr '[.[] | select(.method=="POST" and .path=="/chat" and .body.title=="smoke: never elsewhere")] | length' "$CHAT_REPORT")
+if [ "$refused" -ge 1 ] && [ "$redirected" -ge 1 ] && [ "$elsewhere" = 0 ] && [ "$leaked" = 0 ] && [ "$later" = 1 ]; then
+  ok "chat: a redirected send was refused, never followed, and went once the Cockpit answered ($redirected redirect)"
+else
+  bad "chat: refused x$refused, redirected x$redirected, elsewhere x$elsewhere, leaked to the log x$leaked, sent later x$later"
+fi
+
 # The outbox's own rules (context-grabber-gp7) are host tests, not relaunches here: a refused file kept and sent again
 # with no message (stories 487-489), and a message held with no address that a later launch delivers once (#525,
 # stories 507-510), in InboxOutboxTests, ChatFileTests and ChatCockpitTests. The sends above stay as the app's outbox

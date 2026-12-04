@@ -178,6 +178,7 @@ final class AppModel: ObservableObject {
     // BugKit's crash capture first (story 144), so a crash anywhere in the launch comes back: MetricKit, signal and
     // exception files under Documents/crashes, each announced once in this log.
     CrashReports.shared.install(logger: log.bugLogger)
+    CockpitHTTP.logRefusals(to: log)  // before any request to the Cockpit (bead context-grabber-6o0h)
     stallWatch = MainStallWatch(log: log)
     stallWatch.install()
     database = AppDatabase(log: log)

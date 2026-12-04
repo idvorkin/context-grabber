@@ -71,6 +71,8 @@ final class SessionLog: @unchecked Sendable {
   }
 
   func event(_ type: String, _ fields: [String: Any] = [:]) {
+    // Bead context-grabber-6o0h: where a refused redirect pointed is for the copyable error, never the log.
+    let fields = CockpitRedirect.scrubbed(fields)
     listenersLock.lock()
     let hearing = Array(listeners.values)
     listenersLock.unlock()

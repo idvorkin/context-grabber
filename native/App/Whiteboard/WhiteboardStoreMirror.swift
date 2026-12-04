@@ -185,7 +185,7 @@ final class WhiteboardStoreMirror: ObservableObject {
     let sync = CockpitBoardSync(
       cockpit: cockpit, device: device, by: "igor",
       send: { request in
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await CockpitHTTP.data(for: request)
         return ((response as? HTTPURLResponse)?.statusCode ?? 0, data)
       },
       newBatchID: { "\(device)-\(UUID().uuidString.prefix(12).lowercased())" },
@@ -245,7 +245,7 @@ final class WhiteboardStoreMirror: ObservableObject {
   /// A request's JSON answer on a 200, else the problem set and nil.
   private func ask(_ make: @autoclosure () throws -> URLRequest, _ operation: String) async -> BoardStoreJSON? {
     do {
-      let (data, response) = try await URLSession.shared.data(for: try make())
+      let (data, response) = try await CockpitHTTP.data(for: try make())
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200 else {
         fail(

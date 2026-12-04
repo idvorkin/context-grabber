@@ -24,7 +24,7 @@ final class ChatThreadSearchModel: ObservableObject {
   private var generation = 0
   private var pending: Task<Void, Never>?
   private let transport: ChatDecisions.Transport = { request in
-    let (data, response) = try await URLSession.shared.data(for: request)
+    let (data, response) = try await CockpitHTTP.data(for: request)
     return (data, (response as? HTTPURLResponse)?.statusCode)
   }
 

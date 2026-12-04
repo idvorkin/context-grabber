@@ -55,7 +55,7 @@ final class CockpitBoardModel: ObservableObject {
     } else {
       do {
         let request = try CockpitBoardStore.snapshotRequest(board: boardID, cockpit: reads)
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await CockpitHTTP.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200, let snapshot = CockpitBoardStore.json(data) else {
           fail("the board didn't load (HTTP \(status))", operation: "open")
@@ -137,7 +137,7 @@ final class CockpitBoardModel: ObservableObject {
     var sync = CockpitBoardSync(
       cockpit: writes ?? reads, device: device, by: "igor",
       send: { request in
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await CockpitHTTP.data(for: request)
         return ((response as? HTTPURLResponse)?.statusCode ?? 0, data)
       },
       newBatchID: { "\(device)-\(UUID().uuidString.prefix(12).lowercased())" },
@@ -175,7 +175,7 @@ final class CockpitBoardModel: ObservableObject {
     var create = kept.create
     create["device"] = .string(device)
     do {
-      let (_, response) = try await URLSession.shared.data(
+      let (_, response) = try await CockpitHTTP.data(
         for: try CockpitBoardStore.createRequest(body: create, cockpit: target))
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200 else {

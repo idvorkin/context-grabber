@@ -123,6 +123,7 @@ extension WhiteboardModel {
       do {
         upload.start()
         let (bytes, response) = try await URLSession.shared.bytes(for: request, delegate: upload)
+        try CockpitHTTP.check(response, method: request.httpMethod ?? "POST")
         reading.opened(status: (response as? HTTPURLResponse)?.statusCode, contentType: response.mimeType)
         for try await byte in bytes {
           if let mark = reading.take(byte, elapsedMs: elapsedMs) { landed(mark.shape, mark.first) }

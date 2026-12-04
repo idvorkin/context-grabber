@@ -73,7 +73,8 @@ struct Ghost: Identifiable, WhiteboardGhost {
 
 /// How long a ghost turn's request took to go up (story 661): from the send to its body's last byte, the connection's
 /// setup included. URLSession tells a task's own delegate as the body goes; the last word is the last byte.
-final class UploadClock: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+/// Built on the Cockpit's redirect refusal (bead context-grabber-6o0h): a board's turn never follows a redirect.
+final class UploadClock: CockpitRedirectRefusal, @unchecked Sendable {
   private let lock = NSLock()
   private var started: ContinuousClock.Instant?
   private var sent: ContinuousClock.Instant?

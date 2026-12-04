@@ -101,7 +101,7 @@ final class WhiteboardQuestionsModel: ObservableObject {
     reading = true
     defer { reading = false }
     do {
-      let (data, response) = try await URLSession.shared.data(for: WhiteboardQuestions.asksRequest(cockpit: cockpit))
+      let (data, response) = try await CockpitHTTP.data(for: WhiteboardQuestions.asksRequest(cockpit: cockpit))
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200, let read = ChatDecisions.asks(data) else {
         return asksFailed("HTTP \(status)", reason: reason)
@@ -129,7 +129,7 @@ final class WhiteboardQuestionsModel: ObservableObject {
     let wanted = board.wanted(open: Set(asks.keys))
     guard !wanted.isEmpty else { return }
     do {
-      let (data, response) = try await URLSession.shared.data(
+      let (data, response) = try await CockpitHTTP.data(
         for: WhiteboardQuestions.answersRequest(wanted, cockpit: cockpit))
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200, let got = WhiteboardQuestions.answers(data) else {

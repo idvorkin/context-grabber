@@ -70,7 +70,7 @@ final class AskPushRegistrar: ObservableObject {
   private func register(_ registration: AskPush.Registration) async {
     do {
       let request = try AskPush.registerRequest(registration, cockpit: cockpit)
-      let (data, response) = try await URLSession.shared.data(for: request)
+      let (data, response) = try await CockpitHTTP.data(for: request)
       let http = (response as? HTTPURLResponse)?.statusCode ?? 0
       let answer = http == 200 ? AskPush.registrationStatus(data) : nil
       log?.event("push", ["action": "enrolled", "http": http, "status": answer ?? "", "env": registration.env])

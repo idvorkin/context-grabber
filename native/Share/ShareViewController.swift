@@ -345,7 +345,7 @@ final class RecentChats: ObservableObject {
   @concurrent
   private nonisolated static func timedRead(cockpit: String) async -> (ShareThreads.Read, Int) {
     let started = ContinuousClock.now
-    let answer = await ShareThreads.read(cockpit: cockpit) { try await URLSession.shared.data(for: $0) }
+    let answer = await ShareThreads.read(cockpit: cockpit) { try await CockpitFetch.data(for: $0) }
     return (answer, Int((ContinuousClock.now - started) / .milliseconds(1)))
   }
 

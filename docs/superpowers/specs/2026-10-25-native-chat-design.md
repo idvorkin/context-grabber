@@ -1098,6 +1098,21 @@ asked him to confirm the build and he couldn't tell; only board pictures said).
 - When the Cockpit's search fails, the phone's own matches still show, under a copyable problem naming the search and
   the Cockpit's answer.
 
+## Only to the Cockpit
+
+**A redirect is never followed** (bead `context-grabber-6o0h`; Larry, 2026-12-04: a private send must never follow a
+redirect). Everything the app sends to or reads from the Cockpit goes only to the Cockpit's own address. That covers chat
+messages and new chats, decision answers (the watch's too), whiteboard turns, changes and saves, the archive, the daily
+summary, live context, the alert registration, the call, the usage page, and every read. If the Cockpit, or anything
+answering in its place, sends the request on to another address, the app does not go there: nothing is sent onward,
+and the send or read fails, with a copyable error naming the status and where it pointed, so a wrong address is
+plain (Larry, 2026-12-04). What waited to send keeps waiting, and goes once the Cockpit answers normally. The session
+log records the refusal with the status only, and never keeps the content or where it pointed, even in a failure's
+reason. File uploads already follow this rule through their own spec.
+
+The Cockpit's address is built in, and it is https. Nothing in Settings changes it, so no saved address can be plain
+http; only a test's launch setting names another (the stand-in Cockpit on the Mac, over plain http).
+
 ## Depends on the Cockpit
 
 Two small changes there (a PR to idvorkin-ai-tools/cockpit), before the phone half:

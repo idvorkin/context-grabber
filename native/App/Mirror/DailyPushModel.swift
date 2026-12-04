@@ -41,7 +41,7 @@ final class DailyPushModel: ObservableObject {
       ?? "unknown"
     let phone = UIDevice.current.userInterfaceIdiom == .phone && !ProcessInfo.processInfo.isiOSAppOnMac
     if phone, let cockpit = ArchiveModel.destination(environment) {
-      sender = DailyPushSender(cockpit: cockpit, transport: { try await URLSession.shared.data(for: $0) })
+      sender = DailyPushSender(cockpit: cockpit, transport: { try await CockpitHTTP.data(for: $0) })
     } else {
       sender = nil
     }

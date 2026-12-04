@@ -494,6 +494,7 @@ def thread_actions(t):
     return out
 
 
+REDIRECT = 0  # bead context-grabber-6o0h: the status POST /chat answers, pointing at /elsewhere, while a test sets it
 SEARCH_DOWN = 0  # story 1618: the status a GET /chat with a q answers while a test has the search down; 0 is up
 
 
@@ -891,7 +892,7 @@ class Handler(BaseHTTPRequestHandler):
         self._json(404, {"ok": False, "error": "not found"})
 
     def do_POST(self):
-        global SESSION
+        global SESSION, REDIRECT
         path = urllib.parse.unquote(self.path.split("?")[0])
         raw = self.rfile.read(int(self.headers.get("Content-Length", "0") or 0))
         if path == "/boards" or path.startswith("/boards/") or path.startswith("/fake/store"):
@@ -903,6 +904,17 @@ class Handler(BaseHTTPRequestHandler):
             store = fake_cockpit_store.post(path, data if isinstance(data, dict) else {})
             if store is not None:
                 return self._json(*store)
+        # Bead context-grabber-6o0h: a send redirected elsewhere; the app must never follow it to /elsewhere.
+        if path == "/elsewhere":
+            self._report({"bytes": len(raw)})
+            return self._json(200, {"ok": True, "thread": "igor2-88g.elsewhere"})
+        if REDIRECT and (path == "/chat" or path.startswith("/chat/")):
+            self._report({"redirected": REDIRECT})
+            self.send_response(REDIRECT)
+            self.send_header("Location", "http://localhost:%d/elsewhere" % self.server.server_address[1])
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if path == "/attachments":
             self._report({"bytes": len(raw), "origin": self.headers.get("Origin")})
             ext = "png" if is_picture(raw) else document(raw)
@@ -936,6 +948,10 @@ class Handler(BaseHTTPRequestHandler):
                 SLOW = slow
                 SLOW_LIST = list_delay
             return self._json(200, {"ok": True, "slow": slow, "list": list_delay})
+        if path == "/fake/redirect":
+            with LOCK:
+                REDIRECT = int(data.get("status") or 0)
+            return self._json(200, {"ok": True, "redirect": REDIRECT})
         if path == "/fake/down":
             global DOWN
             with LOCK:

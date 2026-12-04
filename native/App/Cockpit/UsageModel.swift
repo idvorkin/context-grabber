@@ -46,7 +46,7 @@ final class UsageModel: ObservableObject {
     request.setValue("application/json", forHTTPHeaderField: "Accept")
     let started = Date()
     do {
-      let (data, response) = try await URLSession.shared.data(for: request)
+      let (data, response) = try await CockpitHTTP.data(for: request)
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200 else { throw URLError(.badServerResponse, userInfo: ["status": status]) }
       let usage = try CockpitUsage.decode(data)
@@ -94,7 +94,7 @@ final class UsageModel: ObservableObject {
       }
       request.httpBody = Data(#"{"source":"grabber-native"}"#.utf8)
       do {
-        let (_, response) = try await URLSession.shared.data(for: request)
+        let (_, response) = try await CockpitHTTP.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         log.event("usage", ["action": "refresh_ask", "status": status])
         guard (200..<300).contains(status) else { return }
