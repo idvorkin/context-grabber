@@ -439,7 +439,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** A tap while the Mac is busy
 - **Given:** any UI test but the whiteboard's, launched the way every UI test launches the app, on the iPad simulator with the Mac busy
 - **When:** it taps, types or goes Back and the app is ready for the next step
-- **Then:** the next step starts without XCTest's 60-second wait for Grabber's animations to finish, a short animation the test checks (a dimmed card) still shows, a step on the home screen (the widget gallery) still waits for its animations, and the app the phone runs is unchanged
+- **Then:** the next step starts without XCTest's 60-second wait for Grabber's animations to finish, and a short animation the test checks (a dimmed card) still shows. While a test adds a widget, the home screen skips the animation wait for the long press and *Edit Home Screen* only. The wait is back for the toolbar's *Edit* button, *Add Widget*, the gallery's search field and typing. The app the phone runs is unchanged.
 
 ---
 

@@ -17,7 +17,7 @@ import XCTest
 enum AnimationIdleWait {
   /// Whether the app launched next skips the wait: `XCUIApplication.forTests()` sets it, off for an animated launch.
   nonisolated(unsafe) static var skip = false
-  private nonisolated(unsafe) static var installed = false
+  private nonisolated(unsafe) static var installed: Bool?
   /// The processes XCTest has asked about: the first answer for each is logged, so a run shows the skip is in use and
   /// where.
   private nonisolated(unsafe) static var asked: Set<String> = []
@@ -32,8 +32,12 @@ enum AnimationIdleWait {
   /// `steps` run with the home screen skipping that wait; the wait is back once they end, so the gallery's sheet, its
   /// search field and the typing wait for their animations (the fg4h failure). A step after `steps` waits for its own
   /// element (exists and hittable) rather than on idle.
-  static func skippingSpringboard(for what: String, _ steps: () -> Void) {
-    print("story 1924: springboard skips the wait for \(what)")
+  static func skippingSpringboard(_ steps: () -> Void) {
+    guard installed == true else {
+      steps()
+      return
+    }
+    print("story 1924: springboard skips the wait for the home screen's edit menu")
     springboardSkip = true
     defer {
       springboardSkip = false
@@ -48,8 +52,8 @@ enum AnimationIdleWait {
 
   /// Once per test run: `XCUIApplicationProcess._supportsAnimationsIdleNotifications` answers NO while `skip` is on.
   static func install() {
-    guard !installed else { return }
-    installed = true
+    guard installed == nil else { return }
+    installed = false
     // The control for a comparison run, or a way back if the skip ever misleads: `TEST_RUNNER_ANIMATION_IDLE_WAIT=keep`.
     if ProcessInfo.processInfo.environment["ANIMATION_IDLE_WAIT"] == "keep" {
       print("story 1924: ANIMATION_IDLE_WAIT=keep; XCTest waits for animations as before")
@@ -79,6 +83,7 @@ enum AnimationIdleWait {
       return skips ? false : original(process, selector)
     }
     method_setImplementation(method, imp_implementationWithBlock(replacement))
+    installed = true
     print("story 1924: swizzled \(className).\(selectorName): Grabber's launches without animations skip the wait")
   }
 }

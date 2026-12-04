@@ -495,29 +495,22 @@ final class LarryWidgetUITests: XCTestCase {
 
   private func link(_ id: String) -> XCUIElement { springboard.descendants(matching: .any)[id].firstMatch }
 
-  /// Until `element` takes a tap, polled: the step after the home screen's skipped wait (bead context-grabber-azis) waits
-  /// on its own element, not on idle.
-  private func waitUntilHittable(_ element: XCUIElement, within timeout: TimeInterval) -> Bool {
-    let deadline = Date().addingTimeInterval(timeout)
-    repeat {
-      if element.exists && element.isHittable { return true }
-      RunLoop.current.run(until: Date().addingTimeInterval(0.1))
-    } while Date() < deadline
-    return false
-  }
-
   /// Long press, Edit, Add Widget, search, swipe to the size, Add Widget. The gallery: usage small, usage medium,
   /// Today's hand, Larry medium, Larry large.
   private func add(swipes: Int) {
-    AnimationIdleWait.skippingSpringboard(for: "the home screen's edit menu") {
+    let hittable = NSPredicate(format: "hittable == true")
+    AnimationIdleWait.skippingSpringboard {
       springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).press(forDuration: 1.5)
       // On a home screen that already holds a widget there, the press opens that widget's menu: its Edit Home Screen.
       let rearrange = springboard.buttons["com.apple.springboardhome.application-shortcut-item.rearrange-icons"]
-      if rearrange.appears(within: 2), rearrange.isHittable { rearrange.tap() }
+      if rearrange.appears(within: 2) {
+        waitUntil(hittable, rearrange, timeout: 5, diagnosticApp: springboard)
+        rearrange.tap()
+      }
     }
     let edit = springboard.buttons["Edit"]
     if edit.appears(within: 5) {
-      XCTAssertTrue(waitUntilHittable(edit, within: 5), springboard.debugDescription)
+      waitUntil(hittable, edit, timeout: 5, diagnosticApp: springboard)
       edit.tap()
     }
     let addWidget = springboard.buttons["Add Widget"]

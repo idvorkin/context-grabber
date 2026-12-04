@@ -32,7 +32,8 @@ extension XCTestCase {
   /// up to a second more than the app takes (story 673). A missing element reads as "not yet": to wait for one to
   /// go away, use `disappears(within:)`.
   func waitUntil(
-    _ predicate: NSPredicate, _ object: Any?, timeout: TimeInterval, file: StaticString = #filePath, line: UInt = #line
+    _ predicate: NSPredicate, _ object: Any?, timeout: TimeInterval, diagnosticApp: XCUIApplication? = nil,
+    file: StaticString = #filePath, line: UInt = #line
   ) {
     let deadline = Date().addingTimeInterval(timeout)
     // An element that is gone for a moment (mid-navigation) reads as not yet, rather than failing on the read.
@@ -46,11 +47,13 @@ extension XCTestCase {
         shot.name = "waitUntil miss"
         shot.lifetime = .keepAlways
         add(shot)
-        let tree = XCTAttachment(string: XCUIApplication().debugDescription)
+        let description = (diagnosticApp ?? XCUIApplication()).debugDescription
+        let tree = XCTAttachment(string: description)
         tree.name = "waitUntil miss: the app's tree"
         tree.lifetime = .keepAlways
         add(tree)
-        XCTFail("not within \(timeout) s: \(predicate.predicateFormat); \(seen)", file: file, line: line)
+        let details = diagnosticApp == nil ? "" : "\n\(description)"
+        XCTFail("not within \(timeout) s: \(predicate.predicateFormat); \(seen)\(details)", file: file, line: line)
         return
       }
       RunLoop.current.run(until: Date().addingTimeInterval(0.1))
