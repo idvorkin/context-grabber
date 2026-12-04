@@ -5437,20 +5437,20 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2026:
 
 - **Summary:** A failed newer read doesn't give the watch an old list
-- **Status:** built in 8b67e256; the rule host-tested (ChatListCacheTests); the overlapping reads themselves not yet seen in the app
+- **Status:** built in 8b67e256; the watch's answer host-tested through the phone's read order and list cache together (ChatReadClockTests, the three reads in order); the network read itself not tested, and the overlapping reads not yet seen in the app
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 - **Issues:** bead context-grabber-zzri
 
 #### Use Case:
 - **As** Igor, reading my chats on the watch
-- **I want** the newest list that got through, even after a failed read
+- **I want** never an older list than one that got through, even after a failed read
 - **so that** a failure doesn't bring back old chats
 
 #### Acceptance Criteria:
 - **Scenario:** A still newer read failed
 - **Given:** three reads, of which the newest failed and the middle one brought the list
 - **When:** the watch's read, the oldest, ends
-- **Then:** the watch gets the middle read's list
+- **Then:** the watch gets nothing, never the oldest read's list, and the next refresh shows the newest list
 
 ---
 

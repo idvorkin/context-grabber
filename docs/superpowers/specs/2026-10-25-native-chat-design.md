@@ -832,7 +832,8 @@ the decisions, and a retry that was overtaken goes on until a newer read lands.
 newer one never makes the phone forget a reply it already showed or notified, so that reply notifies once. A background
 check overtaken this way works out what is due from the newer list. A late answer or failure never makes the next
 read start from an older list, and the watch gets the newer list. A list that arrives after a newer read failed still
-counts as the newest so far, but the next read fetches the whole list. A list on screen counts as seen as soon as it
+counts as the newest so far, but the next read fetches the whole list. In that rare case a watch read older than both
+gets nothing, never its own older list, and the next refresh brings the newest list. A list on screen counts as seen as soon as it
 shows, even when it opens from memory or the decisions are still being read.
 
 While the app is open and a message waits after a send that did not get through (the Cockpit away, or answering

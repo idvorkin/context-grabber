@@ -54,6 +54,18 @@ public struct ChatReadClock: Equatable, Sendable {
     return .lands
   }
 
+  /// What the watch gets from a read that finished with `rows`: what `land` makes of them when they land, the list
+  /// shown when a newer read's is, and nothing when a newer read failed, never the read's own older rows (story 2026).
+  public mutating func watchList(
+    _ ticket: Ticket, read rows: [ChatSummary], shown: [ChatSummary], land: ([ChatSummary]) -> [ChatSummary]
+  ) -> [ChatSummary]? {
+    switch finish(ticket) {
+    case .lands: return land(rows)
+    case .useShown: return shown
+    case .nothing: return nil
+    }
+  }
+
   /// A change made here that a read already on its way can't have seen. The time stays.
   public mutating func changed() { overtaken = order.started }
 

@@ -125,4 +125,50 @@ final class ChatReadClockTests: XCTestCase {
     XCTAssertEqual(clock.readAt, at(10))
   }
 
+  private static func list(_ stamp: String) -> [ChatSummary] {
+    [ChatSummary(key: "a", title: "A", lastTs: stamp, lastWho: "larry", lastText: "hi", unread: 1)]
+  }
+
+  /// Story 2026: the oracle is the chat spec's *A late chat list changes nothing*: a watch read older than a failure
+  /// gets nothing, never its own older list.
+  func testAWatchReadOlderThanAFailureGetsNothing() {
+    let m0 = Self.list("2026-12-03T08:00:00-08:00")
+    let m1 = Self.list("2026-12-03T09:00:00-08:00")
+    let m2 = Self.list("2026-12-03T10:00:00-08:00")
+    var clock = ChatReadClock()
+    var cache = ChatListCache()
+    let watch = (clock.start(at: at(10)), cache.start())
+    let middle = (clock.start(at: at(20)), cache.start())
+    let failed = (clock.start(at: at(30)), cache.start())
+    XCTAssertNil(cache.answered(failed.1, status: 500, etag: nil, decoded: nil))
+    XCTAssertTrue(clock.mayShow(failed.0), "its problem shows")
+    XCTAssertEqual(cache.answered(middle.1, status: 200, etag: "e2", decoded: m2)?.rows, m2)
+    XCTAssertFalse(clock.mayShow(middle.0), "overtaken by the failure")
+    let read = cache.answered(watch.1, status: 200, etag: "e1", decoded: m1)?.rows
+    XCTAssertEqual(read, m1)
+    var landed = false
+    let got = clock.watchList(watch.0, read: m1, shown: m0) {
+      landed = true
+      return $0
+    }
+    XCTAssertNil(got, "never m1, the oldest read's list")
+    XCTAssertFalse(landed)
+  }
+
+  func testAWatchReadGetsANewerLandedListOrLandsItsOwn() {
+    let m1 = Self.list("2026-12-03T09:00:00-08:00")
+    let m2 = Self.list("2026-12-03T10:00:00-08:00")
+    var clock = ChatReadClock()
+    let watch = clock.start(at: at(10))
+    let newer = clock.start(at: at(20))
+    XCTAssertEqual(clock.finish(newer), .lands)
+    XCTAssertEqual(
+      clock.watchList(watch, read: m1, shown: m2) { _ in
+        XCTFail("lands nothing")
+        return []
+      }, m2)
+    let next = clock.start(at: at(30))
+    XCTAssertEqual(clock.watchList(next, read: m1, shown: m2) { $0 }, m1)
+    XCTAssertEqual(clock.readAt, at(30))
+  }
 }
