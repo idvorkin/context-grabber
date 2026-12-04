@@ -591,7 +591,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** Another session takes the audio
 - **Given:** a rounds workout is running and I have left the timer
 - **When:** I open Box breathing, the call with Larry, the Cockpit or the eulogy song's player
-- **Then:** the workout pauses where it was (its card and cues stop), and when I open the timer again it is paused there, ready to RESUME; a song opened in Suno plays alongside the workout like any music; a workout started during the call counts in silence (story 193)
+- **Then:** the workout pauses where it was (its card and cues stop), and when I open the timer again it is paused there, ready to RESUME; opening the call screen from the call's card on the lock screen or the island (story 1804) leaves it counting, as only placing a call pauses it; a song opened in Suno plays alongside the workout like any music; a workout started during the call counts in silence (story 193)
 
 ---
 

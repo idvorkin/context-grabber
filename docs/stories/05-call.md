@@ -1741,3 +1741,146 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** *Live heart rate on calls* is on and Exercise Analyzer isn't on the phone
 - **When:** a call goes live
 - **Then:** the call stays live and a copyable line under it says live heart rate couldn't start because Exercise Analyzer isn't installed, a line the call's end leaves as it is and the next call clears
+
+---
+
+### User Story 1801:
+
+- **Summary:** A live call shows on the lock screen and in the island
+- **Status:** not implemented
+- **Issues:** bead context-grabber-pdf5 (carried from the React Native bead 3im; Larry for Igor, 2026-12-04)
+- **Spec:** [Native Live Activity](../superpowers/specs/2026-10-04-native-live-activity-design.md), *A call with Larry*
+
+#### Use Case:
+- **As Igor,** on a call with Larry with my phone locked or another app in front
+- **I want** to see that the call is still going, how long it has run and whether I'm muted
+- **so that** I can tell at a glance without unlocking
+
+#### Acceptance Criteria:
+- **Scenario:** The call is live
+- **Given:** a call with Larry has connected
+- **When:** I lock the phone, or open another app
+- **Then:** the lock screen shows *Larry*, a timer counting up from the connection and *Hang up*, in green, and the island shows a phone icon and the timer
+- **And:** from my tap on Call until the bridge answers, the card reads *Calling Larry…* with no timer
+- **And:** muting shows *Muted* under the name, and unmuting takes it away
+
+---
+
+### User Story 1802:
+
+- **Summary:** Hang up from the lock screen
+- **Status:** not implemented
+- **Issues:** bead context-grabber-pdf5 (carried from the React Native bead 3im; Larry for Igor, 2026-12-04)
+- **Spec:** [Native Live Activity](../superpowers/specs/2026-10-04-native-live-activity-design.md), *A call with Larry*
+
+#### Use Case:
+- **As Igor,** on a call with Larry with my phone locked or another app in front
+- **I want** to end the call from the card
+- **so that** I don't have to unlock the phone to hang up
+
+#### Acceptance Criteria:
+- **Scenario:** Hanging up from the card
+- **Given:** a call is live and the phone is locked
+- **When:** I tap *Hang up* on the card
+- **Then:** the call ends as the call screen's Hang up would end it
+
+---
+
+### User Story 1803:
+
+- **Summary:** A tap on the call's card opens the call screen
+- **Status:** not implemented
+- **Issues:** bead context-grabber-pdf5 (carried from the React Native bead 3im; Larry for Igor, 2026-12-04)
+- **Spec:** [Native Live Activity](../superpowers/specs/2026-10-04-native-live-activity-design.md), *A call with Larry*
+
+#### Use Case:
+- **As Igor,** on a call with Larry with my phone locked or another app in front
+- **I want** a tap on the card or the island to take me to the call
+- **so that** I can see the conversation or mute without finding the call
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping the card
+- **Given:** a call is live and I'm elsewhere in the app or in another app
+- **When:** I tap the card or the island
+- **Then:** the app opens on the call screen, straight there
+
+---
+
+### User Story 1804:
+
+- **Summary:** A Gym Timer counting during a call keeps the lock screen; the call is in the island
+- **Status:** not implemented
+- **Issues:** bead context-grabber-pdf5 (carried from the React Native bead 3im; Larry for Igor, 2026-12-04)
+- **Spec:** [Native Live Activity](../superpowers/specs/2026-10-04-native-live-activity-design.md), *A call with Larry*
+
+#### Use Case:
+- **As Igor,** on a call with Larry with my phone locked or another app in front
+- **I want** the timer's countdown on the lock screen while I'm on a call
+- **so that** the clock I need at the gym isn't hidden by the call
+
+#### Acceptance Criteria:
+- **Scenario:** A timer counts during a call
+- **Given:** a call is live and a Gym Timer workout is counting
+- **When:** I glance at the locked phone, and later pause the timer
+- **Then:** the lock screen shows the timer's countdown and the island shows the call; once the timer is paused, the lock screen shows the call
+
+---
+
+### User Story 1805:
+
+- **Summary:** Breathing gives way to a call, and comes back after it
+- **Status:** not implemented
+- **Issues:** bead context-grabber-pdf5 (carried from the React Native bead 3im; Larry for Igor, 2026-12-04)
+- **Spec:** [Native Live Activity](../superpowers/specs/2026-10-04-native-live-activity-design.md), *A call with Larry*
+
+#### Use Case:
+- **As Igor,** on a call with Larry with my phone locked or another app in front
+- **I want** the call on the card while it lasts, and my breathing card back after
+- **so that** the card always says what matters now
+
+#### Acceptance Criteria:
+- **Scenario:** Breathing during a call
+- **Given:** a Box breathing session is running
+- **When:** a call connects, and later ends while the session still runs
+- **Then:** the card shows the call while it lasts, then breathing's card as the session is now
+
+---
+
+### User Story 1806:
+
+- **Summary:** The call's card says it ended, then goes
+- **Status:** not implemented
+- **Issues:** bead context-grabber-pdf5 (carried from the React Native bead 3im; Larry for Igor, 2026-12-04)
+- **Spec:** [Native Live Activity](../superpowers/specs/2026-10-04-native-live-activity-design.md), *A call with Larry*
+
+#### Use Case:
+- **As Igor,** on a call with Larry with my phone locked or another app in front
+- **I want** to see that the call ended and how long it was
+- **so that** I know it's over without opening the app
+
+#### Acceptance Criteria:
+- **Scenario:** The call ends
+- **Given:** a call has run for 12 minutes 34 seconds with its card showing
+- **When:** the call ends, by either side
+- **Then:** the card reads *Call ended · 12:34* for a few seconds, then it's gone
+
+---
+
+### User Story 1807:
+
+- **Summary:** A call that never connects leaves no *Calling…* card behind
+- **Status:** not implemented
+- **Issues:** bead context-grabber-pdf5 (Larry for Igor, 2026-12-04: never a stuck *Calling…* card)
+- **Spec:** [Native Live Activity](../superpowers/specs/2026-10-04-native-live-activity-design.md), *A call with Larry*
+
+#### Use Case:
+- **As Igor,** calling Larry with my phone locked straight after the tap
+- **I want** the card to tell me when a call didn't go through, and then give the card back
+- **so that** a lock screen never says I'm calling when I'm not
+
+#### Acceptance Criteria:
+- **Scenario:** The call doesn't connect
+- **Given:** I tapped Call, the card reads *Calling Larry…*, and a breathing session or a timer had the card before
+- **When:** the bridge refuses the call, never answers, or I cancel before it does
+- **Then:** the card reads *Call failed* for a few seconds (nothing for a cancel), then shows what had it before, or goes
+
