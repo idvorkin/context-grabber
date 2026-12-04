@@ -328,30 +328,32 @@ extension WhiteboardModel {
     }
     do {
       let uploading = ContinuousClock.now
-      let (body, response) = try await WhiteboardLostConnection.run("upload", record: &lost, again: again) {
-        try await InboxSender.urlSessionUploadImage(jpeg, cockpit: self.cockpit)
-      }
-      let status = (response as? HTTPURLResponse)?.statusCode
-      switch ChatSend.upload(status: status, body: body) {
-      case .refused(let status, let reason): return (.refused(status: status, reason: reason), .other)
-      case .retry(let reason): return (.retry(reason: "image upload: \(reason)"), Self.blink(status))
-      case .ref(let ref):
-        post.uploadMs = WhiteboardTimings.ms(uploading.duration(to: .now))
-        post.t = Self.unixMs()
-        // A copy: *Retry* sends the kept picture, and stamps its own send, never this one's.
-        var sending = picture
-        sending.build = Self.buildLine
-        sending.report?.events.append(.post(post))
-        // The message's id is the picture's, so *Retry* sending it again is the same message to the Cockpit (story 775).
-        let item = InboxItem(
-          id: picture.pictureID, kind: .image, sharedAt: post.t, note: note, thread: thread, whiteboard: sending)
-        let (body, response) = try await WhiteboardLostConnection.run("message", record: &lost, again: again) {
-          try await CockpitHTTP.data(
-            for: try ChatSend.messageRequest(item, attachment: ref, cockpit: self.cockpit))
-        }
-        let status = (response as? HTTPURLResponse)?.statusCode
-        return (ChatSend.outcome(status: status, body: body), Self.blink(status))
-      }
+      // Story 1773 (context-grabber-dpzj): the upload never follows a redirect, and only a ref back sends the message.
+      let sent = try await BoardHandOffSend.deliver(
+        jpeg, cockpit: cockpit,
+        upload: { request, body in
+          try await WhiteboardLostConnection.run("upload", record: &lost, again: again) {
+            try await InboxSender.urlSessionUpload(request, body)
+          }
+        },
+        message: { ref in
+          post.uploadMs = WhiteboardTimings.ms(uploading.duration(to: .now))
+          post.t = Self.unixMs()
+          // A copy: *Retry* sends the kept picture, and stamps its own send, never this one's.
+          var sending = picture
+          sending.build = Self.buildLine
+          sending.report?.events.append(.post(post))
+          // The message's id is the picture's, so *Retry* sending it again is the same message to the Cockpit (story 775).
+          let item = InboxItem(
+            id: picture.pictureID, kind: .image, sharedAt: post.t, note: note, thread: thread, whiteboard: sending)
+          return try await WhiteboardLostConnection.run("message", record: &lost, again: again) {
+            try await CockpitHTTP.data(
+              for: try ChatSend.messageRequest(item, attachment: ref, cockpit: self.cockpit))
+          }
+        })
+      // An upload the Cockpit refused is no outage; anything else reads its status as before.
+      if sent.atUpload, case .refused = sent.outcome { return (sent.outcome, .other) }
+      return (sent.outcome, Self.blink(sent.status))
     } catch {
       return (.retry(reason: error.localizedDescription), CockpitOutage.kind(error))
     }

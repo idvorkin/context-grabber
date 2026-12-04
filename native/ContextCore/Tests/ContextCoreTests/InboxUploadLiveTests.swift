@@ -21,14 +21,23 @@
       try bytes.write(to: file)
       let request = try UploadServer.bounded(ChatSend.uploadRequest(fileNamed: "a.bin", cockpit: redirectingCockpit))
       let (_, fileResponse) = try await InboxSender.urlSessionUpload(request, .file(file))
+      let fileHTTP = try XCTUnwrap(fileResponse as? HTTPURLResponse)
+      XCTAssertEqual(fileHTTP.statusCode, 307)
+      XCTAssertEqual(
+        fileHTTP.value(forHTTPHeaderField: "Location"), server.base.appendingPathComponent("landed").absoluteString)
+      // context-grabber-dpzj: the whiteboard's hand-off as the board's model sends it, through the app's upload.
       let picture = TestImages.png
-      let (_, pictureResponse) = try await InboxSender.urlSessionUploadImage(picture, cockpit: redirectingCockpit)
-      for response in [fileResponse, pictureResponse] {
-        let http = try XCTUnwrap(response as? HTTPURLResponse)
-        XCTAssertEqual(http.statusCode, 307)
-        XCTAssertEqual(
-          http.value(forHTTPHeaderField: "Location"), server.base.appendingPathComponent("landed").absoluteString)
-      }
+      let handOff = try await BoardHandOffSend.deliver(
+        picture, cockpit: redirectingCockpit,
+        upload: { try await UploadServer.boundedUpload($0, $1) },
+        message: { _ in
+          XCTFail("no message follows an upload pointed elsewhere")
+          throw URLError(.cancelled)
+        })
+      XCTAssertEqual(handOff.status, 307)
+      XCTAssertTrue(handOff.atUpload)
+      guard case .retry(let reason) = handOff.outcome else { return XCTFail("\(handOff.outcome)") }
+      XCTAssertTrue(reason.contains("pointed the upload elsewhere"), reason)
       let posts = try await server.posts()
       XCTAssertEqual(posts.map(\.path), ["/redirect/attachments", "/redirect/attachments"])
       XCTAssertEqual(posts.map(\.bytes), [bytes.count, picture.count])
@@ -122,6 +131,12 @@
       var request = request
       request.timeoutInterval = requestTimeout
       return request
+    }
+
+    /// The app's upload, under the tests' short timeout.
+    static func boundedUpload(_ request: URLRequest, _ body: InboxSender.UploadBody) async throws -> (Data, URLResponse)
+    {
+      try await InboxSender.urlSessionUpload(bounded(request), body)
     }
 
     let base: URL
