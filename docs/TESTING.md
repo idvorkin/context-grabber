@@ -56,6 +56,7 @@ line of its own here and in the recipe; `scripts/native/test-testing-lists.sh` f
 - `scripts/native/test-ota.sh`: `just ota`'s arguments and dry run; ota-watch's batch rule and post (stories 1027–1029)
 - `scripts/native/test-stamp-build-number.sh`: every build's "Stamp the build number" phase writes the commit count and the commit over the project's placeholders, leaves passed-in values alone, and never fails a build (shallow clone, missing plist), including under `/bin/bash` 3.2 (story 1903, #1585)
 - `scripts/native/test-bundle-tracing.sh`: Igor's own builds carry the trace collector's address from the gitignored private file, any other build carries none, a bad line leaves tracing off, the address is never printed, and git never tracks the file (story 1920).
+- `scripts/native/test-span.py`: the pipeline's span emitter against a local collector: the trace id from the bead, the parent from `SPAN_PARENT` or the bead's top span, a nested wrap under its parent, the command's output and exit code through with the collector up, down or slow (about 2 s at most), a stopped command, the bead's top span and a span after the fact, and nothing sent without a bead or a collector (stories 1927-1929)
 - `scripts/native/test-linux-imports.sh`: Apple-only imports checked against Linux branches, including `#if canImport` and `#if os` (#943, bead context-grabber-cmk); every ContextCore source and test that names a URL-loading type imports FoundationNetworking on Linux (tests since 2026-12-04)
 - `scripts/native/test-ios-cross-build.sh`: ContextCore and its tests compiled for the iOS simulator, not run, in a host slot with its own kept build folder (`native/Build/ios-sim-tests`; about 15 s the first time, 2 s after). An API iOS lacks, used where iOS sees it, fails here instead of first in the Linux rung's iOS cross-builds (2026-12-04: `Process` in `InboxUploadLiveTests`)
 - `scripts/native/test-linux-app-products.py`: the Linux rung's app compile (the package `scripts/native/linux-app-package.sh` writes, read by `swift package dump-package`) links every package product `native/project.yml` gives the app, the widgets and the share extension (read by `xcodegen dump`), so a new one (BugKitTracing, WatchRelayKit) fails on the Mac, not first on Linux. Mac only
@@ -870,7 +871,8 @@ halves, a hand-worked outline's rows and folds (story 1508), a hand-worked paste
 hand-worked connector's route round a box (story 1621), a hand-worked batch of Larry's ops (story 1622), a hand-worked board's lines that look like headers (story 1267), a hand-worked board's units and rows, their edges exact (story 1263), a hand-worked fold opened over ink written under it (story 1264), a hand-worked fold erased whole (story 1265), a hand-worked Keep all and Tidy overlaps (story 1163), a hand-worked run of the board's applier (story 1164), a hand-worked zigzag and snapped stroke (story 1165), and every shared board-store golden (`Fixtures/board-store/`, cockpit-8kh) giving the answer `StoreClashGoldenTests` gives on the host. Both need a Swift toolchain with its wasm SDK (`scripts/native/build-wasm.sh` lists the settings; a box
 whose `wasm-ld` needs extra libraries passes `LINUX_LIB_DIR` as for `just test-linux`), and `wasm-test` says it
 skipped without one. Both run on Larry's Linux VM, not the Mac (AGENTS.md, "Which machine builds what"): push the
-branch and ask Larry on the lead thread, and he posts the result. Neither is on a rung: a release build of the board for WASI takes minutes. Run them when a
+branch and ask Larry on the lead thread, and he posts the result. Include the bead id when asking Larry for a Linux or
+wasm check: his spans for it then land in the bead's trace (stories 1927-1929, below). Neither is on a rung: a release build of the board for WASI takes minutes. Run them when a
 change touches BoardCore's imports, the module's exports or the board's replay. BoardCore must keep building for
 WASI: no `URLRequest` (FoundationNetworking) and no atomic file writes in it; the HTTP requests live in ContextCore.
 
@@ -1063,6 +1065,28 @@ append) is still listed, under area `unknown` and marked `(no start line)`. The 
 minutes show, with each class's passes only on retry apart from its repeats. `--sample N` takes the latest N climbs; `--json` writes it all. `scripts/native/test-ladder-report.sh`
 pins it on a fixture with a retry, a flaky climb and a quarantined flake, a wrong-device skip, a missing deploy, an
 upload alone, a censored climb, a failure on the rerun after a locked screen, and a climb with no start line.
+
+## A bead's steps in the trace viewer: `scripts/native/span.py` (stories 1927-1929)
+
+With `BEAD=<bead id>` in a lane's environment and a collector set, its steps go to the trace viewer as spans, one
+trace per bead (spec `docs/superpowers/specs/2026-12-04-pipeline-spans-design.md`). Without either, everything runs as
+before and nothing is sent. The collector's base address is the first line of the gitignored
+`scripts/native/pipeline-spans.local` (the main checkout's copy serves every pool slot; `PIPELINE_TRACES` overrides it,
+empty for off). It is not `tracing.local`, which the app's builds carry.
+
+- The trace id is the SHA-256 of the bead id (no newline), hex, first 32; the bead's top span id the SHA-256 of
+  `<bead>:root`, first 16. A span with no `SPAN_PARENT` hangs under the top span, so another machine (Larry's Linux
+  and wasm checks) joins the trace knowing only the bead. A wrapped command runs with `SPAN_PARENT` set to its span.
+- Sent without changing anything: `just test` (`test`), each host slot's job (`host-slot`) and build lane's
+  (`build-lane`), every `xcodebuild-log.sh` run (`xcodebuild <name>`, with its simulator), `just native-test-sim`
+  (`sim-test`), `just pre-merge`, `just deploy`, `just ota`, and each install `record-deploy.sh` records (`install`,
+  with device, kind and commit).
+- By the worker, by hand: `span.py start <bead>` at the start and `span.py finish <bead> [exit]` at the end (the top
+  span); `span.py "$BEAD" merge -- gh pr merge …`; a review round after the fact with
+  `span.py mark <bead> review-round --start <unix ms> --exit <code> round=<n>`. `SPAN_ATTEMPT` sets the attempt.
+- Attributes: bead, step, lane, host, exit_code, attempt, and simulator, device, kind or sha where known; never
+  command lines, prompts, diffs or file contents. A span waits at most 2 s on the collector and never changes the exit code.
+- To look: the trace viewer's `/jaeger/trace/<trace id>`; `printf %s <bead> | shasum -a 256 | cut -c1-32` gives the id.
 
 ## Walking the store: `just walk` (story 1628)
 

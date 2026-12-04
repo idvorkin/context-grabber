@@ -5,8 +5,10 @@
 alias build := native-build-sim
 alias run := native-run-mac
 
-# Every host check (the native rungs 0 and 1, the whole tree's layout included)
-test: native-test
+# Every host check (the native rungs 0 and 1, the whole tree's layout included). With BEAD set, a span in the bead's
+# trace (stories 1927-1929, scripts/native/span.py); without, just native-test as it is.
+test:
+    scripts/native/span.py "${BEAD:-}" test -- just native-test
 
 # The ladder, cheapest rung first, stopping at the first failure (docs/TESTING.md, story 683):
 # --dry-run prints the rungs and classes, --full runs the touched areas' suites, --all every UI test class.
@@ -60,6 +62,7 @@ nightly-uninstall:
 pre-merge *branch:
     #!/usr/bin/env bash
     set -uo pipefail
+    [ -z "${BEAD:-}" ] || [ -n "${SPAN_PRE_MERGE:-}" ] || SPAN_PRE_MERGE=1 exec scripts/native/span.py "$BEAD" pre-merge -- bash "$0"
     b=$(scripts/native/pr-branch.sh pre-merge {{branch}}) || exit 1
     scripts/native/story-commits-pre-merge.sh "$b" &&
       scripts/native/pre-merge.sh "$b" &&
@@ -195,6 +198,9 @@ native-test-host:
     # Story 1903 (#1585): every build carries the commit count as its build number and names its commit.
     scripts/native/test-stamp-build-number.sh
     scripts/native/test-bundle-tracing.sh
+    # Stories 1927-1929 (bead 30h7): the pipeline's span emitter against a local collector: the bead's trace, nesting,
+    # the exit code and output through with the collector down or slow, nothing without a bead.
+    scripts/native/test-span.py
     # #943: URL loading on Linux needs FoundationNetworking. Bead cmk: check Apple-only imports against Linux branches,
     # including #if canImport and #if os, on the Mac host rung.
     scripts/native/test-linux-imports.sh
@@ -307,6 +313,7 @@ hot-device-check:
 native-test-sim:
     #!/usr/bin/env bash
     set -euo pipefail
+    [ -z "${BEAD:-}" ] || [ -n "${SPAN_SIM_TEST:-}" ] || SPAN_SIM_TEST=1 exec scripts/native/span.py "$BEAD" sim-test "simulator={{ native_sim }}" -- bash "$0"
     . scripts/native/sim-lane.sh
     export SIM="{{ native_sim }}"
     take_lane_one bash "$0"
@@ -371,7 +378,7 @@ testflight *args: native-project
 # the Cockpit's /builds as grabber-<sha>.ipa (OTA_HOST, OTA_DIR). --dry-run builds nothing; --check-ipa <ipa> only checks.
 [positional-arguments]
 ota *args:
-    scripts/native/ota.sh "$@"
+    scripts/native/span.py "${BEAD:-}" ota -- scripts/native/ota.sh "$@"
 
 # Runs just ota after each merge batch (merges, then 10 quiet minutes) and posts the build to Igor's Cockpit thread
 # (story 1029, docs/DEPLOYING.md). Runs in the foreground.
@@ -430,7 +437,7 @@ render-preview file *args:
 # Story 1511: the network install on Igor's paired devices (BugKit's deploy-all; --only ipad|phone), each install in the
 # deploys ledger, then the device's next session checked against it (docs/DEPLOYING.md). Agents install through this.
 deploy *args:
-    scripts/native/deploy.sh {{args}}
+    scripts/native/span.py "${BEAD:-}" deploy -- scripts/native/deploy.sh {{args}}
 
 # Story 1511: is the build each device last reported (its newest pulled session log) the one we last installed? MATCH,
 # MISMATCH (exit 1), NO SESSION YET or UNKNOWN per device. Run just pull-logs phone ipad first for the latest.
