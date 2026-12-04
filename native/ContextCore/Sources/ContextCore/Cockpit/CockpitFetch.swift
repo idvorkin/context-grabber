@@ -10,7 +10,9 @@ import Foundation
 
 /// A Cockpit answer that pointed elsewhere and was not followed. Its description, for the copyable error, names where
 /// it pointed so a wrong address is plain (Larry, 2026-12-04); the session log never keeps that (`scrubbed`).
-public struct CockpitRedirect: LocalizedError, Equatable, Sendable {
+public struct CockpitRedirect: LocalizedError, CustomStringConvertible, CustomDebugStringConvertible, Equatable,
+  Sendable
+{
   public let status: Int
   /// The answer's Location, as it came; nil when it named none.
   public let location: String?
@@ -30,6 +32,10 @@ public struct CockpitRedirect: LocalizedError, Equatable, Sendable {
   public var errorDescription: String? {
     "the Cockpit answered HTTP \(status), pointing to \(location ?? "no address"); Grabber did not follow it"
   }
+
+  /// Interpolated or described, it reads as its copyable error, so the log's scrub finds it.
+  public var description: String { errorDescription ?? "" }
+  public var debugDescription: String { description }
 
   /// The text without where a redirect pointed: what the session log keeps. Only this error's own wording changes
   /// (the 3xx, "pointing to", where, "did not follow it"); any other address or link in the line stays.
@@ -83,9 +89,6 @@ public struct CockpitRedirect: LocalizedError, Equatable, Sendable {
     public static func data(from url: URL) async throws -> (Data, URLResponse) {
       try await URLSession.shared.data(from: url, delegate: CockpitRedirectRefusal())
     }
-
-    /// The redirect refused, if this answer was one: its status. A 304 is an unchanged answer, not a redirect.
-    public static func refusedRedirect(_ response: URLResponse) -> Int? { CockpitRedirect(response)?.status }
   }
 
   /// A task's delegate that follows no redirect: the 3xx is the answer. Open, so a delegate that also watches the

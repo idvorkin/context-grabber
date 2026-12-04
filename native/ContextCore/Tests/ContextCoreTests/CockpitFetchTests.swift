@@ -29,27 +29,27 @@
     func testA307ThatWouldReplayTheBodyIsAnsweredAsItselfAndNotFollowed() async throws {
       let (_, response) = try await CockpitFetch.data(for: post("/redirect/307"))
       XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 307)
-      XCTAssertEqual(CockpitFetch.refusedRedirect(response), 307)
+      XCTAssertEqual(CockpitRedirect(response)?.status, 307)
       XCTAssertEqual(server.hits("/elsewhere"), 0, "the body never went to the other address")
       XCTAssertEqual(server.hits("/redirect/307"), 1)
     }
 
     func testA302IsAnsweredAsItselfAndNotFollowed() async throws {
       let (_, response) = try await CockpitFetch.data(for: post("/redirect/302"))
-      XCTAssertEqual(CockpitFetch.refusedRedirect(response), 302)
+      XCTAssertEqual(CockpitRedirect(response)?.status, 302)
       XCTAssertEqual(server.hits("/elsewhere"), 0)
     }
 
     func testAReadOfAnAddressDoesNotFollowEither() async throws {
       let (_, response) = try await CockpitFetch.data(from: server.url("/redirect/302"))
-      XCTAssertEqual(CockpitFetch.refusedRedirect(response), 302)
+      XCTAssertEqual(CockpitRedirect(response)?.status, 302)
       XCTAssertEqual(server.hits("/elsewhere"), 0)
     }
 
     func testAPlainAnswerPassesThrough() async throws {
       let (data, response) = try await CockpitFetch.data(for: post("/ok"))
       XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
-      XCTAssertNil(CockpitFetch.refusedRedirect(response))
+      XCTAssertNil(CockpitRedirect(response)?.status)
       XCTAssertEqual(String(decoding: data, as: UTF8.self), "ok")
     }
 
@@ -57,7 +57,7 @@
     func testADelegateBuiltOnTheRefusalRefusesToo() async throws {
       final class Watching: CockpitRedirectRefusal, @unchecked Sendable {}
       let (_, response) = try await URLSession.shared.data(for: post("/redirect/307"), delegate: Watching())
-      XCTAssertEqual(CockpitFetch.refusedRedirect(response), 307)
+      XCTAssertEqual(CockpitRedirect(response)?.status, 307)
       XCTAssertEqual(server.hits("/elsewhere"), 0)
     }
 
@@ -112,9 +112,22 @@
           + "follow it")
     }
 
+    func testADescribedOrInterpolatedRefusalIsScrubbedToo() {
+      let redirect = CockpitRedirect(status: 307, location: "https://elsewhere.example/x")
+      let thrown: any Error = redirect
+      for text in [
+        "\(redirect)", String(describing: redirect), String(reflecting: redirect), "\(thrown)",
+        String(describing: thrown), String(reflecting: thrown),
+      ] {
+        let logged = CockpitRedirect.scrubbed("enroll failed: \(text)")
+        XCTAssertFalse(logged.contains("elsewhere.example"), logged)
+        XCTAssertTrue(logged.contains("HTTP 307, pointing elsewhere"), logged)
+      }
+    }
+
     func testANotModifiedIsNoRedirect() {
       let unchanged = HTTPURLResponse(url: server.url("/"), statusCode: 304, httpVersion: nil, headerFields: nil)!
-      XCTAssertNil(CockpitFetch.refusedRedirect(unchanged))
+      XCTAssertNil(CockpitRedirect(unchanged)?.status)
     }
   }
 

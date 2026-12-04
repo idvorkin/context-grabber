@@ -1,7 +1,8 @@
 //  Bead context-grabber-6o0h, stories 2031–2032 (chat spec, *Only to the Cockpit*): the one way the app asks the
 //  Cockpit. A redirect is never followed (`CockpitFetch`): it is thrown as a `CockpitRedirect`, whose copyable error
-//  names where it pointed, and logged with the method and status only. The session log scrubs where it pointed from
-//  every line (SessionLog), so a failure that logs its reason doesn't keep it either. File uploads have their own.
+//  names where it pointed, and logged with the method and status only, once per spell. The session log scrubs where
+//  it pointed from every line (SessionLog), so a failure that logs its reason doesn't keep it either. File uploads
+//  have their own.
 
 import ContextCore
 import Foundation
@@ -25,17 +26,33 @@ enum CockpitHTTP {
     return answer
   }
 
-  /// Throws the answer if it was a redirect refused, once logged; also for a request sent with its own delegate.
+  /// Throws the answer if it was a redirect refused, logged once per spell; also for a request with its own delegate.
   static func check(_ response: URLResponse, method: String) throws {
-    guard let redirect = CockpitRedirect(response) else { return }
-    log.get()?.event("error", ["where": "cockpit_redirect", "method": method, "status": redirect.status])
+    guard let redirect = CockpitRedirect(response) else {
+      log.endSpell()
+      return
+    }
+    if let sessionLog = log.startSpell("\(method) \(redirect.status)") {
+      sessionLog.event("error", ["where": "cockpit_redirect", "method": method, "status": redirect.status])
+    }
     throw redirect
   }
 
   private final class Holder: @unchecked Sendable {
     private let lock = NSLock()
     private var log: SessionLog?
+    private var spell: String?
     func set(_ log: SessionLog) { lock.withLock { self.log = log } }
-    func get() -> SessionLog? { lock.withLock { log } }
+
+    /// The log, if this refusal starts a spell: the first for its method and status since a request that wasn't one.
+    func startSpell(_ key: String) -> SessionLog? {
+      lock.withLock {
+        guard spell != key else { return nil }
+        spell = key
+        return log
+      }
+    }
+
+    func endSpell() { lock.withLock { spell = nil } }
   }
 }

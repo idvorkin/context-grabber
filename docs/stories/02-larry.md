@@ -5695,7 +5695,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2031:
 
 - **Summary:** A message I send never follows a redirect
-- **Status:** built on branch native/cockpit-no-redirects-6o0h (bead context-grabber-6o0h); host-tested against a real HTTP server (CockpitFetchTests: a 302 and a 307 answered as themselves, nothing reaching the other address, the copyable error naming it, the log line not); the chat smoke on the iPhone simulator sends through a 307 and checks nothing reached the other address and the message went once the Cockpit answered (without the fix the message went to the other address); not yet tried on the phone
+- **Status:** implemented in [f5900ac3](https://github.com/idvorkin/context-grabber/commit/f5900ac3) (bead context-grabber-6o0h); verified by host tests against a real HTTP server (CockpitFetchTests: a 302 and a 307 answered as themselves, nothing reaching the other address, the copyable error naming it, the log line not); the chat smoke on the iPhone simulator sends through a 307 and checks nothing reached the other address and the message went once the Cockpit answered (without the fix the message went to the other address); not yet tried on the phone
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 - **Issues:** bead context-grabber-6o0h
 
@@ -5713,7 +5713,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2032:
 
 - **Summary:** Nothing else the app sends to the Cockpit follows a redirect
-- **Status:** built on branch native/cockpit-no-redirects-6o0h (bead context-grabber-6o0h); every Cockpit request in the app and the share extension goes through the one refusing path (file uploads through their own), host-tested (CockpitFetchTests); only the chat send is run against a redirect on the simulator, the others share its code; not yet tried on the phone
+- **Status:** implemented in [f5900ac3](https://github.com/idvorkin/context-grabber/commit/f5900ac3) (bead context-grabber-6o0h); verified by host tests (CockpitFetchTests) on the one refusing path, which every Cockpit request in the app and the share extension goes through (file uploads through their own); only the chat send is run against a redirect on the simulator, the others share its code; not yet tried on the phone
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 - **Issues:** bead context-grabber-6o0h
 
