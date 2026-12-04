@@ -69,8 +69,7 @@ class PaperHost: UIViewController {
   /// the pinches the hold turned off.
   var fingerRadii: [ObjectIdentifier: CGFloat] = [:]
   var pinchHold: String?
-  /// Story 1371: the app's redraw nudge while it has the zoom set off (`PaperHost+ZoomNudge.swift`).
-  var zoomNudge: PaperProbe.ZoomNudge?
+  var redrawNudge: RedrawNudge?
   var heldPinches: [UIPinchGestureRecognizer] = []
   /// Story 1296: when the Pencil last lifted (`CACurrentMediaTime`), nil before it has.
   var pencilLiftedAt: Double?
@@ -249,7 +248,7 @@ class PaperHost: UIViewController {
       type: Self.name(touch.type), began: CACurrentMediaTime(), start: at, visibleAtStart: visible,
       zoomAtStart: settledZoom, tool: toolName, ink: toolText(paper.drawingTool),
       picker: pickerText)
-    run?.appNudged = zoomNudge != nil
+    run?.appNudged = redrawNudge != nil
     run?.heldAtStart = Set(paper.selection.map(Self.key))
     run?.startView = touch.view.map { String(describing: type(of: $0)) } ?? ""
     run?.handwritingAtStart = handwritingTools()

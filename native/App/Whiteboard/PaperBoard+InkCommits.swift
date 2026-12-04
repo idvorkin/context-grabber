@@ -278,8 +278,7 @@ extension PaperBoardController {
         try? await Task.sleep(for: .seconds(0.1))
       }
       guard let self, !Task.isCancelled else { return }
-      let config = self.paper.scrollConfiguration
-      let (zoom, place) = (config.zoomScale, self.paper.contentVisibleFrame)
+      let (zoom, place) = (self.paper.scrollConfiguration.zoomScale, self.paper.contentVisibleFrame)
       let range = self.paper.zoomRange
       let nudged = zoom * (zoom < range.upperBound ? 1.002 : 0.998)
       // #829: with the page narrower than the screen PaperKit centres it (the view starts left of the page), and a zoom
@@ -293,20 +292,12 @@ extension PaperBoardController {
           "range_lo": range.lowerBound, "range_hi": range.upperBound, "visible": self.rect(place),
           "how": centred ? "frame" : "zoom", "step": Double(step),
         ])
-      // Story 1371: a touch going meanwhile reads past the nudge and is marked as nudged.
-      self.nudgeBegan(base: zoom, nudged: centred ? zoom : nudged)
-      defer { self.nudgeEnded() }
       if centred {
         // #833: centred, a point down and back instead, which draws the missed tile without setting the zoom.
-        self.paper.contentVisibleFrame = place.offsetBy(dx: 0, dy: step)
-        try? await Task.sleep(for: .seconds(0.05))
-        if self.touchesDown == 0 { self.paper.contentVisibleFrame = place }
-        return
+        await self.nudgeFrame(from: place, step: step)
+      } else {
+        await self.nudgeZoom(from: zoom, to: nudged, frame: place)
       }
-      config.zoomScale = nudged
-      try? await Task.sleep(for: .seconds(0.05))
-      config.zoomScale = zoom
-      if self.touchesDown == 0 { self.paper.contentVisibleFrame = place }
     }
   }
 }

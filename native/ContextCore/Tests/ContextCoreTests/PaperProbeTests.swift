@@ -197,18 +197,30 @@ final class PaperZoomNudgeTests: XCTestCase {
 
   func testAPinchDuringTheNudgeStillZooms() {
     let from = PaperProbe.settledZoom(1.002, nudge: nudge)
-    XCTAssertTrue(PaperProbe.zoomed(from: from, to: 1.13))
-    XCTAssertEqual(PaperProbe.zoomChange(from: from, to: 1.13), 130)
+    let pinched: CGFloat = 1.012
+    let restore = PaperProbe.zoomToRestore(current: pinched, nudge: nudge)
+    XCTAssertNil(restore)
+    let to = PaperProbe.settledZoom(restore ?? pinched, nudge: nil)
+    var facts = PaperProbe.TouchFacts()
+    facts.zoomChanged = PaperProbe.zoomed(from: from, to: to)
+    XCTAssertEqual(PaperProbe.outcome(facts), ["zoomed"])
+    XCTAssertEqual(PaperProbe.zoomChange(from: from, to: to), 12)
+  }
+
+  func testAnUntouchedNudgeRestoresTheOriginalZoom() {
+    XCTAssertEqual(PaperProbe.zoomToRestore(current: 1.002, nudge: nudge), 1)
   }
 
   func testAtTheTopOfTheRangeTheNudgeGoesDown() {
     let top = PaperProbe.ZoomNudge(base: 3, nudged: 2.994)
+    XCTAssertEqual(PaperProbe.zoomToRestore(current: 2.994, nudge: top), 3)
+    XCTAssertNil(PaperProbe.zoomToRestore(current: 2.984, nudge: top))
     XCTAssertEqual(PaperProbe.settledZoom(2.994, nudge: top), 3)
     XCTAssertEqual(PaperProbe.settledZoom(2.5, nudge: top), 2.5, "a zoom away from the nudge's is read as it is")
   }
 
   func testAFrameNudgeLeavesTheZoomAlone() {
-    let frame = PaperProbe.ZoomNudge(base: 1.4, nudged: 1.4)
-    XCTAssertEqual(PaperProbe.settledZoom(1.4, nudge: frame), 1.4)
+    XCTAssertNil(PaperProbe.zoomToRestore(current: 1.4, nudge: nil))
+    XCTAssertEqual(PaperProbe.settledZoom(1.4, nudge: nil), 1.4)
   }
 }

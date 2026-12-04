@@ -373,6 +373,8 @@ paper. That description is the requirement, and this lists only where paper need
   later.
 - **Ink the app adds is on the screen.** A kept ghost, a paste, an undo or a redo of one shows within half a second, where it
   belongs, with the view staying where it is. Ink that's saved and counted but not shown is a bug, however rarely it happens.
+  A pinch or pan that moves the board during the brief redraw keeps its new view. The touch log records the pinch's
+  zoom change and marks a redraw that overlaps contact with the glass.
   If the board ever finds such ink missing from the screen a second later, it draws it again on its own, within a few
   seconds, with no visible jump. Ink taken away in that second (an undo, a delete, a clear) isn't missing: the board
   neither redraws nor moves for it. Part of a kept mark missing counts too, and so does part of it drawn in a colour that

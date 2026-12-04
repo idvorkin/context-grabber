@@ -13,9 +13,8 @@
 #endif
 
 extension PaperProbe {
-  /// The app's redraw nudge while it runs: the zoom it set the board to, and the zoom it comes back to. A nudge that
-  /// moves the view instead (a centred page) sets no zoom: both are the zoom it found.
-  public struct ZoomNudge: Equatable, Sendable {
+  /// The app's redraw nudge while it runs: the zoom it set the board to, and the zoom it comes back to.
+  public struct ZoomNudge: Sendable {
     public var base: CGFloat
     public var nudged: CGFloat
 
@@ -27,7 +26,11 @@ extension PaperProbe {
 
   /// The zoom a touch reads: while the board shows the nudge's zoom, the zoom it comes back to.
   public static func settledZoom(_ zoom: CGFloat, nudge: ZoomNudge?) -> CGFloat {
-    guard let nudge, abs(zoom - nudge.nudged) < 0.000_1 else { return zoom }
+    zoomToRestore(current: zoom, nudge: nudge) ?? zoom
+  }
+
+  public static func zoomToRestore(current: CGFloat, nudge: ZoomNudge?) -> CGFloat? {
+    guard let nudge, abs(current - nudge.nudged) < 0.000_1 else { return nil }
     return nudge.base
   }
 
