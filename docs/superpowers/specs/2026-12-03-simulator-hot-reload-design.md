@@ -41,7 +41,7 @@ Once an edit is refused for changed stored data, every later edit is refused unt
 
 ## Acceptance
 
-Stories 1905–1909 in [building and testing](../../stories/11-building-and-testing.md).
+Stories 1905–1909, 1925 and 1926 in [building and testing](../../stories/11-building-and-testing.md).
 
 ## Measured (the first version, 2026-12-03, iPhone 17 simulator, M5 Pro, a tile's color on the home screen)
 
@@ -56,4 +56,4 @@ Again with the wait for the display (2026-12-04, iPhone 17 simulator), from the 
 new screen already showing: 8 runs, median 1.93 s, 1.72–2.49 s.
 
 A second session in a checkout reloads files as well as the first: the compile commands of a full build are kept, and
-a full build is made again when the build settings or Xcode change.
+a full build is made again when the build settings, Xcode, the project or the list of source files change.

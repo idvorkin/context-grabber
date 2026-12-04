@@ -38,6 +38,7 @@ dir=$repo/native/Build/hot
 log=$dir/app.log
 view=$repo/native/App/View.swift
 mkdir -p "$repo/scripts/native" "$repo/native/App" "$dir"
+echo 'name: GrabberNative' >"$repo/native/project.yml"
 cp -f "$here/hot.py" "$here/xcodebuild-log.sh" "$here/smoke-lock.sh" "$here/own-child.sh" "$here/sim-lane.sh" "$repo/scripts/native/"
 
 # --- wait ---
@@ -280,6 +281,18 @@ session_once 27.0
 truth "Xcode's own logs gone: the kept full build's commands still serve" command_for "$untouched"
 session_once 27.1 && [ "$(cat "$sim/builds")" = clean ] && ok "another Xcode builds clean again" || bad "another Xcode builds clean again ($(cat "$sim/builds"))"
 truth "and only its own full build's log is kept" test "$(ls "$dir/commands" | grep -c '^full-')" = 1
+echo 'struct View { var edited = 1 }' >"$view"
+session_once 27.1 && [ "$(cat "$sim/builds")" = incremental ] && ok "an edit to a file's content builds incrementally" || bad "an edit to a file's content builds incrementally ($(cat "$sim/builds"))"
+added=$repo/native/App/Added.swift
+echo 'struct Added {}' >"$added"
+session_once 27.1 && [ "$(cat "$sim/builds")" = clean ] && ok "a file added builds clean again" || bad "a file added builds clean again ($(cat "$sim/builds"))"
+mv -f "$added" "$repo/native/App/Renamed.swift"
+session_once 27.1 && [ "$(cat "$sim/builds")" = clean ] && ok "a file renamed builds clean again" || bad "a file renamed builds clean again ($(cat "$sim/builds"))"
+rm -f "$repo/native/App/Renamed.swift"
+session_once 27.1 && [ "$(cat "$sim/builds")" = clean ] && ok "a file removed builds clean again" || bad "a file removed builds clean again ($(cat "$sim/builds"))"
+echo 'options: {}' >>"$repo/native/project.yml"
+session_once 27.1 && [ "$(cat "$sim/builds")" = clean ] && ok "a project change builds clean again" || bad "a project change builds clean again ($(cat "$sim/builds"))"
+session_once 27.1 && [ "$(cat "$sim/builds")" = incremental ] && ok "and then incrementally again" || bad "and then incrementally again ($(cat "$sim/builds"))"
 
 # --- check ---
 for i in 1 2 3 4 5; do echo "int f$i(int x) { return x > 9 ? x : $([ "$i" = 1 ] || echo "f$((i - 1))")(x + 1); }"; done >"$tmp/five.c"

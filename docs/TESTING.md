@@ -34,7 +34,7 @@ line of its own here and in the recipe; `scripts/native/test-testing-lists.sh` f
 - `scripts/native/test-sim-slim.sh`: a lane simulator is slimmed (simslim) once, with the kept categories, and its reboot waited for (one that doesn't come back fails); a slim simulator, a Mac without simslim, `SIM_SLIM=0` or a failed slim never fail the run (story 1627)
 - `scripts/native/test-release-check.sh`: `just pre-merge`'s Release build of ContextCore runs when the branch as pushed changes it, skips otherwise, a failing build ends in a FAIL line and exit 1, and a checkout behind the pushed branch fails without building (story 1519, context-grabber-6ocd). The Release build itself only runs in pre-merge: about 25 s to a minute in a slot, two minutes cold
 - `scripts/native/test-merged-tip-check.sh`: `just pre-merge` compiles the app on the branch as pushed merged onto main as the remote has it now, in a scratch worktree under `native/Build/merged-tip/` (never the checkout or the branch): two branches that each compile alone but break the build together fail the second one with a FAIL line naming the compile error, a docs-and-scripts-only branch skips the compile (`MERGED_TIP_CHECK=1` forces it), and a branch that doesn't merge cleanly fails (story 1629). The compile is the Debug build for the iOS simulator with none booted: about 40 s the first time in a slot, under 10 s to catch a break warm, about 30 s for a warm passing build
-- `scripts/native/test-hot.sh`: hot reload's wait on a log in the app's format, its start and stop on stand-ins for Xcode and the simulator (a fake account token never reaches the disk or the screen; a second session's incremental build still finds an untouched file's compile command, and another Xcode makes a new full build), and the check on apps, archives and packages of binaries linked both ways (stories 1905-1909)
+- `scripts/native/test-hot.sh`: hot reload's wait on a log in the app's format, its start and stop on stand-ins for Xcode and the simulator (a fake account token never reaches the disk or the screen; a second session's incremental build still finds an untouched file's compile command, and another Xcode, a project change or a source file added, renamed or removed makes a new full build, while an edit to a file's content doesn't), and the check on apps, archives and packages of binaries linked both ways (stories 1905-1909, 1925, 1926)
 - `scripts/native/test-hot-delivery.sh`: the cable, `just testflight`, `just ota` and `just deploy` each stop at a build linked for hot reload before the first install, export, copy or upload, and let a plain one through; Xcode, the device, the network and deploy's `deploy-all.sh` are stand-ins (story 1909)
 - `scripts/native/test-wasm-essentials-check.sh` (testing `wasm-essentials-check.sh`, which `just test` also runs): the board wasm's own sources use no Foundation-only types such as `NSNumber`, which FoundationEssentials lacks; read JSON numbers with BoardCore's `JSONNumber`. Such a type builds on the Mac and only breaks the wasm build on Larry's VM, where the wasm is built and tested (2026-11-24, `bw_store_clash`)
 - The board-store goldens' sums, `scripts/native/board-store-goldens.py` (which `just test` also runs): the shared board-store goldens (`Fixtures/board-store/`: one `bw_store_clash` or `bw_store_encode` input and answer each, and the shared stroke record, run by `StoreClashGoldenTests`) match their `SHA256SUMS`, which the Cockpit's sha-pinned copy checks; `--write` updates the sums after a deliberate change, and Larry is told the new ones (cockpit-8kh)
@@ -804,7 +804,7 @@ private thread rows (0) and message bubbles (1) are at the end of `ChatViews.swi
 whiteboard's menus and hold menu need a live board model and PaperKit, so they have none yet. For another screen, add
 a `#Preview` to its file, on `PreviewFixtures`.
 
-## Seeing an edit at once: `just hot` (stories 1905–1909)
+## Seeing an edit at once: `just hot` (stories 1905–1909, 1925, 1926)
 
 `just hot` builds the app for the simulator, launches it and keeps it up, holding a build lane until `just hot-stop`.
 Save a Swift file under `native/App`, `native/Shared`, or `ContextCore` or `WatchRelayKit` in `native/ContextCore/Sources`,
@@ -817,7 +817,7 @@ wait returned; a compile error gave 1 with file:line; a class that grew after a 
 Changing a ContextCore function's signature and its caller together gave 1: the hot build's compiler timed out
 type-checking the caller's expression. That is a reported compile error, not a reload.
 
-The first `just hot` in a checkout, and the first after the hot build settings or Xcode change, is a clean build: the
+The first `just hot` in a checkout, and the first after the hot build settings, Xcode, `native/project.yml` or the list of source files change, is a clean build: the
 reloader finds each file's compile command in a build log, an incremental build logs only what it compiled, and Xcode
 prunes its logs. That full log is kept in `native/Build/hot/commands` (owner only) beside the latest, so a second session
 still reloads files its incremental build didn't touch.
