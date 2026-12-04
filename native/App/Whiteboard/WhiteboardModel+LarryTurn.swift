@@ -329,7 +329,7 @@ extension WhiteboardModel {
     do {
       let uploading = ContinuousClock.now
       let (body, response) = try await WhiteboardLostConnection.run("upload", record: &lost, again: again) {
-        try await URLSession.shared.data(for: try ChatSend.uploadRequest(image: jpeg, cockpit: self.cockpit))
+        try await InboxSender.urlSessionUploadImage(jpeg, cockpit: self.cockpit)
       }
       let status = (response as? HTTPURLResponse)?.statusCode
       switch ChatSend.upload(status: status, body: body) {

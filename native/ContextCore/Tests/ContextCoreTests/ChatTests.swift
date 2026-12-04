@@ -83,12 +83,12 @@ final class ChatTests: XCTestCase {
     XCTAssertEqual(ChatWire.encode("with space"), "with%20space")
   }
 
-  func testAnImageIsUploadedAsItsRawBytes() throws {
+  func testAnImageUploadRequestNamesItsEndpointAndType() throws {
     let png = TestImages.png
     let request = try ChatSend.uploadRequest(image: png, cockpit: cockpit)
     XCTAssertEqual(request.url?.absoluteString, "\(cockpit)/attachments")
     XCTAssertEqual(request.httpMethod, "POST")
-    XCTAssertEqual(request.httpBody, png)
+    XCTAssertNil(request.httpBody)
     #if canImport(ImageIO)
       // The type is ImageIO's reading of the bytes; Linux has none, so it is the Mac's to say.
       XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "image/png")
@@ -175,6 +175,34 @@ final class ChatTests: XCTestCase {
     let body = try json(requests[1].httpBody)
     XCTAssertEqual(body["attachments"] as? [String], ["2026-10-25/0123456789abcdef.png"])
     XCTAssertEqual(body["text"] as? String, "look")
+  }
+
+  // Story 1773: a picture's upload goes through the same upload as a file's, so it is never redirected either.
+  func testAPictureGoesThroughTheUploadAsItsBytes() async throws {
+    let png = TestImages.png
+    try store.add(InboxItem(id: "photo-0002", kind: .image, sharedAt: 1), image: png, imageExtension: "png")
+    let bodies = Bodies()
+    let sender = InboxSender(
+      store: store, cockpit: cockpit, readyImage: TestImages.asTheyAre,
+      upload: { request, body in
+        await bodies.add(body)
+        return Self.answer(request, 307, "")
+      },
+      transport: { request in
+        XCTFail("no message goes when the upload was pointed elsewhere")
+        return Self.answer(request, 500, "{}")
+      })
+    let report = await sender.sendWaiting { _, _ in }
+    let sent = await bodies.all
+    XCTAssertEqual(sent, [.bytes(png)])
+    XCTAssertEqual(
+      report.retry, "image upload: the Cockpit's address pointed the upload elsewhere; not followed (HTTP 307)")
+    XCTAssertEqual(store.item("photo-0002")?.status, .waiting)
+  }
+
+  private actor Bodies {
+    var all: [InboxSender.UploadBody] = []
+    func add(_ body: InboxSender.UploadBody) { all.append(body) }
   }
 
   // Story 1176: deleted from the Inbox while its picture went up, it is never posted.

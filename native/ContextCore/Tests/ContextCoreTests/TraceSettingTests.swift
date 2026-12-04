@@ -57,7 +57,7 @@ final class TraceSettingTests: XCTestCase {
       )
       XCTAssertEqual(
         try TraceStep.sending(
-          ChatSend.uploadRequest(file: Data("x".utf8), name: "a.pdf", cockpit: cockpit), cockpit: cockpit), .upload,
+          ChatSend.uploadRequest(fileNamed: "a.pdf", cockpit: cockpit), cockpit: cockpit), .upload,
         cockpit)
     }
     func post(_ address: String) -> URLRequest {

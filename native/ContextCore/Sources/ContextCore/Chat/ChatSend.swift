@@ -62,15 +62,13 @@ public enum ChatSend {
     return String(picked.prefix(maxTitle - 1)).trimmingCharacters(in: .whitespaces) + "…"
   }
 
-  public static func uploadRequest(image: Data, cockpit: String) throws -> URLRequest {
-    try uploadRequest(bytes: image, mime: InboxSend.mime(of: image), cockpit: cockpit)
+  static func uploadRequest(image: Data, cockpit: String) throws -> URLRequest {
+    try uploadRequest(mime: InboxSend.mime(of: image), cockpit: cockpit)
   }
 
-  /// A document, raw like an image (#633). Its name goes in the message's words and in the X-Attachment-Name header
-  /// here (#1605, story 1746), so a Cockpit can keep a type it does not sniff as a download under that name; one that
-  /// ignores the header answers as before.
-  public static func uploadRequest(file: Data, name: String, cockpit: String) throws -> URLRequest {
-    var request = try uploadRequest(bytes: file, mime: ChatFile.mime(name: name), cockpit: cockpit)
+  /// A document's upload with no body: the bytes go from the file on disk, a piece at a time (story 1772).
+  public static func uploadRequest(fileNamed name: String, cockpit: String) throws -> URLRequest {
+    var request = try uploadRequest(mime: ChatFile.mime(name: name), cockpit: cockpit)
     request.setValue(attachmentName(name), forHTTPHeaderField: "X-Attachment-Name")
     return request
   }
@@ -82,14 +80,13 @@ public enum ChatSend {
     return name.addingPercentEncoding(withAllowedCharacters: unreserved) ?? "file"
   }
 
-  private static func uploadRequest(bytes: Data, mime: String, cockpit: String) throws -> URLRequest {
+  private static func uploadRequest(mime: String, cockpit: String) throws -> URLRequest {
     guard let base = URL(string: cockpit) else { throw URLError(.badURL) }
     var request = URLRequest(url: base.appendingPathComponent("attachments"))
     request.httpMethod = "POST"
     request.timeoutInterval = 60
     request.setValue(mime, forHTTPHeaderField: "Content-Type")
     request.setValue(InboxSend.origin(of: base), forHTTPHeaderField: "Origin")
-    request.httpBody = bytes
     return request
   }
 
@@ -115,6 +112,10 @@ public enum ChatSend {
     guard let status else { return .retry(reason: error ?? "no answer") }
     if status == 200, json?["ok"] as? Bool == true, let ref = json?["ref"] as? String, !ref.isEmpty {
       return .ref(ref)
+    }
+    // Story 1773: never followed, so the file can't go anywhere but the Cockpit; it waits, nothing is wrong with it.
+    if (300..<400).contains(status) {
+      return .retry(reason: "the Cockpit's address pointed the upload elsewhere; not followed (HTTP \(status))")
     }
     let reason = (json?["error"] as? String) ?? "HTTP \(status)"
     if refusesForGood(status) { return .refused(status: status, reason: reason) }

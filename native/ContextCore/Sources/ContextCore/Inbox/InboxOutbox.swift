@@ -50,10 +50,10 @@ public final class InboxOutbox {
   /// `store`: nil without an App Group, and then nothing is sent. `now`: seconds on a clock that only goes forward.
   public init(
     store: InboxStore?, cockpit: String, now: @escaping () -> Double, schedule: @escaping Schedule,
-    log: @escaping Log, transport: @escaping InboxSender.Transport
+    log: @escaping Log, upload: @escaping InboxSender.Upload, transport: @escaping InboxSender.Transport
   ) {
     self.store = store
-    self.sender = store.map { InboxSender(store: $0, cockpit: cockpit, transport: transport) }
+    self.sender = store.map { InboxSender(store: $0, cockpit: cockpit, upload: upload, transport: transport) }
     self.now = now
     self.schedule = schedule
     self.log = log

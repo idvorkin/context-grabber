@@ -4803,6 +4803,68 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ---
 
+### User Story 1772:
+
+- **Summary:** Sending a big file to Larry doesn't need the phone's memory for the whole file
+- **Status:** native app only: implemented in [347260fd](https://github.com/idvorkin/context-grabber/commit/347260fd); host coverage in `InboxUploadLiveTests` (real server and URLSession: bytes, filename, message attachment and memory bound) and `ChatFileTests` (the file body comes from disk); a big share on the phone still for Igor
+- **Issues:** context-grabber-vdhu
+- **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
+
+#### Use Case:
+- **As** Larry's client who shares videos and long recordings up to the Cockpit's 100 MB
+- **I want** the app to send a big file without loading all of it at once
+- **so that** sending it doesn't push out what else the phone is doing, or get the app stopped for using too much memory
+
+#### Acceptance Criteria:
+- **Scenario:** A 100 MB file goes to Larry
+- **Given:** a 100 MB file waiting in the Inbox
+- **When:** the app sends it
+- **Then:** the Cockpit gets the whole file under its name, the message carries it, and the app's memory rises by
+  only a small part of the file's size
+
+---
+
+### User Story 1773:
+
+- **Summary:** An upload the Cockpit's address points elsewhere is never sent there
+- **Status:** native app only: implemented in [347260fd](https://github.com/idvorkin/context-grabber/commit/347260fd) and extended to whiteboard handoffs in [4bd4c8a5](https://github.com/idvorkin/context-grabber/commit/4bd4c8a5); upload tracing kept in [0466a92f](https://github.com/idvorkin/context-grabber/commit/0466a92f); host coverage in `InboxUploadLiveTests` (the file and whiteboard picture uploads stop at the 307) and `ChatFileTests`, `ChatTests` (a redirected Inbox file or picture waits with nothing lost and no message posted)
+- **Issues:** context-grabber-vdhu
+- **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
+
+#### Use Case:
+- **As** Larry's client sending private files
+- **I want** a file to go only to the Cockpit I set
+- **so that** a misconfigured or hijacked address can't carry it somewhere else
+
+#### Acceptance Criteria:
+- **Scenario:** The upload is redirected
+- **Given:** an Inbox file or picture waiting to send, or a whiteboard picture being handed to Larry
+- **When:** the Cockpit's address answers its upload by pointing to another address
+- **Then:** nothing is sent to that address and no message is posted. An Inbox item stays **Not sent yet** with
+  nothing lost, and the log names the answer.
+
+---
+
+### User Story 1774:
+
+- **Summary:** A missing Inbox file is refused as unreadable
+- **Status:** native app only: implemented in [347260fd](https://github.com/idvorkin/context-grabber/commit/347260fd) and corrected in [4bd4c8a5](https://github.com/idvorkin/context-grabber/commit/4bd4c8a5) (a vanished file is refused) and [175b0032](https://github.com/idvorkin/context-grabber/commit/175b0032) (an item deleted mid-send gets no outcome); host coverage in `InboxUploadLiveTests` (a missing file makes no request) and `ChatFileTests` (an upload reply arrives after its file disappears or its item is deleted)
+- **Issues:** context-grabber-vdhu
+- **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
+
+#### Use Case:
+- **As** Larry's client sending a file from the Inbox
+- **I want** the app to tell me when it can no longer read the file
+- **so that** I can pick the file again and the items behind it can still go
+
+#### Acceptance Criteria:
+- **Scenario:** A waiting file no longer exists
+- **Given:** an Inbox item whose file is missing before or during an upload
+- **When:** the app tries to send the item
+- **Then:** it is refused as *could not be read from this phone*, no message goes, and the items behind it still go
+
+---
+
 ### User Story 1747:
 
 - **Summary:** A file too big for the Cockpit is refused on the share card

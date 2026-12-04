@@ -44,6 +44,26 @@ enum AppTracing {
   /// followed (bead context-grabber-6o0h), so the trace header never leaves the Cockpit either.
   static func data(for request: URLRequest, step: TraceStep?) async throws -> (Data, URLResponse) {
     guard let step, Tracing.shared.isOn else { return try await CockpitHTTP.data(for: request) }
+    return try await traced(request, step: step, bytes: request.httpBody?.count) { try await CockpitHTTP.data(for: $0) }
+  }
+
+  /// An upload with its body, timed as `step`, through the upload that follows no redirect (story 1773).
+  static func upload(_ request: URLRequest, _ body: InboxSender.UploadBody, step: TraceStep?) async throws -> (
+    Data, URLResponse
+  ) {
+    guard let step, Tracing.shared.isOn else { return try await InboxSender.urlSessionUpload(request, body) }
+    let bytes: Int? =
+      switch body {
+      case .bytes(let data): data.count
+      case .file(let url): (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int
+      }
+    return try await traced(request, step: step, bytes: bytes) { try await InboxSender.urlSessionUpload($0, body) }
+  }
+
+  private static func traced(
+    _ request: URLRequest, step: TraceStep, bytes: Int?,
+    send: (URLRequest) async throws -> (Data, URLResponse)
+  ) async throws -> (Data, URLResponse) {
     let (name, method, route): (StaticString, StaticString, StaticString)
     switch step {
     case .chatList: (name, method, route) = ("chat.list", "GET", "/chat")
@@ -56,8 +76,8 @@ enum AppTracing {
       Tracing.shared.propagate(span, in: &request)
       span.set(.httpMethod, .word(method))
       span.set(.httpRoute, .word(route))
-      if let body = request.httpBody { span.set(.byteCount, .int(body.count)) }
-      let (data, response) = try await CockpitHTTP.data(for: request)
+      if let bytes { span.set(.byteCount, .int(bytes)) }
+      let (data, response) = try await send(request)
       if let status = (response as? HTTPURLResponse)?.statusCode { span.set(.httpStatus, .int(status)) }
       return (data, response)
     }
