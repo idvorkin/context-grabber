@@ -44,9 +44,11 @@ final class InboxModel: ObservableObject {
         return Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
       },
       schedule: InboxTaskTimer.schedule, log: { [log] type, fields in log.event(type, fields) },
-      upload: InboxSender.urlSessionUpload,
+      upload: {
+        // Story 1921: a message and its file are timed; an upload follows no redirect (story 1773).
+        try await AppTracing.upload($0, $1, step: TraceStep.sending($0, cockpit: cockpit))
+      },
       transport: {
-        // Story 1921: a message is timed; a file goes through the uploader above, which follows no redirect (1773).
         try await AppTracing.data(for: $0, step: TraceStep.sending($0, cockpit: cockpit))
       })
     outbox.waitingCount = { [weak self] in self?.waitingCount ?? 0 }
