@@ -1,41 +1,6 @@
 {
  "reservations": [
   {
-   "id": 1910,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/hot-reload-spike",
-   "at": 1796313085.2426581,
-   "until": "2026-12-04T15:51:25Z"
-  },
-  {
-   "id": 1911,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/hot-reload-spike",
-   "at": 1796313085.2426581,
-   "until": "2026-12-04T15:51:25Z"
-  },
-  {
-   "id": 1912,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/hot-reload-spike",
-   "at": 1796313085.2426581,
-   "until": "2026-12-04T15:51:25Z"
-  },
-  {
-   "id": 1913,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/hot-reload-spike",
-   "at": 1796313085.2426581,
-   "until": "2026-12-04T15:51:25Z"
-  },
-  {
-   "id": 1914,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/hot-reload-spike",
-   "at": 1796313085.2426581,
-   "until": "2026-12-04T15:51:25Z"
-  },
-  {
    "id": 1798,
    "journey": "02-larry.md",
    "branch": "native/pull-logs-device",
@@ -127,32 +92,18 @@
    "until": "2026-12-05T14:38:38Z"
   },
   {
-   "id": 2038,
-   "journey": "02-larry.md",
-   "branch": "native/chat-notify-agent-jqfr",
-   "at": 1796395332.958966,
-   "until": "2026-12-05T14:42:12Z"
+   "id": 1910,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/trace-cockpit-8318-9q7x",
+   "at": 1796400538.444766,
+   "until": "2026-12-05T16:08:58Z"
   },
   {
-   "id": 1927,
+   "id": 1911,
    "journey": "11-building-and-testing.md",
-   "branch": "native/pipeline-spans-30h7",
-   "at": 1796396841.1729212,
-   "until": "2026-12-05T15:07:21Z"
-  },
-  {
-   "id": 1928,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/pipeline-spans-30h7",
-   "at": 1796396841.1729212,
-   "until": "2026-12-05T15:07:21Z"
-  },
-  {
-   "id": 1929,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/pipeline-spans-30h7",
-   "at": 1796396841.1729212,
-   "until": "2026-12-05T15:07:21Z"
+   "branch": "native/trace-cockpit-8318-9q7x",
+   "at": 1796400538.444766,
+   "until": "2026-12-05T16:08:58Z"
   }
  ]
 }
