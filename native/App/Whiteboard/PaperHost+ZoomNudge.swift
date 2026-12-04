@@ -28,7 +28,7 @@ extension PaperHost {
     paper.contentVisibleFrame = frame.offsetBy(dx: 0, dy: step)
     let nudgedFrame = paper.contentVisibleFrame
     try? await Task.sleep(for: .seconds(0.05))
-    if touchesDown == 0, paper.contentVisibleFrame == nudgedFrame {
+    if touchesDown == 0, PaperProbe.restoresView(current: paper.contentVisibleFrame, nudged: nudgedFrame) {
       paper.contentVisibleFrame = frame
     }
   }
@@ -42,7 +42,8 @@ extension PaperHost {
     let nudgedFrame = paper.contentVisibleFrame
     try? await Task.sleep(for: .seconds(0.05))
     guard let restore = PaperProbe.zoomToRestore(current: config.zoomScale, nudge: nudge) else { return }
-    let restoreFrame = touchesDown == 0 && paper.contentVisibleFrame == nudgedFrame
+    let restoreFrame =
+      touchesDown == 0 && PaperProbe.restoresView(current: paper.contentVisibleFrame, nudged: nudgedFrame)
     config.zoomScale = restore
     if restoreFrame { paper.contentVisibleFrame = frame }
   }

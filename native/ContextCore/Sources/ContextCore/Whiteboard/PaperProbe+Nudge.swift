@@ -34,6 +34,8 @@ extension PaperProbe {
     return nudge.base
   }
 
+  public static func restoresView(current: CGRect, nudged: CGRect) -> Bool { current == nudged }
+
   /// How far the zoom went, in thousandths: the log rounds `zoom_from` and `zoom_to` to hundredths.
   public static func zoomChange(from: CGFloat, to: CGFloat) -> Int {
     Int(((to - from) * 1000).rounded())

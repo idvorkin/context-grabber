@@ -223,4 +223,27 @@ final class PaperZoomNudgeTests: XCTestCase {
     XCTAssertNil(PaperProbe.zoomToRestore(current: 1.4, nudge: nil))
     XCTAssertEqual(PaperProbe.settledZoom(1.4, nudge: nil), 1.4)
   }
+
+  func testAPanDuringTheNudgeKeepsItsPosition() {
+    let nudged = CGRect(x: 40, y: 101, width: 600, height: 800)
+    for panned in [
+      nudged.offsetBy(dx: 8, dy: 0), nudged.offsetBy(dx: -8, dy: 0),
+      nudged.offsetBy(dx: 0, dy: 8), nudged.offsetBy(dx: 0, dy: -8),
+    ] {
+      XCTAssertFalse(PaperProbe.restoresView(current: panned, nudged: nudged))
+    }
+  }
+
+  func testAChangeInVisibleSizeDuringTheNudgeKeepsTheView() {
+    let nudged = CGRect(x: 40, y: 101, width: 600, height: 800)
+    let narrower = CGRect(x: 40, y: 101, width: 590, height: 800)
+    let shorter = CGRect(x: 40, y: 101, width: 600, height: 790)
+    XCTAssertFalse(PaperProbe.restoresView(current: narrower, nudged: nudged))
+    XCTAssertFalse(PaperProbe.restoresView(current: shorter, nudged: nudged))
+  }
+
+  func testAnUntouchedViewRestoresItsPosition() {
+    let nudged = CGRect(x: 40, y: 101, width: 600, height: 800)
+    XCTAssertTrue(PaperProbe.restoresView(current: nudged, nudged: nudged))
+  }
 }
