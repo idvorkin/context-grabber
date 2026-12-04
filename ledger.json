@@ -113,48 +113,6 @@
    "until": "2026-12-04T18:26:48Z"
   },
   {
-   "id": 2027,
-   "journey": "02-larry.md",
-   "branch": "native/watch-seen-7mlv",
-   "at": 1796325869.686396,
-   "until": "2026-12-04T19:24:29Z"
-  },
-  {
-   "id": 2028,
-   "journey": "02-larry.md",
-   "branch": "native/watch-seen-7mlv",
-   "at": 1796325869.686396,
-   "until": "2026-12-04T19:24:29Z"
-  },
-  {
-   "id": 2029,
-   "journey": "02-larry.md",
-   "branch": "native/watch-seen-7mlv",
-   "at": 1796325869.686396,
-   "until": "2026-12-04T19:24:29Z"
-  },
-  {
-   "id": 2030,
-   "journey": "02-larry.md",
-   "branch": "native/watch-seen-7mlv",
-   "at": 1796325869.686396,
-   "until": "2026-12-04T19:24:29Z"
-  },
-  {
-   "id": 1765,
-   "journey": "02-larry.md",
-   "branch": "native/widget-list-tap-ght3",
-   "at": 1796362826.951093,
-   "until": "2026-12-05T05:40:26Z"
-  },
-  {
-   "id": 1924,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/ui-test-skip-animation-idle",
-   "at": 1796365246.5074618,
-   "until": "2026-12-05T06:20:46Z"
-  },
-  {
    "id": 1772,
    "journey": "02-larry.md",
    "branch": "native/upload-from-disk",
@@ -167,6 +125,13 @@
    "branch": "native/upload-from-disk",
    "at": 1796368377.615208,
    "until": "2026-12-05T07:12:57Z"
+  },
+  {
+   "id": 1371,
+   "journey": "10-whiteboard-boards.md",
+   "branch": "native/zoomed-real-hxzv",
+   "at": 1796372345.632944,
+   "until": "2026-12-05T08:19:05Z"
   }
  ]
 }
