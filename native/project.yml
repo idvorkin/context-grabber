@@ -124,6 +124,12 @@ targets:
         script: '"$SRCROOT/../scripts/native/stamp-build-number.sh" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"'
         basedOnDependencyAnalysis: false
         showEnvVars: false
+      # Bead context-grabber-8eyz: a device build carrying the simulator's hot reload fails, so nothing can install it
+      # (BugKit's deploy-all builds and installs in one go). The extensions and the watch app are embedded by now.
+      - name: No hot reload in a device build
+        script: '[ "$PLATFORM_NAME" != iphoneos ] || "$SRCROOT/../scripts/native/hot.py" check "$TARGET_BUILD_DIR/$WRAPPER_NAME"'
+        basedOnDependencyAnalysis: false
+        showEnvVars: false
     settings:
       base:
         # Its own id until the cutover, so it installs beside Context Grabber (story 140).
