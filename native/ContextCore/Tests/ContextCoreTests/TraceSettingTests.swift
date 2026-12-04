@@ -2,6 +2,10 @@ import XCTest
 
 @testable import ContextCore
 
+#if canImport(FoundationNetworking)
+  import FoundationNetworking
+#endif
+
 /// Stories 1920, 1921.
 final class TraceSettingTests: XCTestCase {
   func testIgorsBuildStartsWithItsAddressAndAClearedOneStaysCleared() {

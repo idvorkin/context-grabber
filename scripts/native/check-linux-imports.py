@@ -85,14 +85,15 @@ def main():
     sources = sorted(swift_files("Sources"))
     tests = sorted(swift_files("Tests"))
     missing_networking = []
-    for path in sources:
+    # Tests too (2026-12-04: ChatThreadPiecesTests, CockpitBoardStoreTests and TraceSettingTests broke the Linux rung).
+    for path in sources + tests:
         source = path.read_text(encoding="utf-8")
         if URL_TYPES.search(source) and not NETWORKING_IMPORT.search(source):
             missing_networking.append(path)
     for path in missing_networking:
         print(f"FAIL {path} uses URL loading without '#if canImport(FoundationNetworking) import FoundationNetworking'")
     if not missing_networking:
-        print("ok   every ContextCore file with URL loading imports FoundationNetworking on Linux")
+        print("ok   every ContextCore source and test with URL loading imports FoundationNetworking on Linux")
 
     missing_frameworks = check_frameworks(sources + tests)
     return int(bool(missing_networking) or missing_frameworks)

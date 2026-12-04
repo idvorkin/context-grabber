@@ -195,6 +195,8 @@ native-test-host:
     # #943: URL loading on Linux needs FoundationNetworking. Bead cmk: check Apple-only imports against Linux branches,
     # including #if canImport and #if os, on the Mac host rung.
     scripts/native/test-linux-imports.sh
+    # The Linux rung's app compile links every package product native/project.yml gives the app, widgets and share.
+    scripts/native/test-linux-app-products.py
     # Story 1901 (bead 8w8c): lease-slot.sh prints a slot or nothing; lane runs refuse branch work in the main checkout.
     scripts/native/test-lease-slot.sh
     # Story 789 (#993): every story ID is used once and sits in its journey's ranges in docs/stories/README.md.

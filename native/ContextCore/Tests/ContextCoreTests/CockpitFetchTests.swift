@@ -5,6 +5,10 @@
   import ContextCore
   import Foundation
   import Network
+
+  #if canImport(FoundationNetworking)
+    import FoundationNetworking
+  #endif
   import XCTest
 
   final class CockpitFetchTests: XCTestCase {
