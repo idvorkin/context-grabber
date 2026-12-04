@@ -113,7 +113,7 @@ let package = Package(
     // The watch app's relay through the phone (plan 2026-12-02-watch-app-plan.md): the requests, the trimmed
     // payloads built from the chat wire, and their WatchConnectivity encoding. Never in the wasm build.
     .target(name: "WatchRelayKit", dependencies: ["ChatWireKit"]),
-    .testTarget(name: "WatchRelayKitTests", dependencies: ["WatchRelayKit", "ContextCore"]),
+    .testTarget(name: "WatchRelayKitTests", dependencies: ["WatchRelayKit"]),
     .executableTarget(name: "BoardOpsHarness", dependencies: ["ContextCore"]),
     .executableTarget(name: "TouchReplay", dependencies: ["ContextCore"]),
     // The board's rules for the Cockpit's web board: a WASI reactor exporting a small C interface (spec

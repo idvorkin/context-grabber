@@ -46,8 +46,8 @@ final class WatchGlanceTests: XCTestCase {
 
   func testThePushCrossesFromTheIPhoneIntact() throws {
     let sent = glance(4, at: 1_796_000_000)
-    XCTAssertEqual(WatchGlance.from(userInfo: try sent.userInfo()), sent)
-    XCTAssertNil(WatchGlance.from(userInfo: ["other": 1]))
+    XCTAssertEqual(WatchGlance.glances(from: try WatchGlance.userInfo([sent])), [sent])
+    XCTAssertTrue(WatchGlance.glances(from: ["other": 1]).isEmpty)
   }
 
   // Story 1761: the unread count beside the decisions count, each with its own time.
@@ -80,8 +80,7 @@ final class WatchGlanceTests: XCTestCase {
   func testOnePushCarriesBothCounts() throws {
     let info = try WatchGlance.userInfo([glance(3, at: 10), unread(2, at: 11)])
     XCTAssertEqual(WatchGlance.glances(from: info), [glance(3, at: 10), unread(2, at: 11)])
-    XCTAssertEqual(WatchGlance.from(userInfo: info), glance(3, at: 10))
-    XCTAssertEqual(WatchGlance.glances(from: try unread(2, at: 11).userInfo()), [unread(2, at: 11)])
+    XCTAssertEqual(WatchGlance.glances(from: try WatchGlance.userInfo([unread(2, at: 11)])), [unread(2, at: 11)])
   }
 
   func testACountKeptBeforeTheUnreadCountStillReads() throws {
@@ -93,7 +92,12 @@ final class WatchGlanceTests: XCTestCase {
     XCTAssertEqual(WatchGlance.read(.decisions, from: defaults), glance(4, at: 100))
     XCTAssertNil(WatchGlance.read(.unread, from: defaults))
     XCTAssertEqual(
-      WatchGlance.from(userInfo: ["glance": Data(#"{"decisions":4,"countedAt":100}"#.utf8)]), glance(4, at: 100))
+      WatchGlance.glances(from: ["glance": Data(#"{"decisions":4,"countedAt":100}"#.utf8)]), [glance(4, at: 100)])
+  }
+
+  func testATypedCountCannotReadTheLegacyDecisionsField() {
+    let hybrid = Data(#"{"kind":"unread","decisions":4,"countedAt":100}"#.utf8)
+    XCTAssertTrue(WatchGlance.glances(from: ["glance_unread": hybrid]).isEmpty)
   }
 
   func testEachComplicationsLinkLandsOnItsScreen() {

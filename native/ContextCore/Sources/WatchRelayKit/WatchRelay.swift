@@ -27,8 +27,8 @@ public enum WatchRequest: Codable, Equatable, Sendable {
   /// A new chat whose first message is `text` (stories 1749, 1750). `id` is made once on the watch and sent again on *Retry*,
   /// so the phone adds it once and the Cockpit makes one thread; asking again is how a waiting one's progress is read.
   case newChat(id: String, text: String)
-  /// The thread is read up to the message stamped `upTo`, its end having been on screen (story 2027). Safe to repeat.
-  case seen(thread: String, upTo: String)
+  /// The thread is read up to this message ID, its end having been on screen (story 2027). Safe to repeat.
+  case seen(thread: String, upToID: String)
   /// The open asks, in the Cockpit's order (story 1729).
   case asks
   /// One ask by id, for a tapped alert or after an unconfirmed answer (stories 1722, 1741).
@@ -63,8 +63,8 @@ public enum WatchReply: Codable, Equatable, Sendable {
   case asks([WatchAsk])
   case ask(id: String, WatchAskState)
   case answered(ask: String, WatchAnswer)
-  /// The Cockpit has the thread read up to `upTo` (story 2027).
-  case seen(thread: String, upTo: String)
+  /// The Cockpit has the thread read up to this message ID (story 2027).
+  case seen(thread: String, upToID: String)
   /// The far end was reached and said no (the Cockpit's own error, an ask already answered); `reason` is said on the
   /// wrist. Never a reason to try the other way.
   case failed(reason: String)
@@ -130,36 +130,40 @@ public struct WatchMessage: Codable, Equatable, Sendable, Identifiable {
   public let fromIgor: Bool
   public let text: String
   public let at: Date?
-  /// The Cockpit's own stamp, as it sent it: what a read mark names (story 2027). Nil on a copy kept before it.
-  public let ts: String?
   /// A reply later than where Igor stopped reading; nil when that isn't known, so it marks nothing.
   public let unread: Bool?
   /// Cut short on the wrist: its end is the line "… more on phone" (story 2030).
   public let cut: Bool?
+  public let attachmentOnly: Bool?
+
+  public var canMarkSeen: Bool {
+    unread == true && attachmentOnly != true && !id.isEmpty && at != nil && text.contains { !$0.isWhitespace }
+  }
 
   /// Long enough to read on the wrist; the rest waits for the iPhone.
   public static let textLimit = 600
 
   public init(
-    id: String, speaker: String, fromIgor: Bool, text: String, at: Date?, ts: String? = nil, unread: Bool? = nil,
-    cut: Bool? = nil
+    id: String, speaker: String, fromIgor: Bool, text: String, at: Date?, unread: Bool? = nil,
+    cut: Bool? = nil, attachmentOnly: Bool? = nil
   ) {
     self.id = id
     self.speaker = speaker
     self.fromIgor = fromIgor
     self.text = text
     self.at = at
-    self.ts = ts
     self.unread = unread
     self.cut = cut
+    self.attachmentOnly = attachmentOnly
   }
 
   public init(_ message: ChatMessage, unread: Bool? = nil) {
-    let attached = message.text.isEmpty && !message.attachments.isEmpty ? "📎 Attachment" : message.text
-    let shown = WatchRelay.clip(attached, to: Self.textLimit)
+    let attachmentOnly = !message.attachments.isEmpty && !message.text.contains { !$0.isWhitespace }
+    let text = attachmentOnly ? "📎 Attachment" : message.text
+    let shown = WatchRelay.clip(text, to: Self.textLimit)
     self.init(
       id: message.id, speaker: ChatSpeaker.of(message).label, fromIgor: message.fromIgor, text: shown, at: message.at,
-      ts: message.ts, unread: unread, cut: shown == attached ? nil : true)
+      unread: unread, cut: shown == text ? nil : true, attachmentOnly: attachmentOnly ? true : nil)
   }
 }
 

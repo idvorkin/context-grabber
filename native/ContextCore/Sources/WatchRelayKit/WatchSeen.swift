@@ -21,12 +21,14 @@ public enum WatchSeen {
     return at >= seenAt
   }
 
-  /// The stamp to mark the thread read up to, given the messages whose ends were on screen; nil for nothing new.
-  public static func upTo(_ messages: [WatchMessage], ended: Set<String>) -> String? {
+  /// The message ID to mark the thread read up to, given the messages whose ends were on screen; nil for nothing new.
+  public static func upToID(_ messages: [WatchMessage], ended: Set<String>) -> String? {
     var newest: String?
-    for message in messages where message.unread == true {
-      guard ended.contains(message.id), let ts = message.ts, !ts.isEmpty else { break }
-      newest = ts
+    for message in messages {
+      guard let unread = message.unread else { break }
+      if !unread { continue }
+      guard message.canMarkSeen, ended.contains(message.id) else { break }
+      newest = message.id
     }
     return newest
   }
@@ -48,7 +50,7 @@ public struct WatchReading: Equatable, Sendable {
   /// The mark to send now, nil for none: one at a time, and never one the Cockpit has taken. One that failed is
   /// offered again by the next call; the Cockpit never moves it back, so sending twice is safe (story 2029).
   public mutating func next(_ messages: [WatchMessage]) -> String? {
-    guard !sending, let mark = WatchSeen.upTo(messages, ended: ended), mark != taken else { return nil }
+    guard !sending, let mark = WatchSeen.upToID(messages, ended: ended), mark != taken else { return nil }
     sending = true
     return mark
   }

@@ -5442,7 +5442,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2000:
 
 - **Summary:** A chat read on the phone, the laptop or the watch lowers the unread count on my watch face
-- **Status:** built in ce7980413; the push rule host-tested (WatchGlanceFeedTests); not yet seen on a phone and watch
+- **Status:** built in ce7980413 and e0bae8b1; host-tested (rung 1) in WatchGlanceFeedTests for the push rule and WatchSeenTests for watch read marks. The watch-to-phone relay and the face update still need paired devices.
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-lv6d (Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)"; reading on the watch counts since stories 2027–2030, bead context-grabber-7mlv: Larry, 2026-12-03)
 
@@ -5461,7 +5461,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2001:
 
 - **Summary:** A late, older chat read never leaves an old unread count
-- **Status:** built in ce7980413; the read order and the face host-tested together (ChatReadClockTests, WatchGlanceFeedTests); since 20d561b11 a phone refresh overtaken by the watch's read still reads the decisions and goes on retrying (no host test); since 25aafc39c only a failure the phone's list shows stops an older read, one only the watch or the background check heard stopping nothing (ChatReadClockTests); the overlapping reads themselves not yet seen in the app
+- **Status:** built in ce7980413; host-tested (rung 1) in ChatReadClockTests for selection of the newer list and WatchGlanceFeedTests for late counts. Since 20d561b11 an overtaken phone refresh still reads decisions and goes on retrying. Since 25aafc39c only a failure the phone's list shows stops an older read, one only the watch or the background check heard stopping nothing (ChatReadClockTests). Overlapping reads still need an app check.
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-lv6d (Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)")
 
@@ -5605,7 +5605,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2027:
 
 - **Summary:** A reply I read on the watch counts as read
-- **Status:** not implemented
+- **Status:** built in e0bae8b1 and 715e54df; ordered marks and the request body host-tested (rung 1) in WatchSeenTests and ChatTests. The dwell still needs a simulator check and the relay needs paired devices.
 - **Spec:** [Grabber on the Apple Watch](../superpowers/specs/2026-12-02-watch-app-design.md), *A thread*
 - **Issues:** bead context-grabber-7mlv (Larry, 2026-12-03)
 
@@ -5623,7 +5623,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2028:
 
 - **Summary:** A reply I haven't seen to its end stays unread
-- **Status:** not implemented
+- **Status:** built in e0bae8b1; skipped, hidden and attachment-only replies host-tested (rung 1) in WatchSeenTests. The Cockpit's same-second refusal still needs a paired relay check.
 - **Spec:** [Grabber on the Apple Watch](../superpowers/specs/2026-12-02-watch-app-design.md), *A thread*
 - **Issues:** bead context-grabber-7mlv (Larry, 2026-12-03)
 
@@ -5641,7 +5641,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2029:
 
 - **Summary:** A read mark that couldn't go goes again
-- **Status:** not implemented
+- **Status:** built in e0bae8b1; offering a failed mark again host-tested (rung 1) in WatchSeenTests. Timed rereads after a connection failure still need paired devices.
 - **Spec:** [Grabber on the Apple Watch](../superpowers/specs/2026-12-02-watch-app-design.md), *A thread*
 - **Issues:** bead context-grabber-7mlv (Larry, 2026-12-03)
 
@@ -5653,13 +5653,13 @@ Part of the [user stories](README.md); persona and format are described there. T
 #### Acceptance Criteria:
 - **Scenario:** A read mark that couldn't go goes again
 - **Given:** a reply whose end I saw while the Cockpit was out of reach
-- **When:** the thread is read again with the Cockpit in reach
+- **When:** the watch retries while the thread is open and can read it again
 - **Then:** the reply is marked read
 
 ### User Story 2030:
 
 - **Summary:** A cut reply says there is more
-- **Status:** not implemented
+- **Status:** built in e0bae8b1 and 715e54df; the cut indicator host-tested (rung 1) in WatchSeenTests. The line's dwell still needs the simulator launch hook check.
 - **Spec:** [Grabber on the Apple Watch](../superpowers/specs/2026-12-02-watch-app-design.md), *A thread*
 - **Issues:** bead context-grabber-7mlv (Larry, 2026-12-03)
 

@@ -24,7 +24,8 @@ struct ThreadView: View {
           Text(state.loading ? "Loading…" : "No messages yet").foregroundStyle(.secondary)
         }
         ForEach(state.messages) { message in
-          MessageRow(message: message, looking: scenePhase == .active && !covered, sawEnd: sawEnd).id(message.id)
+          MessageRow(message: message, looking: state.fresh && scenePhase == .active && !covered, sawEnd: sawEnd)
+            .id(message.id)
         }
         ForEach(pending) { outgoing in
           OutgoingRow(reply: outgoing, retry: { await retry(outgoing.id) }).id(outgoing.id)
@@ -111,26 +112,32 @@ struct MessageRow: View {
   private static let dwell: Duration = .milliseconds(600)
 
   var body: some View {
+    let eligible = endShows && looking && message.canMarkSeen ? message : nil
     VStack(alignment: .leading, spacing: 2) {
       Text(message.speaker).font(.caption2.weight(.semibold))
         .foregroundStyle(message.fromIgor ? Color.blue : Color.green)
       Text(message.text).font(.footnote).fixedSize(horizontal: false, vertical: true)
+        .overlay(alignment: .bottom) {
+          if message.cut != true {
+            Color.clear.frame(height: 1)
+              .onScrollVisibilityChange(threshold: 0.9) { endShows = $0 }
+              .allowsHitTesting(false)
+          }
+        }
       if message.cut == true {
         Text("… more on phone").font(.footnote.italic()).foregroundStyle(.secondary)
           .accessibilityIdentifier("watch-more-\(message.id)")
+          .onScrollVisibilityChange(threshold: 0.9) { endShows = $0 }
       }
-      // The reply's end: read once it has been on screen a moment (stories 2027, 2030), never because the row appeared.
-      Color.clear.frame(height: 1)
-        .onScrollVisibilityChange(threshold: 0.9) { endShows = $0 }
-        .task(id: endShows && looking) {
-          guard endShows, looking, message.unread == true else { return }
-          try? await Task.sleep(for: Self.dwell)
-          guard !Task.isCancelled else { return }
-          sawEnd(message)
-        }
       if let at = message.at {
         Text(at, style: .relative).font(.caption2).foregroundStyle(.tertiary)
       }
+    }
+    .task(id: eligible) {
+      guard let eligible else { return }
+      do { try await Task.sleep(for: Self.dwell) } catch { return }
+      guard !Task.isCancelled else { return }
+      sawEnd(eligible)
     }
     .accessibilityIdentifier("watch-message-\(message.id)")
   }
@@ -144,14 +151,14 @@ struct MessageRow: View {
     private let messages = (1...6).map { n in
       WatchMessage(
         id: "r\(n)", speaker: "Larry", fromIgor: false,
-        text: String(repeating: "Reply \(n) goes on. ", count: n == 6 ? 40 : 12), at: nil, ts: "t\(n)", unread: true,
+        text: String(repeating: "Reply \(n) goes on. ", count: n == 6 ? 40 : 12), at: Date(), unread: true,
         cut: n == 6 ? true : nil)
     }
 
     var body: some View {
       NavigationStack {
         ThreadView(
-          title: "Seen check", state: WatchThreadView(messages: messages, updatedAt: Date()), refresh: {},
+          title: "Seen check", state: WatchThreadView(messages: messages, updatedAt: Date(), fresh: true), refresh: {},
           sawEnd: { log.info("seen-check end \($0.id, privacy: .public)") })
       }
     }

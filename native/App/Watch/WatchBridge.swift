@@ -118,8 +118,8 @@
         return await reply(text, to: thread, id: id)
       case .newChat(let id, let text):
         return await newChat(text, id: id)
-      case .seen(let thread, let upTo):
-        return await seen(thread, upTo: upTo)
+      case .seen(let thread, let upToID):
+        return await seen(thread, upToID: upToID)
       case .asks:
         if let unread = await readAsks(by: deadline) { return unread }
         return Answer(reply: .asks(chat.decisions.asks.map(WatchAsk.init)))
@@ -390,23 +390,30 @@
 
     /// The Cockpit marks the thread read up to the message the watch showed to its end (story 2027), then the phone's
     /// list catches up, and with it the face.
-    private func seen(_ key: String, upTo: String) async -> Answer {
+    private func seen(_ key: String, upToID: String) async -> Answer {
       guard chat.cockpit != ChatCockpit.nowhere else {
         return Answer(reply: .failed(reason: ChatCockpit.noAddress), failure: "no_address")
       }
-      guard !upTo.isEmpty else { return Answer(reply: .failed(reason: "No message to mark read"), failure: "no_stamp") }
+      guard !upToID.isEmpty else {
+        return Answer(reply: .failed(reason: "No message to mark read"), failure: "no_message_id")
+      }
       guard !chat.inbox.offline else { return .offCockpit }
       do {
-        var request = try ChatWire.seenRequest(key, upTo: upTo, cockpit: chat.cockpit)
+        var request = try ChatWire.seenRequest(key, upToID: upToID, cockpit: chat.cockpit)
         request.timeoutInterval = WatchRelay.cockpitTimeout
-        let (_, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if CockpitDown.isDown(status: status) || status == 0 { return .offCockpit }
+        if status == 409,
+          (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["code"] as? String == "same_second"
+        {
+          return Answer(reply: .failed(reason: "Another reply arrived in the same second"), failure: "same_second")
+        }
         guard status == 200 else {
           return Answer(reply: .failed(reason: "Couldn't mark this chat read: HTTP \(status)"), failure: "http_\(status)")
         }
-        Task { await chat.refreshList(reason: "watch_seen") }
-        return Answer(reply: .seen(thread: key, upTo: upTo))
+        Task { _ = await chat.readWatchThreads(timeout: WatchRelay.cockpitTimeout) }
+        return Answer(reply: .seen(thread: key, upToID: upToID))
       } catch {
         return .offCockpit
       }

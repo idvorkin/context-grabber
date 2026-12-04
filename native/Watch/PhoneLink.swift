@@ -33,6 +33,7 @@ final class PhoneLink: NSObject {
   var path: [WatchScreen] = []
   private var openIDs: [String: Int] = [:]
   private var reading: [String: WatchReading] = [:]
+  private static let seenRetryDelays: [Duration] = [.seconds(5), .seconds(15), .seconds(45)]
   private static let threadsCache = URL.cachesDirectory.appending(path: "watch-threads.json")
   /// The replies made here, in memory only (stories 1719, 1725–1728).
   private(set) var outbox = WatchOutbox()
@@ -60,14 +61,21 @@ final class PhoneLink: NSObject {
   }
 
   func refresh() async {
+    guard await readThreads() else { return }
+    // A new chat waiting on the iPhone is asked after again; the same id adds nothing twice (stories 1751, 1752).
+    if newChat?.isWaiting == true { await deliverNewChat() }
+  }
+
+  @discardableResult
+  private func readThreads() async -> Bool {
     refreshID += 1
     let id = refreshID
     loading = true
     let countedAt = Date()
     let routed = await send(.threads)
-    guard id == refreshID else { return }
+    guard id == refreshID else { return false }
     loading = false
-    guard !Task.isCancelled else { return }
+    guard !Task.isCancelled else { return false }
     switch routed.reply {
     case .threads(let rows):
       let fresh = Snapshot(threads: rows, updatedAt: Date())
@@ -85,8 +93,7 @@ final class PhoneLink: NSObject {
     case .messages, .delivery, .started, .asks, .ask, .answered, .seen:
       problem = "The iPhone answered the wrong question"
     }
-    // A new chat waiting on the iPhone is asked after again; the same id adds nothing twice (stories 1751, 1752).
-    if newChat?.isWaiting == true { await deliverNewChat() }
+    return true
   }
 
   /// Read one thread's last messages; the last good copy stays when it can't (stories 1718, 1738).
@@ -98,46 +105,70 @@ final class PhoneLink: NSObject {
   }
 
   /// Only a thread's latest read changes it.
-  private func read(_ key: String) async {
+  @discardableResult
+  private func read(_ key: String) async -> Bool {
     let startedAt = Date()
     let id = openIDs[key, default: 0] + 1
     openIDs[key] = id
     thread[key, default: WatchThreadView()].loading = true
     let routed = await send(.thread(key: key))
-    guard id == openIDs[key] else { return }
+    guard id == openIDs[key] else { return false }
     var view = thread[key] ?? WatchThreadView()
+    var landed = false
     switch routed.reply {
-    case .messages(_, let rows):
-      view = WatchThreadView(messages: rows, updatedAt: Date())
+    case .messages(let threadKey, let rows) where threadKey == key:
+      view = WatchThreadView(messages: rows, updatedAt: Date(), fresh: true)
       outbox.landed(rows, in: key, startedAt: startedAt)
+      landed = true
     case .failed(let reason):
       view.problem = reason
     case .unavailable:
       view.problem = routed.line
-    case .threads, .delivery, .started, .asks, .ask, .answered, .seen:
+    case .threads, .messages, .delivery, .started, .asks, .ask, .answered, .seen:
       view.problem = "The iPhone answered the wrong question"
     }
     view.loading = false
     thread[key] = view
-    if case .messages = routed.reply { saveThreads() }
+    if landed { saveThreads() }
+    return landed
   }
 
   /// The end of this message was on screen while Igor looked (story 2027).
   func sawEnd(of message: WatchMessage, in key: String) async {
+    guard let view = thread[key], view.fresh, message.canMarkSeen, view.messages.contains(message) else { return }
     reading[key, default: WatchReading()].sawEnd(of: message.id)
     await markSeen(key)
   }
 
-  /// Tell the Cockpit how far Igor has read; one that failed goes again with the next end seen, or when the thread
-  /// is read again (story 2029).
   private func markSeen(_ key: String) async {
-    while let mark = reading[key]?.next(thread[key]?.messages ?? []) {
-      let routed = await send(.seen(thread: key, upTo: mark))
-      let ok = routed.reply == .seen(thread: key, upTo: mark)
-      reading[key]?.sent(mark, ok: ok)
-      guard ok else { return }
-      await refresh()
+    var delays = Self.seenRetryDelays[...]
+    while !Task.isCancelled, let view = thread[key], view.fresh, let mark = reading[key]?.next(view.messages) {
+      let routed = await send(.seen(thread: key, upToID: mark))
+      if routed.reply == .seen(thread: key, upToID: mark) {
+        reading[key]?.sent(mark, ok: true)
+        await readThreads()
+        delays = Self.seenRetryDelays[...]
+      } else {
+        let reread = await readBeforeRetry(key, delays: &delays)
+        reading[key]?.sent(mark, ok: false)
+        guard reread else { return }
+      }
     }
+  }
+
+  private func readBeforeRetry(_ key: String, delays: inout ArraySlice<Duration>) async -> Bool {
+    while showsThread(key), let delay = delays.popFirst() {
+      do { try await Task.sleep(for: delay) } catch { return false }
+      guard showsThread(key) else { return false }
+      let landed = await read(key)
+      if landed { return showsThread(key) }
+    }
+    return false
+  }
+
+  private func showsThread(_ key: String) -> Bool {
+    guard case .thread(let shown) = path.last else { return false }
+    return shown.key == key
   }
 
   private func saveThreads() {
@@ -366,6 +397,7 @@ struct WatchThreadView: Codable, Equatable {
   var updatedAt: Date?
   var problem: String?
   var loading = false
+  var fresh = false
 
   private enum CodingKeys: String, CodingKey { case messages, updatedAt }
 }

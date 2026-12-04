@@ -46,11 +46,14 @@ show as text. The Cockpit's own lines, such as "moved" or a thread's opening lin
 *Reply*, and *Refresh*, which reads the thread again. When a read fails, the line saying why (*Neither way* below) and when
 the messages last updated stay in sight above them.
 
-A reply counts as read once its end has been on screen a moment while Igor looks at the thread (Larry, 2026-12-03), for
-a cut reply the "… more on phone" line. Opening the thread is not enough, nor is a scroll passing by. Replies are marked
-read in order: one whose end he hasn't seen, or an unread one too old for the list, keeps itself and every later one
-unread. A mark that can't reach the Cockpit goes again by itself while Grabber runs on the watch; after a restart the
-replies are simply still unread.
+A reply counts as read once its end has been visible for 0.6 seconds while the thread is in front (Larry, 2026-12-03).
+For a cut reply, its end is the "… more on phone" line. A reply with only an attachment stays unread on the watch.
+Replies are marked read in order. An unread reply Igor skipped or that is too old for the list keeps itself and every
+later reply unread. The watch can show the last copy at once, and can start marking after a fresh read tells it which
+replies are unread. If a mark fails or the Cockpit finds another reply in the same second, the watch waits 5, 15, then
+45 seconds while the thread is open, reading it again before each attempt and marking only through replies whose ends
+Igor has seen. A restart forgets marks that haven't reached the Cockpit. A mark that reaches it updates Chats and the
+unread count on the watch face.
 
 **Replying.** *Reply* opens the watch's own input: dictation first, then scribble and a few quick replies ("Yes",
 "No", "Later", "Thanks"). When he's done, the reply appears in the thread at once, marked as sending, then as sent once
