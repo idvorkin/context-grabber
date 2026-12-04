@@ -2457,7 +2457,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1920:
 
 - **Summary:** Tracing is off until I set an address
-- **Status:** not implemented (bead context-grabber-6fhl)
+- **Status:** implemented in [022ef45a0](https://github.com/idvorkin/context-grabber/commit/022ef45a0) and [d7499ca5f](https://github.com/idvorkin/context-grabber/commit/d7499ca5f) with BugKit 0.4.1's tracing. Host: `TraceSettingTests` (a cleared address stays cleared, only https or this device counts) and `scripts/native/test-bundle-tracing.sh` (only Igor's own builds carry an address, from a gitignored file). The iPad simulator's launches name their collector through a test hook, so the saved setting and the built-in address at the next launch are still to check on the phone.
 - **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
 
 #### Use Case:
@@ -2476,7 +2476,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1921:
 
 - **Summary:** A step I wait for shows in the trace viewer
-- **Status:** not implemented (bead context-grabber-6fhl)
+- **Status:** implemented in [022ef45a0](https://github.com/idvorkin/context-grabber/commit/022ef45a0) and [d7499ca5f](https://github.com/idvorkin/context-grabber/commit/d7499ca5f) with BugKit 0.4.1's tracing. iPad simulator, 2026-12-03, against Jaeger 2.23.0: one launch made app.launch, the chat list read chat.list and a sent message chat.send with the Cockpit's 200 and its size; the fake Cockpit got `traceparent` on GET /chat and POST /chat and on nothing else (`/asks`). Host: `TraceSettingTests` (a send under a Cockpit at a sub-path is timed). Larry's collector and the phone are still to check.
 - **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
 
 #### Use Case:
@@ -2495,7 +2495,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1922:
 
 - **Summary:** A trace carries nothing I wrote
-- **Status:** not implemented (bead context-grabber-6fhl)
+- **Status:** implemented in [022ef45a0](https://github.com/idvorkin/context-grabber/commit/022ef45a0) and [d7499ca5f](https://github.com/idvorkin/context-grabber/commit/d7499ca5f) with BugKit 0.4.1's tracing. iPad simulator, 2026-12-03: the traces Jaeger kept held only the method, route, status and size, and none of the message's words. BugKit's own check refuses text made while the app runs.
 - **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
 
 #### Use Case:
@@ -2514,7 +2514,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1923:
 
 - **Summary:** A collector out of reach changes nothing
-- **Status:** not implemented (bead context-grabber-6fhl)
+- **Status:** implemented in [022ef45a0](https://github.com/idvorkin/context-grabber/commit/022ef45a0) and [d7499ca5f](https://github.com/idvorkin/context-grabber/commit/d7499ca5f) with BugKit 0.4.1's tracing. iPad simulator, 2026-12-03: with a collector that refused, and one that took the connection and never answered, the message was sent, no error event was logged and no report was made. The phone is still to check.
 - **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
 
 #### Use Case:
