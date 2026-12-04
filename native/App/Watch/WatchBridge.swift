@@ -18,11 +18,12 @@
     private let database: AppDatabase
     private var activationFailed = false
     private var replyFailed = false
-    /// The decisions count, pushed to the watch face whenever it changes (story 1757). An older read
-    /// never reaches it (story 1791); the feed's correcting push (story 1776) is a backstop.
+    /// The decisions and unread counts, pushed to the watch face whenever either changes (stories 1757, 2000). An older
+    /// read never reaches it (stories 1791, 2001); the feeds' correcting push (story 1776) is a backstop.
     private var glanceWatch: AnyCancellable?
-    /// Holds the newest count: the one every push sends, also once the session activates (story 1775).
-    private var feed = WatchGlanceFeed()
+    private var unreadWatch: AnyCancellable?
+    /// Holds the newest of each count: every push sends both, also once the session activates (stories 1761, 1775).
+    private var feeds = WatchGlanceFeeds()
     private var watchInstalled = false
     private var complicationOnFace = false
 
@@ -34,13 +35,24 @@
       guard WCSession.isSupported() else { return }
       WCSession.default.delegate = self
       WCSession.default.activate()
-      // An empty list before a first read, offline or with no address is no count (story 1758).
+      // An empty list before a first read, offline or with no address is no count (stories 1758, 1778).
       glanceWatch = chat.decisions.$asks
         .compactMap { asks in
           chat.decisions.countedAt.map { WatchGlance(decisions: asks.count, countedAt: $0) }
         }
         .sink { [weak self] glance in
-          guard let self, self.feed.offer(glance) else { return }
+          guard let self, self.feeds.offer(glance) else { return }
+          self.pushGlance()
+        }
+      // Chats with a reply not yet read, each once, as the badge counts them; none before a first list read.
+      unreadWatch = chat.$threads
+        .compactMap { [weak chat] rows in
+          chat?.listCountedAt.map {
+            WatchGlance(.unread, count: rows.filter { !$0.done && $0.unread > 0 }.count, countedAt: $0)
+          }
+        }
+        .sink { [weak self] unread in
+          guard let self, self.feeds.offer(unread) else { return }
           self.pushGlance()
         }
     }
@@ -49,13 +61,14 @@
     /// allows 50 a day, and it wakes the watch app), else as plain user info, delivered when the watch app next runs.
     private func pushGlance() {
       let session = WCSession.default
-      guard let glance = feed.current, session.activationState == .activated, session.isPaired,
-        session.isWatchAppInstalled,
-        let info = try? glance.userInfo()
+      let glances = feeds.current
+      guard !glances.isEmpty, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
+        let info = try? WatchGlance.userInfo(glances)
       else { return }
       let complication = session.isComplicationEnabled && session.remainingComplicationUserInfoTransfers > 0
       // Only the newest count matters: a queued older one is dropped.
-      for transfer in session.outstandingUserInfoTransfers where WatchGlance.from(userInfo: transfer.userInfo) != nil {
+      for transfer in session.outstandingUserInfoTransfers
+      where !WatchGlance.glances(from: transfer.userInfo).isEmpty {
         transfer.cancel()
       }
       if complication {
@@ -66,7 +79,9 @@
       log.event(
         "watch",
         [
-          "action": "glance_pushed", "decisions": glance.decisions, "complication": complication,
+          "action": "glance_pushed", "decisions": feeds.current(.decisions)?.count ?? -1,
+          "unread": feeds.current(.unread)?.count ?? -1,
+          "complication": complication,
           "left": session.remainingComplicationUserInfoTransfers,
         ])
     }

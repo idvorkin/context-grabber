@@ -5271,6 +5271,79 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I tap another chat on the widget
 - **Then:** "Finish the report first" shows briefly, and the report, the chat and the words in both stay
 
+### User Story 1761:
+
+- **Summary:** Unread chats with Larry, on my watch face
+- **Status:** built in ce7980413; the count and its words host-tested (WatchGlanceTests); its faces seen in the watch simulator's gallery; not yet seen on a watch face
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-lv6d (Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)")
+
+#### Use Case:
+- **As** Igor, glancing at my watch
+- **I want** to see how many chats have a reply I haven't read
+- **so that** I know Larry answered without opening anything
+
+#### Acceptance Criteria:
+- **Scenario:** A count on the face
+- **Given:** the *Unread* complication on my face, and Larry replied in two chats I haven't opened
+- **When:** I look at my watch
+- **Then:** it shows 2; in the wide spot, "2 unread chats" and how long ago it was counted; a dash before any count
+
+### User Story 2000:
+
+- **Summary:** A chat read on the phone or the laptop lowers the unread count on my watch face
+- **Status:** built in ce7980413; the push rule host-tested (WatchGlanceFeedTests); not yet seen on a phone and watch
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-lv6d (Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)"; reading on the watch left as it is: Larry, 2026-12-03)
+
+#### Use Case:
+- **As** Igor, glancing at my watch
+- **I want** a chat I read elsewhere to leave the count
+- **so that** the face never sends me to a reply I have seen
+
+#### Acceptance Criteria:
+- **Scenario:** Read elsewhere
+- **Given:** the face shows 2 and the iPhone is near
+- **When:** I read one of those chats on the phone or the laptop, and the iPhone's Grabber learns of it
+- **Then:** the face shows 1 within about a minute, or as soon as Apple's limit on face updates allows, and the
+  decisions count beside it keeps its own time
+
+### User Story 2001:
+
+- **Summary:** A late, older chat read never leaves an old unread count
+- **Status:** built in ce7980413; the read order and the face host-tested together (ChatReadClockTests, WatchGlanceFeedTests); since 20d561b11 a phone refresh overtaken by the watch's read still reads the decisions and goes on retrying (no host test); since 25aafc39c only a failure the phone's list shows stops an older read, one only the watch or the background check heard stopping nothing (ChatReadClockTests); the overlapping reads themselves not yet seen in the app
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-lv6d (Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)")
+
+#### Use Case:
+- **As** Igor, glancing at my watch
+- **I want** a slow, older read to change nothing
+- **so that** the number on the face is the newest one known
+
+#### Acceptance Criteria:
+- **Scenario:** A late older read
+- **Given:** the face shows 3, and the iPhone finds 3 again while a slower Chats read for the watch is still running
+- **When:** the slower read ends with 2
+- **Then:** the face ends at 3, and the watch is given the newer list
+
+### User Story 2002:
+
+- **Summary:** Tapping the unread count opens Chats
+- **Status:** built in ce7980413; its link host-tested (WatchGlanceTests); the tap not yet seen on a watch
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-lv6d (Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)")
+
+#### Use Case:
+- **As** Igor, with a reply waiting
+- **I want** the unread count to open Chats directly
+- **so that** I am one tap from the reply
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping it
+- **Given:** the complication on my face
+- **When:** I tap it
+- **Then:** the watch opens Chats directly
+
 ---
 
 ### User Story 1762:

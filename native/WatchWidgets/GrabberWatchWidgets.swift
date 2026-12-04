@@ -1,4 +1,4 @@
-//  Stories 1755–1757 (spec 2026-12-02-watch-app-design.md, *Complications*): Grabber's watch-face complications. They
+//  Stories 1755–1761 (spec 2026-12-02-watch-app-design.md, *Complications*): Grabber's watch-face complications. They
 //  can't reach the Cockpit: they show the count the watch app last kept in the App Group (pushed by the iPhone or read
 //  by the watch), and a tap opens the app directly where it points.
 
@@ -10,13 +10,17 @@ import WidgetKit
 struct GrabberWatchWidgets: WidgetBundle {
   var body: some Widget {
     DecisionsComplication()
+    UnreadComplication()
     NewChatComplication()
   }
 }
 
-/// The decisions waiting (story 1755): a tap opens *Decisions*.
-struct DecisionsComplication: Widget {
-  static let kind = "watch-decisions"
+/// A count (stories 1755, 1761): the decisions waiting, a tap opening *Decisions*; the unread chats, a tap opening
+/// Chats.
+enum CountComplication {
+  static func kind(_ count: WatchGlance.Kind) -> String {
+    count == .decisions ? "watch-decisions" : "watch-\(count.rawValue)"
+  }
 
   struct Entry: TimelineEntry {
     let date: Date
@@ -24,10 +28,12 @@ struct DecisionsComplication: Widget {
   }
 
   struct Provider: TimelineProvider {
-    private var kept: WatchGlance? { WatchGlance.read(from: UserDefaults(suiteName: WatchGlance.appGroup)) }
+    let count: WatchGlance.Kind
+
+    private var kept: WatchGlance? { WatchGlance.read(count, from: UserDefaults(suiteName: WatchGlance.appGroup)) }
 
     func placeholder(in context: Context) -> Entry {
-      Entry(date: Date(), glance: WatchGlance(decisions: 2, countedAt: Date()))
+      Entry(date: Date(), glance: WatchGlance(count, count: 2, countedAt: Date()))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
@@ -42,20 +48,34 @@ struct DecisionsComplication: Widget {
 
   struct EntryView: View {
     @Environment(\.widgetFamily) private var family
+    let count: WatchGlance.Kind
     let entry: Entry
 
     var body: some View {
-      DecisionsFace(glance: entry.glance, family: family)
-        .widgetURL(WatchLink.decisions.url).containerBackground(.clear, for: .widget)
+      CountFace(kind: count, glance: entry.glance, family: family)
+        .widgetURL((count == .decisions ? WatchLink.decisions : WatchLink.chats).url)
+        .containerBackground(.clear, for: .widget)
     }
   }
 
-  var body: some WidgetConfiguration {
-    StaticConfiguration(kind: Self.kind, provider: Provider()) { EntryView(entry: $0) }
-      .configurationDisplayName("Decisions")
-      .description("How many decisions wait for you in the Inbox.")
-      .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  static func configuration(_ count: WatchGlance.Kind) -> some WidgetConfiguration {
+    StaticConfiguration(kind: kind(count), provider: Provider(count: count)) {
+      EntryView(count: count, entry: $0)
+    }
+    .configurationDisplayName(count == .decisions ? "Decisions" : "Unread")
+    .description(
+      count == .decisions
+        ? "How many decisions wait for you in the Inbox." : "How many chats have a reply you haven't read.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
   }
+}
+
+struct DecisionsComplication: Widget {
+  var body: some WidgetConfiguration { CountComplication.configuration(.decisions) }
+}
+
+struct UnreadComplication: Widget {
+  var body: some WidgetConfiguration { CountComplication.configuration(.unread) }
 }
 
 /// *New chat* (story 1756): a tap opens the new-chat input, dictation first.
@@ -93,15 +113,21 @@ struct NewChatComplication: Widget {
   #Preview("Decisions, round", as: .accessoryCircular) {
     DecisionsComplication()
   } timeline: {
-    DecisionsComplication.Entry(date: .now, glance: WatchGlance(decisions: 3, countedAt: .now))
-    DecisionsComplication.Entry(date: .now, glance: WatchGlance(decisions: 0, countedAt: .now))
-    DecisionsComplication.Entry(date: .now, glance: nil)
+    CountComplication.Entry(date: .now, glance: WatchGlance(decisions: 3, countedAt: .now))
+    CountComplication.Entry(date: .now, glance: WatchGlance(decisions: 0, countedAt: .now))
+    CountComplication.Entry(date: .now, glance: nil)
+  }
+
+  #Preview("Unread, round", as: .accessoryCircular) {
+    UnreadComplication()
+  } timeline: {
+    CountComplication.Entry(date: .now, glance: WatchGlance(.unread, count: 2, countedAt: .now))
   }
 
   #Preview("Decisions, wide", as: .accessoryRectangular) {
     DecisionsComplication()
   } timeline: {
-    DecisionsComplication.Entry(date: .now, glance: WatchGlance(decisions: 3, countedAt: .now.addingTimeInterval(-300)))
+    CountComplication.Entry(date: .now, glance: WatchGlance(decisions: 3, countedAt: .now.addingTimeInterval(-300)))
   }
 
   #Preview("New chat", as: .accessoryCircular) {

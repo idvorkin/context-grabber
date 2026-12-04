@@ -822,6 +822,11 @@ began earlier never replaces a newer one, with its answer or its problem. When a
 decisions, the phone's decision alert and the watch can use that list. The time a list or a count was read is when its
 last full read began. Answering a decision keeps that time and discards any decisions read already on its way, including
 its problem if it fails. Marking a chat read keeps the chat list's time and lets an in-flight chat list read land.
+A chat list read for the watch takes its turn among the phone's own (bead context-grabber-lv6d). When it lands, it
+updates the phone's list and clears the list's problem, and raises no notification. When a newer list already shows, the
+watch gets that one; when a newer read whose problem the phone's list shows failed, it gets nothing. A failure only the
+watch or the background check heard stops nothing: an older read still lands, as the newest list anyone has. A phone refresh that a newer read overtook still reads
+the decisions, and a retry that was overtaken goes on until a newer read lands.
 
 While the app is open and a message waits after a send that did not get through (the Cockpit away, or answering
 with a server error), it is tried again on its own: after 30 seconds,

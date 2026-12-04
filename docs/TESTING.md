@@ -129,8 +129,8 @@ same tests pass on Linux, but only the Mac's run says the app is right. Left out
 
 - **Host.** `just test` runs `WatchRelayKitTests` for the relay envelope, row metadata and order, a thread's
   last messages (which show, who wrote them, where long ones are cut), a reply's states and
-  its id on *Retry*, a new chat's states, its id on *Retry* and when it holds *New chat* off, an ask's option order and marks, which ask read or answer lands, an alert's ask id, the complications' count
-  (the newest wins, a dash before any) and links, and routing with scripted transports. The package's Linux rung also runs those tests.
+  its id on *Retry*, a new chat's states, its id on *Retry* and when it holds *New chat* off, an ask's option order and marks, which ask read or answer lands, an alert's ask id, the complications' counts
+  (the newest of each wins, a dash before any), their order with the phone's overlapping reads, and links, and routing with scripted transports. The package's Linux rung also runs those tests.
 - **Simulator.** On the Mac, check the Chats, thread, reply, new chat and Decisions layouts in their fixture previews and launch `GrabberWatch` on a watchOS
   simulator in a build lane to check the screen and its no-iPhone state. A Debug `GrabberWatch` launched with
   `GRABBER_WATCH_GALLERY=1` shows the complications' faces (all but the corner) to screenshot: the command line can't
@@ -142,7 +142,7 @@ same tests pass on Linux, but only the Mac's run says the app is right. Left out
   iPhone, deleted there, out of reach, and *Retry* posting once), a new chat (opening once made, waiting on the iPhone, deleted there, out of reach, landing with
   another screen open, and *Retry* making one thread), failure (the line in sight, with a hung Cockpit named as the Cockpit) and
   reconnect with a thread, *Decisions* or an ask open, answering a decision (done, refused, answered elsewhere, changed, unconfirmed, out of reach), a mirrored
-  "New decision" alert's tap, the complications on a real face (the iPhone's count push, the watch's own read, and each
+  "New decision" alert's tap, the complications on a real face (the iPhone's push of both counts, the watch's own reads, and each
   tap's landing), and to verify installation from `/builds`. The current build lanes cannot exercise
   a paired iOS and watchOS simulator run (bead `context-grabber-16dt`).
 

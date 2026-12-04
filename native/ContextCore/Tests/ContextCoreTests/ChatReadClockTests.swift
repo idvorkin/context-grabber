@@ -94,4 +94,35 @@ final class ChatReadClockTests: XCTestCase {
     clock.landed(clock.start(at: at(30)))
     XCTAssertEqual(clock.readAt, at(30))
   }
+
+  // Story 2001: the watch's Chats read takes its turn among the phone's.
+  func testAFinishedReadLandsUsesTheNewerListOrComesToNothing() {
+    var clock = ChatReadClock()
+    let older = clock.start(at: at(10))
+    let newer = clock.start(at: at(20))
+    XCTAssertEqual(clock.finish(newer), .lands)
+    XCTAssertEqual(clock.finish(older), .useShown)
+    XCTAssertEqual(clock.readAt, at(20))
+    let overtaken = clock.start(at: at(30))
+    let failed = clock.start(at: at(40))
+    XCTAssertTrue(clock.mayShow(failed), "the newest read may show its problem")
+    XCTAssertEqual(clock.finish(overtaken), .nothing)
+    XCTAssertEqual(clock.readAt, at(20))
+  }
+
+  // Story 2001: a newer failure the phone shows overtakes an older read; one only the watch or the background heard
+  // moves nothing, so the phone's older read still lands its list.
+  func testOnlyAFailureThePhoneShowsOvertakesAnOlderRead() {
+    var clock = ChatReadClock()
+    let phone = clock.start(at: at(10))
+    _ = clock.start(at: at(20))
+    XCTAssertEqual(clock.finish(phone), .lands, "the phone's list lands, never left empty")
+    XCTAssertEqual(clock.readAt, at(10))
+    let older = clock.start(at: at(30))
+    let newer = clock.start(at: at(40))
+    XCTAssertTrue(clock.mayShow(newer), "the phone shows the newer read's problem")
+    XCTAssertEqual(clock.finish(older), .nothing, "the older list never lands over a problem on screen")
+    XCTAssertEqual(clock.readAt, at(10))
+  }
+
 }

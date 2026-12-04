@@ -18,7 +18,8 @@ hands it whatever it needs.
 - Reply to a thread by speaking (the watch's own dictation) or with a quick reply.
 - Start a new chat with Larry by speaking its first message (Igor, 2026-12-02, through Larry: "a New chat button").
 - See the open Inbox asks and answer one with one tap on an option, the recommended one first.
-- Watch-face complications (Igor, 2026-12-02: "All but (d)"): the decisions waiting, and *New chat* one tap away.
+- Watch-face complications (Igor, 2026-12-02: "All but (d)"): the decisions waiting, the unread chats, and *New chat*
+  one tap away.
 - Arrive with every Grabber install, with the same build number as the phone app.
 
 ## Non-goals
@@ -91,27 +92,35 @@ next tap. Any failed read offers *Retry*. An answer the iPhone can't send in the
 
 The watch can't copy text, so an error it shows can be copied from Grabber on the iPhone when the iPhone was reached.
 
-**Complications.** Igor can put two Grabber complications on a watch face, or find them in the Smart Stack:
+**Complications.** Igor can put three Grabber complications on a watch face, or find them in the Smart Stack:
 
 - *Decisions* shows how many decisions are waiting: a number in the round and corner spots, "3 decisions" in a line
   of text, and in the wide spot the number with "decisions waiting" and how long ago it was counted. With none
   waiting it shows 0 (a check mark in the round spot). Before Grabber has ever counted, it shows a dash, never a
   made-up 0; while the iPhone is offline or has no Cockpit address, the last count stays. Tapping it opens
   *Decisions* on the watch, directly, closing any open input.
+- *Unread* shows how many chats have a reply from Larry (or a skill) that Igor hasn't read: a number in the round
+  and corner spots, "2 unread chats" in a line of text, and in the wide spot the number with "unread chats" and how
+  long ago it was counted. With none it shows 0 (a check mark in the round spot), and a dash before Grabber has ever
+  counted. A chat counts once however many replies wait in it, as the iPhone's badge counts it. Tapping it opens
+  Chats on the watch, directly.
 - *New chat* shows a compose mark (and "New chat" in a line of text). Tapping it opens the new-chat input directly,
   dictation first, with no screen between; what Igor says then starts a chat as *A new chat* above. While an earlier
   chat is starting or couldn't send, the tap opens Chats, which shows that chat and its *Retry*.
 
-The count stays current without Igor opening anything: whenever the iPhone's Grabber learns the decisions changed
-(an ask arrives, one is answered on the phone, the laptop or the watch), it tells the watch, and the face updates
-within about a minute. The watch's own reads update it too. Apple limits how often a face may change, so a count can
+The counts stay current without Igor opening anything: whenever the iPhone's Grabber learns the decisions or the unread
+chats changed (an ask arrives or is answered, a reply arrives, a chat is read on the phone or the laptop),
+it tells the watch, and the face updates within about a minute. The watch's own reads update them too: its
+*Decisions* the decisions count, its Chats the unread count. Each count keeps its own time: a fresh unread count never
+makes an old decisions count look new. Apple limits how often a face may change, so a count can
 lag on a busy day; it never claims to be newer than it is, as the wide spot says when it was counted.
 
 A slow read that began before a newer count never leaves the face wrong, and never stops the next current count from
 reaching it. The iPhone tells the watch when the count changes, and when the watch app, a complication or the
 connection to the watch becomes available. An older read never gives the watch its own count
-([Chat](2026-10-25-native-chat-design.md), *How old a list is*). The time on the face is when the decisions were last
-read whole: answering one changes the number, not that time.
+([Chat](2026-10-25-native-chat-design.md), *How old a list is*). The unread chats follow the same rule, the
+watch's own Chats read included. The time on the face is when that count was last read whole: answering a decision or
+reading a chat changes the number, not that time.
 
 **Notifications.** When the iPhone gets a "New decision" alert and Igor isn't using it, the watch shows the alert, as
 iOS mirrors it. Tapping it opens that ask on the watch, directly, with no other screen first.
@@ -173,6 +182,8 @@ and to fall back to the iPhone when it isn't.
   Igor, and opens it on the watch if he is still on Chats; *Retry* after a lost answer never makes a second thread.
 - The *Decisions* complication shows the number of waiting decisions the iPhone last knew, within about a minute of
   it changing, and a dash before any count; tapping it opens *Decisions* with no screen between.
+- The *Unread* complication shows how many chats have a reply Igor hasn't read, as the iPhone last knew, and opens
+  Chats with no screen between.
 - The *New chat* complication opens the new-chat input with no screen between.
 - An ask answered on the watch is answered on the iPhone and in the Cockpit, and leaves both lists.
 - With neither way to the Cockpit, the watch shows its last list and the line naming what it can't reach. A reply made then shows "Couldn't send" with *Retry*, and an answer made then says it couldn't send.
@@ -186,4 +197,4 @@ and to fall back to the iPhone when it isn't.
 
 ## Stories
 
-[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749), [1755–1760](../../stories/02-larry.md#user-story-1755) and [1775–1780](../../stories/02-larry.md#user-story-1775), [1791–1793](../../stories/02-larry.md#user-story-1791) in *Feeding Larry*.
+[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749), [1755–1761](../../stories/02-larry.md#user-story-1755), [1775–1780](../../stories/02-larry.md#user-story-1775), [1791–1793](../../stories/02-larry.md#user-story-1791) and [2000–2002](../../stories/02-larry.md#user-story-2000) in *Feeding Larry*.

@@ -37,6 +37,23 @@ public struct ChatReadClock: Equatable, Sendable {
   /// This read's list is what shows now.
   public mutating func landed(_ ticket: Ticket) { shown = ticket }
 
+  /// What a full read that finished comes to.
+  public enum Outcome: Equatable, Sendable {
+    /// Its list is what shows now.
+    case lands
+    /// A newer read's list shows: whoever asked gets that one.
+    case useShown
+    /// Overtaken by a newer read that failed.
+    case nothing
+  }
+
+  /// A read that got its list: lands it unless a newer read came first.
+  public mutating func finish(_ ticket: Ticket) -> Outcome {
+    guard mayShow(ticket) else { return hasNewer(than: ticket) ? .useShown : .nothing }
+    landed(ticket)
+    return .lands
+  }
+
   /// A change made here that a read already on its way can't have seen. The time stays.
   public mutating func changed() { overtaken = order.started }
 

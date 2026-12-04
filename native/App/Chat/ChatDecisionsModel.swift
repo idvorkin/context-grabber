@@ -36,7 +36,7 @@ final class ChatDecisionsModel: ObservableObject {
   let cockpit: String
   private var readFailing = false
   /// When `asks` was last read whole; a verb here changes the asks, not this. Nil while `asks` is no count: before a
-  /// first read, offline or with no address (stories 1758, 1792).
+  /// first read, offline or with no address (stories 1758, 1778, 1792).
   var countedAt: Date? { clock.readAt }
   /// The reads' order; a read that began before a verb here is dropped, so it can't bring back an ask the verb has just
   /// taken away (#911 review).
