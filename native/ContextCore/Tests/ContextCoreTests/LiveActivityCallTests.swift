@@ -106,22 +106,30 @@ final class LiveActivityCallTests: XCTestCase {
 
   // MARK: Hang up on the card
 
-  func testHangUpActsOnlyOnTheCallItWasMadeFor() {
-    let live = LiveActivityCall(id: "call-1", name: "Larry", phase: .live(since: 1))
-    XCTAssertTrue(LiveActivityCall.hangUp(card: "call-1", current: live))
-    let calling = LiveActivityCall(id: "call-1", name: "Larry", phase: .calling)
-    XCTAssertTrue(LiveActivityCall.hangUp(card: "call-1", current: calling), "cancels a call not yet answered")
+  /// How many times Hang up ran the call's stop for `card` against `current`, and whether it said it acted.
+  private func stops(card: String?, current: LiveActivityCall?) -> (acted: Bool, count: Int) {
+    var count = 0
+    let acted = LiveActivityCall.hangUp(card: card, current: current) { count += 1 }
+    return (acted, count)
   }
 
-  func testHangUpOnAStaleCardDoesNothing() {
-    XCTAssertFalse(LiveActivityCall.hangUp(card: "call-1", current: nil), "no call at all")
-    XCTAssertFalse(LiveActivityCall.hangUp(card: nil, current: nil), "the app launched by the tap, nothing known")
+  func testHangUpStopsOnlyTheCallItWasMadeForOnce() {
+    let live = LiveActivityCall(id: "call-1", name: "Larry", phase: .live(since: 1))
+    XCTAssertTrue(stops(card: "call-1", current: live) == (true, 1))
+    let calling = LiveActivityCall(id: "call-1", name: "Larry", phase: .calling)
+    XCTAssertTrue(stops(card: "call-1", current: calling) == (true, 1), "cancels a call not yet answered")
+  }
+
+  func testHangUpOnAStaleCardNeverStops() {
+    XCTAssertTrue(stops(card: "call-1", current: nil) == (false, 0), "no call at all")
+    XCTAssertTrue(stops(card: nil, current: nil) == (false, 0), "the app launched by the tap, nothing known")
     let ended = LiveActivityCall(id: "call-1", name: "Larry", phase: .ended(seconds: 9))
-    XCTAssertFalse(LiveActivityCall.hangUp(card: "call-1", current: ended), "the call already ended")
+    XCTAssertTrue(stops(card: "call-1", current: ended) == (false, 0), "the call already ended")
     let later = LiveActivityCall(id: "call-2", name: "Larry", phase: .live(since: 1))
-    XCTAssertFalse(LiveActivityCall.hangUp(card: "call-1", current: later), "a later call is never hung up")
+    XCTAssertTrue(stops(card: "call-1", current: later) == (false, 0), "a later call is never hung up")
     for gone in [LiveActivityCall.Phase.failed, .cancelled] {
-      XCTAssertFalse(LiveActivityCall.hangUp(card: "call-1", current: .init(id: "call-1", name: "L", phase: gone)))
+      let call = LiveActivityCall(id: "call-1", name: "L", phase: gone)
+      XCTAssertTrue(stops(card: "call-1", current: call) == (false, 0), "\(gone)")
     }
   }
 
@@ -130,7 +138,7 @@ final class LiveActivityCallTests: XCTestCase {
     tracker.update(snap(.connecting), now: 100, newID: newID)
     tracker.update(snap(.live), now: 101, newID: newID)
     let redialing = tracker.update(snap(.ended, redialing: true), now: 150, newID: newID)
-    XCTAssertTrue(LiveActivityCall.hangUp(card: "call-1", current: redialing))
+    XCTAssertTrue(stops(card: "call-1", current: redialing) == (true, 1))
   }
 
   // MARK: who has the card
@@ -166,15 +174,12 @@ final class LiveActivityCallTests: XCTestCase {
       LiveActivityPlan.plan(screen: breathing(), call: nil), LiveActivityPlan(lock: .screen, island: .screen))
   }
 
-  func testAHangUpDuringATimerLeavesTheTimersCardAsItWas() {
+  func testAHangUpDuringATimerGivesTheTimerItsCardBack() {
     var tracker = LiveActivityCallTracker()
     tracker.update(snap(.connecting), now: 100, newID: newID)
     tracker.update(snap(.live), now: 101, newID: newID)
-    let screen = timer()
-    let card = tracker.call?.id
-    XCTAssertTrue(LiveActivityCall.hangUp(card: card, current: tracker.call))
+    XCTAssertTrue(stops(card: tracker.call?.id, current: tracker.call) == (true, 1))
     let ended = tracker.update(snap(.ended, reason: CallProtocol.stopped), now: 160, newID: newID)
-    XCTAssertEqual(LiveActivityPlan.plan(screen: screen, call: ended), LiveActivityPlan(lock: .screen, island: .screen))
-    XCTAssertEqual(screen, timer(), "the timer's content is untouched")
+    XCTAssertEqual(LiveActivityPlan.plan(screen: timer(), call: ended), LiveActivityPlan(lock: .screen, island: .screen))
   }
 }

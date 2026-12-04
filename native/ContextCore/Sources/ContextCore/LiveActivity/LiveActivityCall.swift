@@ -1,7 +1,7 @@
 //  Stories 1801–1807 (bead context-grabber-pdf5): the call on the app's one Live Activity. `LiveActivityCallTracker`
 //  turns the call's snapshots into what the card says (calling, live, ended, failed), keeping one call through a
 //  handoff redial; `LiveActivityPlan` says who has the lock screen and who the island when a timer or breathing has
-//  the card too; `LiveActivityCall.hangUp` says whether the card's Hang up may end the call going now.
+//  the card too; `LiveActivityCall.hangUp` ends the call going now from the card's Hang up, and only that call.
 
 import Foundation
 
@@ -83,11 +83,14 @@ public struct LiveActivityCall: Equatable, Sendable {
       ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%d:%02d", s / 60, s % 60)
   }
 
-  /// Hang up on the card: only the call the card was made for, and only while it is going. A card left over from an
-  /// ended call, or tapped as a later call runs, does nothing.
-  public static func hangUp(card: String?, current: LiveActivityCall?) -> Bool {
-    guard let card, let current else { return false }
-    return current.id == card && current.going
+  /// Hang up on the card: `stop` (the call's own, and nothing else) runs once, only for the call the card was made
+  /// for and only while it is going. A card left over from an ended call, or tapped as a later call runs, does
+  /// nothing. Returns whether it acted.
+  @discardableResult
+  public static func hangUp(card: String?, current: LiveActivityCall?, stop: () -> Void) -> Bool {
+    guard let card, let current, current.id == card, current.going else { return false }
+    stop()
+    return true
   }
 }
 

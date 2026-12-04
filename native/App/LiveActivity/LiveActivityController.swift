@@ -90,7 +90,8 @@ final class LiveActivityController {
     let state = GrabberActivityAttributes.ContentState(
       title: content.title, subtitle: content.subtitle, compactLabel: content.compactLabel,
       accent: content.accent.rawValue, endsAt: endsAt, stepSeconds: content.stepSeconds,
-      secondsLeft: content.secondsLeft, paused: content.paused, finished: content.finished)
+      secondsLeft: content.secondsLeft, paused: content.paused, finished: content.finished,
+      screenKind: kind.rawValue)
     // A running card goes stale a minute after its step should have ended: the app has stopped moving it.
     let staleAt = content.paused || content.finished ? nil : endsAt.addingTimeInterval(60)
     let fields: [String: Any] = [
@@ -114,17 +115,7 @@ final class LiveActivityController {
       return
     }
     if content.finished {
-      self.kind = nil
-      finishedKind = kind
-      enqueue {
-        guard let activity = self.activity else { return }
-        self.activity = nil
-        self.finishedActivity = activity
-        await activity.end(
-          ActivityContent(state: state, staleDate: nil),
-          dismissalPolicy: .after(Date().addingTimeInterval(Self.finishedFor)))
-        self.log.event("live_activity", fields.merging(["action": "end", "reason": "finished", "ok": true]) { $1 })
-      }
+      endFinished(state, kind: kind, fields: fields)
       return
     }
     enqueue {
@@ -135,6 +126,23 @@ final class LiveActivityController {
       var event = fields.merging(["action": "update", "ok": live]) { $1 }
       if !live { event["message"] = "activity is \(activity.activityState)" }
       self.log.event("live_activity", event)
+    }
+  }
+
+  /// The finish: the card says so and stays on the lock screen a few minutes more.
+  private func endFinished(
+    _ state: GrabberActivityAttributes.ContentState, kind: LiveActivityKind, fields: [String: Any]
+  ) {
+    self.kind = nil
+    finishedKind = kind
+    enqueue {
+      guard let activity = self.activity else { return }
+      self.activity = nil
+      self.finishedActivity = activity
+      await activity.end(
+        ActivityContent(state: state, staleDate: nil),
+        dismissalPolicy: .after(Date().addingTimeInterval(Self.finishedFor)))
+      self.log.event("live_activity", fields.merging(["action": "end", "reason": "finished", "ok": true]) { $1 })
     }
   }
 
@@ -258,6 +266,11 @@ final class LiveActivityController {
       // The call is over and something still runs: its card as it is now.
       guard let screen else { return }
       lastKey = "\(screen.kind.rawValue)|\(screen.content.key)"
+      if screen.content.finished {
+        // It finished while the call had the card: its finish, as it would have had without the call.
+        if kind != nil { endFinished(screen.state, kind: screen.kind, fields: screen.fields) }
+        return
+      }
       push(screen.state, kind: screen.kind, staleAt: screen.staleAt, fields: screen.fields)
       return
     }
@@ -273,7 +286,7 @@ final class LiveActivityController {
     } else {
       state = GrabberActivityAttributes.ContentState(
         title: call.title, subtitle: call.detail, compactLabel: "", accent: "green", endsAt: Date(), stepSeconds: 0,
-        secondsLeft: 0, paused: false, finished: !call.going)
+        secondsLeft: 0, paused: false, finished: !call.going, screenKind: LiveActivityKind.call.rawValue)
     }
     state.call = part
     state.lockShowsCall = plan.lock == .call

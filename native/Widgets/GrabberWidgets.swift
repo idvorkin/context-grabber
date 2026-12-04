@@ -105,16 +105,16 @@ struct GrabberLiveActivity: Widget {
   // swiftlint:disable:next force_unwrapping
   private static let callLink = URL(string: AppLink.link(for: .callCard))!
 
-  private static func link(_ attributes: GrabberActivityAttributes) -> URL? {
-    attributes.kind == LiveActivityKind.gymTimer.rawValue ? timerLink : nil
+  private static func link(_ context: ActivityViewContext<GrabberActivityAttributes>) -> URL? {
+    (context.state.screenKind ?? context.attributes.kind) == LiveActivityKind.gymTimer.rawValue ? timerLink : nil
   }
 
   private static func lockLink(_ context: ActivityViewContext<GrabberActivityAttributes>) -> URL? {
-    context.state.lockShowsCall == true ? callLink : link(context.attributes)
+    context.state.lockShowsCall == true ? callLink : link(context)
   }
 
   private static func islandLink(_ context: ActivityViewContext<GrabberActivityAttributes>) -> URL? {
-    context.state.islandShowsCall == true ? callLink : link(context.attributes)
+    context.state.islandShowsCall == true ? callLink : link(context)
   }
 
   var body: some WidgetConfiguration {
@@ -161,7 +161,7 @@ struct GrabberLiveActivity: Widget {
           .foregroundStyle(Palette.of(s)).minimumScaleFactor(0.6)
       }
       .keylineTint(Palette.of(s))
-      .widgetURL(Self.link(context.attributes))
+      .widgetURL(Self.link(context))
     }
   }
 }

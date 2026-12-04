@@ -24,6 +24,8 @@ struct GrabberActivityAttributes: ActivityAttributes {
     var call: CallPart?
     var lockShowsCall: Bool?
     var islandShowsCall: Bool?
+    /// gymTimer / breathe / call: whose card this is now; the tap's link follows it. Optional, for an older card.
+    var screenKind: String?
   }
 
   /// The call as the card draws it (`LiveActivityCall`).
@@ -38,6 +40,6 @@ struct GrabberActivityAttributes: ActivityAttributes {
     var going: Bool
   }
 
-  /// gymTimer / breathe / call: what the card was first asked for (`ContentState` says what it shows now).
+  /// gymTimer / breathe / call: what the card was first asked for (`ContentState.screenKind` says whose it is now).
   var kind: String
 }

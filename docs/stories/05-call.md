@@ -1747,7 +1747,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1801:
 
 - **Summary:** A live call shows on the lock screen and in the island
-- **Status:** not implemented
+- **Status:** implemented in [ec70a35c](https://github.com/idvorkin/context-grabber/commit/ec70a35c) (bead context-grabber-pdf5); verified by `just test` (host), `LiveActivityCallTests` (calling, live, muted, the timer from the connection), the Mac build, the simulator build with the widget extension, and the smoke's call check in [e41bca29](https://github.com/idvorkin/context-grabber/commit/e41bca29) (the card came up calling and went live on the fake bridge); what the lock screen and the island look like is untested until the phone
 - **Issues:** bead context-grabber-pdf5 (carried from the React Native bead 3im; Larry for Igor, 2026-12-04)
 - **Spec:** [Native Live Activity](../superpowers/specs/2026-10-04-native-live-activity-design.md), *A call with Larry*
 
@@ -1769,7 +1769,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1802:
 
 - **Summary:** Hang up from the lock screen
-- **Status:** not implemented
+- **Status:** implemented in [ec70a35c](https://github.com/idvorkin/context-grabber/commit/ec70a35c) (bead context-grabber-pdf5); verified by `just test` (host), `LiveActivityCallTests` (Hang up runs the call's stop once for the card's own calling or live call, never for a stale card, an ended, failed or cancelled call or a later call, and reaches nothing but the call), the Mac build and the simulator build; Hang up from a locked phone is untested until the phone
 - **Issues:** bead context-grabber-pdf5 (carried from the React Native bead 3im; Larry for Igor, 2026-12-04)
 - **Spec:** [Native Live Activity](../superpowers/specs/2026-10-04-native-live-activity-design.md), *A call with Larry*
 
@@ -1789,7 +1789,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1803:
 
 - **Summary:** A tap on the call's card opens the call screen
-- **Status:** not implemented
+- **Status:** implemented in [ec70a35c](https://github.com/idvorkin/context-grabber/commit/ec70a35c) (bead context-grabber-pdf5); verified by `just test` (host), `CallCardLinkTests` (the `callcard` link opens the call screen and never dials), the Mac build and the simulator build; the tap on the card itself is untested until the phone
 - **Issues:** bead context-grabber-pdf5 (carried from the React Native bead 3im; Larry for Igor, 2026-12-04)
 - **Spec:** [Native Live Activity](../superpowers/specs/2026-10-04-native-live-activity-design.md), *A call with Larry*
 
@@ -1809,7 +1809,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1804:
 
 - **Summary:** A Gym Timer counting during a call keeps the lock screen; the call is in the island
-- **Status:** not implemented
+- **Status:** implemented in [ec70a35c](https://github.com/idvorkin/context-grabber/commit/ec70a35c) (bead context-grabber-pdf5); verified by `just test` (host), `LiveActivityCallTests` (a counting timer keeps the lock screen and the call has the island; a timer that stops gives the call the card), the Mac build and the simulator build; the lock screen, the island and a tap with the timer counting are untested until the phone
 - **Issues:** bead context-grabber-pdf5 (carried from the React Native bead 3im; Larry for Igor, 2026-12-04)
 - **Spec:** [Native Live Activity](../superpowers/specs/2026-10-04-native-live-activity-design.md), *A call with Larry*
 
@@ -1829,7 +1829,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1805:
 
 - **Summary:** Breathing gives way to a call, and comes back after it
-- **Status:** not implemented
+- **Status:** implemented in [ec70a35c](https://github.com/idvorkin/context-grabber/commit/ec70a35c) (bead context-grabber-pdf5); verified by `just test` (host), `LiveActivityCallTests` (breathing gives way to the call and has the card back after), the Mac build and the simulator build; the lock screen and the island are untested until the phone
 - **Issues:** bead context-grabber-pdf5 (carried from the React Native bead 3im; Larry for Igor, 2026-12-04)
 - **Spec:** [Native Live Activity](../superpowers/specs/2026-10-04-native-live-activity-design.md), *A call with Larry*
 
@@ -1849,7 +1849,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1806:
 
 - **Summary:** The call's card says it ended, then goes
-- **Status:** not implemented
+- **Status:** implemented in [ec70a35c](https://github.com/idvorkin/context-grabber/commit/ec70a35c) (bead context-grabber-pdf5); verified by `just test` (host), `LiveActivityCallTests` (*Call ended · 12:34* for a few seconds, then gone; a redial keeps the card and its timer), the Mac build, the simulator build, and the smoke's call check in [e41bca29](https://github.com/idvorkin/context-grabber/commit/e41bca29) (the card ended with the call); the lock screen is untested until the phone
 - **Issues:** bead context-grabber-pdf5 (carried from the React Native bead 3im; Larry for Igor, 2026-12-04)
 - **Spec:** [Native Live Activity](../superpowers/specs/2026-10-04-native-live-activity-design.md), *A call with Larry*
 
@@ -1869,7 +1869,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1807:
 
 - **Summary:** A call that never connects leaves no *Calling…* card behind
-- **Status:** not implemented
+- **Status:** implemented in [ec70a35c](https://github.com/idvorkin/context-grabber/commit/ec70a35c) (bead context-grabber-pdf5); verified by `just test` (host), `LiveActivityCallTests` (a refused, unanswered or cancelled call leaves no *Calling…* card), the Mac build, the simulator build, and the smoke's call check in [e41bca29](https://github.com/idvorkin/context-grabber/commit/e41bca29) (a run against a wrong server showed start:calling then end:failed); the lock screen is untested until the phone
 - **Issues:** bead context-grabber-pdf5 (Larry for Igor, 2026-12-04: never a stuck *Calling…* card)
 - **Spec:** [Native Live Activity](../superpowers/specs/2026-10-04-native-live-activity-design.md), *A call with Larry*
 

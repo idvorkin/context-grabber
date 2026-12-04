@@ -245,9 +245,9 @@ final class CallModel: ObservableObject {
   /// is calling or live; a stale card's tap does nothing. Never the timer or breathing.
   @discardableResult
   func hangUpFromCard(_ id: String) -> Bool {
-    let acts = LiveActivityCall.hangUp(card: id, current: card.call)
-    log.event("ui", ["action": "hang_up", "from": "live_activity", "acted": acts, "state": snapshot.state.rawValue])
-    if acts { session.stop() }
+    let state = snapshot.state.rawValue
+    let acts = LiveActivityCall.hangUp(card: id, current: card.call) { session.stop() }
+    log.event("ui", ["action": "hang_up", "from": "live_activity", "acted": acts, "state": state])
     return acts
   }
 
