@@ -551,6 +551,25 @@ resume_check() {  # $1: resume or refuse, $2: port
   wait "$RESUME_BRIDGE" 2>/dev/null || true
   RESUME_BRIDGE=
 }
+# Stories 1814, 1817, 1818 (bead context-grabber-6rkw): with *Use the iPhone's call screen* on, the call is reported to
+# CallKit (or, refused, goes on as an ordinary call), connects and hangs up as before, and puts up no call card of the
+# app's. How the iPhone draws it, End and Mute there, and a phone call's hold are the phone's (TESTING.md).
+SIMCTL_CHILD_GRABBER_CALL="ws://localhost:$PORT" SIMCTL_CHILD_GRABBER_CALL_AUDIO=synthetic \
+  SIMCTL_CHILD_GRABBER_CALL_IPHONE_SCREEN=1 relaunch
+wait_js 'any(.[]; .type=="call_ended" and .reason=="stopped")' 60 || echo "      (timed out waiting for the hang-up)"
+sleep 2
+f=$(this_log)
+iphone=$(jq -sr '[.[] | select(.type=="call_iphone") | "\(.action):\(.ok // "")"] | join(",")' "$f")
+cards=$(jq -sr '[.[] | select(.type=="live_activity" and .kind=="call")] | length' "$f")
+live=$(jq -sr '[.[] | select(.type=="call_ready")] | length' "$f")
+if [[ "$iphone" == start:* ]] && [ "$cards" = "0" ] && [ "$live" -ge 1 ]; then
+  ok "iPhone call screen: the call went through CallKit ($iphone), connected, hung up, no call card of the app's"
+else
+  bad "iPhone call screen: call_iphone '$iphone', call cards $cards, ready $live"
+fi
+# The switch is kept in the app's database: turned off again for the checks after this one.
+SIMCTL_CHILD_GRABBER_CALL_IPHONE_SCREEN=0 relaunch
+
 resume_check resume $((PORT + 2))
 resume_check refuse $((PORT + 3))
 

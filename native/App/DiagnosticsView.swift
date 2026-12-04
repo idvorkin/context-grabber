@@ -573,6 +573,9 @@ private struct HomeSettingsView: View {
         DailyPushSection(push: model.dailyPush)
         // Stories 1088-1089: Live heart rate on calls, iPhone only, off by default.
         LiveHeartRateSettingsSection(live: model.call.liveHeartRate)
+        #if !targetEnvironment(macCatalyst)
+          PhoneCallScreenSettingsSection(screen: model.call.phoneScreen)
+        #endif
         // Story 1339: Boards from the Cockpit (beta), off by default.
         WhiteboardCockpitSettingsSection()
         Section("Build") {
