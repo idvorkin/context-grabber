@@ -1,55 +1,6 @@
 {
  "reservations": [
   {
-   "id": 1781,
-   "journey": "02-larry.md",
-   "branch": "native/larry-widget",
-   "at": 1796308660.9202502,
-   "until": "2026-12-04T14:37:40Z"
-  },
-  {
-   "id": 1782,
-   "journey": "02-larry.md",
-   "branch": "native/larry-widget",
-   "at": 1796308660.9202502,
-   "until": "2026-12-04T14:37:40Z"
-  },
-  {
-   "id": 1783,
-   "journey": "02-larry.md",
-   "branch": "native/larry-widget",
-   "at": 1796308660.9202502,
-   "until": "2026-12-04T14:37:40Z"
-  },
-  {
-   "id": 1784,
-   "journey": "02-larry.md",
-   "branch": "native/larry-widget",
-   "at": 1796308660.9202502,
-   "until": "2026-12-04T14:37:40Z"
-  },
-  {
-   "id": 1785,
-   "journey": "02-larry.md",
-   "branch": "native/larry-widget",
-   "at": 1796308660.9202502,
-   "until": "2026-12-04T14:37:40Z"
-  },
-  {
-   "id": 1786,
-   "journey": "02-larry.md",
-   "branch": "native/larry-widget",
-   "at": 1796308660.9202502,
-   "until": "2026-12-04T14:37:40Z"
-  },
-  {
-   "id": 1787,
-   "journey": "02-larry.md",
-   "branch": "native/larry-widget",
-   "at": 1796308660.9202502,
-   "until": "2026-12-04T14:37:40Z"
-  },
-  {
    "id": 1788,
    "journey": "02-larry.md",
    "branch": "native/share-ready-1620",
@@ -323,34 +274,6 @@
    "until": "2026-12-04T18:26:48Z"
   },
   {
-   "id": 2011,
-   "journey": "02-larry.md",
-   "branch": "native/larry-widget-ids",
-   "at": 1796322457.857721,
-   "until": "2026-12-04T18:27:37Z"
-  },
-  {
-   "id": 2012,
-   "journey": "02-larry.md",
-   "branch": "native/larry-widget-ids",
-   "at": 1796322457.857721,
-   "until": "2026-12-04T18:27:37Z"
-  },
-  {
-   "id": 2013,
-   "journey": "02-larry.md",
-   "branch": "native/larry-widget-ids",
-   "at": 1796322457.857721,
-   "until": "2026-12-04T18:27:37Z"
-  },
-  {
-   "id": 2014,
-   "journey": "02-larry.md",
-   "branch": "native/larry-widget-ids",
-   "at": 1796322457.857721,
-   "until": "2026-12-04T18:27:37Z"
-  },
-  {
    "id": 2015,
    "journey": "02-larry.md",
    "branch": "?",
@@ -468,6 +391,13 @@
    "branch": "native/answer-bound-to-decision",
    "at": 1796352736.979656,
    "until": "2026-12-05T02:52:16Z"
+  },
+  {
+   "id": 1764,
+   "journey": "02-larry.md",
+   "branch": "?",
+   "at": 1796358479.771789,
+   "until": "2026-12-05T04:27:59Z"
   }
  ]
 }
