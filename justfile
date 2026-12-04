@@ -8,7 +8,7 @@ alias run := native-run-mac
 # Every host check (the native rungs 0 and 1, the whole tree's layout included). With BEAD set, a span in the bead's
 # trace (stories 1927-1929, scripts/native/span.py); without, just native-test as it is.
 test:
-    scripts/native/span.py "${BEAD:-}" test -- just native-test
+    if [ -n "${BEAD:-}" ]; then exec scripts/native/span.py "$BEAD" test -- just native-test; else exec just native-test; fi
 
 # The ladder, cheapest rung first, stopping at the first failure (docs/TESTING.md, story 683):
 # --dry-run prints the rungs and classes, --full runs the touched areas' suites, --all every UI test class.
@@ -378,7 +378,7 @@ testflight *args: native-project
 # the Cockpit's /builds as grabber-<sha>.ipa (OTA_HOST, OTA_DIR). --dry-run builds nothing; --check-ipa <ipa> only checks.
 [positional-arguments]
 ota *args:
-    scripts/native/span.py "${BEAD:-}" ota -- scripts/native/ota.sh "$@"
+    scripts/native/ota.sh "$@"
 
 # Runs just ota after each merge batch (merges, then 10 quiet minutes) and posts the build to Igor's Cockpit thread
 # (story 1029, docs/DEPLOYING.md). Runs in the foreground.
@@ -437,7 +437,7 @@ render-preview file *args:
 # Story 1511: the network install on Igor's paired devices (BugKit's deploy-all; --only ipad|phone), each install in the
 # deploys ledger, then the device's next session checked against it (docs/DEPLOYING.md). Agents install through this.
 deploy *args:
-    scripts/native/span.py "${BEAD:-}" deploy -- scripts/native/deploy.sh {{args}}
+    scripts/native/deploy.sh {{args}}
 
 # Story 1511: is the build each device last reported (its newest pulled session log) the one we last installed? MATCH,
 # MISMATCH (exit 1), NO SESSION YET or UNKNOWN per device. Run just pull-logs phone ipad first for the latest.

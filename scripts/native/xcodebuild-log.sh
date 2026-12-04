@@ -34,7 +34,7 @@ if [ -n "$sim_dest" ] && printf '%s\n' "$@" | grep -qxE 'test|test-without-build
 fi
 # Stories 1927-1929: with BEAD set and a collector, each build or test run is a span "xcodebuild <name>" in the bead's
 # trace, naming its simulator; the run itself is unchanged (span.py passes the output and exit code through).
-if [ -n "${BEAD:-}" ] && [ "${SPAN_XCODEBUILD_LOG:-}" != "$name" ]; then
+if [ -n "${BEAD:-}" ] && [ "${SPAN_XCODEBUILD_LOG:-}" != "$name" ] && [ -x "$(dirname "$0")/span.py" ]; then
   SPAN_XCODEBUILD_LOG=$name exec "$(dirname "$0")/span.py" "$BEAD" "xcodebuild $name" ${sim_dest:+"simulator=$sim_dest"} -- "$0" "$name" "$done" "$@"
 fi
 log=${NATIVE_LOG_DIR:-native/Build/logs}/$name.log  # tests keep theirs apart

@@ -77,7 +77,9 @@ ran() {  # <marker> <command…>: inside the slot's lock
   : >"$1"
   shift
   # Stories 1927-1929: with BEAD set and a collector, the slot's job is a span in the bead's trace (else plain exec).
-  exec "$(dirname "$self")/span.py" "${BEAD:-}" host-slot -- "$@"
+  span=$(dirname "$self")/span.py
+  [ -n "${BEAD:-}" ] && [ -x "$span" ] && exec "$span" "$BEAD" host-slot -- "$@"
+  exec "$@"
 }
 
 case ${1:-} in
