@@ -3,7 +3,9 @@
 //  (`_UILiquidLensView`, `UISDFElementView`, duration infinite, in quiet runs too), and on a busy Mac XCTest's
 //  "animations idle" notice sometimes never comes: each such step waits 60 s and logs "App animations complete
 //  notification not received". XCTest still waits for the app's event loop to idle; only the wait for animations goes.
-//  A test that checks where an animation ends waits for that element itself, never on idle.
+//  A test that checks where an animation ends waits for that element itself, never on idle. Only Grabber's own
+//  processes skip it (bead context-grabber-fg4h): the home screen, Safari and the rest keep the wait, since their
+//  animations end, and a step there (the widget gallery's search field) needs them done.
 //
 //  ponytail: private XCTest API. XCUIApplicationProcess answers `_supportsAnimationsIdleNotifications`, and XCTest waits
 //  for the animations-idle notice only when it says YES. If an Xcode update removes it, the install logs that it found
@@ -16,11 +18,15 @@ enum AnimationIdleWait {
   /// Whether the app launched next skips the wait: `XCUIApplication.forTests()` sets it, off for an animated launch.
   nonisolated(unsafe) static var skip = false
   private nonisolated(unsafe) static var installed = false
-  /// Whether XCTest has asked yet: the first answer is logged, so a run shows the skip is in use.
-  private nonisolated(unsafe) static var asked = false
+  /// The processes XCTest has asked about: the first answer for each is logged, so a run shows the skip is in use and
+  /// where.
+  private nonisolated(unsafe) static var asked: Set<String> = []
+  /// Grabber's processes, the app and the Board Lab: theirs are the never-ending animations.
+  private static let ownPrefix = "com.idvorkin.grabbernative"
 
   private static let className = "XCUIApplicationProcess"
   private static let selectorName = "_supportsAnimationsIdleNotifications"
+  private static let bundleSelector = NSSelectorFromString("bundleID")
 
   /// Once per test run: `XCUIApplicationProcess._supportsAnimationsIdleNotifications` answers NO while `skip` is on.
   static func install() {
@@ -36,17 +42,25 @@ enum AnimationIdleWait {
       print("story 1924: \(className).\(selectorName) not found; XCTest waits for animations as before")
       return
     }
+    guard class_getInstanceMethod(cls, bundleSelector) != nil else {
+      print("story 1924: \(className).bundleID not found; XCTest waits for animations as before")
+      return
+    }
     typealias Getter = @convention(c) (AnyObject, Selector) -> Bool
     let original = unsafeBitCast(method_getImplementation(method), to: Getter.self)
     let replacement: @convention(block) (AnyObject) -> Bool = { process in
-      if !asked {
-        asked = true
-        let answer = skip ? "NO (no wait for animations)" : "as XCTest would"
-        print("story 1924: XCTest asked \(selectorName); answering \(answer)")
+      guard let object = process as? NSObject, object.responds(to: bundleSelector),
+        let bundle = object.perform(bundleSelector)?.takeUnretainedValue() as? String
+      else { return original(process, selector) }
+      let skips = skip && bundle.hasPrefix(ownPrefix)
+      if !asked.contains(bundle) {
+        asked.insert(bundle)
+        let answer = skips ? "NO (no wait for animations)" : "as XCTest would"
+        print("story 1924: XCTest asked \(selectorName) for \(bundle); answering \(answer)")
       }
-      return skip ? false : original(process, selector)
+      return skips ? false : original(process, selector)
     }
     method_setImplementation(method, imp_implementationWithBlock(replacement))
-    print("story 1924: swizzled \(className).\(selectorName): no wait for animations on launches without them")
+    print("story 1924: swizzled \(className).\(selectorName): Grabber's launches without animations skip the wait")
   }
 }

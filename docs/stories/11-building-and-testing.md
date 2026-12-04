@@ -427,8 +427,8 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1924:
 
 - **Summary:** A busy Mac never makes a UI test wait a minute for the glass to stop moving
-- **Status:** implemented in [866d365c](https://github.com/idvorkin/context-grabber/commit/866d365c); verified on the iPad Pro 13-inch (M5) simulator (rung 2, 2026-12-03), `AskDraftUITests.testWordsTypedOnTheThreadsCardAreKeptOnTheAlertsCard` in 9 interleaved rounds on a busy Mac (load averages 15 to 120, four rounds with 12 CPU burners): with the old wait (`TEST_RUNNER_ANIMATION_IDLE_WAIT=keep`) 3 of 9 runs stalled 60 s after Back and failed past the 2-minute allowance, with the skip 0 of 9 stalled, all passing in 18 to 25 s; the run's log named the swizzle and XCTest's first question each time
-- **Issues:** context-grabber-qnpz
+- **Status:** implemented in [866d365c](https://github.com/idvorkin/context-grabber/commit/866d365c); verified on the iPad Pro 13-inch (M5) simulator (rung 2, 2026-12-03), `AskDraftUITests.testWordsTypedOnTheThreadsCardAreKeptOnTheAlertsCard` in 9 interleaved rounds on a busy Mac (load averages 15 to 120, four rounds with 12 CPU burners): with the old wait (`TEST_RUNNER_ANIMATION_IDLE_WAIT=keep`) 3 of 9 runs stalled 60 s after Back and failed past the 2-minute allowance, with the skip 0 of 9 stalled, all passing in 18 to 25 s; the run's log named the swizzle and XCTest's first question each time; narrowed to Grabber's own processes in [1420cf084](https://github.com/idvorkin/context-grabber/commit/1420cf084) (context-grabber-fg4h): on the iPhone 17 simulator `LarryWidgetUITests`' large and medium widget tests failed 2 of 2 with the skip on every process and passed 2 of 2 narrowed, the log answering NO for com.idvorkin.grabbernative and as XCTest would for com.apple.springboard; the iPad words test passed 2 of 2 narrowed at load averages of 200 to 280
+- **Issues:** context-grabber-qnpz, context-grabber-fg4h (the skip reached the home screen too: the widget gallery's search field took no typing until it was narrowed to Grabber's own processes)
 
 #### Use Case:
 - **As Igor,** waiting on a test run while the Mac is busy with other lanes
@@ -439,7 +439,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** A tap while the Mac is busy
 - **Given:** any UI test but the whiteboard's, launched the way every UI test launches the app, on the iPad simulator with the Mac busy
 - **When:** it taps, types or goes Back and the app is ready for the next step
-- **Then:** the next step starts without XCTest's 60-second wait for animations to finish, a short animation the test checks (a dimmed card) still shows, and the app the phone runs is unchanged
+- **Then:** the next step starts without XCTest's 60-second wait for Grabber's animations to finish, a short animation the test checks (a dimmed card) still shows, a step on the home screen (the widget gallery) still waits for its animations, and the app the phone runs is unchanged
 
 ---
 
