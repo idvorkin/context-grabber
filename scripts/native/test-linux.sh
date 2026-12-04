@@ -126,7 +126,7 @@ let package = Package(
       name: "GrabberNative",
       dependencies: [
         "ContextCore", .product(name: "BugKit", package: "bug-kit"),
-        .product(name: "BugKitTracing", package: "bug-kit"),  // as native/project.yml links it (stories 1920-1923)
+        .product(name: "BugKitTracing", package: "bug-kit"), .product(name: "WatchRelayKit", package: "ContextCore"),
         .product(name: "ThinkACardCore", package: "think-a-card-trainer"),
         .product(name: "ThinkACardUI", package: "think-a-card-trainer"),
       ], path: "App", exclude: ["App/Assets.xcassets"]),
@@ -163,7 +163,7 @@ fi
 # 4. The host rung's script checks that run anywhere (the rest need the Mac: actool, BugKit's signing guard).
 cd ../..
 for check in scripts/native/test-ladder-map.sh scripts/native/test-breath-clips.py scripts/native/test-ui-timings.sh scripts/native/test-ladder-report.sh \
-  scripts/native/test-smoke-lock.sh scripts/native/test-linux-imports.sh scripts/native/test-build-lane.sh \
+  scripts/native/test-smoke-lock.sh scripts/native/test-linux-imports.sh scripts/native/test-linux-app-products.py scripts/native/test-build-lane.sh \
   scripts/native/test-lease-slot.sh scripts/native/test-story-ids.sh scripts/native/test-story-commits.sh scripts/native/test-story-tests.sh scripts/native/test-board-sessions.py scripts/native/test-testing-lists.sh \
   scripts/native/test-mic-tests.sh; do
   log=$build/$(basename "$check").log
