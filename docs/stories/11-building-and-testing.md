@@ -427,7 +427,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1924:
 
 - **Summary:** A busy Mac never makes a UI test wait a minute for the glass to stop moving
-- **Status:** implemented in [b2175efec](https://github.com/idvorkin/context-grabber/commit/b2175efec); verified on the iPad Pro 13-inch (M5) simulator (rung 2, 2026-12-03), `AskDraftUITests.testWordsTypedOnTheThreadsCardAreKeptOnTheAlertsCard` in 9 interleaved rounds on a busy Mac (load averages 15 to 120, four rounds with 12 CPU burners): with the old wait (`TEST_RUNNER_ANIMATION_IDLE_WAIT=keep`) 3 of 9 runs stalled 60 s after Back and failed past the 2-minute allowance, with the skip 0 of 9 stalled, all passing in 18 to 25 s; the run's log named the swizzle and XCTest's first question each time
+- **Status:** implemented in [866d365c](https://github.com/idvorkin/context-grabber/commit/866d365c); verified on the iPad Pro 13-inch (M5) simulator (rung 2, 2026-12-03), `AskDraftUITests.testWordsTypedOnTheThreadsCardAreKeptOnTheAlertsCard` in 9 interleaved rounds on a busy Mac (load averages 15 to 120, four rounds with 12 CPU burners): with the old wait (`TEST_RUNNER_ANIMATION_IDLE_WAIT=keep`) 3 of 9 runs stalled 60 s after Back and failed past the 2-minute allowance, with the skip 0 of 9 stalled, all passing in 18 to 25 s; the run's log named the swizzle and XCTest's first question each time
 - **Issues:** context-grabber-qnpz
 
 #### Use Case:
