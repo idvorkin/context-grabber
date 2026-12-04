@@ -496,17 +496,12 @@ final class LarryWidgetUITests: XCTestCase {
     var timedOut: XCUIElement?
     AnimationIdleWait.skippingSpringboardInTeardown {
       medium.press(forDuration: 1.5)
-      for button in [remove, confirm] {
+      for (button, leaving) in [(remove, remove), (confirm, alert)] {
         guard pollUntil(hittable, button, timeout: menuTimeout) else {
           timedOut = button
           return
         }
-        button.tap()
-      }
-      let deadline = Date().addingTimeInterval(menuTimeout)
-      while alert.exists, Date() < deadline {
-        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
-        if confirm.exists, confirm.isHittable { confirm.tap() }
+        tap(button, until: leaving)
       }
     }
     if let timedOut {
@@ -517,6 +512,21 @@ final class LarryWidgetUITests: XCTestCase {
     let deadline = Date().addingTimeInterval(10)
     while widgets.count >= count, Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
     XCTAssertEqual(widgets.count, count - 1, "the widget is gone: \(springboard.debugDescription)")
+  }
+
+  /// Taps `button` once, then waits up to 5 s for `leaving` to go. A tap lost to an animation is tried once more, 1.5 s
+  /// on, and only while the button is still there and hittable, so it never taps an element on its way out.
+  private func tap(_ button: XCUIElement, until leaving: XCUIElement) {
+    button.tap()
+    let start = Date()
+    var retapped = false
+    while leaving.exists, Date().timeIntervalSince(start) < 5 {
+      RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+      if !retapped, Date().timeIntervalSince(start) >= 1.5, leaving.exists, button.exists, button.isHittable {
+        retapped = true
+        button.tap()
+      }
+    }
   }
 
   private func openTimer(_ app: XCUIApplication) {
