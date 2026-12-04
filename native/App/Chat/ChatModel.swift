@@ -79,7 +79,7 @@ final class ChatModel: ObservableObject {
   private lazy var archiver = ChatArchiver(
     list: self, cockpit: cockpit,
     transport: { request in
-      let (data, response) = try await URLSession.shared.data(for: request)
+      let (data, response) = try await CockpitHTTP.data(for: request)
       return (data, (response as? HTTPURLResponse)?.statusCode)
     })
   /// Story 1709: thread actions the Cockpit described as `post`, waiting until it takes them, kept across launches
@@ -89,7 +89,7 @@ final class ChatModel: ObservableObject {
       .flatMap { try? JSONDecoder().decode([ChatPendingAction].self, from: Data($0.utf8)) } ?? [],
     cockpit: cockpit,
     transport: { request in
-      let (data, response) = try await URLSession.shared.data(for: request)
+      let (data, response) = try await CockpitHTTP.data(for: request)
       return (data, (response as? HTTPURLResponse)?.statusCode)
     },
     save: { [weak self] pending in
@@ -241,7 +241,7 @@ final class ChatModel: ObservableObject {
     else { return }
     do {
       let request = try ChatWire.threadRequest(thread.key, cockpit: cockpit)
-      let (data, response) = try await URLSession.shared.data(for: request)
+      let (data, response) = try await CockpitHTTP.data(for: request)
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200, let rows = ChatWire.messages(data) else {
         return rowLinksFailed(thread, "HTTP \(status)")
@@ -286,7 +286,7 @@ final class ChatModel: ObservableObject {
   private func readPRStates(_ refs: [String], from place: String) async -> Bool {
     guard !inbox.offline, cockpit != ChatCockpit.nowhere else { return false }
     do {
-      let (data, response) = try await URLSession.shared.data(for: try ChatPRStates.request(refs, cockpit: cockpit))
+      let (data, response) = try await CockpitHTTP.data(for: try ChatPRStates.request(refs, cockpit: cockpit))
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200, let answer = ChatPRStates.parse(data) else {
         let said = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
@@ -333,7 +333,7 @@ final class ChatModel: ObservableObject {
   private func readSiteNames() async {
     guard !inbox.offline, cockpit != ChatCockpit.nowhere else { return }
     do {
-      let (data, response) = try await URLSession.shared.data(for: try ChatSiteNames.request(cockpit: cockpit))
+      let (data, response) = try await CockpitHTTP.data(for: try ChatSiteNames.request(cockpit: cockpit))
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200, let names = ChatSiteNames.parse(data) else {
         siteNamesFailed(status == 200 ? "unreadable" : "HTTP \(status)")
@@ -882,7 +882,7 @@ final class ChatModel: ObservableObject {
   @discardableResult
   private func seen(_ key: String) async -> Bool {
     do {
-      let (_, response) = try await URLSession.shared.data(for: try ChatWire.seenRequest(key, cockpit: cockpit))
+      let (_, response) = try await CockpitHTTP.data(for: try ChatWire.seenRequest(key, cockpit: cockpit))
       guard (response as? HTTPURLResponse)?.statusCode == 200 else {
         log.event("chat", ["action": "seen_failed", "thread": key, "reason": "not 200"])
         return false
@@ -925,7 +925,7 @@ final class ChatModel: ObservableObject {
       outcome = .refused(ChatCockpit.noAddress)
     } else {
       outcome = await ChatMove.run(thread: thread, message: message.id, cockpit: cockpit) { request in
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await CockpitHTTP.data(for: request)
         return (data, (response as? HTTPURLResponse)?.statusCode)
       }
     }

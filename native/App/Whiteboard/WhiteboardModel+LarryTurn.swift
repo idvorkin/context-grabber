@@ -228,7 +228,7 @@ extension WhiteboardModel {
       var event = event
       let outcome: ArchiveSend.Outcome
       do {
-        let (body, response) = try await URLSession.shared.data(for: try ArchiveSend.request(batch, cockpit: archive))
+        let (body, response) = try await CockpitHTTP.data(for: try ArchiveSend.request(batch, cockpit: archive))
         outcome = ArchiveSend.outcome(status: (response as? HTTPURLResponse)?.statusCode, body: body)
       } catch {
         outcome = .retry(reason: error.localizedDescription)
@@ -257,7 +257,7 @@ extension WhiteboardModel {
   {
     do {
       let request = try WhiteboardStrokes.request(picture: picture, strokes: strokes, folds: folds, cockpit: cockpit)
-      let (body, response) = try await URLSession.shared.data(for: request)
+      let (body, response) = try await CockpitHTTP.data(for: request)
       return WhiteboardStrokes.answer(status: (response as? HTTPURLResponse)?.statusCode, body: body)
     } catch {
       return WhiteboardStrokes.answer(status: nil, body: nil, error: error.localizedDescription)
@@ -346,7 +346,7 @@ extension WhiteboardModel {
         let item = InboxItem(
           id: picture.pictureID, kind: .image, sharedAt: post.t, note: note, thread: thread, whiteboard: sending)
         let (body, response) = try await WhiteboardLostConnection.run("message", record: &lost, again: again) {
-          try await URLSession.shared.data(
+          try await CockpitHTTP.data(
             for: try ChatSend.messageRequest(item, attachment: ref, cockpit: self.cockpit))
         }
         let status = (response as? HTTPURLResponse)?.statusCode
@@ -410,7 +410,7 @@ extension WhiteboardModel {
     do {
       var request = try ChatWire.threadRequest(thread, cockpit: cockpit)
       request.timeoutInterval = Self.lookTimeout
-      let (body, response) = try await URLSession.shared.data(for: request)
+      let (body, response) = try await CockpitHTTP.data(for: request)
       guard !Task.isCancelled, threadKey == thread else { return }
       let status = (response as? HTTPURLResponse)?.statusCode
       if status == 200, let rows = WhiteboardMarks.rows(body) {

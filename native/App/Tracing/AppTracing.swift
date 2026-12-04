@@ -40,9 +40,10 @@ enum AppTracing {
     launch = nil
   }
 
-  /// The request, timed as `step`. With tracing off, or no step, it goes exactly as it did.
+  /// The request, timed as `step`. With tracing off, or no step, it goes exactly as it did. Either way no redirect is
+  /// followed (bead context-grabber-6o0h), so the trace header never leaves the Cockpit either.
   static func data(for request: URLRequest, step: TraceStep?) async throws -> (Data, URLResponse) {
-    guard let step, Tracing.shared.isOn else { return try await URLSession.shared.data(for: request) }
+    guard let step, Tracing.shared.isOn else { return try await CockpitHTTP.data(for: request) }
     let (name, method, route): (StaticString, StaticString, StaticString)
     switch step {
     case .chatList: (name, method, route) = ("chat.list", "GET", "/chat")
@@ -56,7 +57,7 @@ enum AppTracing {
       span.set(.httpMethod, .word(method))
       span.set(.httpRoute, .word(route))
       if let body = request.httpBody { span.set(.byteCount, .int(body.count)) }
-      let (data, response) = try await URLSession.shared.data(for: request, delegate: TraceRedirectDelegate())
+      let (data, response) = try await CockpitHTTP.data(for: request)
       if let status = (response as? HTTPURLResponse)?.statusCode { span.set(.httpStatus, .int(status)) }
       return (data, response)
     }

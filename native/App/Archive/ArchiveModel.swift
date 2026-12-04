@@ -178,7 +178,7 @@ final class ArchiveModel: ObservableObject {
       sources += DailyItem.allCases.map { StripArchiveSource(strip: strip, item: $0) as ArchiveSource }
     }
     var uploader = ArchiveUploader(cursors: cursors, cockpit: cockpit, deviceId: deviceId) {
-      try await URLSession.shared.data(for: $0)
+      try await CockpitHTTP.data(for: $0)
     }
     uploader.maxPages = maxPages
     let run = ArchiveRun(

@@ -5700,6 +5700,42 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I reach the end of what the watch shows
 - **Then:** it ends with "… more on phone", and the reply counts as read once that line has been on screen a moment
 
+### User Story 2031:
+
+- **Summary:** A message I send never follows a redirect
+- **Status:** implemented in [f5900ac3](https://github.com/idvorkin/context-grabber/commit/f5900ac3) (bead context-grabber-6o0h); verified by host tests against a real HTTP server (CockpitFetchTests: a 302 and a 307 answered as themselves, nothing reaching the other address, the copyable error naming it, the log line not); the chat smoke on the iPhone simulator sends through a 307 and checks nothing reached the other address and the message went once the Cockpit answered (without the fix the message went to the other address); not yet tried on the phone
+- **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
+- **Issues:** bead context-grabber-6o0h
+
+#### Use Case:
+- **As** Igor, writing to Larry
+- **I want** what I write to go only to my Cockpit
+- **so that** nothing private ends up at another address
+
+#### Acceptance Criteria:
+- **Scenario:** The Cockpit's address answers with a redirect
+- **Given:** the Cockpit's address answers a send by pointing it at another address
+- **When:** I send a message
+- **Then:** nothing goes to the other address, the message waits as unsent with a copyable error naming the status and where it pointed, and the log records the refusal without the message or that address
+
+### User Story 2032:
+
+- **Summary:** Nothing else the app sends to the Cockpit follows a redirect
+- **Status:** implemented in [f5900ac3](https://github.com/idvorkin/context-grabber/commit/f5900ac3) (bead context-grabber-6o0h); verified by host tests (CockpitFetchTests) on the one refusing path, which every Cockpit request in the app and the share extension goes through (file uploads through their own); only the chat send is run against a redirect on the simulator, the others share its code; not yet tried on the phone
+- **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
+- **Issues:** bead context-grabber-6o0h
+
+#### Use Case:
+- **As** Igor, answering a decision, drawing on the whiteboard, calling, or letting the app send my day
+- **I want** every one of those to go only to my Cockpit
+- **so that** no send or read anywhere in the app leaks through a redirect
+
+#### Acceptance Criteria:
+- **Scenario:** Another send meets a redirect
+- **Given:** the Cockpit's address answers with a redirect
+- **When:** the app sends a decision answer, a whiteboard turn or save, the archive, the daily summary, live context, the alert registration or the call's request
+- **Then:** nothing goes to the other address and that send fails with its usual copyable error naming the status
+
 ---
 
 ### User Story 2007:

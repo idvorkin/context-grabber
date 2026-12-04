@@ -1625,7 +1625,7 @@ private struct ChatDocument: View {
       var data = Data()
       var failure: String?
       do {
-        let (body, response) = try await URLSession.shared.data(from: url)
+        let (body, response) = try await CockpitHTTP.data(from: url)
         status = (response as? HTTPURLResponse)?.statusCode
         data = body
       } catch {

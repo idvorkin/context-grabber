@@ -172,7 +172,7 @@ final class CallModel: ObservableObject {
       guard let self else { return }
       defer { settingsTask = nil }
       do {
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await CockpitHTTP.data(for: request)
         let http = response as? HTTPURLResponse
         let status = http?.statusCode ?? 0
         let schema = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["schema"] as? Int
@@ -523,7 +523,7 @@ final class CallModel: ObservableObject {
     Task { [weak self] in
       let outcome: ArchiveSend.Outcome
       do {
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await CockpitHTTP.data(for: request)
         outcome = ArchiveSend.outcome(status: (response as? HTTPURLResponse)?.statusCode, body: data)
       } catch {
         outcome = .retry(reason: describe(error))

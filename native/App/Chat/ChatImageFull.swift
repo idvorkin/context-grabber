@@ -134,7 +134,7 @@ struct ChatImageFull: View {
     guard picture == nil else { return }
     problem = nil
     do {
-      let (data, response) = try await URLSession.shared.data(from: url)
+      let (data, response) = try await CockpitHTTP.data(from: url)
       let status = (response as? HTTPURLResponse)?.statusCode ?? 200
       guard (200..<300).contains(status), let image = UIImage(data: data) else {
         problem = failed("the Cockpit answered \(status) with \(data.count) bytes that aren't a picture")

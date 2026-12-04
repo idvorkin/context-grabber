@@ -63,7 +63,7 @@ extension WhiteboardQuestionsModel {
   func readTalk(_ ask: String) async {
     guard reachable else { return }
     do {
-      let (data, response) = try await URLSession.shared.data(
+      let (data, response) = try await CockpitHTTP.data(
         for: WhiteboardQuestions.talkRequest(ask: ask, cockpit: cockpit))
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200, let messages = ChatWire.messages(data) else {
@@ -99,7 +99,7 @@ extension WhiteboardQuestionsModel {
     talks[card.ask] = talk
     defer { talks[card.ask]?.sending = false }
     do {
-      let (data, response) = try await URLSession.shared.data(
+      let (data, response) = try await CockpitHTTP.data(
         for: WhiteboardQuestions.thinkRequest(ask: card.ask, words: words, id: id, cockpit: cockpit))
       let status = (response as? HTTPURLResponse)?.statusCode
       switch ChatSend.outcome(status: status, body: data) {

@@ -82,7 +82,7 @@ extension PaperBoardController {
 
   private nonisolated static func read(png: Data, board: String, cockpit: String) async -> BoardToText.Answer {
     do {
-      let (body, response) = try await URLSession.shared.data(
+      let (body, response) = try await CockpitHTTP.data(
         for: try BoardToText.request(png: png, board: board, cockpit: cockpit))
       return BoardToText.answer(status: (response as? HTTPURLResponse)?.statusCode, body: body)
     } catch {

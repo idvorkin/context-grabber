@@ -48,7 +48,7 @@ final class ChatDecisionsModel: ObservableObject {
   /// The Cockpit wrote Igor's row into this thread: read it again, so the message is there as the card leaves.
   var readThread: (String) async -> Void = { _ in }
   static let transport: ChatDecisions.Transport = { request in
-    let (data, response) = try await URLSession.shared.data(for: request)
+    let (data, response) = try await CockpitHTTP.data(for: request)
     return (data, (response as? HTTPURLResponse)?.statusCode)
   }
 
@@ -110,7 +110,7 @@ final class ChatDecisionsModel: ObservableObject {
     do {
       var request = try ChatDecisions.listRequest(cockpit: cockpit)
       if let timeout { request.timeoutInterval = timeout }
-      let (data, response) = try await URLSession.shared.data(for: request)
+      let (data, response) = try await CockpitHTTP.data(for: request)
       guard clock.mayShow(ticket) else { return overtaken(ticket) }
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200, let read = ChatDecisions.asks(data) else {

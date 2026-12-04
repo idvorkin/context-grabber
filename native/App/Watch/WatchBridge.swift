@@ -345,7 +345,7 @@
       do {
         var request = try poll.request(key, cockpit: chat.cockpit, opening: true)
         request.timeoutInterval = WatchRelay.cockpitTimeout
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await CockpitHTTP.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if CockpitDown.isDown(status: status) || status == 0 { return .unread(.offCockpit) }
         if status != 200 {
@@ -401,7 +401,7 @@
       do {
         var request = try ChatWire.seenRequest(key, upToID: upToID, cockpit: chat.cockpit)
         request.timeoutInterval = WatchRelay.cockpitTimeout
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await CockpitHTTP.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if CockpitDown.isDown(status: status) || status == 0 { return .offCockpit }
         if status == 409,

@@ -14,7 +14,7 @@ extension WhiteboardModel {
     let asked = responder.generation
     let reply: WhiteboardResponder.Reply
     do {
-      let (body, response) = try await URLSession.shared.data(
+      let (body, response) = try await CockpitHTTP.data(
         for: try WhiteboardResponder.readRequest(board: board.id, cockpit: cockpit))
       reply = WhiteboardResponder.reply(status: (response as? HTTPURLResponse)?.statusCode, body: body)
     } catch {
@@ -57,7 +57,7 @@ extension WhiteboardModel {
   private func writeResponder(_ new: WhiteboardResponder, choice: Int) async {
     let reply: WhiteboardResponder.Reply
     do {
-      let (body, response) = try await URLSession.shared.data(
+      let (body, response) = try await CockpitHTTP.data(
         for: try WhiteboardResponder.writeRequest(new, board: board.id, cockpit: cockpit))
       reply = WhiteboardResponder.reply(status: (response as? HTTPURLResponse)?.statusCode, body: body)
     } catch {

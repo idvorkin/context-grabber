@@ -31,7 +31,7 @@ final class CockpitBoardsModel: ObservableObject {
 
   func refresh(reason: String) async {
     do {
-      let (data, response) = try await URLSession.shared.data(for: try CockpitBoardStore.listRequest(cockpit: cockpit))
+      let (data, response) = try await CockpitHTTP.data(for: try CockpitBoardStore.listRequest(cockpit: cockpit))
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200, let rows = CockpitBoardStore.rows(data) else {
         fail("HTTP \(status)", reason: reason, body: String(data: data.prefix(200), encoding: .utf8) ?? "")
