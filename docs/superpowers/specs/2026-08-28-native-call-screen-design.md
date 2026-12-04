@@ -16,6 +16,7 @@
 **Amended:** 2026-11-03, [#532](https://github.com/idvorkin/context-grabber/issues/532) — a half-said sentence stays in the live line when something else arrives
 **Amended:** 2026-11-19, [#433](https://github.com/idvorkin/context-grabber/issues/433) — the microphone's startup window starts again whenever the audio rebuilds itself before the first buffer
 **Amended:** 2026-11-19, [#897](https://github.com/idvorkin/context-grabber/issues/897) — Igor's latest sentence shows *sent* when it has left the phone, then *heard* when the agent has it
+**Amended:** 2026-12-04, bead `context-grabber-udt4` — a dropped connection reconnects to the same conversation (Larry's bridge keeps it 90 s), with a tone each way
 **Amended:** 2026-11-14, [#582](https://github.com/idvorkin/context-grabber/issues/582) — a call whose microphone is refused because the app is not in front holds, asks Igor to open Grabber, and starts the mic when he does, instead of resetting and redialling
 
 ## Summary
@@ -682,9 +683,41 @@ screen's, and they do not care which client is connected.
   of silence), the bridge hangs up and the screen shows *idle 2 min* when
   Igor returns. Phase 2 (CallKit) makes the phone-call case graceful; phase
   1 only promises "resume if the bridge is still there".
-- **Losing the network** (walking out of Wi-Fi with no cell coverage, the
-  tailnet dropping): the call ends with a *connection lost* reason; a fresh
-  tap starts a fresh call.
+- **A dropped connection reconnects to the same conversation** (bead `context-grabber-udt4`; Larry for Igor,
+  2026-12-04). Once a call is live, the bridge keeps its conversation for 90 seconds after the connection drops,
+  for any reason: losing the network, a handoff between networks, the tailnet re-homing. The call doesn't end:
+  - The screen says *Reconnecting…* under the call line; the call's timer and its card on the lock screen keep
+    going, and Larry's audio that was playing stops. Speech captured before the connection is accepted is
+    discarded even if it arrives later. A buffer from the gap also cannot satisfy the microphone startup check.
+  - **A soft tone** plays as reconnecting starts, and **a different soft tone** when the call is back, so Igor hears
+    it on earbuds with the phone in his pocket. The tones mix into the call's own audio (bundled sound files, as
+    the Gym Timer's cues are), quiet enough not to talk over anyone. When the audio is coming back after a
+    route change or interruption, the tones wait and play in order.
+  - The phone tries immediately, then every 2 seconds for the first 10 seconds and every 5 seconds after that,
+    measured from the drop. An unanswered attempt gives way to the next one. Until accepted, the phone sends only
+    the resume request; hanging up ends the call locally. A reply that fails to confirm the pending conversation
+    leaves the retries running until the deadline. Only an explicit refusal starts a fresh call.
+  - **Back:** the same conversation carries on, the microphone on as Igor left it (muted stays muted). Anything Larry
+    held by the bridge appears in the captions once, oldest first, including words that happen to repeat.
+    The bridge receives the current audio route and network after acceptance. Pre-drop captions are settled
+    before held transcripts, context or consult updates appear. Larry's captions do not count as evidence of
+    missing audio until his first PCM frame comes through on the new connection. The
+    bridge holds only frames its old socket never accepted. A frame lost after the old socket accepted it may leave
+    a gap in the captions. If the bridge confirms Larry was cut off mid-reply, the captions show *Larry was cut off*.
+    Report any actual replay duplicate to Larry for event sequencing.
+  - **The bridge no longer has the conversation** (it refused to resume): the phone tries a fresh call using the
+    usual audio startup. A locked phone can prevent that startup. A call waiting for the app keeps its notice and
+    original five-minute deadline. Its audio starts when Igor brings Grabber forward. Once the fresh call is live,
+    it plays the "back" tone when audio is available and shows *Reconnected as a new call*.
+    The lock-screen card keeps counting from the original call. The new call's chat link waits for its own thread.
+  - **Nothing for 90 seconds:** the call ends *connection lost*, as before; a fresh tap starts a fresh call.
+  - A call that isn't live yet, or a bridge too old to keep conversations, behaves as before: a handoff redials
+    as a fresh call (below), anything else ends the call.
+- **The configured Cockpit is the only destination.** An initial call, a reconnect, and a fresh call after refusal
+  all reject a WebSocket redirect. The log records the refusal and HTTP status without the redirect destination.
+- **Losing the network** with a bridge too old to keep the conversation, or before the call is live (walking out of
+  Wi-Fi with no cell coverage, the tailnet dropping): the call ends with a *connection lost* reason; a fresh tap
+  starts a fresh call.
 - **A handoff between networks redials** ([#440](https://github.com/idvorkin/context-grabber/issues/440),
   [#575](https://github.com/idvorkin/context-grabber/issues/575); Igor, 2026-10-31). When the phone moves the
   call from cellular to Wi-Fi or back (arriving home, the car finding a hotspot), the connection to the bridge
@@ -1265,6 +1298,12 @@ delivers is separate and unchanged: once per dead burst.
     closes, the call goes on, and Chat opens on that thread. Hang up: the ended screen still shows the link. Place
     a new call: no link until that call's own thread exists.
 
+- A call whose connection drops while live says *Reconnecting…* and plays the reconnecting tone; within 90 seconds
+  it is back on the same conversation with the "back" tone, the timer still counting, muted still muted, and no
+  caption shown twice; *Larry was cut off* when his reply was cut short.
+- A refused resume attempts a fresh call. Once live, it plays the "back" tone and shows *Reconnected as a new call*.
+- No answer for 90 seconds ends the call *connection lost*.
+
 ## Rationale and risks
 **Why native rather than fixing the web view.** WebKit on iOS suspends
 `getUserMedia` capture when the app leaves the foreground, and `WKWebView`
@@ -1291,8 +1330,8 @@ Gym Timer), and the deep-link routing. This is a screen and a socket.
   hangs up on the silence. Acceptance 3–6 and 15 are the guard.
 - *The tailnet under the lock.* Tailscale's iOS VPN stays up in the
   background, but the socket is over it; a phone that drops Wi-Fi for
-  cellular will re-home the VPN and may drop the socket. Phase 1 reports
-  *connection lost* rather than reconnecting.
+  cellular will re-home the VPN and may drop the socket. A live call on a bridge that supports resume has up to
+  90 seconds to recover; an older bridge or a call still connecting follows the handoff and ending rules above.
 - *Echo.* On the speaker with the microphone open, the vendor's VAD hears
   Larry and barges in on himself — the first native calls did exactly that
   ([#80](https://github.com/idvorkin/context-grabber/issues/80): Gemini

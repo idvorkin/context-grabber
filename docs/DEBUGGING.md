@@ -145,6 +145,21 @@ sqlite3 ~/gits/igor2/cockpit-data/archive/archive.sqlite3 "select json_extract(r
 The first record (`seq` 0) is the header: build, backend, voice, how it ended, any problem, the route and the bridge.
 Read `call_playback` and `call_out_level` against the bridge's `speaker.wav` for anything heard wrong.
 
+### Dropped call and reconnect tones
+
+- `call_resume` starts with `begin` and the socket error. Each `try` records its number and `since_drop_ms`.
+  `try_failed` records a dial error, and `try_lost` records a retry socket closing. `gave_up` records how many
+  tries went out by the 90-second deadline. A successful `resumed` records the gap, tries and
+  `last_reply_complete` (true, false or `unknown`). `refused` names the reason and `fresh` marks the new call.
+  The `call_sent` event for `resume` names the session. The token stays out of the log.
+- `call_socket` with `action: redirect_refused` records the HTTP status at the handshake. The redirect destination stays out of the log.
+- `call_caption` with `who: note` records the displayed *Larry was cut off* or *Reconnected as a new call* line.
+- `call_cue` names `reconnecting` or `back`. On the real engine, `ok: true` records scheduling, the cue duration
+  in seconds and the state of `voice_processing`. A missing bundled file gives `ok: false` and a message.
+  A cue requested while the engine is down waits for the audio to restart. `action: cut` records a scheduled
+  cue when the engine tears down before playback completes. `action: discarded` records a waiting cue when the call ends.
+  With `synthetic: true`, the event records a cue request and `ok` reports whether its bundled file exists.
+
 ### Call audio route changes
 
 Each `call_audio` event with `action: route_change` includes `reason`, `route`,

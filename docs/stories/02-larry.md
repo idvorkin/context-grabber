@@ -5885,7 +5885,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2032:
 
 - **Summary:** Nothing else the app sends to the Cockpit follows a redirect
-- **Status:** implemented in [f5900ac3](https://github.com/idvorkin/context-grabber/commit/f5900ac3) (bead context-grabber-6o0h); verified by host tests (CockpitFetchTests) on the one refusing path, which every Cockpit request in the app and the share extension goes through (file uploads through their own); only the chat send is run against a redirect on the simulator, the others share its code; not yet tried on the phone
+- **Status:** implemented in [f5900ac3](https://github.com/idvorkin/context-grabber/commit/f5900ac3) (bead context-grabber-6o0h) and applied to call WebSockets in [12d0e9be](https://github.com/idvorkin/context-grabber/commit/12d0e9be). The original chat send was checked against a redirect in the simulator. `CockpitFetchTests` cover HTTP refusal and, in [09cbc646](https://github.com/idvorkin/context-grabber/commit/09cbc646), a WebSocket redirect to a working endpoint. A live call on the phone remains to be checked.
 - **Spec:** [Chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 - **Issues:** bead context-grabber-6o0h
 

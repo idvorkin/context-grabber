@@ -15,6 +15,7 @@
 
 import AVFoundation
 import ContextCore
+import Darwin
 import UIKit
 
 final class CallAudioEngine: CallAudio, @unchecked Sendable {
@@ -29,8 +30,16 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   private var engine: AVAudioEngine?
   private var player: AVAudioPlayerNode?
   private var playerFormat: AVAudioFormat?
+  /// Story 1813: the reconnect tones' own player on the call's mixer, so they go out through voice processing as
+  /// Larry's audio does (the echo cancelling keeps hearing them as the call's output), and the files once read.
+  private var cuePlayer: AVAudioPlayerNode?
+  private var cueBuffers: [CallCue: AVAudioPCMBuffer] = [:]
+  private var pendingCues: [UUID: CallCue] = [:]
+  private var queuedCues: [CallCue] = []
+  /// Under Larry's level: a tone is a cue, never a voice.
+  private static let cueVolume: Float = 0.35
   private var outRate = 24000.0
-  private var micListener: (([Float], Double) -> Void)?
+  private var micListener: CallMicBufferHandler?
   /// #1574: the format the microphone's tap was armed with, for the route-change log.
   private var tapFormat: MicTapFormat?
   private var loggedMicRoute: MicRoute?
@@ -113,6 +122,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   }
 
   private var nowMs: Double { Date().timeIntervalSince1970 * 1000 }
+  var micCaptureTime: UInt64 { mach_absolute_time() }
 
   // MARK: - CallAudio
 
@@ -181,7 +191,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     }
   }
 
-  func startMic(_ onBuffer: @escaping ([Float], Double) -> Void, _ done: @escaping (Error?) -> Void) {
+  func startMic(_ onBuffer: @escaping CallMicBufferHandler, _ done: @escaping (Error?) -> Void) {
     queue.async { [self] in
       micListener = onBuffer
       micStalls = 0
@@ -275,6 +285,57 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     }
     player.scheduleBuffer(buffer, completionHandler: nil)
     return true
+  }
+
+  /// Story 1813: a reconnect tone from its bundled file, mixed quietly into the call's audio.
+  func playCue(_ cue: CallCue) {
+    queue.async { [self] in
+      queuedCues.append(cue)
+      drainCues()
+    }
+  }
+
+  private func drainCues() {
+    guard !queuedCues.isEmpty, let engine, engine.isRunning, !paused else { return }
+    let cues = queuedCues
+    queuedCues.removeAll()
+    for cue in cues {
+      guard let buffer = cueBuffer(cue) else {
+        log("call_cue", ["cue": cue.rawValue, "ok": false, "message": "call-\(cue.rawValue).wav is not in the app"])
+        continue
+      }
+      if cuePlayer == nil {
+        let tones = AVAudioPlayerNode()
+        engine.attach(tones)
+        engine.connect(tones, to: engine.mainMixerNode, format: buffer.format)
+        tones.volume = Self.cueVolume
+        cuePlayer = tones
+      }
+      guard let cuePlayer else { continue }
+      let id = UUID()
+      pendingCues[id] = cue
+      cuePlayer.scheduleBuffer(buffer, at: nil, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+        self?.queue.async { [weak self] in self?.pendingCues[id] = nil }
+      }
+      if !cuePlayer.isPlaying { cuePlayer.play() }
+      log(
+        "call_cue",
+        [
+          "cue": cue.rawValue, "ok": true, "seconds": Double(buffer.frameLength) / buffer.format.sampleRate,
+          "voice_processing": engine.inputNode.isVoiceProcessingEnabled,
+        ])
+    }
+  }
+
+  private func cueBuffer(_ cue: CallCue) -> AVAudioPCMBuffer? {
+    if let buffer = cueBuffers[cue] { return buffer }
+    guard let url = Bundle.main.url(forResource: "call-\(cue.rawValue)", withExtension: "wav"),
+      let file = try? AVAudioFile(forReading: url),
+      let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+      (try? file.read(into: buffer)) != nil
+    else { return nil }
+    cueBuffers[cue] = buffer
+    return buffer
   }
 
   /// Barge-in: everything of Larry's not yet heard goes. The player's clock restarts from zero.
@@ -433,6 +494,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       try engine.start()
       // #582: a refusal carries the app's state already; a success has to as well to tell them apart.
       log("call_audio", ["action": "engine_start", "why": why, "ok": true, "app_state": stateAtAttempt])
+      if !queuedCues.isEmpty { queue.async { [weak self] in self?.drainCues() } }
     } catch {
       var fields: [String: Any] = [
         "action": "engine_start", "why": why, "ok": false, "message": describe(error), "app_state": stateAtAttempt,
@@ -516,10 +578,11 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       ])
     firstBufferLogged = false
     let wasRunning = engine.isRunning
-    input.installTap(onBus: 0, bufferSize: AVAudioFrameCount(rate / 10), format: format) { [weak self] buffer, _ in
+    input.installTap(onBus: 0, bufferSize: AVAudioFrameCount(rate / 10), format: format) { [weak self] buffer, time in
       guard let self, let data = buffer.floatChannelData else { return }
+      let capturedAt = time.isHostTimeValid ? time.hostTime : nil
       let samples = Array(UnsafeBufferPointer(start: data[0], count: Int(buffer.frameLength)))
-      self.queue.async { self.onTapBuffer(samples, rate: rate) }
+      self.queue.async { self.onTapBuffer(samples, rate: rate, capturedAt: capturedAt) }
     }
     tapFormat = MicTapFormat(rate: rate, channels: Int(format.channelCount))
     armedAt = nowMs
@@ -537,7 +600,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     if playerFormat != nil, let player, !player.isPlaying { player.play() }
   }
 
-  private func onTapBuffer(_ samples: [Float], rate: Double) {
+  private func onTapBuffer(_ samples: [Float], rate: Double, capturedAt: UInt64?) {
     guard let listener = micListener else { return }
     lastBufferAt = nowMs
     micStallRearm = false
@@ -548,7 +611,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
         ["action": "mic_first_buffer", "samples": samples.count, "rate": rate, "after_ms": (nowMs - armedAt).rounded()])
     }
     if health == CallWatchdog.micStopped { setHealth(nil) }
-    main { listener(samples, rate) }
+    main { listener(samples, rate, capturedAt) }
   }
 
   /// Everything down and up again on the same session and the same engine settings.
@@ -901,6 +964,13 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   private func teardownEngineOnly() {
     if let configObserver { NotificationCenter.default.removeObserver(configObserver) }
     configObserver = nil
+    for cue in pendingCues.values {
+      log(
+        "call_cue", ["cue": cue.rawValue, "action": "cut", "message": "audio engine stopped before playback completed"])
+    }
+    pendingCues.removeAll()
+    cuePlayer?.stop()
+    cuePlayer = nil
     if let engine {
       removeMicTap(from: engine)
       if mixTapInstalled { engine.mainMixerNode.removeTap(onBus: 0) }
@@ -919,6 +989,10 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     watchdog = nil
     loggedMicRoute = nil
     outgoingTap = nil
+    for cue in queuedCues {
+      log("call_cue", ["cue": cue.rawValue, "action": "discarded", "message": "call ended before the cue could play"])
+    }
+    queuedCues.removeAll()
     teardownEngineOnly()
     for o in observers { NotificationCenter.default.removeObserver(o) }
     observers = []

@@ -49,10 +49,10 @@ mac_locked_note "at the start"
 # Igor, 2026-11-01: the app under test is muted, not the Mac (GRABBER_SILENT on every launch: its players at zero,
 # every cue still played and logged), so the timer's counts, the breathing voice and the call stay out of the room.
 export SIMCTL_CHILD_GRABBER_SILENT=1
-BRIDGE=; DROP=; COCKPIT=
+BRIDGE=; DROP=; RESUME_BRIDGE=; COCKPIT=
 cleanup() {
   # shellcheck disable=SC2086  # each is empty when its section did not run
-  kill $BRIDGE $DROP $COCKPIT 2>/dev/null || true
+  kill $BRIDGE $DROP $RESUME_BRIDGE $COCKPIT 2>/dev/null || true
   unstash  # smoke-lib's: puts stashed data back
   "$root/scripts/native/sim-poster-prune.sh" || true  # story 987: the shut-down simulators' wallpaper snapshots
 }
@@ -489,6 +489,64 @@ fi
 # A second within ten minutes, after a relaunch, is skipped: BugKit's host tests, not a relaunch here
 # (AutoReportTests.oneReportPerReasonPerWindow, theWindowHoldsAcrossARelaunch, with the 600 s window the app keeps).
 kill "$DROP" 2>/dev/null || true
+
+# Bead context-grabber-udt4, stories 1810, 1811, 1813: a fake bridge cuts the live call once mid-call. `resume`: the
+# phone takes up the same conversation and shows the new held row once. `refuse`: a fresh call starts and says so.
+# Synthetic audio checks both cue requests and the presence of their bundled files.
+resume_check() {  # $1: resume or refuse, $2: port
+  local mode=$1 port=$2 report f
+  nc -z localhost "$port" 2>/dev/null && { bad "reconnect ($mode): port $port is taken"; return; }
+  report=$(mktemp -t fake-bridge-$mode); : >"$report"
+  "$(dirname "$0")/fake-bridge.py" "$port" "$report" "$mode" >/dev/null 2>&1 &
+  RESUME_BRIDGE=$!
+  listening "$port"
+  kill -0 "$RESUME_BRIDGE" 2>/dev/null || { bad "reconnect ($mode): the fake bridge did not start"; return; }
+  SIMCTL_CHILD_GRABBER_CALL="ws://localhost:$port" SIMCTL_CHILD_GRABBER_CALL_AUDIO=synthetic relaunch
+  # The hook's hang-up ends it, stopped: a refusal's first ending (the dropped call's) is not the end of the test.
+  wait_js 'any(.[]; .type=="call_ended" and .reason=="stopped")' 60 || echo "      (timed out waiting for the hang-up)"
+  sleep 2
+  f=$(this_log)
+  local steps cues ended hi still fresh
+  steps=$(jq -sr '[.[] | select(.type=="call_resume") | .action] | join(",")' "$f")
+  cues=$(jq -sr '[.[] | select(.type=="call_cue" and .synthetic==true) | "\(.cue):\(.ok)"] | join(",")' "$f")
+  ended=$(jq -sr '[.[] | select(.type=="call_ended") | .reason] | join(",")' "$f")
+  hi=$(jq -sr '[.[] | select(.type=="call_caption" and .who=="larry" and .text=="Hi Igor, this is the fake bridge.")] | length' "$f")
+  still=$(jq -sr '[.[] | select(.type=="call_caption" and .who=="larry" and .text=="Still here after the drop.")] | length' "$f")
+  fresh=$(jq -sr '[.[] | select(.type=="call_caption" and .who=="note" and .text=="Reconnected as a new call")] | length' "$f")
+  local wire
+  wire=$(jq -sr --arg mode "$mode" '
+    ([.[] | select(.first != null)]) as $calls
+    | $calls[0] as $cut | $calls[1] as $retry | $calls[2] as $fresh
+    | $cut.first == "start" and $cut.cut == true and ($cut.session | type == "string")
+      and $retry.first == "resume" and $retry.resume.session == $cut.session and $retry.resume.token_ok == true
+      and (if $mode == "resume" then
+        ($calls | length) == 2 and $retry.resumed == true and $retry.session == $cut.session and $retry.stopped == true
+      else
+        ($calls | length) == 3 and $retry.refused == true and $retry.texts == ["resume"] and $retry.binary_frames == 0
+        and $fresh.first == "start" and ($fresh.session | type == "string") and $fresh.session != $cut.session
+        and $fresh.stopped == true
+      end)' "$report")
+  if [ "$mode" = resume ]; then
+    if [[ "$steps" == begin,try*resumed* ]] && [ "$cues" = "reconnecting:true,back:true" ] && [ "$ended" = "stopped" ] \
+      && [ "$hi" = "1" ] && [ "$still" = "1" ] && [ "$fresh" = "0" ] && [ "$wire" = "true" ]; then
+      ok "reconnect: same session, held caption shown once, both cue requests and bundled files verified"
+    else
+      bad "reconnect: steps '$steps' cues '$cues' ended '$ended' rows shown $hi then $still, bridge match $wire"
+    fi
+  else
+    if [[ "$steps" == begin,try*refused,fresh ]] && [ "$cues" = "reconnecting:true,back:true" ] \
+      && [ "$ended" = "connection lost,stopped" ] && [ "$fresh" = "1" ] && [ "$wire" = "true" ]; then
+      ok "reconnect: refusal opened a new session with the new-call caption, both cue requests and bundled files verified"
+    else
+      bad "reconnect ($mode): steps '$steps' cues '$cues' ended '$ended', new-call captions $fresh, bridge match $wire"
+    fi
+  fi
+  kill "$RESUME_BRIDGE" 2>/dev/null || true
+  wait "$RESUME_BRIDGE" 2>/dev/null || true
+  RESUME_BRIDGE=
+}
+resume_check resume $((PORT + 2))
+resume_check refuse $((PORT + 3))
 
 fi  # call
 

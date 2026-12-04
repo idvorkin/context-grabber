@@ -136,7 +136,13 @@ public struct CallLocation: Equatable, Sendable {
 }
 
 public enum BridgeMessage: Equatable, Sendable {
-  case ready(outRate: Double, backend: String, session: String)
+  /// Bead context-grabber-udt4: `resumeToken` (never logged) lets a dropped connection resume this conversation;
+  /// `resumed` is the answer to a resume, with whether Larry's last reply had finished before the drop.
+  case ready(
+    outRate: Double, backend: String, session: String, resumeToken: String? = nil, resumed: Bool = false,
+    lastReplyComplete: Bool? = nil, transport: String? = nil)
+  /// Bead context-grabber-udt4: the bridge no longer has the conversation; it closes the socket next.
+  case resumeFailed
   case micAck(token: Int)
   case transcript(who: String, text: String, source: String?)
   case sttPartial(text: String)
@@ -220,6 +226,11 @@ public enum CallProtocol {
     json(path.fields.merging(["type": "network", "at": at]) { _, new in new })
   }
 
+  /// Bead context-grabber-udt4: the first frame on a new socket after a drop, to take up the same conversation.
+  public static func resumeFrame(session: String, token: String, build: String) -> String {
+    json(["type": "resume", "session": session, "token": token, "build": build])
+  }
+
   public static func sttStartFrame() -> String { json(["type": "stt_start", "rate": 16000]) }
   public static func sttStopFrame() -> String { json(["type": "stt_stop"]) }
   public static func stopFrame() -> String { json(["type": "stop"]) }
@@ -245,10 +256,15 @@ public enum CallProtocol {
       let m = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any]
     else { return nil }
     func str(_ key: String) -> String { m[key] as? String ?? "" }
+    func bool(_ key: String) -> Bool? { JSONNumber.isBool(m[key]) ? m[key] as? Bool : nil }
     switch m["type"] as? String {
     case "ready":
       let rate = (m["out_rate"] as? NSNumber)?.doubleValue ?? 0
-      return .ready(outRate: rate > 0 ? rate : defaultOutRate, backend: str("backend"), session: str("session"))
+      let token = str("resume_token")
+      return .ready(
+        outRate: rate > 0 ? rate : defaultOutRate, backend: str("backend"), session: str("session"),
+        resumeToken: token.isEmpty ? nil : token, resumed: bool("resumed") == true,
+        lastReplyComplete: bool("last_reply_complete"), transport: m["transport"] as? String)
     case "mic_ack":
       // The bridge has sent the token as a number and as a string; -1 is "no token I can read".
       let token = (m["token"] as? NSNumber)?.intValue ?? Int(str("token")) ?? -1
@@ -265,7 +281,8 @@ public enum CallProtocol {
     case "injected": return .injected(text: str("text"))
     case "call_thread": return .callThread(key: str("thread"))
     case "warning": return .warning(message: str("message"))
-    case "error": return .error(message: str("message"))
+    case "error":
+      return str("code") == "resume_failed" ? .resumeFailed : .error(message: str("message"))
     case "vendor_closed": return .vendorClosed(kind: str("kind"), message: str("message"))
     case "closed": return .closed(reason: str("reason"))
     default: return nil
@@ -276,6 +293,7 @@ public enum CallProtocol {
 
   /// The client's own reason for a socket that dropped without a `closed`.
   public static let connectionLost = "connection lost"
+  public static let bridgeRedirectRefused = "Cockpit redirect refused"
   /// #784, story 752: the call's connection failed before it was live because the Cockpit couldn't be found or
   /// reached, most often Tailscale being off.
   public static let cockpitUnreachable = "can't reach the Cockpit: is Tailscale on?"

@@ -16,6 +16,7 @@ final class SyntheticCallAudio: CallAudio {
   private var outRate = 24000.0
   private var scheduledS = 0.0
   private var openedAt: Date?
+  var micCaptureTime: UInt64 { DispatchTime.now().uptimeNanoseconds }
 
   init(log: @escaping (String, [String: Any]) -> Void) {
     self.log = log
@@ -26,17 +27,18 @@ final class SyntheticCallAudio: CallAudio {
     done(nil)
   }
 
-  func startMic(_ onBuffer: @escaping ([Float], Double) -> Void, _ done: @escaping (Error?) -> Void) {
+  func startMic(_ onBuffer: @escaping CallMicBufferHandler, _ done: @escaping (Error?) -> Void) {
     mic?.invalidate()
     log("call_audio", ["action": "mic_arm", "rate": 48000.0, "channels": 1, "synthetic": true])
     mic = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
       guard let self else { return }
+      let capturedAt = self.micCaptureTime
       var samples = [Float](repeating: 0, count: 4800)
       for i in samples.indices {
         samples[i] = Float(0.2 * sin(self.phase))
         self.phase += 2 * Double.pi * 220 / 48000
       }
-      onBuffer(samples, 48000)
+      onBuffer(samples, 48000, capturedAt)
     }
     done(nil)
   }
@@ -55,6 +57,12 @@ final class SyntheticCallAudio: CallAudio {
 
   func play(_ pcm: Data) {
     scheduledS += Double(pcm.count / 2) / outRate
+  }
+
+  /// Story 1813: the simulator's synthetic call says which tone it would play, and that its file is in the app.
+  func playCue(_ cue: CallCue) {
+    let bundled = Bundle.main.url(forResource: "call-\(cue.rawValue)", withExtension: "wav") != nil
+    log("call_cue", ["cue": cue.rawValue, "ok": bundled, "synthetic": true])
   }
 
   func flush() {
