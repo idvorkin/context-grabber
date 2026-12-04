@@ -488,16 +488,25 @@ final class LarryWidgetUITests: XCTestCase {
     let medium = widgets.allElementsBoundByIndex.filter { $0.frame.height < 300 }.min { $0.frame.minY < $1.frame.minY }
     guard let medium else { return XCTFail("no medium Larry widget to remove: \(springboard.debugDescription)") }
     let count = widgets.count
+    let hittable = NSPredicate(format: "hittable == true")
     let remove = springboard.buttons["Remove Widget"]
+    let confirm = springboard.alerts.buttons["Remove"]
+    let menuTimeout: TimeInterval = 5
+    var timedOut: XCUIElement?
     AnimationIdleWait.skippingSpringboardInTeardown {
       medium.press(forDuration: 1.5)
-      _ = remove.appears(within: 5)
+      for button in [remove, confirm] {
+        guard pollUntil(hittable, button, timeout: menuTimeout) else {
+          timedOut = button
+          return
+        }
+        button.tap()
+      }
     }
-    XCTAssertTrue(remove.exists, springboard.debugDescription)
-    remove.tap()
-    let confirm = springboard.alerts.buttons["Remove"]
-    XCTAssertTrue(confirm.appears(within: 5), springboard.debugDescription)
-    confirm.tap()
+    if let timedOut {
+      failWaitUntil(hittable, timedOut, timeout: menuTimeout, diagnosticApp: springboard)
+      return
+    }
     let deadline = Date().addingTimeInterval(10)
     while widgets.count >= count, Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
     XCTAssertEqual(widgets.count, count - 1, "the widget is gone: \(springboard.debugDescription)")
