@@ -410,6 +410,46 @@ final class ChatFileTests: XCTestCase {
     }
   }
 
+  func testAnItemDeletedAfterItsUploadIsAnsweredGetsNoOutcomeAndStaysDeleted() async throws {
+    for status in [nil, 200, 400, 503] {
+      let item = try saved()
+      let store = self.store
+      let sender = InboxSender(
+        store: store, cockpit: cockpit,
+        upload: { request, _ in
+          ChatTests.answer(request, 200, #"{"ok":true,"ref":"2026-12-03/0123456789abcdef.pdf"}"#)
+        },
+        transport: { request in
+          try store.delete(item)
+          guard let status else { throw URLError(.networkConnectionLost) }
+          let answer = status == 200 ? #"{"ok":true,"thread":"igor2-88g.900"}"# : #"{"error":"no"}"#
+          return ChatTests.answer(request, status, answer)
+        })
+      let report = await sender.sendWaiting { _, _ in XCTFail("a deleted item must have no send record") }
+      XCTAssertEqual(report, InboxSender.Report())
+      XCTAssertNil(store.item(item.id), "a late answer must not bring the item back")
+      XCTAssertEqual(store.items().items, [])
+    }
+  }
+
+  func testAnAnswerRecordedAfterADeleteNeverBringsTheItemBack() throws {
+    for _ in 0..<50 {
+      let item = try saved()
+      let store = self.store
+      DispatchQueue.concurrentPerform(iterations: 2) { lane in
+        if lane == 0 {
+          try? store.delete(item)
+        } else {
+          _ = try? store.markRefused(item.id, reason: "late")
+        }
+      }
+      XCTAssertNil(store.item(item.id))
+      XCTAssertFalse(try store.markSent(item.id, at: 2))
+      XCTAssertFalse(try store.markRefused(item.id, reason: "late"))
+      XCTAssertNil(store.item(item.id))
+    }
+  }
+
   private func sendAfterRemovingFile(
     _ item: InboxItem, status: Int?, deleteItem: Bool, log: (String, [String: Any]) -> Void
   ) async -> InboxSender.Report {

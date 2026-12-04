@@ -266,16 +266,20 @@ public struct InboxStore: Sendable {
     }
   }
 
-  public func markSent(_ id: String, at: Int64, thread: String? = nil) throws {
+  /// False, and nothing written, once the item is deleted: a late answer never brings it back.
+  @discardableResult
+  public func markSent(_ id: String, at: Int64, thread: String? = nil) throws -> Bool {
     try update(id) { $0.delivery = .sent(at: at, thread: thread) }
   }
 
-  public func markRefused(_ id: String, reason: String) throws {
+  @discardableResult
+  public func markRefused(_ id: String, reason: String) throws -> Bool {
     try update(id) { $0.delivery = .refused(reason) }
   }
 
   /// Story 488: a refused item is waiting again, the same message under the same id.
-  public func sendAgain(_ id: String) throws {
+  @discardableResult
+  public func sendAgain(_ id: String) throws -> Bool {
     try update(id) { if case .refused = $0.delivery { $0.delivery = .waiting } }
   }
 
@@ -287,17 +291,27 @@ public struct InboxStore: Sendable {
     return due.count
   }
 
+  /// The item first, its files after: an item on disk always has its files, and a send that reads it sees it gone.
   public func delete(_ item: InboxItem) throws {
+    Self.records.lock()
+    defer { Self.records.unlock() }
+    try FileManager.default.removeItem(at: file(item.id))
     for beside in [item.imageFile, item.strokesFile, item.attachedFile].compactMap({ $0 }) {
       try? FileManager.default.removeItem(at: directory.appendingPathComponent(beside))
     }
-    try FileManager.default.removeItem(at: file(item.id))
   }
 
-  private func update(_ id: String, _ change: (inout InboxItem) -> Void) throws {
+  /// One change or delete at a time, so a change read before a delete is never written after it.
+  private static let records = NSLock()
+
+  private func update(_ id: String, _ change: (inout InboxItem) -> Void) throws -> Bool {
+    Self.records.lock()
+    defer { Self.records.unlock() }
+    guard FileManager.default.fileExists(atPath: file(id).path) else { return false }
     var item = try JSONDecoder().decode(InboxItem.self, from: Data(contentsOf: file(id)))
     change(&item)
     try write(item)
+    return true
   }
 
   private func write(_ item: InboxItem) throws {

@@ -266,7 +266,7 @@ public struct InboxSender: Sendable {
       switch outcome {
       case .sent(let thread, let duplicate):
         let sentAt = Int64(now().timeIntervalSince1970 * 1000)
-        try store.markSent(item.id, at: sentAt, thread: thread)
+        guard try store.markSent(item.id, at: sentAt, thread: thread) else { return }
         fields.merge(["action": "sent", "duplicate": duplicate, "thread": thread]) { $1 }
         report.sent.append(item.id)
         if let board = item.whiteboard?.board {
@@ -282,7 +282,7 @@ public struct InboxSender: Sendable {
           }
         }
       case .refused(let status, let reason):
-        try store.markRefused(item.id, reason: reason)
+        guard try store.markRefused(item.id, reason: reason) else { return }
         fields.merge(["action": "refused", "status": status, "reason": reason]) { $1 }
         report.refused.append(item.id)
         if status == 404, let board = item.whiteboard?.board, let thread = item.thread,
@@ -292,6 +292,7 @@ public struct InboxSender: Sendable {
           report.boardThreads.append(board)
         }
       case .retry(let reason):
+        guard store.item(item.id) != nil else { return }
         fields.merge(["action": "failed", "reason": reason]) { $1 }
         report.retry = reason
         report.unreachable = fields["unreachable"] as? Bool == true
