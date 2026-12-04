@@ -17,6 +17,9 @@ public enum AppRoute: Equatable, Sendable {
   case cockpit
   /// The call screen, calling on that backend (nil: the remembered one), or the live call brought forward.
   case call(via: CallBackend?)
+  /// Stories 1803, 1804: the call's Live Activity tapped. The call screen as it is: never places a call (a card left
+  /// from an ended call opens it ended), and a counting Gym Timer keeps counting.
+  case callCard
   /// The card screen (story 129): face up, or with "think of a card" already counting.
   case card(think: Bool)
   /// Igor's Workout Supermix, opened straight in YouTube Music (#220, #372); the large widget's button (#221).
@@ -43,6 +46,7 @@ public enum AppRoute: Equatable, Sendable {
     case .places: return "places"
     case .cockpit: return "cockpit"
     case .call: return "call"
+    case .callCard: return "callcard"
     case .card: return "card"
     case .supermix: return "supermix"
     case .chat, .newChat, .ask, .larryWidget: return "chat"
@@ -229,6 +233,8 @@ public enum AppLink {
       route = .places
     case "cockpit":
       route = .cockpit
+    case "callcard":
+      route = .callCard
     case "call":
       var via: CallBackend?
       if let name = take("via"), !name.isEmpty {

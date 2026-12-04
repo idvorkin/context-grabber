@@ -8,6 +8,8 @@ import Foundation
 
 public enum LiveActivityKind: String, Equatable, Sendable {
   case gymTimer, breathe
+  /// Stories 1801–1807: a card that holds only a call (`LiveActivityCall`), nothing else running.
+  case call
 }
 
 /// Colour tokens; the widget extension turns them into colours.

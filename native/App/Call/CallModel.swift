@@ -16,6 +16,10 @@ import UserNotifications
 @MainActor
 final class CallModel: ObservableObject {
   @Published private(set) var snapshot = CallSnapshot()
+  /// Stories 1801–1807: the call as its Live Activity shows it, from the tap on Call to its ending.
+  private(set) var card = LiveActivityCallTracker()
+  /// The card changed: the app hands it to its Live Activity.
+  var cardChanged: ((LiveActivityCallTracker) -> Void)?
   @Published private(set) var level = 0.0
   @Published private(set) var route = ""
   /// #107: the last fix this call sent, so only a significant move sends another.
@@ -237,6 +241,16 @@ final class CallModel: ObservableObject {
 
   func toggleMute() { session.setMuted(!snapshot.muted) }
 
+  /// Story 1802: Hang up on the call's card, for the call `id` the card was made for. Only that call, only while it
+  /// is calling or live; a stale card's tap does nothing. Never the timer or breathing.
+  @discardableResult
+  func hangUpFromCard(_ id: String) -> Bool {
+    let acts = LiveActivityCall.hangUp(card: id, current: card.call)
+    log.event("ui", ["action": "hang_up", "from": "live_activity", "acted": acts, "state": snapshot.state.rawValue])
+    if acts { session.stop() }
+    return acts
+  }
+
   /// The status line: `calling Larry… · ElevenLabs · Igor`, `live · 1:17 · ElevenLabs`, `ended — stopped`.
   func status(now: Date) -> String {
     let b = snapshot.backend ?? backend
@@ -255,6 +269,9 @@ final class CallModel: ObservableObject {
   private func onChange(_ snap: CallSnapshot) {
     let was = snapshot.state
     snapshot = snap
+    let cardWas = card.call
+    card.update(snap, now: Date().timeIntervalSince1970) { UUID().uuidString.lowercased() }
+    if card.call != cardWas { cardChanged?(card) }
     route = CallAudioEngine.describeRoute()
     if snap.isActive { refreshDevices() }
     if snap.state == .connecting, was != .connecting { watchNetwork() }
