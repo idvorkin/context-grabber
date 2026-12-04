@@ -2,6 +2,7 @@
 //  saying who wrote it. With neither way to the Cockpit working it keeps what it showed and says why (story 1738).
 
 import SwiftUI
+import os
 import WatchRelayKit
 
 struct ThreadView: View {
@@ -134,6 +135,28 @@ struct MessageRow: View {
     .accessibilityIdentifier("watch-message-\(message.id)")
   }
 }
+
+#if DEBUG
+  /// Launch hook (stories 2027, 2030): a thread of long unread replies, opened at the newest. Each reply whose end is on
+  /// screen logs "seen-check end <id>", so a simulator run shows which ends count without the iPhone.
+  struct SeenCheck: View {
+    private let log = os.Logger(subsystem: "com.idvorkin.grabbernative.watchkitapp", category: "seen-check")
+    private let messages = (1...6).map { n in
+      WatchMessage(
+        id: "r\(n)", speaker: "Larry", fromIgor: false,
+        text: String(repeating: "Reply \(n) goes on. ", count: n == 6 ? 40 : 12), at: nil, ts: "t\(n)", unread: true,
+        cut: n == 6 ? true : nil)
+    }
+
+    var body: some View {
+      NavigationStack {
+        ThreadView(
+          title: "Seen check", state: WatchThreadView(messages: messages, updatedAt: Date()), refresh: {},
+          sawEnd: { log.info("seen-check end \($0.id, privacy: .public)") })
+      }
+    }
+  }
+#endif
 
 #if DEBUG
   extension WatchPreviewFixtures {

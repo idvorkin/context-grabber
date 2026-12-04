@@ -17,6 +17,8 @@ struct GrabberWatchApp: App {
         // Launch hook: the complications' faces, for a simulator screenshot (a face can't be edited from the CLI).
         if let gallery = ComplicationGallery(hook: ProcessInfo.processInfo.environment["GRABBER_WATCH_GALLERY"]) {
           gallery
+        } else if ProcessInfo.processInfo.environment["GRABBER_WATCH_SEEN_CHECK"] == "1" {
+          SeenCheck()
         } else {
           chats
         }
