@@ -928,7 +928,10 @@ When it's on, a call with Larry is a call to the iPhone itself:
   do.
 - **A phone call arriving** rings as usual. Answering it puts Larry on hold: the microphone stops sending and Larry's
   audio stops, the call screen says *On hold*, and the call carries on when the phone call ends. Declining it changes
-  nothing. A hold longer than the bridge's patience (two minutes) ends the call *idle 2 min*, as before.
+  nothing. To the bridge a hold is a muted microphone, and it pauses its two-minute idle clock while the mic is muted,
+  so a hold never ends the call *idle 2 min*. A hold longer than **15 minutes** ends the call with Larry *on hold 15
+  min* (Larry for Igor, 2026-12-04: the voice vendor bills while it's held, and a phone call that long means Igor has
+  moved on). A phone call that takes the network with it is covered by the reconnect above.
 - **Recents:** calls with Larry don't appear in the Phone app's Recents.
 - **Switching it** applies from the next call; a call already running keeps the way it started.
 - Everything else about the call (the screen, captions, the reconnect, the tones) is the same.
@@ -1336,7 +1339,8 @@ delivers is separate and unchanged: once per dead burst.
 
 - With *Use the iPhone's call screen* on: a call shows the green call bar and the iPhone's call screen on the lock
   screen, with no call card of the app's; End and Mute there end and mute the call; answering a phone call puts Larry
-  on hold and he comes back when it ends; the call is not in Recents. Off (the default), calls are as before.
+  on hold and he comes back when it ends, with no *idle 2 min*; a hold past 15 minutes ends the call *on hold 15 min*;
+  the call is not in Recents. Off (the default), calls are as before.
 
 ## Rationale and risks
 **Why native rather than fixing the web view.** WebKit on iOS suspends

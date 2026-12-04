@@ -251,6 +251,8 @@ public final class CallSession {
   private var socket: BridgeSocket?
   /// Bumped by every start: a completion from an earlier call must not act on this one.
   private var generation = 0
+  /// Story 1819: the end of a hold that has gone on too long.
+  private var holdCap: CallTimer?
   private var audioPrepared = false
   private var micCaptureAfter: UInt64?
   /// Bead context-grabber-udt4: the bridge's word for this conversation and its token (never logged), from `ready`.
@@ -439,15 +441,18 @@ public final class CallSession {
   }
 
   /// Hang up. The bridge is told first — the dump, `stt_stop` (flushes Deepgram's tail), then `stop`.
-  public func stop() {
+  public func stop() { stop(reason: CallProtocol.stopped) }
+
+  /// A hang-up with its reason: Igor's own (`stopped`), or a hold gone on too long (story 1819).
+  private func stop(reason: String) {
     guard snapshot.isActive else { return }
-    log("call_hangup", [:])
+    log("call_hangup", reason == CallProtocol.stopped ? [:] : ["reason": reason])
     if socket != nil {
       sendDiagnostics(why: "hang up")
       send(CallProtocol.sttStopFrame(), frame: "stt_stop")
       send(CallProtocol.stopFrame(), frame: "stop")
     }
-    finish(CallProtocol.stopped, badly: false)
+    finish(reason, badly: false)
   }
 
   /// Restart (#93): hang up and dial again on the same backend in the same voice, one tap. The ended call's
@@ -514,11 +519,26 @@ public final class CallSession {
 
   /// Story 1816: the iPhone put this call on hold for a phone call (or took it off). On hold nothing Igor says is sent
   /// and Larry's audio stops; the bridge is told the mic is off, and on coming back how Igor left it.
+  /// Story 1819 (Larry for Igor, 2026-12-04): a hold longer than this ends the call: the vendor bills while it's held,
+  /// and a phone call that long means Igor has moved on. The bridge pauses its idle clock while the mic is muted, so
+  /// nothing ends it sooner.
+  public static let holdCapMs = 15 * 60_000.0
+
   public func setOnHold(_ held: Bool) {
     guard snapshot.isActive, snapshot.onHold != held else { return }
     log("call_hold", ["action": held ? "on_hold" : "back", "muted": snapshot.muted])
     update { $0.onHold = held }
-    if held { deps.audio.flush() }
+    holdCap?.cancel()
+    holdCap = nil
+    if held {
+      deps.audio.flush()
+      let call = generation
+      holdCap = deps.scheduler.after(Self.holdCapMs) { [weak self] in
+        guard let self, call == self.generation, self.snapshot.onHold else { return }
+        self.log("call_hold", ["action": "capped", "minutes": Int(Self.holdCapMs / 60_000)])
+        self.stop(reason: CallProtocol.heldTooLong)
+      }
+    }
     if snapshot.state == .live {
       let muted = held || snapshot.muted
       send(CallProtocol.micFrame(muted: muted), frame: "mic", ["muted": muted, "hold": held])
@@ -1474,6 +1494,8 @@ public final class CallSession {
     _ reason: String, badly: Bool, redialing: Bool = false, keepHold: Bool = false, keepAudio: Bool = false
   ) {
     guard snapshot.isActive else { return }
+    holdCap?.cancel()
+    holdCap = nil
     reconnect?.timer?.cancel()
     closeLarryRow()
     promoteIgor()

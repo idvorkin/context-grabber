@@ -2090,6 +2090,26 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+### User Story 1819:
+
+- **Summary:** A hold of more than 15 minutes ends the call with Larry
+- **Status:** not implemented
+- **Issues:** bead context-grabber-6rkw (Larry for Igor, 2026-12-04: the vendor bills while the call is held, and a phone call that long means I've moved on)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
+
+#### Use Case:
+- **As Igor,** taking a long phone call while Larry is on hold
+- **I want** the call with Larry to end on its own once the hold has gone on a long time
+- **so that** it doesn't run up a bill for a conversation I've left
+
+#### Acceptance Criteria:
+- **Scenario:** A long phone call
+- **Given:** a call with Larry is on hold for a phone call, with the iPhone's call screen on
+- **When:** the hold passes 15 minutes
+- **Then:** the call with Larry ends, the call screen says *on hold 15 min*, and a hold shorter than that ends nothing (the bridge waits while the mic is muted)
+
+---
+
 ### User Story 1820:
 
 - **Summary:** Setting the phone's clock never moves the reconnect deadline

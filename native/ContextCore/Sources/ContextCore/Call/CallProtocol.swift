@@ -304,6 +304,8 @@ public enum CallProtocol {
   }
   /// The bridge's reason for a tap on Hang up.
   public static let stopped = "stopped"
+  /// Story 1819: a phone call held Larry longer than `CallSession.holdCapMs`.
+  public static let heldTooLong = "on hold 15 min"
 
   /// The bridge's reason → what the screen says. An unrecognised reason is printed verbatim, because giving a
   /// failure a cause it did not state is worse than an unfamiliar sentence.
