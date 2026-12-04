@@ -39,6 +39,8 @@ class PaperHost: UIViewController {
     /// Story 1284: why the pinch was held off in this run ("pencil" or "palm"), and how many pinches there were to hold.
     var pinchHeld: String?
     var pinchesHeld = 0
+    /// Story 1371: the app's redraw nudge ran while it was going.
+    var appNudged = false
   }
 
   let paper: PaperMarkupViewController
@@ -67,6 +69,7 @@ class PaperHost: UIViewController {
   /// the pinches the hold turned off.
   var fingerRadii: [ObjectIdentifier: CGFloat] = [:]
   var pinchHold: String?
+  var redrawNudge: RedrawNudge?
   var heldPinches: [UIPinchGestureRecognizer] = []
   /// Story 1296: when the Pencil last lifted (`CACurrentMediaTime`), nil before it has.
   var pencilLiftedAt: Double?
@@ -243,8 +246,9 @@ class PaperHost: UIViewController {
     lastTouchBoardPoint = CGPoint(x: visible.minX + at.x * scale, y: visible.minY + at.y * scale)
     run = TouchRun(
       type: Self.name(touch.type), began: CACurrentMediaTime(), start: at, visibleAtStart: visible,
-      zoomAtStart: paper.scrollConfiguration.zoomScale, tool: toolName, ink: toolText(paper.drawingTool),
+      zoomAtStart: settledZoom, tool: toolName, ink: toolText(paper.drawingTool),
       picker: pickerText)
+    run?.appNudged = redrawNudge != nil
     run?.heldAtStart = Set(paper.selection.map(Self.key))
     run?.startView = touch.view.map { String(describing: type(of: $0)) } ?? ""
     run?.handwritingAtStart = handwritingTools()
@@ -260,10 +264,10 @@ class PaperHost: UIViewController {
     guard var run else { return }
     self.run = nil
     let visible = paper.contentVisibleFrame
-    let zoom = paper.scrollConfiguration.zoomScale
+    let zoom = settledZoom
     let (dx, dy) = (visible.minX - run.visibleAtStart.minX, visible.minY - run.visibleAtStart.minY)
     run.facts.scrolled = hypot(dx, dy)
-    run.facts.zoomChanged = abs(zoom - run.zoomAtStart) > 0.001
+    run.facts.zoomChanged = PaperProbe.zoomed(from: run.zoomAtStart, to: zoom)
     touchEnded(run, visible: visible, zoom: zoom, dx: dx, dy: dy)
   }
 

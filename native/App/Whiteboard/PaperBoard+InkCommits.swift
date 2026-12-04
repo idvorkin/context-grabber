@@ -278,32 +278,27 @@ extension PaperBoardController {
         try? await Task.sleep(for: .seconds(0.1))
       }
       guard let self, !Task.isCancelled else { return }
-      let config = self.paper.scrollConfiguration
-      let (zoom, place) = (config.zoomScale, self.paper.contentVisibleFrame)
+      let (zoom, place) = (self.paper.scrollConfiguration.zoomScale, self.paper.contentVisibleFrame)
       let range = self.paper.zoomRange
       let nudged = zoom * (zoom < range.upperBound ? 1.002 : 0.998)
       // #829: with the page narrower than the screen PaperKit centres it (the view starts left of the page), and a zoom
       // set there recursed inside PaperKit until the stack ran out: zoom 1.017 at the bottom of 1.017...3, asked 1.019, on
       // an iPad simulator. Centred, the zoom is left alone and the view moves instead (#833).
       let centred = place.minX < 0
+      // #833: centred, a point down and back instead, which draws the missed tile without setting the zoom.
+      let restored =
+        if centred {
+          await self.nudgeFrame(from: place, step: step)
+        } else {
+          await self.nudgeZoom(from: zoom, to: nudged, frame: place)
+        }
       self.log.event(
         "whiteboard",
         [
           "action": "paper_redraw_nudge", "board": self.model.board.id, "zoom": zoom, "to": nudged,
           "range_lo": range.lowerBound, "range_hi": range.upperBound, "visible": self.rect(place),
-          "how": centred ? "frame" : "zoom", "step": Double(step),
+          "how": centred ? "frame" : "zoom", "step": Double(step), "restored": restored,
         ])
-      if centred {
-        // #833: centred, a point down and back instead, which draws the missed tile without setting the zoom.
-        self.paper.contentVisibleFrame = place.offsetBy(dx: 0, dy: step)
-        try? await Task.sleep(for: .seconds(0.05))
-        if self.touchesDown == 0 { self.paper.contentVisibleFrame = place }
-        return
-      }
-      config.zoomScale = nudged
-      try? await Task.sleep(for: .seconds(0.05))
-      config.zoomScale = zoom
-      if self.touchesDown == 0 { self.paper.contentVisibleFrame = place }
     }
   }
 }

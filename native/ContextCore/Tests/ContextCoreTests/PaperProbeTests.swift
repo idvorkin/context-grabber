@@ -168,3 +168,94 @@ final class PaperTouchTallyTests: XCTestCase {
     XCTAssertNil(PaperProbe.TouchTally().type, "nothing touched")
   }
 }
+
+/// Story 1371 (context-grabber-hxzv): the app's redraw nudge is never a touch's zoom.
+final class PaperZoomNudgeTests: XCTestCase {
+  private let nudge = PaperProbe.ZoomNudge(base: 1, nudged: 1.002)
+
+  func testAStrokeLandingInTheNudgeDidntZoom() {
+    // The iPad, 11-26: the Pencil came down mid-nudge (1.002) and lifted after it (1).
+    let from = PaperProbe.settledZoom(1.002, nudge: nudge)
+    let to = PaperProbe.settledZoom(1, nudge: nil)
+    XCTAssertFalse(PaperProbe.zoomed(from: from, to: to))
+    XCTAssertEqual(PaperProbe.zoomChange(from: from, to: to), 0)
+  }
+
+  func testTheTouchBeforeItEndingInTheNudgeDidntZoomEither() {
+    let to = PaperProbe.settledZoom(1.002, nudge: nudge)
+    XCTAssertFalse(PaperProbe.zoomed(from: 1, to: to))
+  }
+
+  func testWithoutTheSettledZoomItWouldHaveSaidZoomed() {
+    XCTAssertTrue(PaperProbe.zoomed(from: 1.002, to: 1), "what the log said before story 1371")
+  }
+
+  func testAPinchOfAHundredthStillZooms() {
+    XCTAssertTrue(PaperProbe.zoomed(from: 1, to: 1.01))
+    XCTAssertEqual(PaperProbe.zoomChange(from: 1, to: 1.01), 10)
+  }
+
+  func testAPinchDuringTheNudgeStillZooms() {
+    let from = PaperProbe.settledZoom(1.002, nudge: nudge)
+    let pinched: CGFloat = 1.012
+    let restore = PaperProbe.zoomToRestore(current: pinched, nudge: nudge)
+    XCTAssertNil(restore)
+    let to = PaperProbe.settledZoom(restore ?? pinched, nudge: nil)
+    var facts = PaperProbe.TouchFacts()
+    facts.zoomChanged = PaperProbe.zoomed(from: from, to: to)
+    XCTAssertEqual(PaperProbe.outcome(facts), ["zoomed"])
+    XCTAssertEqual(PaperProbe.zoomChange(from: from, to: to), 12)
+  }
+
+  func testAnUntouchedNudgeRestoresTheOriginalZoom() {
+    XCTAssertEqual(PaperProbe.zoomToRestore(current: 1.002, nudge: nudge), 1)
+  }
+
+  func testAtTheTopOfTheRangeTheNudgeGoesDown() {
+    let top = PaperProbe.ZoomNudge(base: 3, nudged: 2.994)
+    XCTAssertEqual(PaperProbe.zoomToRestore(current: 2.994, nudge: top), 3)
+    XCTAssertNil(PaperProbe.zoomToRestore(current: 2.984, nudge: top))
+    XCTAssertEqual(PaperProbe.settledZoom(2.994, nudge: top), 3)
+    XCTAssertEqual(PaperProbe.settledZoom(2.5, nudge: top), 2.5, "a zoom away from the nudge's is read as it is")
+  }
+
+  func testAFrameNudgeLeavesTheZoomAlone() {
+    XCTAssertNil(PaperProbe.zoomToRestore(current: 1.4, nudge: nil))
+    XCTAssertEqual(PaperProbe.settledZoom(1.4, nudge: nil), 1.4)
+  }
+
+  func testAPanDuringTheNudgeKeepsItsPosition() {
+    let nudged = CGRect(x: 40, y: 101, width: 600, height: 800)
+    for panned in [
+      nudged.offsetBy(dx: 8, dy: 0), nudged.offsetBy(dx: -8, dy: 0),
+      nudged.offsetBy(dx: 0, dy: 8), nudged.offsetBy(dx: 0, dy: -8),
+    ] {
+      XCTAssertFalse(PaperProbe.restoresView(current: panned, nudged: nudged))
+    }
+  }
+
+  func testAChangeInVisibleSizeDuringTheNudgeKeepsTheView() {
+    let nudged = CGRect(x: 40, y: 101, width: 600, height: 800)
+    let narrower = CGRect(x: 40, y: 101, width: 590, height: 800)
+    let shorter = CGRect(x: 40, y: 101, width: 600, height: 790)
+    XCTAssertFalse(PaperProbe.restoresView(current: narrower, nudged: nudged))
+    XCTAssertFalse(PaperProbe.restoresView(current: shorter, nudged: nudged))
+  }
+
+  func testAnUntouchedViewRestoresItsPosition() {
+    let nudged = CGRect(x: 40, y: 101, width: 600, height: 800)
+    XCTAssertTrue(PaperProbe.restoresView(current: nudged, nudged: nudged))
+  }
+
+  func testLayoutRoundingStillPutsTheViewBackAndAPanDoesNot() {
+    let nudged = CGRect(x: 40, y: 101, width: 600, height: 800)
+    for laidOut in [
+      nudged.offsetBy(dx: 0.3, dy: 0), nudged.offsetBy(dx: 0, dy: -0.3),
+      CGRect(x: 40, y: 101, width: 600.3, height: 799.7),
+    ] {
+      XCTAssertTrue(PaperProbe.restoresView(current: laidOut, nudged: nudged), "\(laidOut)")
+    }
+    XCTAssertFalse(PaperProbe.restoresView(current: nudged.offsetBy(dx: 0, dy: 5), nudged: nudged))
+    XCTAssertFalse(PaperProbe.restoresView(current: nudged.offsetBy(dx: -5, dy: 0), nudged: nudged))
+  }
+}
