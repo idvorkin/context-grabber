@@ -1906,7 +1906,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 495:
 
 - **Summary:** The share card offers my recent chats beside New chat
-- **Status:** native app only: implemented in [c362df7](https://github.com/idvorkin/context-grabber/commit/c362df7); verified by `ShareThreadsTests` (host: five live chats, the pinned one first, Done and archived left out, read from the chat route); the app and the extension build for the simulator; simctl cannot drive a share sheet, so the card itself is not yet seen on any rung, a share from Safari on the phone still for Igor
+- **Status:** native app only: implemented in [c362df7](https://github.com/idvorkin/context-grabber/commit/c362df7); verified by `ShareThreadsTests` (host: five live chats, the pinned one first, Done and archived left out, read from the chat route) and `ShareCardUITests` (simulator: the fake's pinned chat is listed on a Safari link's card with *New chat* still the choice; [#1620](https://github.com/idvorkin/context-grabber/issues/1620)); the five-chat limit and order are not checked on screen, and a share from Safari on the phone is still for Igor
 - **Issues:** [#587](https://github.com/idvorkin/context-grabber/issues/587)
 - **Spec:** [Chat with Larry in Grabber Native — Sharing into a chat that is already going](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -1946,8 +1946,8 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 497:
 
 - **Summary:** With the Cockpit out of reach, the card offers New chat alone and says why
-- **Status:** native app only: implemented in [c362df7](https://github.com/idvorkin/context-grabber/commit/c362df7); verified by `ShareThreadsTests` (host: an error answer, an answer that is not a list, a timeout and another failure each read as New chat only, with the reason); the app and the extension build for the simulator; simctl cannot drive a share sheet, so the line and its *Copy* on the card, in aeroplane mode, are still for Igor on the phone; the `inbox` added line's `offered` says what the list held
-- **Issues:** [#587](https://github.com/idvorkin/context-grabber/issues/587)
+- **Status:** native app only: implemented in [c362df7](https://github.com/idvorkin/context-grabber/commit/c362df7), with Retry in [68ce48048](https://github.com/idvorkin/context-grabber/commit/68ce48048) and immediate failure display in [bbc365d80](https://github.com/idvorkin/context-grabber/commit/bbc365d80). `ShareThreadsTests` covers failure responses and timeouts on the host. `ShareCardUITests` exercised Retry after a 502 for a Safari link on iPhone 17 and iPad Pro 11-inch simulators. Aeroplane mode, text, picture and file shares on screen, and devices remain unverified.
+- **Issues:** [#587](https://github.com/idvorkin/context-grabber/issues/587), [#1620](https://github.com/idvorkin/context-grabber/issues/1620)
 - **Spec:** [Chat with Larry in Grabber Native — Sharing into a chat that is already going](../superpowers/specs/2026-10-25-native-chat-design.md)
 
 #### Use Case:
@@ -1958,8 +1958,8 @@ Part of the [user stories](README.md); persona and format are described there. T
 #### Acceptance Criteria:
 - **Scenario:** The list cannot be read
 - **Given:** the Cockpit does not answer, or answers with an error
-- **When:** I share something to *Grabber Native* and wait a few seconds
-- **Then:** the card offers *New chat* alone with one quiet line saying why, selectable and with *Copy*, and *Start a chat* closes the card at once with the share kept on the phone
+- **When:** the card's chat list request fails
+- **Then:** the card immediately offers *New chat* alone with a selectable reason and *Copy* beside *Retry*, even if the shared item is still loading. Once the item is ready, *Start a chat* closes the card at once and keeps the share on the phone.
 
 ---
 
@@ -1986,8 +1986,8 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 499:
 
 - **Summary:** The card never waits for the list, and the list never moves my choice
-- **Status:** native app only: implemented in [c362df7](https://github.com/idvorkin/context-grabber/commit/c362df7); the tick is the card's own state and only a tap changes it; no host test can see that, and the app and the extension build for the simulator; simctl cannot drive a share sheet, so a slow list on the card is still for Igor on the phone; #673: the card's field is headed *Message*, in [48534a3](https://github.com/idvorkin/context-grabber/commit/48534a3)
-- **Issues:** [#587](https://github.com/idvorkin/context-grabber/issues/587), [#673](https://github.com/idvorkin/context-grabber/issues/673) (the card's *Message*)
+- **Status:** native app only: implemented in [c362df7](https://github.com/idvorkin/context-grabber/commit/c362df7), with the *Message* label in [48534a3](https://github.com/idvorkin/context-grabber/commit/48534a3) and the typing and selection behavior covered in [68ce48048](https://github.com/idvorkin/context-grabber/commit/68ce48048). `ShareCardStateTests` covers Send independence and selection on the host. `ShareCardUITests` exercised typing and selection with a four-second list delay for a Safari link on iPhone 17 and iPad Pro 11-inch simulators. Text, picture and file shares on screen and devices remain unverified.
+- **Issues:** [#587](https://github.com/idvorkin/context-grabber/issues/587), [#673](https://github.com/idvorkin/context-grabber/issues/673) (the card's *Message*), [#1620](https://github.com/idvorkin/context-grabber/issues/1620)
 - **Spec:** [Chat with Larry in Grabber Native — Sharing into a chat that is already going](../superpowers/specs/2026-10-25-native-chat-design.md)
 
 #### Use Case:
@@ -1999,7 +1999,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** The list arrives late
 - **Given:** the card is open with *New chat* ticked and the Cockpit has not answered yet
 - **When:** the recent chats arrive while I write my message
-- **Then:** *New chat* stays ticked until I tap something else, and tapping *Start a chat* before they arrive starts a new chat as usual
+- **Then:** my words and cursor stay in *Message* and *New chat* stays ticked until I tap something else. Once the shared item is ready, tapping *Start a chat* starts a new chat even while the list is pending.
 
 ---
 
@@ -2471,7 +2471,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 543:
 
 - **Summary:** The share card's field says Message
-- **Status:** native app only: implemented in [48534a3](https://github.com/idvorkin/context-grabber/commit/48534a3); verified by the iPhone 17 simulator build of the app and the extension (it compiles; nothing was run); simctl cannot drive a share sheet, so the card itself is not yet seen on any rung, a share from Safari on the phone still for Igor
+- **Status:** native app only: implemented in [48534a3](https://github.com/idvorkin/context-grabber/commit/48534a3); verified by the iPhone 17 simulator build of the app and the extension (it compiled; nothing was run then) and since [#1620](https://github.com/idvorkin/context-grabber/issues/1620) by `ShareCardUITests` (simulator: a Safari link's card takes the words in the field named *Message*); the *Optional* placeholder, VoiceOver and a share from Safari on the phone are still for Igor
 - **Issues:** [#673](https://github.com/idvorkin/context-grabber/issues/673)
 - **Spec:** [Chat with Larry in Grabber Native — Sharing in](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -5773,3 +5773,57 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** a download row for *Q3/Q4 notes.zip*
 - **When:** I tap the row
 - **Then:** the preview opens it as *Q3-Q4 notes.zip*
+
+### User Story 1788:
+
+- **Summary:** The share card opens ready to type
+- **Status:** native app only: implemented in [68ce48048](https://github.com/idvorkin/context-grabber/commit/68ce48048); verified by `ShareCardUITests` (iPhone 17 and iPad Pro 11-inch simulators: a Safari link; the keyboard is up with no tap). Text, picture and file shares use the same field and were not driven; not on a device yet
+- **Issues:** [#1620](https://github.com/idvorkin/context-grabber/issues/1620)
+- **Spec:** [Chat with Larry in Grabber Native — Sharing into a chat that is already going](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Larry's client sharing something with a thought about it
+- **I want to** start typing the moment the card appears
+- **so that** the thought goes down before I lose it
+
+#### Acceptance Criteria:
+- **Scenario:** The card appears
+- **Given:** I share a link, some text, a picture or a file
+- **When:** the card comes up, the chats still being read
+- **Then:** the cursor is in *Message*, the first thing on the card, and the keyboard is up
+
+### User Story 1789:
+
+- **Summary:** A late list of chats leaves my typing alone
+- **Status:** native app only: implemented in [68ce48048](https://github.com/idvorkin/context-grabber/commit/68ce48048); verified by `ShareCardStateTests` (host) and `ShareCardUITests` (iPhone 17 and iPad Pro 11-inch simulators, the list held four seconds); not on a device yet
+- **Issues:** [#1620](https://github.com/idvorkin/context-grabber/issues/1620)
+- **Spec:** [Chat with Larry in Grabber Native — Sharing into a chat that is already going](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Larry's client typing while the Cockpit is slow
+- **I want to** keep typing as the chats arrive
+- **so that** nothing is lost and no word goes elsewhere
+
+#### Acceptance Criteria:
+- **Scenario:** The list arrives while I type
+- **Given:** the card is open, I am typing, and the Cockpit takes four seconds
+- **When:** the chats appear
+- **Then:** my words are all there, the next letter lands in *Message*, and *New chat* is still ticked
+
+### User Story 1790:
+
+- **Summary:** I can ask for the chats again
+- **Status:** native app only: implemented in [68ce48048](https://github.com/idvorkin/context-grabber/commit/68ce48048); verified by `ShareCardStateTests` (host) and `ShareCardUITests` (iPhone 17 and iPad Pro 11-inch simulators, after a 502); not on a device yet
+- **Issues:** [#1620](https://github.com/idvorkin/context-grabber/issues/1620)
+- **Spec:** [Chat with Larry in Grabber Native — Sharing into a chat that is already going](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Larry's client whose chats could not be listed
+- **I want to** retry from the card
+- **so that** I don't have to share again to pick a chat
+
+#### Acceptance Criteria:
+- **Scenario:** Retry after a failure
+- **Given:** the card says the chats could not be read, and the Cockpit is back
+- **When:** I tap *Retry*
+- **Then:** the chats are listed and my words are still in *Message*

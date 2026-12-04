@@ -164,9 +164,19 @@ says "chat code: the host rung" "rung 1 Host: ContextCore's tests and the script
 says "chat code: the Mac build" "rung 1.5 Mac: the Catalyst build"
 says "chat code: the simulator build" "rung 2 Simulator: the build with its UI tests"
 says "chat code: chat's classes" "rung 2 UI tests (chat, fake Cockpit and bridge): $chat_all"
+never "chat code: no share card" "ShareCardUITests"
 never "chat code: no class runs apart" "rung 2 UI tests: "
 never "chat code: no whiteboard" "Whiteboard"
 never "chat code: no suite without --full" "rung 2 full"
+
+for share_path in native/Share/ShareViewController.swift native/UITests/ShareCardUITests.swift; do
+  dry --changed "$share_path"
+  says "$share_path: share card gets the fake Cockpit" "rung 2 UI tests (chat, fake Cockpit and bridge): ShareCardUITests"
+  never "$share_path: no class runs apart" "rung 2 UI tests: "
+done
+
+dry --changed scripts/native/fake-bridge.py
+never "fake bridge code: no share card" "ShareCardUITests"
 
 dry --changed native/App/Whiteboard/PaperBoard.swift
 says "whiteboard code: its classes" "rung 2 UI tests (whiteboard, on the iPad, fake Cockpit): $board_all"
@@ -408,7 +418,7 @@ says "--full: the area's suite" "rung 2 full: scripts/native/test-chat-ui.sh"
 never "--full: in place of its classes" "rung 2 UI tests (chat"
 
 dry --changed docs/TESTING.md --all
-says "--all: chat" "rung 2 UI tests (chat, fake Cockpit and bridge): $chat_all"
+says "--all: chat and share card" "rung 2 UI tests (chat, fake Cockpit and bridge): $chat_all ShareCardUITests"
 says "--all: the simulator builds" "rung 2 Simulator: the build with its UI tests"
 
 BUILD_LANES=1 FAKE_BUSY=always dry --changed native/App/Chat/ChatViews.swift

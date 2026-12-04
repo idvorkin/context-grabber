@@ -132,9 +132,12 @@ for f in ${changed[@]+"${changed[@]}"}; do
     native/UITests/PaperKitTouchContractUITests.swift | native/App/Whiteboard/PaperTouchStage.swift | \
       native/ContextCore/Sources/ContextCore/Whiteboard/PaperStageHook.swift | native/ContractTests/*) ;;
     "$replay" | native/ContextCore/Sources/BoardOpsHarness/*) ;;  # #1036: the host's replay fixtures, above
+    native/ContextCore/Sources/ContextCore/Chat/ShareThreads.swift | \
+      native/ContextCore/Sources/ContextCore/Inbox/ShareCardState.swift) add_classes $chat_area ShareCardUITests ;;
     native/App/Chat/* | native/App/Inbox/* | native/ContextCore/Sources/ContextCore/Chat/* | \
       native/ContextCore/Sources/ContextCore/Inbox/* | scripts/native/test-chat-ui.sh | scripts/native/fake-bridge.py)
       add_classes $chat_area ;;
+    native/Share/*) add_classes ShareCardUITests ;;
     # The whiteboard's rules by what shows them (the timing study of 2026-11-10: any whiteboard file ran all 8 classes,
     # 9–11 min). The views, the hooks and the suite's script run them all; so does anything not named here.
     native/ContextCore/Sources/ContextCore/Whiteboard/WhiteboardPaste.swift)
@@ -192,7 +195,7 @@ for f in ${changed[@]+"${changed[@]}"}; do
     native/App/Whiteboard/PaperKitBoard.swift | native/App/DiagnosticsView.swift) add_classes IPadPaperKitBoardUITests ;;
     native/App/Whiteboard/* | native/ContextCore/Sources/ContextCore/Whiteboard/* | scripts/native/test-whiteboard-ui.sh)
       add_classes $whiteboard_area ;;
-    scripts/native/fake-cockpit.py) add_classes $chat_area $whiteboard_area ;;
+    scripts/native/fake-cockpit.py) add_classes $chat_area $whiteboard_area ShareCardUITests ;;
     native/BoardLab/*) add_classes $board_lab_classes ;;
     native/App/Gym/* | native/ContextCore/Sources/ContextCore/Gym/*) add_classes $gym_area ;;
     native/App/Breathe/* | native/ContextCore/Sources/ContextCore/Breathe/*) add_classes $breathe_area ;;
@@ -222,7 +225,7 @@ for f in ${changed[@]+"${changed[@]}"}; do
         unknown+=("$f")  # a helper the tests share: which ones use it is a guess
       fi ;;
     native/UITests/* | native/App/* | native/ContextCore/Sources/* | native/ContextCore/Package.swift | \
-      native/Shared/* | native/Widgets/* | native/Share/* | native/project.yml)
+      native/Shared/* | native/Widgets/* | native/project.yml)
       unknown+=("$f") ;;
   esac
   # Story 1021: beside its own classes, a file that drives PaperKit runs the contract tests.
@@ -246,7 +249,7 @@ chat=() whiteboard=() places=() tablet=() other=()
 if [ "${#classes[@]}" -gt 0 ]; then
   while IFS= read -r c; do
     case $c in
-      Chat* | LarryWidget* | AskDraftUITests) chat+=("$c") ;;
+      Chat* | LarryWidget* | AskDraftUITests | ShareCardUITests) chat+=("$c") ;;
       Whiteboard*) whiteboard+=("$c") ;;
       PaperKit*) contracts=1 ;;  # the contract tests' own step, on the iPad (story 1021)
       Place*) places+=("$c") ;;
