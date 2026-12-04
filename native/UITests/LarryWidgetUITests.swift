@@ -384,10 +384,15 @@ final class LarryWidgetUITests: XCTestCase {
   private func openLinkWhileWritingReport(_ app: XCUIApplication, _ link: String, screenshot: String) {
     let report = app.navigationBars["Report a problem"]
     XCTAssertTrue(report.appears(within: 30), app.debugDescription)
-    let words = app.descendants(matching: .any).matching(
-      NSPredicate(format: "(elementType == 49 OR elementType == 52) AND hasKeyboardFocus == true")
+    // Wait until the report's own (empty) field has the keyboard: for a moment after the sheet appears the chat's
+    // composer can still hold focus, and words typed then go into the chat behind the report (a flake seen on the
+    // iPad, hr13). Only the empty field shows its placeholder, so the focused field is read without it from then on.
+    let focused = NSPredicate(format: "(elementType == 49 OR elementType == 52) AND hasKeyboardFocus == true")
+    let reportField = app.descendants(matching: .any).matching(focused).matching(
+      NSPredicate(format: "placeholderValue == %@", "e.g. the timer skipped the rest")
     ).firstMatch
-    XCTAssertTrue(words.appears(within: 5), app.debugDescription)
+    XCTAssertTrue(reportField.appears(within: 5), app.debugDescription)
+    let words = app.descendants(matching: .any).matching(focused).firstMatch
     words.typeText("half a report")
     _ = trace(app, link, within: 4) { false }
     shot(screenshot)
