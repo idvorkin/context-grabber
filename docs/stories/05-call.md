@@ -1952,7 +1952,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1812:
 
 - **Summary:** A connection gone for 90 seconds ends the call
-- **Status:** implemented in [fe5672b0](https://github.com/idvorkin/context-grabber/commit/fe5672b0), with deadline enforcement in [74fafc30](https://github.com/idvorkin/context-grabber/commit/74fafc30) and continued retries after mismatched replies in [09cbc646](https://github.com/idvorkin/context-grabber/commit/09cbc646). `CallResumeTests` cover silent, unopened and late-answering sockets and mismatched replies on the host. A real network loss awaits the live bridge and phone.
+- **Status:** implemented in [fe5672b0](https://github.com/idvorkin/context-grabber/commit/fe5672b0), with deadline enforcement in [74fafc30](https://github.com/idvorkin/context-grabber/commit/74fafc30) and continued retries after mismatched replies in [09cbc646](https://github.com/idvorkin/context-grabber/commit/09cbc646). The tries and the 90 s run on elapsed time, not the wall clock, since [7b330430](https://github.com/idvorkin/context-grabber/commit/7b330430) (host: `CallResumeTests` set the clock forward and back mid-reconnect; the app's elapsed clock counting through sleep is Apple's `ContinuousClock` contract, not checked on the phone). `CallResumeTests` cover silent, unopened and late-answering sockets and mismatched replies on the host. A real network loss awaits the live bridge and phone.
 - **Issues:** bead context-grabber-udt4 (carried from the React Native bead 3fn; Larry for Igor, 2026-12-04; bridge side cockpit 1433042); bead context-grabber-4016 (the 90 s ran on the wall clock)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Interruptions*
 
