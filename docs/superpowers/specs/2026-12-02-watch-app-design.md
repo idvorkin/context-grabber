@@ -52,7 +52,8 @@ Replies are marked read in order. An unread reply Igor skipped or that is too ol
 later reply unread. The watch can show the last copy at once, and can start marking after a fresh read tells it which
 replies are unread. If a mark fails or the Cockpit finds another reply in the same second, the watch waits 5, 15, then
 45 seconds while the thread is open, reading it again before each attempt and marking only through replies whose ends
-Igor has seen. A restart forgets marks that haven't reached the Cockpit. A mark that reaches it updates Chats and the
+Igor has seen. A reply that lands with exactly the time stamp of the last reply marked read counts as read, on the
+watch as on the Cockpit, so watch and phone always agree (a race of under a second, Larry, 2026-12-03). A restart forgets marks that haven't reached the Cockpit. A mark that reaches it updates Chats and the
 unread count on the watch face.
 
 **Replying.** *Reply* opens the watch's own input: dictation first, then scribble and a few quick replies ("Yes",
