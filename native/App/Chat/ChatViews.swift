@@ -8,6 +8,15 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
+/// A plain row button that reports a finger down, so the row can draw the list's pressed highlight behind it.
+private struct ChatRowPressStyle: ButtonStyle {
+  let pressed: (Bool) -> Void
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label.onChange(of: configuration.isPressed) { _, down in pressed(down) }
+  }
+}
+
 struct ChatListView: View {
   @ObservedObject var chat: ChatModel
   @ObservedObject var inbox: InboxModel
@@ -86,6 +95,8 @@ struct ChatListView: View {
   private var inboxFilter: ChatInboxFilter { ChatInboxFilter.restored(inboxSaved) }
   /// The chat open from this list: *New* keeps its row until the list is back on screen.
   @State private var openKey: String?
+  /// The thread row a finger is down on, drawn with the list's pressed highlight.
+  @State private var pressedKey: String?
   /// GRABBER_CHAT_SELECT=archive: once the list is read, *Review* and *Archive (N)* tap themselves, for the simulator.
   @State private var selectHook = LaunchHooks.current.chat.selectArchive
   @State private var threadLinkHook = LaunchHooks.current.chat.threadLinkAction
@@ -442,7 +453,8 @@ struct ChatListView: View {
       .contentShape(.rect)
     }
     // Drawn as the link it was: the row's own colours, the whole row a target, the chips still their own.
-    .buttonStyle(.plain)
+    .buttonStyle(ChatRowPressStyle { pressedKey = $0 ? thread.key : (pressedKey == thread.key ? nil : pressedKey) })
+    .listRowBackground(pressedKey == thread.key ? Color(uiColor: .systemGray4) : nil)
     .accessibilityIdentifier("chat-thread-\(thread.key)")
     // #1576, story 1710: on an iPhone a row's text starts near the card's edge; nil keeps the system's insets elsewhere.
     .listRowInsets(compactRowInsets)
