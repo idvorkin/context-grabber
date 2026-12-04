@@ -502,7 +502,8 @@ resume_check() {  # $1: resume or refuse, $2: port
   bridge=$!
   listening "$port"
   SIMCTL_CHILD_GRABBER_CALL="ws://localhost:$port" SIMCTL_CHILD_GRABBER_CALL_AUDIO=synthetic relaunch
-  wait_for call_ended 60 || echo "      (timed out waiting for call_ended)"
+  # The hook's hang-up ends it, stopped: a refusal's first ending (the dropped call's) is not the end of the test.
+  wait_js 'any(.[]; .type=="call_ended" and .reason=="stopped")' 60 || echo "      (timed out waiting for the hang-up)"
   sleep 2
   f=$(this_log)
   local steps cues ended hi still notes
