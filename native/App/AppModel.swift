@@ -27,6 +27,8 @@ final class AppModel: ObservableObject {
   let chat: ChatModel
   private let chatNotifications = ChatNotificationDelegate()
   #if !targetEnvironment(macCatalyst)
+    /// What the Larry widget shows (story 1781).
+    private var larryWidget: LarryWidgetFeed?
     /// The Apple Watch app's relay to the Cockpit (#1599): set at the end of launch; not on the Mac.
     private var watchBridge: WatchBridge?
   #endif
@@ -230,6 +232,8 @@ final class AppModel: ObservableObject {
     chatNotifications.onScreen = { [weak self] in self?.chat.openThread }
     // Story 1714: a "New decision" alert's tap opens that ask's card, as its link does.
     chatNotifications.openAsk = { [weak self] id in self?.open(route: .ask(id: id), from: "notification") }
+    // Story 1781: an alert that arrives with the app open reads the decisions, for the widget too.
+    chatNotifications.askArrived = { [weak self] in Task { await self?.chat.decisions.refresh(reason: "alert") } }
     chatNotifications.askOnScreen = { [weak self] in self?.chat.askOnScreen }
     // #582, story 829: a held call's notification brings the call screen forward.
     chatNotifications.openCall = { [weak self] in
@@ -298,6 +302,7 @@ final class AppModel: ObservableObject {
     runLaunchHooks()
     inbox.refresh(reason: "launch")  // after the hooks, so a fixture is there to read
     #if !targetEnvironment(macCatalyst)
+      larryWidget = LarryWidgetFeed(chat: chat, log: log)
       watchBridge = WatchBridge(chat: chat, log: log, database: database)
     #endif
   }
@@ -406,7 +411,7 @@ final class AppModel: ObservableObject {
       return
     }
     let ownWindow = WindowScreen(route: route).map { windowHolding($0) } ?? false
-    apply(screens.open(route, from: source, ownWindow: ownWindow))
+    apply(screens.open(route, from: source, ownWindow: ownWindow, reporting: reporter.flow.isPresented))
   }
 
   /// The effects of a change to `screens`, and nothing else.
@@ -416,6 +421,9 @@ final class AppModel: ObservableObject {
       case .showHomeWindow: showHomeWindow()
       case .dismissed(let shown): closed(shown)
       case .present(let route, let source): present(route, from: source)
+      case .finishReportFirst(let source):
+        log.event("ui", ["action": "larry_widget_tap", "from": source, "blocked": "report"])
+        ReportFirstHint.show()
       case .wait(let milliseconds, let id):
         waitStarted[id] = ProcessInfo.processInfo.systemUptime
         // #818: a newer link replaces the one waiting here, so a settle for a dropped wait presents nothing. Bead
@@ -506,6 +514,7 @@ final class AppModel: ObservableObject {
     case .chat(let thread): openInbox(from: source, thread: thread)
     case .newChat: newChat(from: source)
     case .ask(let id): openAsk(id, from: source)
+    case .larryWidget(let target): openLarryWidget(target, from: source)
     case .whiteboard(let board):
       whiteboardLink = board
       openWhiteboard(from: source)

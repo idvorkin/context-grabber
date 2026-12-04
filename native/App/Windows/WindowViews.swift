@@ -136,7 +136,7 @@ struct ScreenWindow: View {
     switch screen {
     case .chat:
       NavigationStack {
-        ChatListView(chat: model.chat, voice: model.chatVoice, logger: model.bugLogger).toolbar { done }
+        ChatWindowList(model: model).toolbar { done }
       }
     case .today:
       NavigationStack { TodayView(app: model, mirror: model.mirror).toolbar { done } }
@@ -151,5 +151,20 @@ struct ScreenWindow: View {
     ToolbarItem(placement: .topBarLeading) {
       Button("Done", action: close).accessibilityIdentifier("window-done")
     }
+  }
+}
+
+/// Chat's list in a window of its own, back to its top when the Larry widget asks for the list.
+private struct ChatWindowList: View {
+  let model: AppModel
+  @ObservedObject private var chat: ChatModel
+
+  init(model: AppModel) {
+    self.model = model
+    chat = model.chat
+  }
+
+  var body: some View {
+    ChatListView(chat: chat, voice: model.chatVoice, logger: model.bugLogger).id(chat.listVisit)
   }
 }

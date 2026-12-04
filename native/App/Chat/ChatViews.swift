@@ -15,6 +15,9 @@ struct ChatListView: View {
   @ObservedObject var decisions: ChatDecisionsModel
   let voice: ChatVoiceModel
   let logger: BugLogger
+  /// The `listVisit` this list was made for.
+  private let visit: Int
+  @State private var screenID = UUID().uuidString
   @State private var doneOpen = false
   /// #736: an iPad at full width and the Mac show each row's newest links; an iPhone's list is unchanged.
   @Environment(\.horizontalSizeClass) private var widthClass
@@ -27,6 +30,7 @@ struct ChatListView: View {
 
   init(chat: ChatModel, voice: ChatVoiceModel, logger: @escaping BugLogger) {
     self.chat = chat
+    self.visit = chat.listVisit
     self.inbox = chat.inbox
     self.decisions = chat.decisions
     self.voice = voice
@@ -85,6 +89,13 @@ struct ChatListView: View {
   /// GRABBER_CHAT_SELECT=archive: once the list is read, *Review* and *Archive (N)* tap themselves, for the simulator.
   @State private var selectHook = LaunchHooks.current.chat.selectArchive
   @State private var threadLinkHook = LaunchHooks.current.chat.threadLinkAction
+
+  /// A screen over the list. A list being replaced (`showList`) no longer closes what the new one opens.
+  private func open(_ up: @escaping (ChatModel) -> Bool, _ close: @escaping (ChatModel) -> Void) -> Binding<Bool> {
+    Binding(
+      get: { visit == chat.listVisit && up(chat) },
+      set: { if !$0, visit == chat.listVisit { close(chat) } })
+  }
 
   var body: some View {
     List {
@@ -255,11 +266,11 @@ struct ChatListView: View {
       }
     }
     .onAppear {
-      chat.listOnScreen = true
+      chat.listScreen.appeared(screenID)
       openKey = nil
     }
     .onDisappear {
-      chat.listOnScreen = false
+      chat.listScreen.left(screenID)
       chat.viewGone()
     }
     .task(id: listRefs) { await chat.watchPRStates(listRefs, from: "list") }
@@ -303,7 +314,7 @@ struct ChatListView: View {
           .accessibilityIdentifier("chat-archive-selected")
       }
     }
-    .navigationDestination(isPresented: $chat.newChatOpen) {
+    .navigationDestination(isPresented: open({ $0.newChatOpen }, { $0.newChatOpen = false })) {
       ChatThreadView(newChat: chat, voice: voice, logger: logger).id(chat.newChatID)
     }
     .navigationDestination(
@@ -314,15 +325,19 @@ struct ChatListView: View {
       }
     }
     .navigationDestination(
-      isPresented: Binding(get: { chat.linkThread != nil }, set: { if !$0 { chat.linkThread = nil } })
+      isPresented: open({ $0.linkThread != nil }, { $0.linkThread = nil })
     ) {
       if let key = chat.linkThread {
-        ChatThreadView(chat: chat, voice: voice, key: key, title: chat.title(of: key), logger: logger)
+        ChatThreadView(chat: chat, voice: voice, key: key, title: chat.title(of: key), logger: logger).id(key)
       }
+    }
+    // Story 1784: Decisions, opened by its link.
+    .navigationDestination(isPresented: open({ $0.linkDecisions }, { $0.linkDecisions = false })) {
+      ChatDecisionsView(chat: chat, voice: voice, logger: logger)
     }
     // Story 1714: a "New decision" alert's ask, its card first.
     .navigationDestination(
-      isPresented: Binding(get: { chat.linkAsk != nil }, set: { if !$0 { chat.linkAsk = nil } })
+      isPresented: open({ $0.linkAsk != nil }, { $0.linkAsk = nil })
     ) {
       if let id = chat.linkAsk {
         ChatAskScreen(chat: chat, id: id, voice: voice, logger: logger)
@@ -1155,18 +1170,20 @@ struct ChatThreadView: View {
     // card's `decision-card-<id>` read as `chat-thread` (#878, on the simulator).
     .onAppear {
       under.appeared(screenID)
-      if fixedKey == nil { chat.newChatScreen(shown: true, landed: key) }
-      if let key { chat.open(key) }
+      if fixedKey == nil { chat.newChatScreen(screenID, shown: true, landed: key) }
+      if let key { chat.open(key, screen: screenID, inChat: !under.inWhiteboard) }
     }
     .onDisappear {
-      if fixedKey == nil { chat.newChatScreen(shown: false, landed: key) }
-      if let key { chat.close(key) }
+      if fixedKey == nil { chat.newChatScreen(screenID, shown: false, landed: key) }
+      if let key { chat.close(key, screen: screenID) }
       chat.viewGone()
       under.left(screenID)
     }
     // A new chat becomes its thread once the Cockpit has the first message: the same screen, now live.
     .onChange(of: first?.chatThread) { _, thread in
-      if let landed = newThread.firstMoved(to: thread) { chat.open(landed) }
+      if let landed = newThread.firstMoved(to: thread) {
+        chat.open(landed, screen: screenID, inChat: !under.inWhiteboard)
+      }
     }
     .onChange(of: messages.last?.id, initial: true) { runHoldHook() }
     .navigationDestination(item: $jumpTo) { target in

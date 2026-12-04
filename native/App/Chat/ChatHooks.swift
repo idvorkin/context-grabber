@@ -3,6 +3,7 @@
 
 import ContextCore
 import Foundation
+import SwiftUI
 
 extension AppModel {
   /// Chat: "<thread>|<text>" written in that thread as the compose bar would ("new|<text>" starts one).
@@ -53,6 +54,45 @@ extension AppModel {
   func openAsk(_ id: String, from source: String) {
     openInbox(from: source)
     chat.openAsk(id, from: source)
+  }
+
+  /// Stories 1782–1785, 2011: a tap on the Larry widget, in one update with no animation, so what it names is what
+  /// comes up.
+  /// Unless that is already in front in Chat, Chat's stack is built again under it, so nothing left open covers it.
+  func openLarryWidget(_ target: LarryWidgetTarget, from source: String) {
+    var instant = Transaction()
+    instant.disablesAnimations = true
+    withTransaction(instant) {
+      let inFront = widgetTargetInFront(target)
+      if !inFront { chat.showList() }
+      switch target {
+      case .newChat: newChat(from: source)
+      case .ask(let id): openAsk(id, from: source)
+      case .list, .decisions, .chat:
+        if inFront {
+          log.event(
+            "ui", ["action": "larry_widget_tap", "from": source, "thread": chat.openThread ?? "", "already": true])
+          _ = bringForward(.chat, from: source)
+          return
+        }
+        if case .chat(let thread) = target { return openInbox(from: source, thread: thread) }
+        openInbox(from: source)
+        if target == .decisions { chat.openDecisions(from: source) }
+      }
+    }
+  }
+
+  /// What is in front stays as it is: the list's search and ticks, what is being written in a chat or a new chat. A
+  /// decision's card in front becomes the one asked for, in place. A chat slid in over a whiteboard is not Chat's.
+  private func widgetTargetInFront(_ target: LarryWidgetTarget) -> Bool {
+    guard showInbox || windowHolding(.chat) else { return false }
+    switch target {
+    case .list: return chat.listInFront
+    case .newChat: return chat.newChatOnScreen.isUp
+    case .decisions: return chat.decisionsScreen.isUp
+    case .ask: return chat.askOnScreen != nil
+    case .chat(let thread): return chat.showsInChat(thread)
+    }
   }
 
   /// #745, stories 734-735: whether the Mac's New Chat can open one without closing what is in front.

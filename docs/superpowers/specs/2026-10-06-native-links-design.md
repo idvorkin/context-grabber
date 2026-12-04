@@ -61,6 +61,7 @@ the cutover registers `grabber` and every saved link keeps working.
 | `grabbernative://card` | the card screen on a fresh card, face up |
 | `grabbernative://card?think=1` | the card screen with "think of a card" already counting, as the home screen's row does |
 | `grabbernative://supermix` | Igor's Workout Supermix, as the home screen's tile plays it: straight in YouTube Music, else the browser (#372) |
+| `grabbernative://larry?open=…` | the Larry widget's own taps only (stories 1782–1785, 2011–2014), not on the Links screen; what they close and keep is in [its spec](2026-12-03-larry-widget-design.md) |
 | `grabbernative://chat?new=1` | a new, empty chat with Larry, the keyboard up, as the chat list's + opens; a chat already being written is kept (the large widget's *Start a chat*, #1563). With a `thread` as well, that thread wins |
 | `grabbernative://ask?id=<ask id>` | that decision's card, with nothing before it (story 1714) |
 
@@ -120,7 +121,7 @@ Native", "Open Places in Grabber Native", "Open Cockpit in Grabber Native", "Cal
 ## The Links screen
 
 A row near the bottom of the home screen, *Links for Shortcuts*, opens a list of every link above (but the one
-needing a board's id) with a line saying what it does and a **Copy** button. Copying puts the link on the clipboard and the row says *Copied* for a
+needing a board's id, and the Larry widget's own) with a line saying what it does and a **Copy** button. Copying puts the link on the clipboard and the row says *Copied* for a
 moment. A footer says the actions are also in the Shortcuts app under Grabber Native, and that the scheme becomes
 `grabber://` at the cutover.
 

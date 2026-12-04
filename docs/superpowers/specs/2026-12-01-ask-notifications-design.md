@@ -49,7 +49,8 @@ he sees and what is sent:
 - **One alert per ask.** It fires when an open ask is filed or promoted onto the Inbox. It never fires for an ask
   that is answered, closed, abandoned or snoozed, and never again when an ask is edited.
 - **A tap lands on that ask's card, directly.** The app opens straight onto the card, with no thread list, Decisions
-  list or home screen first, whether the app was closed or already open. The card reads the ask fresh from the
+  list or home screen first, whether the app was closed or already open. Over
+  another ask's card, it opens with nothing typed in it and no *Close…* prompt (bead context-grabber-rr2y). The card reads the ask fresh from the
   Cockpit. An ask that is no longer open says so, with its recorded answer when the Cockpit has one, and offers
   *Decisions*. With the Cockpit unreachable, a copyable error offers *Retry* for the same ask.
 - **An alert while Grabber is open** shows as a banner, unless that ask's card is already on screen.

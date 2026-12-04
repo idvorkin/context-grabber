@@ -247,6 +247,7 @@ struct ChatDecisionsView: View {
   @ObservedObject var decisions: ChatDecisionsModel
   /// Story 1132: the search box's words and what they found.
   @StateObject private var search: ChatAskSearchModel
+  @State private var screenID = UUID().uuidString
   let voice: ChatVoiceModel
   let logger: BugLogger
 
@@ -285,7 +286,11 @@ struct ChatDecisionsView: View {
     .onChange(of: search.answeredToo) { search.changed() }
     .refreshable { await decisions.refresh(reason: "pull") }
     .task { await decisions.refresh(reason: "decisions") }
-    .onDisappear { decisions.leftDecisions() }
+    .onAppear { chat.decisionsScreen.appeared(screenID) }
+    .onDisappear {
+      chat.decisionsScreen.left(screenID)
+      decisions.leftDecisions()
+    }
     .chatTextSize()
   }
 

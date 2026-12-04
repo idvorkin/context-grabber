@@ -16,6 +16,8 @@ extension HomeStack {
     case wait(milliseconds: Int, id: Int)
     /// Bring the route's screen up (its opener calls `open(_:)`), or open it in its own window or another app.
     case present(AppRoute, from: String)
+    /// Nothing moves: say to finish the report first.
+    case finishReportFirst(from: String)
   }
 
   /// A link that closed what was in front, waiting for it to go down before its screen comes up.
@@ -90,12 +92,14 @@ extension HomeStack {
     /// Who wins: the newest link. One that arrives while an earlier one waits replaces it, so the earlier screen
     /// never comes up. It keeps the wait already running when it has nothing new to close; a link home, to a
     /// window of its own or to the supermix shows at once and the waiting screen is dropped.
-    public mutating func open(_ route: AppRoute, from source: String, ownWindow: Bool) -> [Effect] {
+    public mutating func open(
+      _ route: AppRoute, from source: String, ownWindow: Bool, reporting: Bool = false
+    ) -> [Effect] {
       let waiting = pending
       pending = nil
       var effects: [Effect] = []
       var closed = waiting?.going ?? []
-      for step in HomeStack.go(to: route, up: Set(stack), ownWindow: ownWindow) {
+      for step in HomeStack.go(to: route, up: Set(stack), ownWindow: ownWindow, reporting: reporting) {
         switch step {
         case .showHomeWindow: effects.append(.showHomeWindow)
         case .close(let screen):
@@ -103,6 +107,9 @@ extension HomeStack {
             closed.insert(screen)
             effects.append(.dismissed(screen))
           }
+        case .finishReportFirst:
+          pending = waiting
+          effects.append(.finishReportFirst(from: source))
         case .wait(let milliseconds):
           waits += 1
           pending = Pending(route: route, from: source, wait: waits, going: closed)

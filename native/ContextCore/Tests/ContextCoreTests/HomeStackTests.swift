@@ -171,6 +171,58 @@ final class HomeStackTests: XCTestCase {
       go(thread, up: [.chat]), [.showHomeWindow, .close(.chat), .wait(milliseconds: 700), .present(thread)])
   }
 
+  // Stories 1782–1785: a widget's tap never closes Chat or waits, whatever is in front.
+  func testAWidgetsTapPutsChatUpBeforeWhatIsInFrontGoes() {
+    let route = AppRoute.larryWidget(.decisions)
+    XCTAssertEqual(go(route, up: []), [.showHomeWindow, .present(route)])
+    XCTAssertEqual(go(route, up: [.chat]), [.showHomeWindow, .present(route)])
+    XCTAssertEqual(go(route, up: [.timer]), [.showHomeWindow, .present(route), .close(.timer)])
+    XCTAssertEqual(
+      go(route, up: [.timer, .today, .chat]), [.showHomeWindow, .present(route), .close(.timer), .close(.today)])
+    XCTAssertEqual(go(route, up: [.chat], ownWindow: true), [.present(route)])
+  }
+
+  // Story 2012.
+  func testAWidgetsTapClosesASheetOverHomeToo() {
+    let route = AppRoute.larryWidget(.decisions)
+    for sheet in [Screen.eulogySong, .whatsNew, .homeSettings] {
+      XCTAssertEqual(go(route, up: [sheet]), [.showHomeWindow, .present(route), .close(sheet)])
+      XCTAssertEqual(go(route, up: [sheet, .chat]), [.showHomeWindow, .present(route), .close(sheet)])
+      XCTAssertEqual(go(.chat(thread: "t"), up: [sheet]), [.showHomeWindow, .present(.chat(thread: "t"))])
+    }
+  }
+
+  // Story 2013: Igor's typed words in a report are never lost: Chat comes up behind, and the report and what is under
+  // it stay.
+  func testAWidgetsTapClosesNothingWhileAReportIsBeingWritten() {
+    let route = AppRoute.larryWidget(.newChat)
+    var state = State([.homeSettings, .timer])
+    XCTAssertEqual(
+      state.open(route, from: "link", ownWindow: false, reporting: true),
+      [.showHomeWindow, .present(route, from: "link")])
+    XCTAssertTrue(state.isUp(.homeSettings) && state.isUp(.timer))
+    XCTAssertEqual(
+      HomeStack.go(to: .places, up: [.timer], ownWindow: false, reporting: true), go(.places, up: [.timer]),
+      "other links are as before")
+  }
+
+  // Story 2014: half-written words in a chat under the report are never lost: only a hint shows.
+  func testAWidgetsTapOnlyHintsWhileAReportIsWrittenWithChatUp() {
+    let route = AppRoute.larryWidget(.chat(thread: "t"))
+    for up in [[Screen.chat], [.chat, .timer], [.chat, .homeSettings]] {
+      var state = State(up)
+      let before = state
+      XCTAssertEqual(
+        state.open(route, from: "link", ownWindow: false, reporting: true), [.finishReportFirst(from: "link")])
+      XCTAssertEqual(state, before)
+    }
+    XCTAssertEqual(
+      HomeStack.go(to: route, up: [], ownWindow: true, reporting: true), [.finishReportFirst], "Chat's own window")
+    XCTAssertEqual(
+      HomeStack.go(to: .chat(thread: "t"), up: [.chat], ownWindow: false, reporting: true),
+      go(.chat(thread: "t"), up: [.chat]), "other links are as before")
+  }
+
   // #1578, story 577: no multi-hop. A new-chat link with Chat in front opens the new chat in place: Chat is not
   // closed, the home screen never shows, and nothing waits.
   func testANewChatLinkWithChatInFrontOpensItInPlace() {
@@ -245,7 +297,7 @@ final class HomeStackTests: XCTestCase {
     private mutating func apply(_ effects: [Effect], ownWindow: Bool = false) {
       for effect in effects {
         switch effect {
-        case .showHomeWindow: break
+        case .showHomeWindow, .finishReportFirst: break
         case .dismissed(let screen): dismissed.append(screen)
         case .wait(_, let id): waits.append(id)
         case .present(let route, _):

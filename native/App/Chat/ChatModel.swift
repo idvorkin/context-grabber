@@ -24,8 +24,24 @@ final class ChatModel: ObservableObject {
   /// Story 1714: the ask whose card a "New decision" alert or its link opened, shown first, with nothing before it.
   @Published var linkAsk: String?
   /// The ask whose card is on screen now: nil while a chat opened from it covers it.
-  var askOnScreen: String? { askScreenUp ? linkAsk : nil }
-  var askScreenUp = false
+  var askOnScreen: String? { askScreen.isUp ? linkAsk : nil }
+  var askScreen = ScreenOwner()
+  /// Story 1784: Decisions, opened by its link, with nothing before it.
+  @Published var linkDecisions = false
+  /// Decisions is on screen, however it was opened.
+  var decisionsScreen = ScreenOwner()
+  /// The new chat on screen: not up while something covers it.
+  private(set) var newChatOnScreen = ScreenOwner()
+  /// The screen `openThread` is open on.
+  private var threadScreen = ScreenOwner()
+  /// The thread open in Chat itself, and its screen: never one slid in over a whiteboard.
+  private var chatThread: String?
+  private var chatThreadScreen = ScreenOwner()
+  func showsInChat(_ thread: String) -> Bool { chatThreadScreen.isUp && chatThread == thread }
+  /// The list is in front: one a link opened a screen over can still say it is on screen.
+  var listInFront: Bool {
+    listOnScreen && !newChatAtRoot && !newChatOpen && linkThread == nil && linkAsk == nil && !linkDecisions
+  }
   /// The + (#536): a new, empty thread is on screen, its first Send starts it.
   @Published var newChatOpen = false
   /// Which new chat is on screen: a fresh one replaces, in place, one whose first message has gone (#1578).
@@ -74,7 +90,8 @@ final class ChatModel: ObservableObject {
   /// Story 1709: the last action the Cockpit refused (404, 409), with its reason, for a copyable error.
   @Published var actionProblem: ChatActionQueue.Answered?
   /// The list is on screen: only then does a refresh count its replies as shown (local review).
-  var listOnScreen = false
+  var listOnScreen: Bool { listScreen.isUp }
+  var listScreen = ScreenOwner()
   /// Story 1136: the Cockpit's outage as the reads see it; a problem from it files no report of its own.
   private var outage = CockpitOutage()
   /// Whether the list's problem, and each thread's, came from an outage (or the device offline): it files nothing.
@@ -568,7 +585,12 @@ final class ChatModel: ObservableObject {
 
   // MARK: One thread
 
-  func open(_ key: String) {
+  func open(_ key: String, screen: String, inChat: Bool) {
+    threadScreen.appeared(screen)
+    if inChat {
+      chatThreadScreen.appeared(screen)
+      chatThread = key
+    }
     openThread = key
     outboxLogged[key] = nil
     log.event(
@@ -595,8 +617,9 @@ final class ChatModel: ObservableObject {
     }
   }
 
-  func close(_ key: String) {
-    guard openThread == key else { return }
+  func close(_ key: String, screen: String) {
+    chatThreadScreen.left(screen)
+    guard threadScreen.left(screen) else { return }
     openThread = nil
     poll?.cancel()
     poll = nil
@@ -875,7 +898,34 @@ final class ChatModel: ObservableObject {
       "ui", ["action": "open_ask", "ask": id, "from": source, "list": listOnScreen, "thread": openThread ?? ""])
     var instant = Transaction()
     instant.disablesAnimations = true
-    withTransaction(instant) { linkAsk = id }
+    withTransaction(instant) {
+      linkDecisions = false
+      linkAsk = id
+    }
+  }
+
+  /// Bumped to bring Chat back to its list, whatever is open on it (a tap on the Larry widget).
+  @Published private(set) var listVisit = 0
+
+  /// The chat list with nothing over it, its stack built again.
+  func showList() {
+    leaveNewChatRoot()
+    newChatOpen = false
+    linkThread = nil
+    linkAsk = nil
+    linkDecisions = false
+    listVisit += 1
+  }
+
+  /// Story 1784: Decisions, straight away, as `openAsk` opens an ask.
+  func openDecisions(from source: String) {
+    log.event("ui", ["action": "open_decisions", "from": source, "list": listOnScreen, "thread": openThread ?? ""])
+    var instant = Transaction()
+    instant.disablesAnimations = true
+    withTransaction(instant) {
+      linkAsk = nil
+      linkDecisions = true
+    }
   }
 
   /// The + (#536): an empty thread with the ordinary bar, not a sheet. `voice`: the button beside it (#637), the same
@@ -936,8 +986,13 @@ final class ChatModel: ObservableObject {
   private var newChatShownFor = 0
 
   /// A new chat's screen came on screen (or went): logged, and the last + counted as answered.
-  func newChatScreen(shown: Bool, landed: String?) {
-    if shown { newChatShownFor = newChatTap }
+  func newChatScreen(_ id: String, shown: Bool, landed: String?) {
+    if shown {
+      newChatShownFor = newChatTap
+      newChatOnScreen.appeared(id)
+    } else {
+      newChatOnScreen.left(id)
+    }
     log.event(
       "chat",
       [
@@ -1027,7 +1082,12 @@ final class ChatModel: ObservableObject {
 
   private func handle(_ task: BGTask) {
     scheduleBackgroundCheck()
-    let check = Task { [weak self] in await self?.backgroundCheck() ?? false }
+    let check = Task { [weak self] in
+      let ok = await self?.backgroundCheck() ?? false
+      // The Larry widget's decisions too, whatever the chat list said, and after its notifications (story 1781).
+      await self?.decisions.refresh(reason: "background")
+      return ok
+    }
     task.expirationHandler = { check.cancel() }
     Task {
       task.setTaskCompleted(success: await check.value)
@@ -1093,6 +1153,7 @@ final class ChatNotificationDelegate: NSObject, UNUserNotificationCenterDelegate
   /// Story 1714: a "New decision" alert's tap opens that ask's card; one arriving shows unless that card is on screen.
   var openAsk: (@MainActor (String) -> Void)?
   var askOnScreen: (@MainActor () -> String?)?
+  var askArrived: (@MainActor () -> Void)?
 
   // The completion-handler forms, not the async ones: returning from an async one calls UIKit's completion off the main
   // thread, which raises "Call must be made on main thread" and kills the app on a tapped notification (#610).
@@ -1120,6 +1181,7 @@ final class ChatNotificationDelegate: NSObject, UNUserNotificationCenterDelegate
     let call = notification.request.content.userInfo["call"] != nil
     let ask = AskPush.askID(from: notification.request.content.userInfo)
     Task { @MainActor in
+      if ask != nil { askArrived?() }
       let askShown = ask != nil && ask == askOnScreen?()
       completion(call || askShown || (thread != nil && thread == onScreen?()) ? [] : [.banner, .list, .sound])
     }

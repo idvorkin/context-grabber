@@ -28,6 +28,8 @@ public enum AppRoute: Equatable, Sendable {
   case newChat
   /// One Cockpit ask's card, straight away with nothing before it (story 1714): a "New decision" alert's tap.
   case ask(id: String)
+  /// A tap on the Larry widget (stories 1782–1785), which lands with no screen between; no other link is this one.
+  case larryWidget(LarryWidgetTarget)
   /// The boards, or one board as it is now (a chat picture's *Jump to board*, #603).
   case whiteboard(board: String?)
 
@@ -43,7 +45,7 @@ public enum AppRoute: Equatable, Sendable {
     case .call: return "call"
     case .card: return "card"
     case .supermix: return "supermix"
-    case .chat, .newChat, .ask: return "chat"
+    case .chat, .newChat, .ask, .larryWidget: return "chat"
     case .whiteboard: return "whiteboard"
     }
   }
@@ -57,9 +59,48 @@ public enum AppRoute: Equatable, Sendable {
     case .card(let think): return think
     case .chat(let thread): return thread != nil
     case .newChat: return true
-    case .ask: return true
+    case .ask, .larryWidget: return true
     case .whiteboard(let board): return board != nil
     default: return false
+    }
+  }
+}
+
+/// What a tap on the Larry widget opens.
+public enum LarryWidgetTarget: Equatable, Sendable {
+  case list, newChat, decisions
+  case ask(id: String)
+  case chat(thread: String)
+
+  public init?(open: String?, id: String?) {
+    let id = id.flatMap { $0.isEmpty ? nil : $0 }
+    switch (open, id) {
+    case ("list", nil): self = .list
+    case ("new", nil): self = .newChat
+    case ("decisions", nil): self = .decisions
+    case ("ask", let id?):
+      guard let ask = AskPush.validID(id) else { return nil }
+      self = .ask(id: ask)
+    case ("chat", let id?): self = .chat(thread: id)
+    default: return nil
+    }
+  }
+
+  public var word: String {
+    switch self {
+    case .list: "list"
+    case .newChat: "new"
+    case .decisions: "decisions"
+    case .ask: "ask"
+    case .chat: "chat"
+    }
+  }
+
+  public var id: String? {
+    switch self {
+    case .ask(let id): id
+    case .chat(let thread): thread
+    case .list, .newChat, .decisions: nil
     }
   }
 }
@@ -207,6 +248,11 @@ public enum AppLink {
         return Parsed(route: .chat(thread: nil), understood: false)
       }
       route = .ask(id: id)
+    case "larry":
+      guard let target = LarryWidgetTarget(open: take("open"), id: take("id")) else {
+        return Parsed(route: .chat(thread: nil), understood: false)
+      }
+      route = .larryWidget(target)
     case "chat", "inbox":
       let thread = take("thread").flatMap { $0.isEmpty ? nil : $0 }
       // Story 576: `?new=1` opens a new chat; a thread named as well wins, since it says where to go.
@@ -251,6 +297,9 @@ public enum AppLink {
       items.append(("new", "1"))
     case .ask(let id):
       return "\(scheme)://ask?id=\(ChatWire.encode(id))"
+    case .larryWidget(let target):
+      let id = target.id.map { "&id=\(ChatWire.encode($0))" } ?? ""
+      return "\(scheme)://larry?open=\(target.word)\(id)"
     case .whiteboard(let board):
       if let board { items.append(("board", ChatWire.encode(board))) }
     default:
