@@ -318,6 +318,14 @@ struct ChatDecisionsView: View {
     .navigationTitle("Decisions")
     .navigationBarTitleDisplayMode(.inline)
     .accessibilityIdentifier("chat-decisions-list")
+    // Bead context-grabber-ght3: a decision's chat as state, so a widget tap can close it.
+    .navigationDestination(
+      isPresented: Binding(get: { chat.decisionsChat != nil }, set: { if !$0 { chat.decisionsChat = nil } })
+    ) {
+      if let open = chat.decisionsChat {
+        ChatThreadView(chat: chat, voice: voice, key: open.key, title: open.title, logger: logger).id(open.key)
+      }
+    }
     // Above the rows, as the thread list's box is: not iOS's bottom toolbar on the iPhone (bead context-grabber-6d1b).
     .searchable(
       text: $search.query, placement: .navigationBarDrawer(displayMode: .always), prompt: ChatAskSearch.prompt
@@ -345,9 +353,9 @@ struct ChatDecisionsView: View {
       VStack(alignment: .leading, spacing: 4) {
         ChatDecisionFoldable(
           decisions: decisions, ask: ask, place: "list", voice: voice, logger: logger, dismissKeyboard: nil)
-        NavigationLink {
-          ChatThreadView(chat: chat, voice: voice, key: ask.chatToOpen, title: ask.title, logger: logger)
-            .onAppear { decisions.openedChat(ask) }
+        Button {
+          decisions.openedChat(ask)
+          chat.decisionsChat = ChatOpened(key: ask.chatToOpen, title: ask.title)
         } label: {
           Label("Open chat", systemImage: "bubble.left.and.bubble.right").font(.footnote)
         }

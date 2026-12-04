@@ -154,23 +154,11 @@ final class LarryWidgetUITests: XCTestCase {
       let app = try launch(cockpit(), extra)
       openAChat(app)
       XCTAssertTrue(app.navigationBars[chat].appears(within: 10), "\(tap): \(app.debugDescription)")
-      // Bead context-grabber-ght3: the list tap leaves a chat a row or Decisions opened in front, until those open
-      // through state. Known, so it can't hide the other four taps; take this out with ght3's fix.
-      let known = tap == "list" ? XCTExpectedFailure.Options() : nil
-      known?.isStrict = false
-      let check = {
-        let path = self.trace(app, "grabbernative://larry?open=\(tap)") { app.navigationBars[title].isHittable }
-        XCTAssertEqual(path.last, "there", "\(tap): \(path)")
-        XCTAssertFalse(path.contains("Grabber's home"), "\(tap): \(path)")
-        if tap != "list" { XCTAssertFalse(path.contains("chat list"), "\(tap): \(path)") }
-        if title != chat { XCTAssertFalse(app.navigationBars[chat].exists, "\(tap): what was in front is gone") }
-      }
-      if let known {
-        XCTExpectFailure(
-          "context-grabber-ght3: the list tap leaves this chat in front", options: known, failingBlock: check)
-      } else {
-        check()
-      }
+      let path = trace(app, "grabbernative://larry?open=\(tap)") { app.navigationBars[title].isHittable }
+      XCTAssertEqual(path.last, "there", "\(tap): \(path)")
+      XCTAssertFalse(path.contains("Grabber's home"), "\(tap): \(path)")
+      if tap != "list" { XCTAssertFalse(path.contains("chat list"), "\(tap): \(path)") }
+      if title != chat { XCTAssertFalse(app.navigationBars[chat].exists, "\(tap): what was in front is gone") }
       app.terminate()
     }
   }
@@ -182,7 +170,7 @@ final class LarryWidgetUITests: XCTestCase {
   }
 
   /// From a decision's card, each other tap; the large widget's own taps go this way on the iPhone, where the iPad's
-  /// SpringBoard can't drive them (bead context-grabber-ght3).
+  /// SpringBoard can't drive them (bead context-grabber-505v).
   func testEachTapFromADecisionsCard() throws {
     try eachTap(from: "Decision") { app in
       _ = trace(app, askLink) { app.staticTexts[askTitle].exists }
@@ -208,20 +196,35 @@ final class LarryWidgetUITests: XCTestCase {
     try eachTap(from: "Lunch on Friday", ["GRABBER_WINDOW": "chat"]) { app in tapRow(app) }
   }
 
-  /// Bead context-grabber-ght3: a list tap within about a second of a chat tap can leave the chat in front (1–4 of 12
-  /// runs; none at 1 s or more). Known; take the expectation out with ght3's fix.
+  /// Bead context-grabber-ght3: a list tap within about a second of a chat tap left the chat in front.
   func testTheListTapRightAfterAChatTapShowsTheList() throws {
-    let known = XCTExpectedFailure.Options()
-    known.isStrict = false
     for _ in 1...5 {
       let app = try launch(cockpit())
       _ = trace(app, chatLink) { app.navigationBars["Larry asks"].exists }
-      XCTExpectFailure("context-grabber-ght3: a list tap right after a chat tap", options: known) {
-        let path = self.trace(app, "grabbernative://larry?open=list") { app.navigationBars["Chat"].isHittable }
-        XCTAssertEqual(path.last, "there", "\(path)")
-      }
+      let path = trace(app, "grabbernative://larry?open=list") { app.navigationBars["Chat"].isHittable }
+      XCTAssertEqual(path.last, "there", "\(path)")
       app.terminate()
     }
+  }
+
+  /// Bead context-grabber-ght3: a row is a button now; on the iPad its link chip is still its own target, and the rest
+  /// of the row still opens the row's chat.
+  func testAWideRowsChipOpensItsLinkAndTheRowItsChat() throws {
+    try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "a phone's rows show no chips")
+    let app = try launch(cockpit())
+    _ = trace(app, "grabbernative://larry?open=list") { app.navigationBars["Chat"].isHittable }
+    let row = app.buttons["chat-thread-igor2-88g.878"]
+    XCTAssertTrue(row.appears(within: 15), app.debugDescription)
+    let chip = row.buttons["chat-link-chip"].firstMatch
+    XCTAssertTrue(chip.appears(within: 15), app.debugDescription)
+    chip.tap()
+    XCTAssertTrue(
+      app.navigationBars["Larry asks"].appears(within: 10), "the chip opened its link: \(app.debugDescription)")
+    XCTAssertFalse(app.navigationBars["Lunch on Friday"].exists, "not the row's own chat")
+    app.navigationBars.buttons.element(boundBy: 0).tap()
+    XCTAssertTrue(app.navigationBars["Chat"].appears(within: 10))
+    row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+    XCTAssertTrue(app.navigationBars["Lunch on Friday"].appears(within: 10), "the row opened its chat")
   }
 
   func testTheLinkToTheChatInFrontKeepsItsUnsentWords() throws {
@@ -437,6 +440,9 @@ final class LarryWidgetUITests: XCTestCase {
   /// Today's hand, Larry medium, Larry large.
   private func add(swipes: Int) {
     springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).press(forDuration: 1.5)
+    // On a home screen that already holds a widget there, the press opens that widget's menu: its Edit Home Screen.
+    let rearrange = springboard.buttons["com.apple.springboardhome.application-shortcut-item.rearrange-icons"]
+    if rearrange.appears(within: 2) { rearrange.tap() }
     let edit = springboard.buttons["Edit"]
     if edit.appears(within: 5) { edit.tap() }
     let addWidget = springboard.buttons["Add Widget"]

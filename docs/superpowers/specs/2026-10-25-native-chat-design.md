@@ -827,6 +827,10 @@ front, closing a thread, a send), and so is an open thread (its poll, a send, an
 newest read that finished. An older read that finishes after a newer one has shown its answer, or its problem, never
 puts its own back over it.
 
+**On the iPad, Chat in two windows** (Larry for Igor, 2026-12-03; story 1765). Chat on the home screen and in a window
+of its own show the same chat: a chat, Decisions or *Earlier shares* opened in one opens in the other, and Back in either closes it in
+both. Each window keeping its own is bead context-grabber-b2fk.
+
 **How old a list is** (bead context-grabber-sv12; Larry, 2026-12-03). The open decisions follow the same rule: a read that
 began earlier never replaces a newer one, with its answer or its problem. When a newer read has already supplied the open
 decisions, the phone's decision alert and the watch can use that list. The time a list or a count was read is when its

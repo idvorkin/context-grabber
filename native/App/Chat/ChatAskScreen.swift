@@ -48,9 +48,9 @@ struct ChatAskScreen: View {
             decisions: decisions, ask: ask, place: "alert", voice: voice, logger: logger, dismissKeyboard: nil
           )
           .id(ask.id)
-          NavigationLink {
-            ChatThreadView(chat: chat, voice: voice, key: ask.chatToOpen, title: ask.title, logger: logger)
-              .onAppear { decisions.openedChat(ask) }
+          Button {
+            decisions.openedChat(ask)
+            chat.askChat = ChatOpened(key: ask.chatToOpen, title: ask.title)
           } label: {
             Label("Open chat", systemImage: "bubble.left.and.bubble.right").font(.footnote)
           }
@@ -78,6 +78,17 @@ struct ChatAskScreen: View {
     .navigationTitle("Decision")
     .navigationBarTitleDisplayMode(.inline)
     .accessibilityIdentifier("ask-screen")
+    // Bead context-grabber-ght3: what this card opens, as state, so a widget tap can close it.
+    .navigationDestination(
+      isPresented: Binding(get: { chat.askChat != nil }, set: { if !$0 { chat.askChat = nil } })
+    ) {
+      if let open = chat.askChat {
+        ChatThreadView(chat: chat, voice: voice, key: open.key, title: open.title, logger: logger).id(open.key)
+      }
+    }
+    .navigationDestination(isPresented: $chat.askDecisions) {
+      ChatDecisionsView(chat: chat, voice: voice, logger: logger)
+    }
     .onAppear { chat.askScreen.appeared(screenID) }
     .onDisappear { _ = chat.askScreen.left(screenID) }
     .task(id: id) { await load(reason: "ask") }
@@ -92,8 +103,8 @@ struct ChatAskScreen: View {
         .font(.headline)
         .accessibilityIdentifier("ask-not-open")
       if let line = decisions.card(id).line { ChatDecisionLine(text: line) }
-      NavigationLink {
-        ChatDecisionsView(chat: chat, voice: voice, logger: logger)
+      Button {
+        chat.askDecisions = true
       } label: {
         Label("Decisions", systemImage: "questionmark.bubble")
       }
