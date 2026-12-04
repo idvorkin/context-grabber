@@ -56,9 +56,12 @@ words, as every chat does now, so they are there when Igor opens it again. On iP
 forward with the tapped destination once the report closes (bead context-grabber-lsu3, 2026-12-03, after
 context-grabber-0gon).
 
-**Known gap (bead context-grabber-hr13, 2026-12-04).** On iPad, when Chat has its own window and the report is being
-written in that window, a widget tap currently brings the home window forward over the report instead of leaving the
-report in front. Nothing typed is lost; fixing it so the report stays in front is hr13's work.
+**On iPad, a report in Chat's own window keeps the tap** (bead context-grabber-hr13, 2026-12-04). With Chat in its
+own window and a report being written in that window, a widget tap is taken by that window: the report stays in
+front, the tapped chat opens behind it in that window, and the home window does not come forward. Once the report
+closes, the tapped chat is in that window. With no report up, links go to the home window as before. Open case (bead
+context-grabber-vmyc): with the report in another screen's own window, such as Places, and Chat not in a window of
+its own, the home window still comes forward over the report.
 
 Only the widget's own chat rows open this way; a chat link from anywhere else, a notification included, opens as before.
 Tapping the chat already on screen leaves it as it is, unsent words included. Opening another chat leaves this one,
@@ -90,7 +93,8 @@ read keeps the last real reading and its age.
 - A tap while a report is being written opens the destination behind the report, which stays in front with its text,
   focus and keyboard. This also works with Chat already in front, covered by another screen or in its own window.
   Any screens covering Chat stay in place. Chat's separate iPad window comes forward only after the report closes.
-  (Known gap, hr13: with the report in Chat's own iPad window, the home window currently comes forward instead.)
+  On iPad, with the report in Chat's own window, that window takes the tap and the home window does not come
+  forward (hr13); with the report in another screen's own window, the home window still does (open, vmyc).
   Returning to the previous chat restores its unsent words.
 - Before any read, and once a 0 is over an hour old, the count is a dash.
 - No 0 is written by going offline or by a failed read.

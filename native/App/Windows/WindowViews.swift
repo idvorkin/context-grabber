@@ -72,7 +72,9 @@ struct HomeWindow: View {
     )
     .bugReporting(model.reporter)
     .onOpenURL { model.open(url: $0, scene: scene) }
-    .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+    // Bead context-grabber-hr13: links go to the home window, unless a report is up in another window, which then
+    // takes them (SwiftUI sends an event to an open scene that prefers it before one that only allows it).
+    .handlesExternalEvents(preferring: model.linksGoTo(scene) ? ["*"] : [], allowing: ["*"])
   }
 }
 
@@ -122,12 +124,21 @@ private struct WindowChoice: View {
 struct ScreenWindow: View {
   @ObservedObject var model: AppModel
   let screen: WindowScreen
+  @State private var scene: String?
 
   var body: some View {
     content
-      .modifier(WindowSeat(model: model) { model.screenWindowAppeared(screen, window: $0) })
+      .modifier(
+        WindowSeat(model: model) {
+          scene = $0
+          model.screenWindowAppeared(screen, window: $0)
+        }
+      )
       .bugReporting(model.reporter)
-      .handlesExternalEvents(preferring: [], allowing: [])
+      // Bead context-grabber-hr13: a screen's own window takes links only while a report is up in it.
+      .onOpenURL { model.open(url: $0, scene: scene) }
+      .handlesExternalEvents(
+        preferring: model.holdsReport(scene) ? ["*"] : [], allowing: model.holdsReport(scene) ? ["*"] : [])
   }
 
   private func close() { model.closeWindow(screen) }
