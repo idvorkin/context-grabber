@@ -172,9 +172,13 @@ final class AskDraftUITests: XCTestCase {
     let environment = ProcessInfo.processInfo.environment
     let guardSeconds = try XCTUnwrap(Double(environment["ASK_DRAFT_TAP_GUARD"] ?? "3"))
     XCTAssertTrue(guardSeconds.isFinite && (guardSeconds == 0 || guardSeconds >= 0.6))
+    let launchStarted = Int(Date().timeIntervalSince1970)
     let (app, cockpit) = try launch(tapGuard: guardSeconds)
     open(first)
     XCTAssertTrue(card(app, first).waitForExistence(timeout: 15), app.debugDescription)
+    let firstCardShown = Int(Date().timeIntervalSince1970)
+    let mode = guardSeconds == 0 ? "off" : "on"
+    XCTContext.runActivity(named: "AskDraft tap guard \(mode) \(launchStarted) \(firstCardShown)") { _ in }
     let option = card(app, first).buttons["decision-option-tacos"]
     XCTAssertTrue(option.waitForExistence(timeout: 5), app.debugDescription)
     // A fixed point on the screen, not the button: the button goes when its decision does.
@@ -192,10 +196,18 @@ final class AskDraftUITests: XCTestCase {
       taps += 1
     }
     Thread.sleep(forTimeInterval: guardSeconds + 1)
-    XCTAssertEqual(try answers(cockpit), [], "a tap during the swap sent a request (\(taps) taps)")
-    let swapped = card(app, second)
-    XCTAssertTrue(swapped.waitForExistence(timeout: 15), app.debugDescription)
-    XCTAssertEqual(swapped.value as? String, "decision_tap_too_soon", "no tap reached the new card during its guard")
+    let sent = try answers(cockpit)
+    if guardSeconds == 0 {
+      XCTAssertEqual(sent.count, 1, "the unguarded swap should send exactly one answer (\(taps) taps): \(sent)")
+      let answer = try XCTUnwrap(sent.first)
+      XCTAssertEqual(answer.id, second)
+      XCTAssertEqual(answer.path, "/act")
+      XCTAssertEqual(answer.action, "respond")
+      XCTAssertTrue(["DECISION: Renew", "DECISION: Let it lapse"].contains(answer.response ?? ""))
+      return
+    }
+    XCTAssertEqual(sent, [], "a tap during the swap sent a request (\(taps) taps)")
+    XCTAssertTrue(card(app, second).waitForExistence(timeout: 15), app.debugDescription)
     try answerSecond(app, cockpit)
   }
 }

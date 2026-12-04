@@ -4133,12 +4133,12 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** a reason half typed in *Close this decision*, and another decision opened in its place
 - **When:** I choose *Close…* on the new card, and later on the first one
 - **Then:** the new card's reason is empty, and the first one's is as I left it, on each of its cards in Chat
-- **And:** a whiteboard question popup keeps its own close reason
+- **And:** reopening *Close…* in a whiteboard question popup starts with a blank reason
 
 ### User Story 1763:
 
 - **Summary:** A tap aimed at the last decision never answers the one that replaced it
-- **Status:** implemented in [322f2fea8](https://github.com/idvorkin/context-grabber/commit/322f2fea8) and [b538a3433](https://github.com/idvorkin/context-grabber/commit/b538a3433); rung 1 coverage in `ChatDecisionTapGuardTests` checks immediate, boundary and later taps plus the simulator override rules. The original `AskDraftUITests.testATapAsTheDecisionSwapsSendsNothing` ran on iPhone and iPad (rung 2) with the window stretched to 3 s and sent an answer for the new decision with the guard off on both tries. The added rejection and exact request assertions await a simulator run. The real alert tap and phone are pending
+- **Status:** implemented in [322f2fea8](https://github.com/idvorkin/context-grabber/commit/322f2fea8), [b538a3433](https://github.com/idvorkin/context-grabber/commit/b538a3433) and [fb88f32d](https://github.com/idvorkin/context-grabber/commit/fb88f32d). Three `ChatDecisionTapGuardTests` passed on the host (rung 1), covering immediate, boundary and later taps plus the simulator override rules. The original `AskDraftUITests.testATapAsTheDecisionSwapsSendsNothing` ran on iPhone and iPad (rung 2) with the window stretched to 3 s. With the guard off, it sent an answer for the new decision on both tries. The session-log and exact request assertions, including the zero-window control, await a simulator run. The real alert tap and phone are pending
 - **Issues:** context-grabber-rr2y
 - **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
 

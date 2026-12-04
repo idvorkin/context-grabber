@@ -71,7 +71,6 @@ struct ChatDecisionCard: View {
   private let guardsTaps: Bool
   @State private var shownAt: ContinuousClock.Instant?
   #if targetEnvironment(simulator)
-    @State private var rejectedTap = false
     private static let simulatorWindow = ChatDecisionTapGuard.simulatorWindow(
       ProcessInfo.processInfo.environment["GRABBER_DECISION_TAP_GUARD"])
   #endif
@@ -176,9 +175,6 @@ struct ChatDecisionCard: View {
     .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("decision-card-\(ask.id)")
-    #if targetEnvironment(simulator)
-      .accessibilityValue(rejectedTap ? "decision_tap_too_soon" : "")
-    #endif
     .onAppear {
       if guardsTaps { shownAt = ContinuousClock.now }
     }
@@ -203,6 +199,7 @@ struct ChatDecisionCard: View {
         }
       }
       Button("Close…") {
+        if place == "board" { draft.closeReason = "" }
         closing = true
         decisions.closeAsked(ask, from: place)
       }
@@ -254,9 +251,6 @@ struct ChatDecisionCard: View {
     let now = ContinuousClock.now
     if guardsTaps, !ChatDecisionTapGuard.accepts(shownAt: shownAt ?? now, now: now, window: Self.tapGuard) {
       decisions.tooSoon(ask, from: place)
-      #if targetEnvironment(simulator)
-        if Self.simulatorWindow != nil { rejectedTap = true }
-      #endif
       return
     }
     if case .ownWords = verb { voice?.sent(thread: ChatDecisionOtherField.voiceThread(ask)) }

@@ -227,7 +227,8 @@ problem carries. Every problem is copyable, naming the screen, the operation and
   still on the first card when he goes back to it while Grabber is running. Every card of one decision in Chat shows
   the same words, so going from one to another and typing on loses none. Words are sent only for the decision they
   were typed on; anything else is refused, with nothing sent and the words kept.
-- A whiteboard question popup keeps its own words. Expanding the context is local to each card and survives folding it.
+- A whiteboard question popup keeps its own answer words, and its *Close…* prompt starts blank each time it opens.
+  Expanding the context is local to each card and survives folding it.
 - A decision's words go when it is answered, closed or abandoned here, or when a verb here finds it already answered.
   A snooze clears nothing, and a decision that leaves the open list any other way keeps its words until Grabber closes,
   shown again if it comes back (Larry's decision, 2026-12-03: the open list can't tell one snoozed elsewhere from one
