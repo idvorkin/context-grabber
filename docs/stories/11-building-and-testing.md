@@ -2681,7 +2681,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1927:
 
 - **Summary:** A bead's steps are one trace in the trace viewer
-- **Status:** implemented in SHA_1927
+- **Status:** implemented in [51f9fe20e](https://github.com/idvorkin/context-grabber/commit/51f9fe20e); host: `scripts/native/test-span.py` (the trace id from the bead, the parent from `SPAN_PARENT` or the bead's top span, a nested wrap under its parent). On this Mac, 2026-12-04: `just native-lint` wrapped for the bead landed in its trace in the trace viewer, its host slot's span under it and it under the bead's top span. Larry's Linux and wasm spans in the same trace are his to show
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor via Larry, 2026-12-04 07:04, bead context-grabber-30h7
 
@@ -2699,7 +2699,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1928:
 
 - **Summary:** A traced step ends as it would untraced
-- **Status:** implemented in SHA_1928
+- **Status:** implemented in [51f9fe20e](https://github.com/idvorkin/context-grabber/commit/51f9fe20e); host: `scripts/native/test-span.py` (output and exit code through with the collector up, refusing, or 8 s slow, which adds at most about 2 s; a stopped command exits 143)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor via Larry, 2026-12-04 07:04, bead context-grabber-30h7
 
@@ -2717,7 +2717,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1929:
 
 - **Summary:** Nothing is traced without a bead
-- **Status:** implemented in SHA_1929
+- **Status:** implemented in [51f9fe20e](https://github.com/idvorkin/context-grabber/commit/51f9fe20e); host: `scripts/native/test-span.py` (no bead or no collector: nothing sent, the command exec'd as is)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor via Larry, 2026-12-04 07:04, bead context-grabber-30h7
 
