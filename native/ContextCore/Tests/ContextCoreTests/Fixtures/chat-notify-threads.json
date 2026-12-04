@@ -1,0 +1,553 @@
+{
+ "captured": "2026-12-04 from the live Cockpit, texts and titles redacted; 2035 cut at its newest Larry reply",
+ "threads": {
+  "igor2-88g.2035": {
+   "messages": [
+    {
+     "asked": "(redacted)",
+     "id": "a2cf01b3b8de",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T09:15:54-08:00",
+     "who": "larry"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-single-thread-start",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T09:16:22-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-widget-first",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T09:17:14-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-widget-eta-1",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T09:17:41-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-keyhelp-scroll",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T09:19:25-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-four-sims",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T09:31:52-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-widget-eta-2",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T09:32:44-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-watch-motion-queued",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T09:54:24-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-mac-load-0954",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T09:54:49-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-watch-motion-q",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T09:57:42-08:00",
+     "who": "agent"
+    },
+    {
+     "asked": "(redacted)",
+     "id": "283a9ed9e8e2",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T09:58:00-08:00",
+     "who": "larry"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-widget-eta-3",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T10:14:30-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-reviews-parallel",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T10:17:01-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-widget-eta-4",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T10:27:22-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-widget-eta-5",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T10:44:27-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-widget-eta-6",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T10:53:43-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-widget-eta-7",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T11:12:41-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-decision-button",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T11:26:46-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-after-limit",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T18:52:04-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-widget-eta-8",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T18:52:34-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-widget-eta-9",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T19:07:08-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-widget-eta-10",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T19:11:56-08:00",
+     "who": "agent"
+    },
+    {
+     "asked": "(redacted)",
+     "id": "e07d6e19ea7f",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T19:18:51-08:00",
+     "who": "larry"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-widget-eta-11",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T19:28:40-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-widget-eta-12",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T19:45:07-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-widgets-ready",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T20:22:54-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-guard-installed",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T22:15:13-08:00",
+     "who": "agent"
+    },
+    {
+     "agent_label": "MacBook Pro \u00b7 Claude Code",
+     "agent_name": "Claude Code",
+     "client": "Mac CLI on ig-mbp-home",
+     "id": "cc-lead-smartstack-ask",
+     "machine": "ig-mbp-home",
+     "machine_label": "MacBook Pro",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T22:18:49-08:00",
+     "who": "agent"
+    },
+    {
+     "asked": "(redacted)",
+     "id": "e56c96d20d6f",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-03T22:19:05-08:00",
+     "who": "larry"
+    }
+   ],
+   "summary": {
+    "actions": [
+     {
+      "icon": "archivebox",
+      "id": "archive",
+      "kind": "post",
+      "label": "(redacted)"
+     }
+    ],
+    "archived": false,
+    "chip": {
+     "icon": "laptopcomputer",
+     "label": "(redacted)",
+     "tint": "purple"
+    },
+    "chips": [
+     {
+      "icon": "laptopcomputer",
+      "label": "(redacted)",
+      "tint": "purple"
+     }
+    ],
+    "count": 29,
+    "done": false,
+    "igor_count": 0,
+    "igor_receipt": null,
+    "key": "igor2-88g.2035",
+    "larry_ts": [
+     "2026-12-03T09:15:54-08:00",
+     "2026-12-03T09:58:00-08:00",
+     "2026-12-03T19:18:51-08:00",
+     "2026-12-03T22:19:05-08:00"
+    ],
+    "last_author": "",
+    "last_id": "e56c96d20d6f",
+    "last_label": "MacBook Pro \u00b7 Claude Code",
+    "last_text": "(redacted)",
+    "last_ts": "2026-12-03T22:19:05-08:00",
+    "last_who": "larry",
+    "looks_done": false,
+    "looks_done_why": "",
+    "pinned": false,
+    "skill": null,
+    "state": "live",
+    "title": "(redacted)",
+    "unanswered": 0,
+    "unread": 1
+   }
+  },
+  "igor2-88g.2044": {
+   "messages": [
+    {
+     "client": "Grabber app",
+     "id": "3ade3c69-014d-41cb-87e6-7aab8fb54e0e",
+     "receipt": {
+      "received_ts": "2026-12-04T06:38:13-08:00",
+      "seen_ts": "2026-12-04T06:38:20-08:00",
+      "state": "seen"
+     },
+     "source": "app",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2044",
+     "ts": "2026-12-04T06:38:13-08:00",
+     "who": "igor"
+    },
+    {
+     "asked": "(redacted)",
+     "id": "056384e53430",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2044",
+     "ts": "2026-12-04T06:38:38-08:00",
+     "who": "larry"
+    },
+    {
+     "client": "Grabber app",
+     "id": "0abf6860-7bbb-4dca-8026-2cbae5c40365",
+     "receipt": {
+      "received_ts": "2026-12-04T06:39:04-08:00",
+      "seen_ts": "2026-12-04T06:39:06-08:00",
+      "state": "seen"
+     },
+     "source": "app",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2044",
+     "ts": "2026-12-04T06:39:04-08:00",
+     "who": "igor"
+    },
+    {
+     "asked": "(redacted)",
+     "id": "15d7a9d6b733",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2044",
+     "ts": "2026-12-04T06:39:15-08:00",
+     "who": "larry"
+    },
+    {
+     "client": "Grabber app",
+     "id": "c059504a-45a8-4912-af6a-d4c18b2dbfad",
+     "receipt": {
+      "received_ts": "2026-12-04T06:39:20-08:00",
+      "seen_ts": "2026-12-04T06:39:22-08:00",
+      "state": "seen"
+     },
+     "source": "app",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2044",
+     "ts": "2026-12-04T06:39:20-08:00",
+     "who": "igor"
+    },
+    {
+     "asked": "(redacted)",
+     "id": "30d189dc2993",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2044",
+     "ts": "2026-12-04T06:39:28-08:00",
+     "who": "larry"
+    },
+    {
+     "client": "Grabber app",
+     "id": "7a8628f8-f008-4106-9db8-c0b459338b13",
+     "receipt": {
+      "received_ts": "2026-12-04T06:39:56-08:00",
+      "seen_ts": "2026-12-04T06:40:03-08:00",
+      "state": "seen"
+     },
+     "source": "app",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2044",
+     "ts": "2026-12-04T06:39:56-08:00",
+     "who": "igor"
+    },
+    {
+     "asked": "(redacted)",
+     "id": "e72685895e36",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2044",
+     "ts": "2026-12-04T06:40:19-08:00",
+     "who": "larry"
+    }
+   ],
+   "summary": {
+    "actions": [
+     {
+      "icon": "archivebox",
+      "id": "archive",
+      "kind": "post",
+      "label": "(redacted)"
+     }
+    ],
+    "archived": false,
+    "count": 8,
+    "done": false,
+    "igor_count": 4,
+    "igor_receipt": {
+     "received_ts": "2026-12-04T06:39:56-08:00",
+     "seen_ts": "2026-12-04T06:40:03-08:00",
+     "state": "seen"
+    },
+    "key": "igor2-88g.2044",
+    "larry_ts": [
+     "2026-12-04T06:38:38-08:00",
+     "2026-12-04T06:39:15-08:00",
+     "2026-12-04T06:39:28-08:00",
+     "2026-12-04T06:40:19-08:00"
+    ],
+    "last_author": "",
+    "last_id": "e72685895e36",
+    "last_text": "(redacted)",
+    "last_ts": "2026-12-04T06:40:19-08:00",
+    "last_who": "larry",
+    "looks_done": false,
+    "looks_done_why": "",
+    "pinned": false,
+    "skill": null,
+    "state": "live",
+    "title": "(redacted)",
+    "unanswered": 0,
+    "unread": 1
+   }
+  }
+ }
+}

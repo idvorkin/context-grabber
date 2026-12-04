@@ -4950,6 +4950,31 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ---
 
+### User Story 2038:
+
+- **Summary:** A thread my Macs post in never notifies me, Larry's replies there included
+- **Status:** in progress (context-grabber-jqfr)
+- **Issues:** context-grabber-jqfr
+- **Spec:** [Chat with Larry in Grabber Native — Mac threads stay quiet](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+Igor, 2026-12-04: *"Slow down what the Mac is building... no notifications for Mac threads."* and *"I want messages
+from larry to give notifications only larry to Igor, not larry to the mac threads."*
+
+#### Use Case:
+- **As** Igor, whose Macs post a running stream of build updates into chat, and Larry answers them there
+- **I want** nothing in those threads to buzz my phone or my watch
+- **so that** a notification means Larry has something for me
+
+#### Acceptance Criteria:
+- **Scenario:** Larry replies in a Mac thread, and in a thread I started
+- **Given:** a thread one of my Macs has posted in, and a thread I started with no Mac in it, each with a new reply
+  from Larry
+- **When:** the phone's background check runs
+- **Then:** the Mac thread raises no notification on the phone or the watch but still counts as unread, the thread I
+  started raises one, and the log names each reply's thread, speaker and why
+
+---
+
 ### User Story 1747:
 
 - **Summary:** A file too big for the Cockpit is refused on the share card
