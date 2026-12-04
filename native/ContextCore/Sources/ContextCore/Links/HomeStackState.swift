@@ -16,8 +16,6 @@ extension HomeStack {
     case wait(milliseconds: Int, id: Int)
     /// Bring the route's screen up (its opener calls `open(_:)`), or open it in its own window or another app.
     case present(AppRoute, from: String)
-    /// Nothing moves: say to finish the report first.
-    case finishReportFirst(from: String)
   }
 
   /// A link that closed what was in front, waiting for it to go down before its screen comes up.
@@ -107,9 +105,6 @@ extension HomeStack {
             closed.insert(screen)
             effects.append(.dismissed(screen))
           }
-        case .finishReportFirst:
-          pending = waiting
-          effects.append(.finishReportFirst(from: source))
         case .wait(let milliseconds):
           waits += 1
           pending = Pending(route: route, from: source, wait: waits, going: closed)

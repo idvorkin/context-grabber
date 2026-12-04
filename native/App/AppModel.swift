@@ -426,9 +426,6 @@ final class AppModel: ObservableObject {
       case .showHomeWindow: showHomeWindow()
       case .dismissed(let shown): closed(shown)
       case .present(let route, let source): present(route, from: source)
-      case .finishReportFirst(let source):
-        log.event("ui", ["action": "larry_widget_tap", "from": source, "blocked": "report"])
-        ReportFirstHint.show()
       case .wait(let milliseconds, let id):
         waitStarted[id] = ProcessInfo.processInfo.systemUptime
         // #818: a newer link replaces the one waiting here, so a settle for a dropped wait presents nothing. Bead

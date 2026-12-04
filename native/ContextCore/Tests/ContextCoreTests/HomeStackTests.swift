@@ -206,18 +206,18 @@ final class HomeStackTests: XCTestCase {
       "other links are as before")
   }
 
-  // Story 2014: half-written words in a chat under the report are never lost: only a hint shows.
-  func testAWidgetsTapOnlyHintsWhileAReportIsWrittenWithChatUp() {
+  // Story 2014, bead context-grabber-lsu3: with Chat up under the report, the tap opens behind it and closes nothing.
+  func testAWidgetsTapOpensBehindAReportOverChat() {
     let route = AppRoute.larryWidget(.chat(thread: "t"))
     for up in [[Screen.chat], [.chat, .timer], [.chat, .homeSettings]] {
       var state = State(up)
-      let before = state
       XCTAssertEqual(
-        state.open(route, from: "link", ownWindow: false, reporting: true), [.finishReportFirst(from: "link")])
-      XCTAssertEqual(state, before)
+        state.open(route, from: "link", ownWindow: false, reporting: true),
+        [.showHomeWindow, .present(route, from: "link")], "\(up)")
+      XCTAssertEqual(Set(state.stack), Set(up), "nothing closed")
     }
     XCTAssertEqual(
-      HomeStack.go(to: route, up: [], ownWindow: true, reporting: true), [.finishReportFirst], "Chat's own window")
+      HomeStack.go(to: route, up: [], ownWindow: true, reporting: true), [.present(route)], "Chat's own window")
     XCTAssertEqual(
       HomeStack.go(to: .chat(thread: "t"), up: [.chat], ownWindow: false, reporting: true),
       go(.chat(thread: "t"), up: [.chat]), "other links are as before")
@@ -297,7 +297,7 @@ final class HomeStackTests: XCTestCase {
     private mutating func apply(_ effects: [Effect], ownWindow: Bool = false) {
       for effect in effects {
         switch effect {
-        case .showHomeWindow, .finishReportFirst: break
+        case .showHomeWindow: break
         case .dismissed(let screen): dismissed.append(screen)
         case .wait(_, let id): waits.append(id)
         case .present(let route, _):

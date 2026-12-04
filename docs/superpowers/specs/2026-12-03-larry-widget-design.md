@@ -49,15 +49,15 @@ card, a card with its chat open, a chat with another chat over it. What covered 
 with nothing sent is kept, and a card open on another decision gives way to the one tapped, which opens with nothing
 typed in it. Also kept is the chat list in front, its search and ticks included.
 
-While a problem report is being written, a tap closes nothing, so typed words are never lost. With Chat not open, it
-opens behind on what was tapped, and the report and the screen under it stay. The exception: with Chat open already (in
-front, under another screen, or in its own window) the tap changes nothing in Chat either, since a chat there may hold
-half-written words. A brief hint says "Finish the report first", over the report, without touching its words, focus or
-keyboard. Bead context-grabber-lsu3 opens the tap behind there too, once context-grabber-0gon merges.
+While a problem report is being written, a tap closes nothing over Chat, and opens what was tapped behind the report:
+the report, its words, its focus and its keyboard stay as they were. With Chat open already (in front, under another
+screen, or in its own window), what was tapped opens in Chat behind the report too; a chat it leaves keeps its unsent
+words, as every chat does now, so they are there when Igor opens it again (bead context-grabber-lsu3, 2026-12-03,
+after context-grabber-0gon).
 
 Only the widget's own chat rows open this way; a chat link from anywhere else, a notification included, opens as before.
-Tapping the chat already on screen leaves it as it is, unsent words included. Opening another chat leaves this one, and
-leaving a chat loses its unsent words today, with Back too; the widget doesn't change that.
+Tapping the chat already on screen leaves it as it is, unsent words included. Opening another chat leaves this one,
+and its unsent words wait in it for its next visit.
 
 **How fresh it is.** Grabber writes what it reads, and the widget redraws when that changed: when Chat or Decisions is
 read or changes, when Grabber comes to the front, and when a "New decision" alert arrives while Grabber is open. **While

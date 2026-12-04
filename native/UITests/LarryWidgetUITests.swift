@@ -316,8 +316,10 @@ final class LarryWidgetUITests: XCTestCase {
     XCTAssertTrue(app.navigationBars["Decisions"].appears(within: 10), "Chat opened behind")
   }
 
-  func testALinkWhileAReportIsWrittenOverAChatOnlyHints() throws {
-    let app = try launch(cockpit(), ["GRABBER_SHAKE_AFTER": "25"])
+  /// Story 2014, bead context-grabber-lsu3: the tapped chat opens behind the report; both sets of words are kept.
+  func testALinkWhileAReportIsWrittenOverAChatOpensBehindIt() throws {
+    // Unsent words are kept (bead context-grabber-0gon), which every other UI test turns off.
+    let app = try launch(cockpit(), ["GRABBER_SHAKE_AFTER": "25", "GRABBER_CHAT_DRAFTS": "fresh"])
     assertDirect(trace(app, chatLink) { app.navigationBars["Larry asks"].exists }, "chat", from: "Grabber's home")
     let bar = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
     XCTAssertTrue(bar.appears(within: 10), app.debugDescription)
@@ -330,19 +332,21 @@ final class LarryWidgetUITests: XCTestCase {
     ).firstMatch
     XCTAssertTrue(words.appears(within: 5), app.debugDescription)
     words.typeText("half a report")
-    let hint = app.staticTexts["Finish the report first"]
-    let path = trace(app, "grabbernative://larry?open=chat&id=igor2-88g.878") { hint.exists }
-    XCTAssertEqual(path.last, "there", "the hint shows: \(path)")
-    shot("link-report-over-chat-hint")
-    XCTAssertTrue(hint.waitForNonExistence(timeout: 6), "and goes")
+    _ = trace(app, "grabbernative://larry?open=chat&id=igor2-88g.878", within: 4) { false }
+    shot("link-report-over-chat-behind")
     XCTAssertTrue(report.exists, "the report stays")
     XCTAssertEqual(words.value as? String, "half a report")
     words.typeText(" more")
     XCTAssertEqual(words.value as? String, "half a report more", "the keyboard and focus stay")
     report.buttons["Cancel"].tap()
     XCTAssertTrue(report.waitForNonExistence(timeout: 5))
-    XCTAssertTrue(app.navigationBars["Larry asks"].exists, "the same chat")
-    XCTAssertEqual(bar.value as? String, "half written")
+    XCTAssertTrue(app.navigationBars["Lunch on Friday"].appears(within: 10), "the tapped chat, behind the report")
+    XCTAssertFalse(app.navigationBars["Larry asks"].exists, "not the chat it was over")
+    let path = trace(app, chatLink) { app.navigationBars["Larry asks"].isHittable }
+    XCTAssertEqual(path.last, "there", "\(path)")
+    let again = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+    XCTAssertTrue(again.appears(within: 10), app.debugDescription)
+    XCTAssertEqual(again.value as? String, "half written", "the first chat kept its words")
   }
 
   func testTheBackgroundsLinkKeepsTheListsSearch() throws {

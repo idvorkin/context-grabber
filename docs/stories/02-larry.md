@@ -5423,21 +5423,22 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ### User Story 2014:
 
-- **Summary:** A widget tap while a report is over Chat only hints
-- **Status:** built in e1cc1f74b; host-tested (HomeStackTests); by link to another chat, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; VoiceOver and Chat in its own iPad window not run on a simulator; not yet on a device
+- **Summary:** A widget tap while a report is over Chat opens behind it
+- **Status:** built in e1cc1f74b as a hint only; opens behind the report in SHA_LSU3 (bead context-grabber-lsu3)
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
-- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-lsu3
 
 #### Use Case:
 - **As** Igor, part way through a problem report over a half-written chat
-- **I want** a widget tap to change nothing and say why
-- **so that** I lose neither the report's words nor the chat's
+- **I want** a widget tap to open what I tapped behind the report
+- **so that** I lose neither the report's words nor the chat's, and the tap still lands
 
 #### Acceptance Criteria:
 - **Scenario:** A report is being written over Chat
 - **Given:** half-written words in a chat, and a problem report with my words in it over them
 - **When:** I tap another chat on the widget
-- **Then:** "Finish the report first" shows briefly, and the report, the chat and the words in both stay
+- **Then:** the report and its words stay in front; when I close it, the chat I tapped is in front, and the first
+  chat still holds its half-written words when I open it again
 
 ### User Story 1761:
 
