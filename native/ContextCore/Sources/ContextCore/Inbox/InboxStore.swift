@@ -44,9 +44,26 @@ public struct InboxItem: Codable, Equatable, Sendable, Identifiable {
 
   /// Why a document whose bytes the phone can't read was refused: no request went (story 492).
   public static let fileUnreadable = "the file could not be read from the phone"
+  /// Why a picture the phone can't read or make small enough was refused: no request went.
+  public static let imageUnreadable = "The image could not be read or made small enough to send."
+
+  /// Story 2034: how many times *Send again* has started this item's upload afresh; nil (an older item) is 0.
+  public var uploadTry: Int?
+
+  /// The upload's Idempotency-Key: the same on every retry of one try, so the Cockpit keeps one copy of an upload
+  /// whose answer was lost, and new after *Send again*. The id is a random UUID, so the key is never shared.
+  public var uploadKey: String { "upload-\(id)-\(uploadTry ?? 0)" }
 
   /// Story 488: a refused document is kept to go again; anything else refused, or its bytes gone, is wrong for good.
-  public var canSendAgain: Bool { kind == .file && status == .refused && refused != Self.fileUnreadable }
+  public var canSendAgain: Bool {
+    guard status == .refused else { return false }
+    switch kind {
+    case .file: return refused != Self.fileUnreadable
+    // Story 2036: a picture the Cockpit refused is kept to go again, as a file is.
+    case .image: return refused != Self.imageUnreadable
+    case .link, .text: return false
+    }
+  }
 
   public var isEarlierShare: Bool { sentAt != nil && chatThread == nil }
 
@@ -92,6 +109,7 @@ public struct InboxItem: Codable, Equatable, Sendable, Identifiable {
     case fileName = "file_name"
     case attachedFile = "attached_file"
     case shareTypes = "share_types"
+    case uploadTry = "upload_try"
   }
 
   /// The fields an item file held before #809, read when it has no `delivery`.
@@ -117,6 +135,7 @@ public struct InboxItem: Codable, Equatable, Sendable, Identifiable {
     strokesFile = try c.decodeIfPresent(String.self, forKey: .strokesFile)
     offered = try c.decodeIfPresent(String.self, forKey: .offered)
     shareTypes = try c.decodeIfPresent(String.self, forKey: .shareTypes)
+    uploadTry = try c.decodeIfPresent(Int.self, forKey: .uploadTry)
     if let delivery = try c.decodeIfPresent(Delivery.self, forKey: .delivery) {
       self.delivery = delivery
     } else {
@@ -277,10 +296,15 @@ public struct InboxStore: Sendable {
     try update(id) { $0.delivery = .refused(reason) }
   }
 
-  /// Story 488: a refused item is waiting again, the same message under the same id.
+  /// Story 488: a refused item is waiting again, the same message under the same id; its upload is a fresh one
+  /// (story 2034), so the Cockpit looks at the file anew rather than replaying its refusal.
   @discardableResult
   public func sendAgain(_ id: String) throws -> Bool {
-    try update(id) { if case .refused = $0.delivery { $0.delivery = .waiting } }
+    try update(id) {
+      guard case .refused = $0.delivery else { return }
+      $0.delivery = .waiting
+      $0.uploadTry = ($0.uploadTry ?? 0) + 1
+    }
   }
 
   /// #809: sent chat messages seven days old leave the phone, their thread opened or not. Returns how many went.

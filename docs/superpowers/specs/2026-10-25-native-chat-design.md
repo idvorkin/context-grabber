@@ -535,7 +535,9 @@ Cockpit's own reason, with *Send again* beside it. *Send again* tries the same m
 takes files nothing needs picking again. A file stays until it is delivered or Igor deletes it. In a new chat whose first message
 is a refused file, the bar says the file stays under *Not sent yet* and that a new message starts a separate chat
 without it. If the phone can no longer read the kept file, the problem says that instead and offers no *Send again*:
-no request went, and picking it again is the only way on.
+no request went, and picking it again is the only way on. **A picture the Cockpit refuses** is kept the same way: the
+problem gives the Cockpit's reason and says the picture is still on the phone, with *Send again* (story 2036). A
+picture the phone itself can't read or make small enough has no *Send again*.
 
 **A delivered file in the thread** (#633). A message carrying a document, Igor's or Larry's, shows a file row above
 its words: a document symbol, the file's name (the first line of the message's words when that line is the file's
@@ -769,7 +771,7 @@ at most five chats, and it is listed even when it is not among the five most rec
 and after a failed send's network change, oldest first, never while offline. A message resent after a lost answer
 appears once on the thread, and a share resent after a lost answer makes one thread, not two. A message the Cockpit
 refuses (too big, an unreadable image) reads *Larry refused it* with the reason, copyable, and is not resent on its own
-(only a file offers *Send again*, above); a swipe deletes it. Unreachable keeps it **Not sent yet**, and so does a
+(only a file or a picture offers *Send again*, above); a swipe deletes it. Unreachable keeps it **Not sent yet**, and so does a
 Cockpit that timed out reading the upload or asked it to wait: it goes again on its own, never reads *refused* (#1452).
 
 **When the Cockpit isn't answering** (#565, 2026-10-27: the Cockpit's host was off the tailnet and Igor read the
@@ -873,7 +875,7 @@ cannot happen. From there:
 
 - *Waiting → sent*: the Cockpit's answer that it has the message. *Waiting → refused*: the Cockpit's answer that the
   message itself is wrong. Anything else (no network, the Cockpit away or failing) leaves it waiting.
-- *Refused → waiting*: only *Send again*, which only a file offers; the same message goes under the same id. A swipe
+- *Refused → waiting*: only *Send again*, which only a file or a picture offers; the same message goes under the same id. A swipe
   deletes a message in any state.
 - *Sent → delivered*: a read of its thread lists it. The phone's copy (and its picture or file) is dropped at that read.
 - *Sent → unconfirmed*: five minutes after the send, its thread still doesn't list it. It stops showing as a pending
@@ -1005,7 +1007,7 @@ asked him to confirm the build and he couldn't tell; only board pictures said).
 - With the app closed, a reply from Larry eventually raises one notification for its thread; tapping it opens the
   thread; a reply already read elsewhere, or in a Done thread, raises none; the first check after install raises
   none.
-- A refused message says why, copyably, and is never resent on its own; only a file offers *Send again*.
+- A refused message says why, copyably, and is never resent on its own; only a file or a picture offers *Send again*.
 - Holding Larry's newest message and tapping *Yes* sends *Yes*; on an older one it sends a quote of that message, then
   *Yes*; *No* the same. *Quote in reply* fills the bar, sends nothing and leaves what was typed in place. Igor's own
   messages offer no *Yes* or *No*.

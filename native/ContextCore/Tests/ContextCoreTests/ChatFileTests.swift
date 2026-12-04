@@ -184,7 +184,7 @@ final class ChatFileTests: XCTestCase {
     XCTAssertFalse("\(line)".contains("report"), "the log holds the type, never the name")
   }
 
-  func testARefusedPictureOrTextStaysWrongForGood() throws {
+  func testARefusedTextStaysWrongForGood() throws {
     var text = try store.add(InboxItem(id: "t", kind: .text, sharedAt: 1, text: "x"))
     try store.markRefused(text.id, reason: "no")
     text = try XCTUnwrap(store.item("t"))

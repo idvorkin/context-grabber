@@ -83,10 +83,18 @@ How it goes (the Cockpit's side shipped 2026-10-18, cockpit#63):
 - **An upload is never sent on elsewhere** (story 1773). If the Cockpit's address answers an upload by pointing
   somewhere else, the app stops there. This covers Inbox files and pictures and a whiteboard picture handed to Larry.
   An Inbox item stays **Not sent yet**, and the log says the upload was pointed elsewhere.
+- **A file or picture goes up once** (story 2034). If the answer to an upload is lost on the way back, the next try
+  is recognised by the Cockpit as the same upload for a day: it keeps one copy, and the message carries that one.
+  *Send again* after a refusal is a fresh upload, so the Cockpit looks at the file anew.
+- **Still going up** (story 2035). If the Cockpit says an upload from an earlier try is still going in, the item
+  stays **Not sent yet** and goes again after the usual wait; it never reads as refused, and the items behind it wait,
+  as after *too many at once*. Any other conflict the Cockpit answers is a refusal with its reason.
 - **HEIC photos go as JPEG**; PNG, JPEG, GIF and WebP go as they are. Any photo is made smaller (as a JPEG) if
   needed so each fits the Cockpit's 100 MB (10 MB until 2026-11-24, #1426).
 - **Refused**: when the Cockpit says an item itself is wrong (too big, an unreadable image), it is not retried. It
-  reads *Larry's inbox refused it* with the Cockpit's reason, which can be copied. A swipe deletes it as usual.
+  reads *Larry's inbox refused it* with the Cockpit's reason, which can be copied. A swipe deletes it as usual. A
+  refused file or picture is never lost: it stays on the phone with *Send again* (story 2036), unless the phone itself
+  can't read it.
 - **Unreachable or failing** (no tailnet, the Cockpit down): it stays **Not sent yet**, and the log says why. So
   does an item the Cockpit gave up reading partway (it timed out waiting for the upload, as a 2.2 MB photo on a slow
   link did on 2026-11-25, #1452) or asked to wait (too many at once): those say nothing is wrong with the item, so it
