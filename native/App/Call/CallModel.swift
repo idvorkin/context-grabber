@@ -249,7 +249,10 @@ final class CallModel: ObservableObject {
     #if !targetEnvironment(macCatalyst)
       if phoneScreen.enabled, PhoneCallScreen.offered, !snapshot.isActive {
         onPhoneScreen = true
-        phoneScreen.startCall { [weak self] in self?.session.start(backend, voice: voice, stt: stt) }
+        phoneScreen.startCall(
+          { [weak self] in self?.session.start(backend, voice: voice, stt: stt) },
+          // An ordinary call after all: the app's own card again.
+          ordinary: { [weak self] in self?.onPhoneScreen = false })
         return
       }
     #endif

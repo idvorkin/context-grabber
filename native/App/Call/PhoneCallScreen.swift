@@ -53,23 +53,32 @@
       provider.setDelegate(self, queue: nil)
     }
 
-    /// Story 1814: asks the iPhone to start the call; `start` runs once it agrees. If it refuses, the call starts
-    /// anyway, as an ordinary call, and the log says why.
-    func startCall(_ start: @escaping () -> Void) {
+    /// How long the iPhone has to take the call before it goes on as an ordinary one.
+    static let startWait: Duration = .seconds(3)
+
+    /// Story 1814: asks the iPhone to start the call; `start` runs once it agrees. If it refuses, or doesn't answer
+    /// within `startWait`, the call starts anyway as an ordinary call (`ordinary` says so), and the log says why: a
+    /// call is never left waiting on CallKit.
+    func startCall(_ start: @escaping () -> Void, ordinary: @escaping () -> Void) {
       let id = UUID()
       callID = id
       pendingStart = start
       let action = CXStartCallAction(call: id, handle: CXHandle(type: .generic, value: "Larry"))
-      controller.request(CXTransaction(action: action)) { [weak self] error in
+      let fallBack: @MainActor (String) -> Void = { [weak self] why in
+        guard let self, self.callID == id, let start = self.pendingStart else { return }
+        self.log.event("call_iphone", ["action": "start", "ok": false, "message": why])
+        self.callID = nil
+        self.pendingStart = nil
+        ordinary()
+        start()
+      }
+      controller.request(CXTransaction(action: action)) { error in
         guard let error else { return }
-        Task { @MainActor in
-          guard let self, self.callID == id else { return }
-          self.log.event("call_iphone", ["action": "start", "ok": false, "message": describe(error)])
-          self.callID = nil
-          let start = self.pendingStart
-          self.pendingStart = nil
-          start?()
-        }
+        Task { @MainActor in fallBack(describe(error)) }
+      }
+      Task { @MainActor in
+        try? await Task.sleep(for: Self.startWait)
+        fallBack("no answer from the iPhone's call screen in 3 s")
       }
     }
 
@@ -122,6 +131,12 @@
 
     nonisolated func provider(_ provider: CXProvider, perform action: CXStartCallAction) {
       MainActor.assumeIsolated {
+        guard action.callUUID == callID, pendingStart != nil else {
+          // Too late: the call already went on as an ordinary one. The iPhone's is let go at once.
+          action.fail()
+          log.event("call_iphone", ["action": "start_late", "ok": false])
+          return
+        }
         action.fulfill()
         provider.reportOutgoingCall(with: action.callUUID, startedConnectingAt: Date())
         log.event("call_iphone", ["action": "start", "ok": true])
