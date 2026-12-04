@@ -355,7 +355,18 @@ final class ChatModel: ObservableObject {
   func readWatchThreads(timeout: TimeInterval) async -> [ChatSummary]? {
     guard !inbox.offline, cockpit != ChatCockpit.nowhere else { return nil }
     let ticket = listOrder.start()
-    guard let rows = try? await readList(timeout: timeout).rows else { return nil }
+    let rows: [ChatSummary]
+    do {
+      guard let read = try await readList(timeout: timeout).rows else {
+        listOrder.failed(ticket)
+        return nil
+      }
+      rows = read
+    } catch {
+      // A failed read still overtakes older ones, so they never push an older count to the watch; a stopped one doesn't.
+      if !ChatReadOrder.isCancellation(error) { listOrder.failed(ticket) }
+      return nil
+    }
     // In the order of the phone's own reads, so the watch never gets an older list than the phone has (story 2001).
     switch listOrder.finish(ticket) {
     case .lands:
@@ -1123,6 +1134,7 @@ final class ChatModel: ObservableObject {
     let ticket = listOrder.start()
     do {
       guard let rows = try await readList().rows else {
+        listOrder.failed(ticket)
         log.event("chat", ["action": "background_check", "ok": false])
         return false
       }
@@ -1138,6 +1150,7 @@ final class ChatModel: ObservableObject {
       log.event("chat", ["action": "background_check", "ok": true, "threads": rows.count, "notified": due.count])
       return true
     } catch {
+      if !ChatReadOrder.isCancellation(error) { listOrder.failed(ticket) }
       log.event("chat", ["action": "background_check", "ok": false, "reason": error.localizedDescription])
       return false
     }

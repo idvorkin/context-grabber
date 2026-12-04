@@ -109,4 +109,18 @@ final class ChatReadClockTests: XCTestCase {
     XCTAssertEqual(clock.finish(overtaken), .nothing)
     XCTAssertEqual(clock.readAt, at(20))
   }
+
+  // Story 2001: a newer read that failed still overtakes an older one, so the watch never gets the older list.
+  func testANewerFailedReadOvertakesAnOlderOne() {
+    var clock = ChatReadClock()
+    let first = clock.start(at: at(10))
+    XCTAssertEqual(clock.finish(first), .lands)
+    let older = clock.start(at: at(20))
+    let newer = clock.start(at: at(30))
+    clock.failed(newer)
+    XCTAssertEqual(clock.finish(older), .nothing, "the older list never lands")
+    XCTAssertEqual(clock.readAt, at(10), "the list's time stays as it was")
+    let next = clock.start(at: at(40))
+    XCTAssertEqual(clock.finish(next), .lands, "a read after the failure still lands")
+  }
 }

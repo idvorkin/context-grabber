@@ -54,6 +54,10 @@ public struct ChatReadClock: Equatable, Sendable {
     return .lands
   }
 
+  /// A read that failed for a reason other than being stopped: older reads still on their way show nothing, and the list
+  /// and its time stay as they were (story 2001).
+  public mutating func failed(_ ticket: Ticket) { _ = mayShow(ticket) }
+
   /// A change made here that a read already on its way can't have seen. The time stays.
   public mutating func changed() { overtaken = order.started }
 
