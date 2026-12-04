@@ -49,3 +49,14 @@ public struct ChatDecisionDrafts {
   /// The Cockpit's open asks: one open again may have new words. An ask missing from them keeps its words.
   public mutating func read(open: Set<String>) { finished.subtract(open) }
 }
+
+/// Story 1763: a card's buttons ignore taps for a moment after its decision appears, so a tap aimed at the card that
+/// was there can't answer the one an alert or a link just put in its place.
+public enum ChatDecisionTapGuard {
+  /// Long enough to cover a tap already on its way, short enough not to feel dead.
+  public static let window: TimeInterval = 0.6
+
+  public static func accepts(shownAt: Date, now: Date, window: TimeInterval = window) -> Bool {
+    now.timeIntervalSince(shownAt) >= window
+  }
+}

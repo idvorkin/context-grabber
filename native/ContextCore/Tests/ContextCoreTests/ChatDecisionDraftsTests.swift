@@ -122,4 +122,21 @@ final class ChatDecisionDraftsTests: XCTestCase {
 
 private final class Redrawn: @unchecked Sendable {
   var cards: [String] = []
+
+  func testATapRightAfterTheDecisionAppearsIsIgnored() {
+    let shown = Date(timeIntervalSince1970: 1_000)
+    XCTAssertFalse(ChatDecisionTapGuard.accepts(shownAt: shown, now: shown))
+    XCTAssertFalse(ChatDecisionTapGuard.accepts(shownAt: shown, now: shown.addingTimeInterval(0.59)))
+  }
+
+  func testATapAMomentLaterWorks() {
+    let shown = Date(timeIntervalSince1970: 1_000)
+    XCTAssertTrue(ChatDecisionTapGuard.accepts(shownAt: shown, now: shown.addingTimeInterval(0.6)))
+    XCTAssertTrue(ChatDecisionTapGuard.accepts(shownAt: shown, now: shown.addingTimeInterval(5)))
+  }
+
+  func testTheWindowIsShortEnoughNotToFeelDead() {
+    XCTAssertLessThanOrEqual(ChatDecisionTapGuard.window, 1)
+    XCTAssertGreaterThan(ChatDecisionTapGuard.window, 0.3)
+  }
 }

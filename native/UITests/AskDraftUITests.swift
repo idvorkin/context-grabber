@@ -106,4 +106,108 @@ final class AskDraftUITests: XCTestCase {
     XCTAssertEqual(words.filter { $0 != "!" }, "Thai at noon", "typing on keeps them")
     XCTAssertTrue(words.contains("!"), words)
   }
+
+  private func launch() throws -> (XCUIApplication, String) {
+    let cockpit = try XCTUnwrap(ProcessInfo.processInfo.environment["GRABBER_FAKE_COCKPIT"])
+    _ = try call(cockpit, "/fake/asks", ["open": true])
+    let app = XCUIApplication.forTests()
+    app.launchEnvironment["GRABBER_CHAT_URL"] = cockpit
+    app.launchEnvironment["GRABBER_SILENT"] = "1"
+    app.launch()
+    return (app, cockpit)
+  }
+
+  private func closePrompt(_ app: XCUIApplication) -> XCUIElement {
+    app.buttons["decision-menu"].firstMatch.tap()
+    app.buttons["Close…"].tap()
+    let field = app.alerts["Close this decision"].textFields.firstMatch
+    XCTAssertTrue(field.waitForExistence(timeout: 5), app.debugDescription)
+    return field
+  }
+
+  func testACloseReasonStaysWithItsDecision() throws {
+    let (app, cockpit) = try launch()
+    open(first.id)
+    XCTAssertTrue(card(app, first.id).waitForExistence(timeout: 15), app.debugDescription)
+    closePrompt(app).typeText("Booked it")
+    open(second)
+    XCTAssertTrue(card(app, second).waitForExistence(timeout: 15), app.debugDescription)
+    let value = closePrompt(app).value as? String
+    XCTAssertFalse((value ?? "").contains("Booked"), "the second decision's reason: \(value ?? "")")
+    app.alerts.buttons["Cancel"].tap()
+    let sent = String(decoding: try call(cockpit, "/fake/answers", nil), as: UTF8.self)
+    XCTAssertFalse(sent.contains("Booked"), sent)
+    open(first.id)
+    XCTAssertTrue(card(app, first.id).waitForExistence(timeout: 15), app.debugDescription)
+    XCTAssertEqual(closePrompt(app).value as? String, "Booked it")
+  }
+
+  func testAnOptionAfterASwapAnswersTheDecisionOnScreen() throws {
+    let (app, cockpit) = try launch()
+    open(first.id)
+    XCTAssertTrue(card(app, first.id).waitForExistence(timeout: 15), app.debugDescription)
+    open(second)
+    XCTAssertTrue(card(app, second).waitForExistence(timeout: 15), app.debugDescription)
+    let option = card(app, second).buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'decision-option-'"))
+      .firstMatch
+    XCTAssertTrue(option.waitForExistence(timeout: 5), app.debugDescription)
+    option.tap()
+    var sent = ""
+    for _ in 0..<20 {
+      sent = String(decoding: try call(cockpit, "/fake/answers", nil), as: UTF8.self)
+      if sent.contains(second) { break }
+      usleep(300_000)
+    }
+    XCTAssertTrue(sent.contains(second), sent)
+    XCTAssertFalse(sent.contains(first.id), sent)
+  }
+
+  /// Story 1763: taps at the option's spot while another decision swaps in under it. With the guard (stretched here, as
+  /// a test's taps are slower than a finger's) nothing is sent; `GRABBER_DECISION_TAP_GUARD=0` shows what a tap does
+  /// without it. A deliberate tap after the guard answers the new decision.
+  func testATapAsTheDecisionSwapsSendsNothing() throws {
+    let environment = ProcessInfo.processInfo.environment
+    let guardSeconds = environment["ASK_DRAFT_TAP_GUARD"] ?? "3"
+    let cockpit = try XCTUnwrap(environment["GRABBER_FAKE_COCKPIT"])
+    _ = try call(cockpit, "/fake/asks", ["open": true])
+    let app = XCUIApplication.forTests()
+    app.launchEnvironment["GRABBER_CHAT_URL"] = cockpit
+    app.launchEnvironment["GRABBER_SILENT"] = "1"
+    app.launchEnvironment["GRABBER_DECISION_TAP_GUARD"] = guardSeconds
+    app.launch()
+    open(first.id)
+    XCTAssertTrue(card(app, first.id).waitForExistence(timeout: 15), app.debugDescription)
+    let option = card(app, first.id).buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'decision-option-'"))
+      .firstMatch
+    XCTAssertTrue(option.waitForExistence(timeout: 5), app.debugDescription)
+    let spot = option.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    sleep(UInt32((Double(guardSeconds) ?? 0) + 1))
+
+    XCUIDevice.shared.system.open(URL(string: "grabbernative://ask?id=\(second)")!)
+    let deadline = Date().addingTimeInterval(1.5)
+    var taps = 0
+    while Date() < deadline {
+      spot.tap()
+      taps += 1
+    }
+    XCTAssertTrue(card(app, second).waitForExistence(timeout: 15), app.debugDescription)
+    let racing = String(decoding: try call(cockpit, "/fake/answers", nil), as: UTF8.self)
+    let add = XCTAttachment(string: "taps: \(taps), guard: \(guardSeconds) s, sent: \(racing)")
+    add.lifetime = .keepAlways
+    self.add(add)
+    XCTAssertFalse(racing.contains(second), "a tap during the swap answered the new decision (\(taps) taps): \(racing)")
+    XCTAssertFalse(racing.contains(first.id), "a tap during the swap answered the old decision: \(racing)")
+
+    sleep(UInt32((Double(guardSeconds) ?? 0) + 1))
+    let fresh = card(app, second).buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'decision-option-'"))
+      .firstMatch
+    fresh.tap()
+    var sent = ""
+    for _ in 0..<20 {
+      sent = String(decoding: try call(cockpit, "/fake/answers", nil), as: UTF8.self)
+      if sent.contains(second) { break }
+      usleep(300_000)
+    }
+    XCTAssertTrue(sent.contains(second), "a deliberate tap answers the new decision: \(sent)")
+  }
 }

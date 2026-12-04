@@ -168,6 +168,11 @@ final class ChatDecisionsModel: ObservableObject {
     log.event("chat", ["action": "decision_words_refused", "ask": ask.id, "typed_on": other, "from": place])
   }
 
+  /// Story 1763: a tap came too soon after this card's decision appeared; nothing was sent.
+  func tooSoon(_ ask: ChatAsk, from place: String) {
+    log.event("chat", ["action": "decision_tap_too_soon", "ask": ask.id, "from": place])
+  }
+
   /// #1072: *Close…* opened its prompt; the close itself is logged only once it is sent.
   func closeAsked(_ ask: ChatAsk, from place: String) {
     log.event("chat", ["action": "decision_close_asked", "ask": ask.id, "from": place])

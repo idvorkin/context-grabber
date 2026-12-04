@@ -4133,6 +4133,24 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I choose *Close…* on the new card, and later on the first one
 - **Then:** the new card's reason is empty, and the first one's is as I left it, on each of its cards in Chat
 
+### User Story 1763:
+
+- **Summary:** A tap aimed at the last decision never answers the one that replaced it
+- **Status:** not implemented
+- **Issues:** context-grabber-rr2y
+- **Spec:** [Decision cards](../superpowers/specs/2026-11-14-chat-decision-cards-design.md)
+
+#### Use Case:
+- **As** Igor, about to tap one of a decision's options
+- **I want to** a tap that lands just as another decision appears in its place to do nothing
+- **so that** one tap never records a decision I didn't see (Larry, 2026-12-03)
+
+#### Acceptance Criteria:
+- **Scenario:** A tap lands as an alert or a link swaps the decision
+- **Given:** a decision's card on screen, and another decision opening in its place
+- **When:** my tap reaches the new card within about half a second of it appearing
+- **Then:** nothing is sent for either decision, the session log says the tap came too soon, and a tap after that answers the new decision as usual
+
 ### User Story 1715:
 
 - **Summary:** Each phone and iPad enrolls for alerts once, and I approve it

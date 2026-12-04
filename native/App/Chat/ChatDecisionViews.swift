@@ -68,6 +68,8 @@ struct ChatDecisionCard: View {
   /// What Igor opened and typed on the card, kept by its holder so a fold and a tap on the line bring it back.
   @Bindable private var draft: ChatDecisionDraft
   @State private var closing = false
+  /// Story 1763: when this card's decision appeared; taps sooner than the guard's window send nothing.
+  @State private var shownAt = Date()
 
   private var state: ChatDecisionsModel.Card { decisions.card(ask.id) }
 
@@ -216,6 +218,17 @@ struct ChatDecisionCard: View {
     decisions.otherOpened(ask, from: place)
   }
 
+  /// The guard's window; in the simulator a test may stretch it (`GRABBER_DECISION_TAP_GUARD`, seconds) so its taps,
+  /// slower than a finger's, can land inside it, or set it to 0 to show what a tap with no guard does.
+  private static var tapGuard: TimeInterval {
+    #if targetEnvironment(simulator)
+      if let raw = ProcessInfo.processInfo.environment["GRABBER_DECISION_TAP_GUARD"], let seconds = TimeInterval(raw) {
+        return seconds
+      }
+    #endif
+    return ChatDecisionTapGuard.window
+  }
+
   /// Story 2017: only words typed on this decision are its answer or its reason to close.
   private func sendWords(_ verb: ChatDecisions.Verb) {
     guard draft.belongs(to: ask.id) else {
@@ -226,6 +239,10 @@ struct ChatDecisionCard: View {
   }
 
   private func go(_ verb: ChatDecisions.Verb) {
+    guard ChatDecisionTapGuard.accepts(shownAt: shownAt, now: Date(), window: Self.tapGuard) else {
+      decisions.tooSoon(ask, from: place)
+      return
+    }
     Task {
       if let outcome = await decisions.run(verb, on: ask, from: place) { done(verb, outcome) }
     }

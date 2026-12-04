@@ -231,6 +231,8 @@ problem carries. Every problem is copyable, naming the screen, the operation and
   A snooze clears nothing, and a decision that leaves the open list any other way keeps its words until Grabber closes,
   shown again if it comes back (Larry's decision, 2026-12-03: the open list can't tell one snoozed elsewhere from one
   answered elsewhere).
+- A decision that appears in a card's place (an alert, a link) ignores taps on its buttons for about half a second,
+  so a tap meant for the card that was there sends nothing; a tap after that works as usual.
 - A refused answer leaves the card with a copyable problem, and the buttons work again.
 - An ask answered elsewhere says *Already answered elsewhere* and leaves; one changed says so and shows the new version.
 - Typing words into *Decisions*' search box shows, once he pauses, the asks that say every word anywhere (the question,
