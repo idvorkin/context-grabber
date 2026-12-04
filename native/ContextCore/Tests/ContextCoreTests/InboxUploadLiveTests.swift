@@ -155,7 +155,11 @@
     private static func stop(_ process: Process) {
       guard process.isRunning else { return }
       process.terminate()
-      process.waitUntilExit()
+      // Never `waitUntilExit()`: from a deinit on a concurrency thread it spins a run loop that never hears the exit,
+      // and the suite hung there. Poll with a deadline, then kill.
+      let deadline = Date().addingTimeInterval(5)
+      while process.isRunning, Date() < deadline { usleep(10_000) }
+      if process.isRunning { kill(process.processIdentifier, SIGKILL) }
     }
 
     func posts() async throws -> [Post] {
