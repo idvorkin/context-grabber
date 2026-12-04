@@ -35,6 +35,9 @@
       guard WCSession.isSupported() else { return }
       WCSession.default.delegate = self
       WCSession.default.activate()
+      #if targetEnvironment(simulator)
+        if let ask = ProcessInfo.processInfo.environment["GRABBER_WATCH_REQUEST"] { askAsTheWatch(ask) }
+      #endif
       // An empty list before a first read, offline or with no address is no count (stories 1758, 1778).
       glanceWatch = chat.decisions.$asks
         .compactMap { asks in
@@ -359,6 +362,28 @@
         return .unread(.offCockpit)
       }
     }
+
+    #if targetEnvironment(simulator)
+      /// Launch hook `GRABBER_WATCH_REQUEST=threads` (bead context-grabber-zzri): the watch's request for its chats, a
+      /// moment after launch, through the handler a paired watch's message reaches. Logs `watch` hook_reply with the
+      /// number of chats the watch would get, or `threads: -1` when it would get none.
+      private func askAsTheWatch(_ ask: String) {
+        guard ask == "threads", let message = try? WatchRelay.message(WatchRequest.threads) else {
+          return log.event("error", ["where": "watch_request_hook", "request": ask])
+        }
+        Task { @MainActor [weak self] in
+          try? await Task.sleep(for: .seconds(3))
+          guard let self else { return }
+          self.session(WCSession.default, didReceiveMessage: message) { reply in
+            var threads = -1
+            if case .threads(let rows)? = try? WatchRelay.reply(from: reply) { threads = rows.count }
+            Task { @MainActor [weak self] in
+              self?.log.event("watch", ["action": "hook_reply", "request": ask, "threads": threads])
+            }
+          }
+        }
+      }
+    #endif
 
     private func logReply(_ request: WatchRequest?, answer: Answer, encoded: Bool) {
       let reason: String?
