@@ -44,6 +44,8 @@ public struct InboxItem: Codable, Equatable, Sendable, Identifiable {
 
   /// Why a document whose bytes the phone can't read was refused: no request went (story 492).
   public static let fileUnreadable = "the file could not be read from the phone"
+  /// Why a document still on the phone but holding nothing was refused: no request went (story 2037).
+  public static let fileEmpty = "the file is empty, so there is nothing to send"
   /// Why a picture the phone can't read or make small enough was refused: no request went.
   public static let imageUnreadable = "The image could not be read or made small enough to send."
 
@@ -58,7 +60,7 @@ public struct InboxItem: Codable, Equatable, Sendable, Identifiable {
   public var canSendAgain: Bool {
     guard status == .refused else { return false }
     switch kind {
-    case .file: return refused != Self.fileUnreadable
+    case .file: return refused != Self.fileUnreadable && refused != Self.fileEmpty
     // Story 2036: a picture the Cockpit refused is kept to go again, as a file is.
     case .image: return refused != Self.imageUnreadable
     case .link, .text: return false

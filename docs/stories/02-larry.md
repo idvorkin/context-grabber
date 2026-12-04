@@ -4928,6 +4928,27 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ---
 
+### User Story 2037:
+
+- **Summary:** A waiting file that has become empty says so instead of reading as unreadable
+- **Status:** in progress (context-grabber-ue7e)
+- **Issues:** context-grabber-ue7e
+- **Spec:** [Share into Grabber Native, and Larry's inbox — Phase 2: to Larry](../superpowers/specs/2026-10-17-native-share-inbox-design.md)
+
+#### Use Case:
+- **As** Larry's client whose waiting file was emptied by the app that made it
+- **I want** the problem to say the file is empty, not that the phone can't read it
+- **so that** I know to share it again once it has something in it
+
+#### Acceptance Criteria:
+- **Scenario:** The waiting file is empty
+- **Given:** a file waiting in the Inbox that is still on the phone but holds 0 bytes
+- **When:** the app sends
+- **Then:** nothing is uploaded, it reads *the file is empty, so there is nothing to send* with no *Send again*, and
+  the items behind it still go
+
+---
+
 ### User Story 1747:
 
 - **Summary:** A file too big for the Cockpit is refused on the share card

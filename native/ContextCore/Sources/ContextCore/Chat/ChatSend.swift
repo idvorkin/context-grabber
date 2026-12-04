@@ -99,6 +99,9 @@ public enum ChatSend {
     }
     guard item.kind == .file else { return "\(answeredBy) refused it: \(reason)" }
     let name = item.fileName ?? "this file"
+    if item.refused == InboxItem.fileEmpty {
+      return "\(name) is empty, so there is nothing to send. Share it again once it has something in it."
+    }
     guard item.canSendAgain else { return "\(name) could not be read from this phone, so it can't go. Pick it again." }
     return "The Cockpit can't take \(name): \(reason). It is still on this phone: Send again tries it once more."
   }
