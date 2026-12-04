@@ -5486,7 +5486,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2014:
 
 - **Summary:** A widget tap while a report is over Chat opens behind it
-- **Status:** built in e1cc1f74b as a hint only; opens behind the report in d124d43b1 (bead context-grabber-lsu3); verified by HomeStackTests, LarryWidgetUITests on the iPhone 17 (23 of 23) and iPad Pro 11-inch (25 of 25) simulators, including testALinkWhileAReportIsWrittenOverAChatOpensBehindIt with GRABBER_CHAT_DRAFTS=fresh, and just test; iPad own-window case a known gap (bead context-grabber-hr13), its UI test an expected failure; not yet on a device
+- **Status:** built in e1cc1f74b as a hint only; opens behind the report in d124d43b1 (bead context-grabber-lsu3); verified by HomeStackTests, LarryWidgetUITests on the iPhone 17 (23 of 23) and iPad Pro 11-inch (25 of 25) simulators, including testALinkWhileAReportIsWrittenOverAChatOpensBehindIt with GRABBER_CHAT_DRAFTS=fresh, and just test; iPad own-window case fixed in 403772c7f (bead context-grabber-hr13: the window holding the report takes links), verified by the own-window UI test on the iPad Pro 11-inch simulator (LarryWidgetUITests 23 of 23) and the report tests on the iPhone 17 (3 of 3); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-lsu3; bead context-grabber-hr13 (the iPad own-window gap)
 
