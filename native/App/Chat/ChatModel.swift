@@ -1191,14 +1191,36 @@ final class ChatModel: ObservableObject {
       }
       let newest = read.newest ?? rows
       let due = ChatNotify.due(newest, notified: notified)
-      for summary in due { await notify(summary) }
+      var raised = 0
+      for summary in due {
+        // Story 2038: a thread a Mac has posted in stays quiet, Larry's replies too; the rows say whether one has.
+        let verdict = ChatNotify.verdict(summary, rows: await notifyRows(summary.key))
+        log.event("chat", ChatNotify.logFields(summary, verdict))
+        guard verdict.notifies else { continue }
+        await notify(summary)
+        raised += 1
+      }
+      // A quiet reply counts as handled too: it never notifies on a later check.
       notified = ChatNotify.record(newest, into: notified)
-      log.event("chat", ["action": "background_check", "ok": true, "threads": rows.count, "notified": due.count])
+      log.event(
+        "chat",
+        ["action": "background_check", "ok": true, "threads": rows.count, "notified": raised, "due": due.count])
       return true
     } catch {
       // No list shows this failure: it moves nothing, so an older read may still land (story 2001).
       log.event("chat", ["action": "background_check", "ok": false, "reason": error.localizedDescription])
       return false
+    }
+  }
+
+  /// A due thread's rows, for story 2038's rule; nil when the read fails (the reply then still notifies).
+  private func notifyRows(_ key: String) async -> [ChatMessage]? {
+    do {
+      let (data, response) = try await CockpitHTTP.data(for: try ChatWire.threadRequest(key, cockpit: cockpit))
+      guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+      return ChatWire.messages(data)
+    } catch {
+      return nil
     }
   }
 

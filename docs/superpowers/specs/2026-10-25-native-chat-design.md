@@ -865,6 +865,15 @@ thread marked Done. The very first check after install only takes note of what i
 unread laptop threads do not arrive as a burst; only replies after it notify. Notifications
 need Igor's permission, asked once, the first time he sends a message; declining leaves everything else working.
 
+**Mac threads stay quiet** (story 2038, bead context-grabber-jqfr; Igor, 2026-12-04: *"Slow down what the Mac is
+building... no notifications for Mac threads."* and *"I want messages from larry to give notifications only larry to
+Igor, not larry to the mac threads."*). A thread one of Igor's Macs has posted in (an agent or a builder session
+working for him) never raises a notification, whoever spoke last, Larry included, on the phone or the watch. A reply
+from Larry in a thread with no Mac in it notifies as above. The unread count is unchanged: a Mac thread's reply still
+counts as unread and shows in the list; only the notification goes. If the phone can't read the thread to tell, it
+notifies rather than lose a reply. Every reply the check finds is logged with its thread, who spoke and why it did or
+didn't notify, never its text.
+
 **What was in the Inbox.** Items still waiting when this ships each become a new thread, as a share would. Items
 already sent to Larry's inbox stay readable under one *Earlier shares* row at the bottom of the list, read-only, and
 can be swiped away.
