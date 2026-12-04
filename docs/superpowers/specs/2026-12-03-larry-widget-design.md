@@ -52,8 +52,9 @@ typed in it. Also kept is the chat list in front, its search and ticks included.
 While a problem report is being written, a tap closes nothing over Chat, and opens what was tapped behind the report:
 the report, its words, its focus and its keyboard stay as they were. With Chat open already (in front, under another
 screen, or in its own window), what was tapped opens in Chat behind the report too; a chat it leaves keeps its unsent
-words, as every chat does now, so they are there when Igor opens it again (bead context-grabber-lsu3, 2026-12-03,
-after context-grabber-0gon).
+words, as every chat does now, so they are there when Igor opens it again. On iPad, Chat's separate window comes
+forward with the tapped destination once the report closes (bead context-grabber-lsu3, 2026-12-03, after
+context-grabber-0gon).
 
 Only the widget's own chat rows open this way; a chat link from anywhere else, a notification included, opens as before.
 Tapping the chat already on screen leaves it as it is, unsent words included. Opening another chat leaves this one,
@@ -84,7 +85,8 @@ read keeps the last real reading and its age.
   under another Chat screen.
 - A tap while a report is being written opens the destination behind the report, which stays in front with its text,
   focus and keyboard. This also works with Chat already in front, covered by another screen or in its own window.
-  Any screens covering Chat stay in place, and returning to the previous chat restores its unsent words.
+  Any screens covering Chat stay in place. Chat's separate iPad window comes forward only after the report closes.
+  Returning to the previous chat restores its unsent words.
 - Before any read, and once a 0 is over an hour old, the count is a dash.
 - No 0 is written by going offline or by a failed read.
 

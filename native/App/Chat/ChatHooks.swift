@@ -44,15 +44,15 @@ extension AppModel {
   /// `root` (story 579, the home screen's +): with Chat not already up, the new chat is Chat's first screen, so Back
   /// from it is the home screen, never the list. Chat in a window of its own keeps its list. Any new chat asked for while
   /// that one is up stays in its place.
-  func newChat(from source: String, voice: Bool = false, root: Bool = false) {
+  func newChat(from source: String, voice: Bool = false, root: Bool = false, fromWidget: Bool = false) {
     let asRoot = !windowHolding(.chat) && (showInbox ? chat.newChatAtRoot : root)
-    openInbox(from: source, newChatFirst: asRoot)
+    openInbox(from: source, newChatFirst: asRoot, fromWidget: fromWidget)
     chat.openNewChat(from: source, voice: voice, direct: !asRoot, root: asRoot)
   }
 
   /// Story 1714: one ask's card, with Chat brought up under it (never the list first).
-  func openAsk(_ id: String, from source: String) {
-    openInbox(from: source)
+  func openAsk(_ id: String, from source: String, fromWidget: Bool = false) {
+    openInbox(from: source, fromWidget: fromWidget)
     chat.openAsk(id, from: source)
   }
 
@@ -77,17 +77,17 @@ extension AppModel {
       let wasThread = chat.linkThread
       if !inFront { chat.showList() }
       switch target {
-      case .newChat: newChat(from: source)
-      case .ask(let id): openAsk(id, from: source)
+      case .newChat: newChat(from: source, fromWidget: true)
+      case .ask(let id): openAsk(id, from: source, fromWidget: true)
       case .list, .decisions, .chat:
         if inFront {
           log.event(
             "ui", ["action": "larry_widget_tap", "from": source, "thread": chat.openThread ?? "", "already": true])
-          _ = bringForward(.chat, from: source)
+          _ = bringChatForward(from: source, fromWidget: true)
           return
         }
         if case .chat(let thread) = target {
-          guard wasThread == thread else { return openInbox(from: source, thread: thread) }
+          guard wasThread == thread else { return openInbox(from: source, thread: thread, fromWidget: true) }
           // The same chat under something it opened (another chat, a board): set again in this update, the state
           // wouldn't change and what covers it would stay. It closes here and opens next turn (bead
           // context-grabber-ght3).
@@ -95,12 +95,12 @@ extension AppModel {
             await Task.yield()
             var again = Transaction()
             again.disablesAnimations = true
-            withTransaction(again) { self?.openInbox(from: source, thread: thread) }
+            withTransaction(again) { self?.openInbox(from: source, thread: thread, fromWidget: true) }
             self?.chat.trace("reopened", ["key": thread])
           }
           return
         }
-        openInbox(from: source)
+        openInbox(from: source, fromWidget: true)
         if target == .decisions { chat.openDecisions(from: source) }
       }
     }

@@ -43,6 +43,8 @@ final class AppModel: ObservableObject {
   // swiftlint:disable:next implicitly_unwrapped_optional
   private(set) var reporter: BugReporter!
   private var reporterStatus: AnyCancellable?
+  private var reporterPresentationWatch: AnyCancellable?
+  private var chatWindowWaitingForReport = false
   /// #107: the tracker's fixes, passed to a live call.
   private var callLocationWatch: AnyCancellable?
   /// Audit finding 4: who has the microphone, one holder or nobody (`MicFloor`, ContextCore, host-tested).
@@ -352,16 +354,32 @@ final class AppModel: ObservableObject {
 
   /// Chat's list, or with `thread` that thread on top of it (a notification's tap). `newChatFirst`: the caller shows a
   /// new chat as the first screen instead (story 579).
-  func openInbox(from source: String, thread: String? = nil, newChatFirst: Bool = false) {
+  func openInbox(from source: String, thread: String? = nil, newChatFirst: Bool = false, fromWidget: Bool = false) {
     log.event("ui", ["action": "open_chat", "from": source, "waiting": inbox.waitingCount, "thread": thread ?? ""])
     if !newChatFirst { chat.leaveNewChatRoot() }
-    if bringForward(.chat, from: source) {
+    if bringChatForward(from: source, fromWidget: fromWidget) {
       chat.linkThread = thread
       return
     }
     inbox.reload()
     chat.linkThread = thread
     screens.open(.chat)
+  }
+
+  /// A widget tap updates Chat in its own window while the report keeps the foreground (story 2014).
+  func bringChatForward(from source: String, fromWidget: Bool) -> Bool {
+    if fromWidget, reporter.flow.isPresented || reporter.flow.reopenPending, windowHolding(.chat) {
+      chatWindowWaitingForReport = true
+      log.event("window", ["action": "forward_after_report", "screen": "chat", "from": source])
+      return true
+    }
+    return bringForward(.chat, from: source)
+  }
+
+  private func bringChatForwardAfterReport() {
+    guard chatWindowWaitingForReport, !reporter.flow.isPresented, !reporter.flow.reopenPending else { return }
+    chatWindowWaitingForReport = false
+    _ = bringForward(.chat, from: "report_closed")
   }
 
   func openPlaces(from source: String) {
@@ -657,6 +675,10 @@ final class AppModel: ObservableObject {
       options: options, delivery: delivery)
     reporterStatus = reporter.$lastStatus.compactMap { $0 }.receive(on: RunLoop.main)
       .sink { [weak self] in self?.status = $0 }
+    // Wait for BugKit to request dismissal, keeping the window back through “Log it and another.”
+    reporterPresentationWatch = reporter.$flow.map { $0.isPresented || $0.reopenPending }
+      .removeDuplicates().dropFirst().filter { !$0 }.receive(on: DispatchQueue.main)
+      .sink { [weak self] _ in self?.bringChatForwardAfterReport() }
     // Stories 155 and 156 (#876): every error on screen files an automatic report, once per context per 10 minutes
     // (BugKit's window), except while the phone is offline, when a failed load or send is expected, not a bug.
     BugProblemFiler.current = BugProblemFiler { [weak self, weak reporter] problem in
