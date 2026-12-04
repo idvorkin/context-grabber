@@ -5349,7 +5349,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2007:
 
 - **Summary:** The Smart Stack card shows the top decision and its recommended option
-- **Status:** built in 9a49eb572; host-tested (WatchDecisionCardTests); the card not yet seen in a watch's Smart Stack, nor its tap
+- **Status:** built in 9a49eb572 and 38190c717; host-tested (WatchDecisionCardTests); drawn at the 46 mm Smart Stack size in the watch simulator's gallery (a long title keeps one line beside the option); not yet seen in a watch's Smart Stack
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)"
 
@@ -5369,7 +5369,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2008:
 
 - **Summary:** An old reading on the card says it is old
-- **Status:** built in 9a49eb572; host-tested (WatchDecisionCardTests); the card not yet seen in a watch's Smart Stack, nor its tap
+- **Status:** built in 9a49eb572; host-tested (WatchDecisionCardTests); its old card seen in the watch simulator's gallery; not yet seen on a watch
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)"
 
@@ -5389,7 +5389,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2009:
 
 - **Summary:** The card says calmly when nothing waits
-- **Status:** built in 9a49eb572; host-tested (WatchDecisionCardTests); the card not yet seen in a watch's Smart Stack, nor its tap
+- **Status:** built in 9a49eb572; host-tested (WatchDecisionCardTests); its empty card seen in the watch simulator's gallery; not yet seen on a watch
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)"
 
@@ -5409,7 +5409,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2010:
 
 - **Summary:** Tapping the card opens that decision
-- **Status:** built in 9a49eb572; host-tested (WatchDecisionCardTests); the card not yet seen in a watch's Smart Stack, nor its tap
+- **Status:** built in 9a49eb572; its link host-tested (WatchDecisionCardTests); the tap not yet seen on a watch (`simctl openurl` fails on watchOS)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** Igor, 2026-12-02, through Larry on igor2-88g.2007: "All but (d)"
 
