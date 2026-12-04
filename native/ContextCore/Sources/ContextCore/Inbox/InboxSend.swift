@@ -166,11 +166,11 @@ public struct InboxSender: Sendable {
     var attachment: String?
     if item.kind == .file {
       // Story 1772: never read whole; its size from the disk, its bytes streamed from there.
-      guard let url = store.fileURL(of: item), let size = store.imageBytes(of: item), size > 0,
-        let name = item.fileName
-      else {
+      guard let url = store.fileURL(of: item), let size = store.imageBytes(of: item), let name = item.fileName else {
         return .refused(status: 0, reason: InboxItem.fileUnreadable)
       }
+      // Story 2037: on the phone but holding nothing; the Cockpit would refuse it, and so would every Send again.
+      guard size > 0 else { return .refused(status: 0, reason: InboxItem.fileEmpty) }
       // The type, never the name: the log holds no content.
       fields["bytes"] = size
       fields["file_type"] = ChatFile.type(of: name)
@@ -320,21 +320,12 @@ public struct InboxSender: Sendable {
       request.httpBody = nil
       switch body {
       case .bytes(let data):
-        return try await URLSession.shared.upload(for: request, from: data, delegate: NoRedirects())
+        return try await URLSession.shared.upload(for: request, from: data, delegate: CockpitRedirectRefusal())
       case .file(let url):
         // URLSession sends an empty body for a file that isn't there, rather than failing.
         guard FileManager.default.fileExists(atPath: url.path) else { throw CocoaError(.fileReadNoSuchFile) }
-        return try await URLSession.shared.upload(for: request, fromFile: url, delegate: NoRedirects())
+        return try await URLSession.shared.upload(for: request, fromFile: url, delegate: CockpitRedirectRefusal())
       }
-    }
-  }
-
-  private final class NoRedirects: NSObject, URLSessionTaskDelegate, Sendable {
-    func urlSession(
-      _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-      newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
-    ) {
-      completionHandler(nil)
     }
   }
 #endif

@@ -184,6 +184,28 @@ final class InboxUploadKeyTests: XCTestCase {
     XCTAssertEqual(ChatSend.refusal(of: refused), "Larry refused it: \(InboxItem.imageUnreadable)")
   }
 
+  // MARK: Story 2037: an empty file says so (context-grabber-ue7e)
+
+  func testAnEmptyFileIsRefusedInItsOwnWordsWithNoRequestAndNoSendAgain() async throws {
+    let source = dir.appendingPathComponent("empty.txt")
+    try Data().write(to: source)
+    let empty = try store.add(InboxItem(id: "e-1", kind: .file, sharedAt: 1, fileName: "empty.txt"), copying: source)
+    let next = try picture(id: "p-2")
+    let (sender, seen) = sender { Self.isUpload($0) ? (200, self.ref) : (200, self.thread) }
+    let report = await sender.sendWaiting { _, _ in }
+    XCTAssertEqual(report.refused, [empty.id])
+    XCTAssertEqual(report.sent, [next.id], "the items behind it still go")
+    let requests = await seen.all
+    XCTAssertFalse(
+      requests.contains { $0.value(forHTTPHeaderField: "X-Attachment-Name") == "empty.txt" }, "nothing uploaded")
+    let refused = try XCTUnwrap(store.item(empty.id))
+    XCTAssertEqual(refused.refused, "the file is empty, so there is nothing to send")
+    XCTAssertFalse(refused.canSendAgain)
+    XCTAssertEqual(
+      ChatSend.refusal(of: refused),
+      "empty.txt is empty, so there is nothing to send. Share it again once it has something in it.")
+  }
+
   private actor Seen {
     var all: [URLRequest] = []
     func add(_ request: URLRequest) { all.append(request) }

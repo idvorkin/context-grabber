@@ -80,6 +80,10 @@ How it goes (the Cockpit's side shipped 2026-10-18, cockpit#63):
 - **A waiting file whose contents are gone is refused** (story 1774, *could not be read from this phone*), including when the
   contents disappear during the upload. Its message never posts, and the items behind it still go. If I delete the
   Inbox item itself during an upload, its message never posts and the app records no send result for it.
+- **An empty file says so** (story 2037). A waiting file that is still on the phone but has nothing in it is not
+  sent: it reads *the file is empty, so there is nothing to send*, copyably, with no *Send again* (sending it again
+  would find it empty again). The share card and the picker already refuse an empty file before it is kept, so this
+  is only a file that became empty afterwards.
 - **An upload is never sent on elsewhere** (story 1773). If the Cockpit's address answers an upload by pointing
   somewhere else, the app stops there. This covers Inbox files and pictures and a whiteboard picture handed to Larry.
   An Inbox item stays **Not sent yet**, and the log says the upload was pointed elsewhere.
