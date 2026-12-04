@@ -72,6 +72,9 @@ extension XCUIApplication {
   static func forTests(animated: Bool = false) -> XCUIApplication {
     let app = XCUIApplication()
     if !animated { app.launchEnvironment["GRABBER_NO_ANIMATIONS"] = "1" }
+    // Story 1924: nor does XCTest wait for the glass's never-ending animations after each step.
+    AnimationIdleWait.install()
+    AnimationIdleWait.skip = !animated
     app.launchEnvironment["GRABBER_WHITEBOARD_GRID"] = "off"
     app.launchEnvironment["GRABBER_CALL_BRIDGE"] = "ws://192.0.2.1:8780"
     // Story 1630 (bead context-grabber-8dnk): no Health refresh at launch, so HealthKit's own simulator crash

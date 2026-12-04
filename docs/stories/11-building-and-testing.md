@@ -424,6 +424,25 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+### User Story 1924:
+
+- **Summary:** A busy Mac never makes a UI test wait a minute for the glass to stop moving
+- **Status:** pending
+- **Issues:** context-grabber-qnpz
+
+#### Use Case:
+- **As Igor,** waiting on a test run while the Mac is busy with other lanes
+- **I want to** have a UI test's step go on once the app has handled it, without waiting for animations that never end
+- **so that** a busy round doesn't cost a minute per step or push a test past its time limit (the iPad stalls of 2026-11-26, 2026-11-27 and 2026-12-03)
+
+#### Acceptance Criteria:
+- **Scenario:** A tap while the Mac is busy
+- **Given:** any UI test but the whiteboard's, launched the way every UI test launches the app, on the iPad simulator with the Mac busy
+- **When:** it taps, types or goes Back and the app is ready for the next step
+- **Then:** the next step starts without XCTest's 60-second wait for animations to finish, a short animation the test checks (a dimmed card) still shows, and the app the phone runs is unchanged
+
+---
+
 ### User Story 755:
 
 - **Summary:** One climb of the ladder runs the touched UI tests and the smoke on one build and one boot
