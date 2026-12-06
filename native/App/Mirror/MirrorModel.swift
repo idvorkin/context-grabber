@@ -66,10 +66,10 @@ final class MirrorModel: ObservableObject {
   /// Health's sheet, and after any grab still running.
   private func grabAfterUnlock(reason: String) {
     guard waitingForUnlock else { return }
-    waitingForUnlock = false
     Task { [weak self] in
       await self?.grabTask?.value
-      self?.refresh(reason: reason)
+      guard let self, waitingForUnlock else { return }
+      refresh(reason: reason)
     }
   }
 
@@ -108,6 +108,12 @@ final class MirrorModel: ObservableObject {
     startGrab(reason: reason, requestAuthorization: true)
   }
 
+  /// Today's 30-minute grab. Story 446: quiet while a locked grab waits for the unlock or the next foreground.
+  func timerGrab() {
+    guard !waitingForUnlock else { return }
+    grab(reason: "timer")
+  }
+
   private func startGrab(reason: String, requestAuthorization: Bool) {
     guard grabTask == nil, hookStatus != "running" else { return }
     grabTask = Task { [weak self] in
@@ -129,7 +135,11 @@ final class MirrorModel: ObservableObject {
       return
     }
     Task { [weak self] in
-      guard let self, grabTask == nil, hookStatus != "running" else { return }
+      guard let self, hookStatus != "running" else { return }
+      guard grabTask == nil else {
+        grabAfterUnlock(reason: reason)
+        return
+      }
       let started = Date()
       guard canReadHealth(reason: reason, started: started) else { return }
       let status: String

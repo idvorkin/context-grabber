@@ -68,7 +68,7 @@ struct TodayView: View {
       }
     }
     .onAppear { mirror.grab(reason: "open") }
-    .onReceive(every30) { _ in mirror.refresh(reason: "timer") }
+    .onReceive(every30) { _ in mirror.timerGrab() }
     // In a wide window a sheet is a small dialog: the detail takes the whole window there (#672).
     .sheet(item: detailFillsWindow == false ? $app.openMetricKey : .constant(nil)) { item in
       MetricDetailView(app: app, mirror: mirror, metric: item.key)
