@@ -159,8 +159,9 @@ targets:
     sources:
       - Watch
       - WatchShared
-      # Story 1799: the daily strip's Gym drawing, shared with the phone.
+      # Story 1799: the daily strip's drawings, shared with the phone.
       - path: Shared/KettlebellIcon.swift
+      - path: Shared/StripGlyphs.xcassets
     # The complications share the count through the App Group (stories 1755–1757).
     entitlements:
       path: Watch/GrabberWatch.entitlements
