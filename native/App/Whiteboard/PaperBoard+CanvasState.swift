@@ -15,7 +15,7 @@ extension PaperBoardController {
   /// Logs `paper_canvas` for ink at `spot` (this view's points). `why`: the step (keep, paste) and `moment`: when (at the
   /// step, or a look's attempt).
   func logCanvasState(at spot: CGRect, why: String, moment: String) {
-    let paperView = paper.view!
+    guard let paperView = paper.viewIfLoaded else { return }
     let window = view.window
     var covering: [[String: Any]] = []
     for found in Self.subviews(of: paperView, covering: spot, in: view).prefix(12) {
