@@ -12,10 +12,17 @@ import QuartzCore
 import UIKit
 
 extension PaperBoardController {
+  /// The step's moment and each drawn layer's contents then, carried to the looks after it.
+  struct CanvasStep {
+    let at: CFTimeInterval
+    let layers: [ObjectIdentifier: ObjectIdentifier]
+  }
+
   /// Logs `paper_canvas` for ink at `spot` (this view's points). `why`: the step (keep, paste) and `moment`: when (at the
-  /// step, or a look's attempt).
-  func logCanvasState(at spot: CGRect, why: String, moment: String) {
-    guard let paperView = paper.viewIfLoaded else { return }
+  /// step, or a look's attempt). A look passes the step's snapshot as `step`; the step keeps the one this returns.
+  @discardableResult
+  func logCanvasState(at spot: CGRect, why: String, moment: String, since step: CanvasStep? = nil) -> CanvasStep? {
+    guard let paperView = paper.viewIfLoaded else { return nil }
     let window = view.window
     var covering: [[String: Any]] = []
     for found in Self.subviews(of: paperView, covering: spot, in: view).prefix(12) {
@@ -38,11 +45,8 @@ extension PaperBoardController {
     // that changed since (a tile drawn again holds a new image), the ones that stayed, and the ones that are new.
     let now = CACurrentMediaTime()
     let drawn = Self.drawnLayers(under: paperView.layer, covering: spot, in: view.layer)
-    let key = "\(ObjectIdentifier(self).hashValue)|\(why)"
     var since: [String: Any] = [:]
-    if moment == "step" {
-      Self.canvasSteps[key] = (now, drawn)
-    } else if let step = Self.canvasSteps[key] {
+    if let step {
       let kept = drawn.filter { step.layers[$0.key] == $0.value }.count
       let changed = drawn.filter { step.layers[$0.key] != nil && step.layers[$0.key] != $0.value }.count
       since = [
@@ -68,10 +72,8 @@ extension PaperBoardController {
         "layers_with_contents": drawn.count,
         "contents_layers": Self.contentsLayerNames(under: paperView.layer, covering: spot, in: view.layer),
       ].merging(since) { $1 })
+    return CanvasStep(at: now, layers: drawn)
   }
-
-  /// The step's moment and each drawn layer's contents then, per board and step, for the looks after it.
-  private static var canvasSteps: [String: (at: CFTimeInterval, layers: [ObjectIdentifier: ObjectIdentifier])] = [:]
 
   /// Each layer with contents over the spot, as `<layer class>/<its view's class or ->` with its frame in `space`, sorted, so
   /// a layer missing from a failed try's list is named (the first two failures had one fewer than every pass).

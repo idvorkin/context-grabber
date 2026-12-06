@@ -17,7 +17,9 @@ extension PaperBoardController {
   /// A second after a keep: the kept strokes' inks as made, as held then and now, and the colours drawn where they are.
   /// Part of it missing or dark, in view, redraws and looks again, twice at most. `before`: the spot's dark pixels before
   /// the keep (ink of Igor's already there).
-  func lookAtKeptInk(_ made: [PKStroke], why: String, attempt: Int = 0, before: Int? = nil) {
+  func lookAtKeptInk(
+    _ made: [PKStroke], why: String, attempt: Int = 0, before: Int? = nil, canvasStep: CanvasStep? = nil
+  ) {
     guard !made.isEmpty else { return }
     let moments = Set(made.map { BoardMoment.nearest($0) })
     let box = PKDrawing(strokes: made).bounds
@@ -26,12 +28,12 @@ extension PaperBoardController {
     let madeInks = Self.inkKinds(made)
     let heldNow = Self.inkKinds(heldStrokes(at: moments))
     // Bead context-grabber-7un4: the canvas as the kept strokes go in, and again at each look.
-    if attempt == 0 { logCanvasState(at: keptSpot(box), why: "keep_\(why)", moment: "step") }
+    let step = attempt == 0 ? logCanvasState(at: keptSpot(box), why: "keep_\(why)", moment: "step") : canvasStep
     Task { @MainActor [weak self] in
       try? await Task.sleep(for: .seconds(1))
       guard let self else { return }
       let spot = self.keptSpot(box)
-      self.logCanvasState(at: spot, why: "keep_\(why)", moment: "look \(attempt)")
+      self.logCanvasState(at: spot, why: "keep_\(why)", moment: "look \(attempt)", since: step)
       let inView = self.view.bounds.contains(spot)
       let heldLater = self.heldStrokes(at: moments)
       let drawn = self.drawnColours(in: spot, ink: want)
@@ -73,7 +75,7 @@ extension PaperBoardController {
       self.paper.contentVisibleFrame = place.offsetBy(dx: 0, dy: place.height)
       try? await Task.sleep(for: .seconds(0.1))
       self.paper.contentVisibleFrame = place
-      self.lookAtKeptInk(made, why: why, attempt: attempt + 1, before: darkBefore)
+      self.lookAtKeptInk(made, why: why, attempt: attempt + 1, before: darkBefore, canvasStep: step)
     }
   }
 

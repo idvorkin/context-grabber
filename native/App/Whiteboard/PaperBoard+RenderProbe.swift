@@ -9,14 +9,15 @@ extension PaperBoardController {
   /// (#906: a paste on a centred iPad page went unseen about 1 in 6 on the simulator, and a missed tile the first redraw
   /// leaves empty was never drawn after). `paper_ink_heal` says a try was made; the look after it, whether it drew. Ink
   /// gone from the board by then (`held` false) is not missing and is never healed (context-grabber-2jw).
-  func lookForInk(_ ink: CGRect, why: String, attempt: Int = 0) {
-    // Bead context-grabber-7un4: the canvas as the ink goes in, and again at each look.
-    if attempt == 0 { logCanvasState(at: inkSpot(ink), why: why, moment: "step") }
+  func lookForInk(_ ink: CGRect, why: String, attempt: Int = 0, canvasStep: CanvasStep? = nil) {
+    // Bead context-grabber-7un4: the canvas as a paste goes in, and again at each look.
+    let logsCanvas = why == "pasted"
+    let canvas = logsCanvas && attempt == 0 ? logCanvasState(at: inkSpot(ink), why: why, moment: "step") : canvasStep
     Task { @MainActor [weak self] in
       try? await Task.sleep(for: .seconds(1))
       guard let self, let markup = self.paper.markup else { return }
       let spot = self.inkSpot(ink)
-      self.logCanvasState(at: spot, why: why, moment: "look \(attempt)")
+      if logsCanvas { self.logCanvasState(at: spot, why: why, moment: "look \(attempt)", since: canvas) }
       let inView = self.view.bounds.contains(spot)
       let shown = self.shownPixels(in: spot)
       // context-grabber-2jw: an undo, a delete or a clear inside the second takes the ink away, and its spot reads empty
@@ -38,7 +39,7 @@ extension PaperBoardController {
           "step": Double(step),
         ])
       self.redrawSoon(step: step)
-      self.lookForInk(ink, why: why, attempt: attempt + 1)
+      self.lookForInk(ink, why: why, attempt: attempt + 1, canvasStep: canvas)
     }
   }
 
