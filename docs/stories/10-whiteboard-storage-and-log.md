@@ -1702,3 +1702,22 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **Given:** a mirrored board, and a stroke added to the Cockpit's copy on the web board or by Larry
 - **When:** I draw on the board on the iPad
 - **Then:** the iPad's stroke goes up and the web's stroke stays on the Cockpit's copy
+
+---
+
+### User Story 1372:
+
+- **Summary:** The session log says what the canvas was like when ink added in code didn't draw
+- **Status:** in progress on branch `native/canvas-state-7un4`
+- **Issues:** bead `context-grabber-7un4` (now and then on the iPad simulator a kept label, or part of a paste, never draws: the board holds every stroke in its colour and nothing on the canvas shows it, through every redraw it tries; a run of 20 on 2026-12-06 caught one, and what the log said then was alike in the failed try and the passing one)
+
+#### Use Case:
+- **As Igor,** chasing ink that the board holds but the canvas never drew
+- **I want to** have the session log say, when the ink goes in and again a second later, what the canvas was like and whether it drew anything since
+- **so that** a failed try's log can be set beside a passing one's and show what differs, before anyone guesses at a fix
+
+#### Acceptance Criteria:
+- **Scenario:** Ink is pasted or kept on a board on paper
+- **Given:** a board on paper, on the iPad or its simulator
+- **When:** ink is pasted or one of Larry's marks is kept, and the board looks for it a second later
+- **Then:** the session log has a line at the paste or keep and one at each look, saying where the ink sits on the screen, how long since the paste or keep, the window and the app's state, the canvas's scale and zoom, each layer of the canvas over the ink and how it shows, which parts of the canvas are hidden or off the screen, and whether any of the canvas's layers over the ink drew again since the paste or keep

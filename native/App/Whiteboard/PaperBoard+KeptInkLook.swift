@@ -25,10 +25,13 @@ extension PaperBoardController {
     let darkBefore = before ?? max(drawnColours(in: keptSpot(box), ink: want).dark, 0)
     let madeInks = Self.inkKinds(made)
     let heldNow = Self.inkKinds(heldStrokes(at: moments))
+    // Bead context-grabber-7un4: the canvas as the kept strokes go in, and again at each look.
+    if attempt == 0 { logCanvasState(at: keptSpot(box), why: "keep_\(why)", moment: "step") }
     Task { @MainActor [weak self] in
       try? await Task.sleep(for: .seconds(1))
       guard let self else { return }
       let spot = self.keptSpot(box)
+      self.logCanvasState(at: spot, why: "keep_\(why)", moment: "look \(attempt)")
       let inView = self.view.bounds.contains(spot)
       let heldLater = self.heldStrokes(at: moments)
       let drawn = self.drawnColours(in: spot, ink: want)

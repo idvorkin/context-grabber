@@ -10,12 +10,13 @@ extension PaperBoardController {
   /// leaves empty was never drawn after). `paper_ink_heal` says a try was made; the look after it, whether it drew. Ink
   /// gone from the board by then (`held` false) is not missing and is never healed (context-grabber-2jw).
   func lookForInk(_ ink: CGRect, why: String, attempt: Int = 0) {
+    // Bead context-grabber-7un4: the canvas as the ink goes in, and again at each look.
+    if attempt == 0 { logCanvasState(at: inkSpot(ink), why: why, moment: "step") }
     Task { @MainActor [weak self] in
       try? await Task.sleep(for: .seconds(1))
       guard let self, let markup = self.paper.markup else { return }
-      let corner = self.lines.convert(self.lines.spot(of: ink.origin), to: self.view)
-      let scale = self.screenScale
-      let spot = CGRect(x: corner.x, y: corner.y, width: ink.width * scale, height: ink.height * scale)
+      let spot = self.inkSpot(ink)
+      self.logCanvasState(at: spot, why: why, moment: "look \(attempt)")
       let inView = self.view.bounds.contains(spot)
       let shown = self.shownPixels(in: spot)
       // context-grabber-2jw: an undo, a delete or a clear inside the second takes the ink away, and its spot reads empty
@@ -39,6 +40,13 @@ extension PaperBoardController {
       self.redrawSoon(step: step)
       self.lookForInk(ink, why: why, attempt: attempt + 1)
     }
+  }
+
+  /// Where ink at `ink` (board points) is in this view's own points.
+  func inkSpot(_ ink: CGRect) -> CGRect {
+    let corner = lines.convert(lines.spot(of: ink.origin), to: view)
+    let scale = screenScale
+    return CGRect(x: corner.x, y: corner.y, width: ink.width * scale, height: ink.height * scale)
   }
 
   /// Pixels unlike the paper in this view's own picture of itself, in a part of it.
