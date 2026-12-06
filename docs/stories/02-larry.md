@@ -4980,7 +4980,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 1798:
 
 - **Summary:** An open chat shows the chips its row shows
-- **Status:** in progress (context-grabber-p5s4)
+- **Status:** native app only: implemented in [640fe411d](https://github.com/idvorkin/context-grabber/commit/640fe411d); verified by `ChatThreadHeaderChipsTests` (host, real thread answers from the live Cockpit: 2035 carries *MacBook Pro*, 2044 none; a later read without chips clears them; a 304 or failure keeps them; order kept, a malformed chip left out) and `ChatThreadHeaderChipsUITests` (simulator, fake Cockpit: the chips under the title in order, none on a chat without)
 - **Issues:** context-grabber-p5s4
 - **Spec:** [Native chat — A thread's chips in its header](../superpowers/specs/2026-10-25-native-chat-design.md)
 
