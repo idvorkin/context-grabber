@@ -1526,7 +1526,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 ### User Story 1346:
 
 - **Summary:** Ink drawn on a deleted Cockpit board can be kept as a new board
-- **Status:** implemented in [20002d0e](https://github.com/idvorkin/context-grabber/commit/20002d0e); verified on the iPad Pro 11-inch (M5) simulator against the fake Cockpit (`WhiteboardCockpitBoardsUITests.testInkOnADeletedBoardIsKeptAsANewBoard`); *Let it go* is not exercised by a test
+- **Status:** implemented in [20002d0e](https://github.com/idvorkin/context-grabber/commit/20002d0e); verified on the iPad Pro 11-inch (M5) simulator against the fake Cockpit (`WhiteboardCockpitBoardsUITests.testInkOnADeletedBoardIsKeptAsANewBoard`); *Let it go* is not exercised by a test. Ink refused while *Keep my ink* is on its way goes onto the new board, and *Let it go* drops only what the note offered, in [b0479bb9](https://github.com/idvorkin/context-grabber/commit/b0479bb9); verified by host tests (`BoardStoreCacheTests.testInkSetAsideWhileKeepIsOnItsWayIsNeverDropped`, `testATakeReplayedOnAPassForgetsOnlyWhatItTook`), the Mac build and the iPad Pro 11-inch (M5) simulator against the fake Cockpit (`WhiteboardCockpitBoardsUITests`, the keep still green); the waiting for a save in flight is not exercised by a test, and a refusal mid-keep is not seen on the iPad
 - **Issues:** cockpit-8kh; bead context-grabber-t12b; bead context-grabber-qff6 (review of the drawing PR: ink refused while *Keep my ink* was on its way was dropped with no note)
 - **Spec:** [Boards live in the Cockpit](../superpowers/specs/2026-11-22-boards-in-the-cockpit-design.md), *Trying it before the rollout: Boards from the Cockpit (beta)*, Drawing on a Cockpit board
 
