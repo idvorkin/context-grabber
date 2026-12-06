@@ -50,6 +50,10 @@ final class PhoneLink: NSObject {
   private var askingNewChat: String?
   /// The ask a tapped "New decision" alert names, opened on top of the chats (story 1722).
   var linkedAsk: String?
+  /// The phone's daily strip for the habit line at the bottom of Chats (stories 1799, 2039, 2040); the last read is
+  /// kept on disk and drawn greyed until a fresh one lands.
+  var habits = WatchHabitsState(habits: PhoneLink.cachedHabits()?.habits)
+  private static let habitsCache = URL.cachesDirectory.appending(path: "watch-habits.json")
   private let log = Logger(subsystem: "com.idvorkin.grabbernative.watchkitapp", category: "route")
 
   override init() {
@@ -89,7 +93,7 @@ final class PhoneLink: NSObject {
       problem = reason
     case .unavailable:
       problem = routed.line
-    case .messages, .delivery, .started, .asks, .ask, .answered, .seen:
+    case .messages, .delivery, .started, .asks, .ask, .answered, .seen, .habits:
       problem = "The iPhone answered the wrong question"
     }
     return true
@@ -123,7 +127,7 @@ final class PhoneLink: NSObject {
       view.problem = reason
     case .unavailable:
       view.problem = routed.line
-    case .threads, .messages, .delivery, .started, .asks, .ask, .answered, .seen:
+    case .threads, .messages, .delivery, .started, .asks, .ask, .answered, .seen, .habits:
       view.problem = "The iPhone answered the wrong question"
     }
     view.loading = false
@@ -324,9 +328,10 @@ final class PhoneLink: NSObject {
     return (try? JSONDecoder().decode([String: WatchThreadView].self, from: data)) ?? [:]
   }
 
-  /// The iPhone is back: the list and the thread showing catch up by themselves (story 1735).
+  /// The iPhone is back: the list and the thread showing catch up by themselves (story 1735), and the habit line.
   private func catchUp() {
     Task { await refresh() }
+    Task { await loadHabits() }
     switch path.last {
     case .thread(let shown): Task { await open(shown.key) }
     case .decisions: Task { await loadAsks() }
@@ -347,7 +352,7 @@ final class PhoneLink: NSObject {
     let ok: Bool = {
       switch routed.reply {
       case .failed, .unavailable: false
-      case .threads, .messages, .delivery, .started, .asks, .ask, .answered, .seen: true
+      case .threads, .messages, .delivery, .started, .asks, .ask, .answered, .seen, .habits: true
       }
     }()
     // The way that last served a read is where an answer starts (plan: an answer's own rule).
@@ -361,6 +366,17 @@ final class PhoneLink: NSObject {
       "request \(request.kind, privacy: .public) path \(routed.path.rawValue, privacy: .public) tried \(tried, privacy: .public) missed \(missed, privacy: .public) ok \(ok)"
     )
     return routed
+  }
+
+  func saveHabits(_ state: WatchHabitsState) {
+    if let data = try? JSONEncoder().encode(state) {
+      try? data.write(to: Self.habitsCache, options: [.atomic, .completeFileProtection])
+    }
+  }
+
+  private static func cachedHabits() -> WatchHabitsState? {
+    guard let data = try? Data(contentsOf: habitsCache) else { return nil }
+    return try? JSONDecoder().decode(WatchHabitsState.self, from: data)
   }
 
   private static func cachedSnapshot() -> Snapshot? {

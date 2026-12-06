@@ -14,6 +14,8 @@
   @MainActor
   final class WatchBridge: NSObject {
     let chat: ChatModel
+    /// The daily strip the watch's habit line reads and taps (stories 1799, 2039).
+    private let strip: DailyStripModel?
     private let log: SessionLog
     private let database: AppDatabase
     private var activationFailed = false
@@ -27,8 +29,9 @@
     private var watchInstalled = false
     private var complicationOnFace = false
 
-    init(chat: ChatModel, log: SessionLog, database: AppDatabase) {
+    init(chat: ChatModel, strip: DailyStripModel?, log: SessionLog, database: AppDatabase) {
       self.chat = chat
+      self.strip = strip
       self.log = log
       self.database = database
       super.init()
@@ -133,7 +136,28 @@
         return await answer(id, option: option, updatedAt: updatedAt, by: deadline)
       case .snooze(let id, let preset):
         return await snooze(id, preset: preset, by: deadline)
+      case .habits:
+        return habits()
+      case .habit(let name):
+        guard let item = DailyItem(rawValue: name) else { return Answer(reply: .failed(reason: "Unknown habit")) }
+        strip?.change(item, from: "watch")
+        return habits()
       }
+    }
+
+    /// The phone's strip as the watch's habit line shows it (stories 1799, 2039).
+    private func habits() -> Answer {
+      guard let strip else { return Answer(reply: .failed(reason: "No daily strip on this phone")) }
+      strip.refresh()
+      let habits = DailyItem.allCases.map { item in
+        WatchHabit(
+          item: item.rawValue, isCounter: item.isCounter,
+          value: item == .gym
+            ? (strip.gymToday ? 1 : 0)
+            : item == .meditation ? (strip.meditationToday ? 1 : 0) : strip.value(item),
+          daysSince: strip.daysSince[item], fixed: strip.isFixed(item))
+      }
+      return Answer(reply: .habits(WatchHabits(day: strip.today, habits: habits)))
     }
 
     /// The open asks read afresh; nil when they were, else the answer that says why not. A read cancelled, or
@@ -425,7 +449,7 @@
     private func logReply(_ request: WatchRequest?, answer: Answer, encoded: Bool) {
       let reason: String?
       switch answer.reply {
-      case .threads, .messages, .delivery, .started, .asks, .ask, .answered, .seen:
+      case .threads, .messages, .delivery, .started, .asks, .ask, .answered, .seen, .habits:
         reason = encoded ? answer.failure : "encoding"
       case .failed: reason = answer.failure
       case .unavailable(let unavailable): reason = unavailable.rawValue

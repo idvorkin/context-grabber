@@ -15,6 +15,9 @@ struct ThreadsView: View {
   var newChat: WatchNewChat?
   var openNewChat: () -> Void = {}
   var retryNewChat: () async -> Void = {}
+  /// The phone's daily strip, the last line on Chats (stories 1799, 2039, 2040); nil hides it.
+  var habits: WatchHabitsState?
+  var tapHabit: (WatchHabit) -> Void = { _ in }
   @State private var doneOpen = false
 
   var body: some View {
@@ -71,6 +74,9 @@ struct ThreadsView: View {
             }
           }
         }
+        if let habits {
+          HabitLine(state: habits, tap: tapHabit).padding(.top, 6)
+        }
       }
       .padding(.horizontal)
     }
@@ -120,6 +126,25 @@ struct ThreadRow: View {
     ]
 
     static let newChat = WatchNewChat("Can we plan Saturday's ride?", id: "preview")
+
+    /// Gym from the timer today, Journal three days ago, two balloons, Magic never (stories 1799, 2039).
+    static let habits = WatchHabits(
+      day: "2026-12-06",
+      habits: [
+        WatchHabit(item: "gym", isCounter: false, value: 1, daysSince: 0, fixed: true),
+        WatchHabit(item: "meditation", isCounter: false, value: 0, daysSince: 1, fixed: false),
+        WatchHabit(item: "journal", isCounter: false, value: 0, daysSince: 3, fixed: false),
+        WatchHabit(item: "balloons", isCounter: true, value: 2, daysSince: 0, fixed: false),
+        WatchHabit(item: "magic", isCounter: true, value: 0, daysSince: nil, fixed: false),
+      ])
+  }
+
+  #Preview("Today's habits") {
+    NavigationStack {
+      ThreadsView(
+        threads: WatchPreviewFixtures.threads, problem: nil, updatedAt: Date(), loading: false, refresh: {},
+        habits: WatchHabitsState(habits: WatchPreviewFixtures.habits, fresh: true))
+    }
   }
 
   #Preview("Chats") {

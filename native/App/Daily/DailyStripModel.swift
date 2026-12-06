@@ -44,6 +44,10 @@ final class DailyStripModel: ObservableObject {
   }
 
   func value(_ item: DailyItem) -> Int { values[item] ?? 0 }
+  /// A check today's Gym Timer, breathing or Health supplied: a tap can't take it back.
+  func isFixed(_ item: DailyItem) -> Bool {
+    (item == .gym && gymFromElsewhere) || (item == .meditation && meditationFrom != nil)
+  }
   var gymToday: Bool { daysSinceGym == 0 }
   var meditationToday: Bool { meditationFrom != nil || value(.meditation) > 0 }
 
@@ -97,10 +101,11 @@ final class DailyStripModel: ObservableObject {
     }
   }
 
-  /// A check flips; a counter goes up or down by one, never below 0.
-  func change(_ item: DailyItem, by step: Int = 1) {
+  /// A check flips; a counter goes up or down by one, never below 0. `from`: "watch" for a tap on the watch's habit
+  /// line (story 2039), so the log tells it from the phone's own.
+  func change(_ item: DailyItem, by step: Int = 1, from: String? = nil) {
     refresh()  // the day may have turned since the strip was drawn
-    if (item == .gym && gymFromElsewhere) || (item == .meditation && meditationFrom != nil) {
+    if isFixed(item) {
       log.event("ui", ["action": "daily_strip", "item": item.rawValue, "value": 1, "from": "timer_or_health"])
       return
     }
@@ -117,7 +122,9 @@ final class DailyStripModel: ObservableObject {
       log.event("error", ["where": "daily_strip", "item": item.rawValue, "message": "\(error)"])
       return
     }
-    log.event("ui", ["action": "daily_strip", "item": item.rawValue, "value": next, "day": today])
+    var fields: [String: Any] = ["action": "daily_strip", "item": item.rawValue, "value": next, "day": today]
+    if let from { fields["via"] = from }
+    log.event("ui", fields)
     problem = nil
     sync?.changed(day: today)
     refresh()

@@ -37,6 +37,11 @@ public enum WatchRequest: Codable, Equatable, Sendable {
   case answer(ask: String, option: String, updatedAt: String)
   /// One snooze, with the phone's preset key (stories 2041–2043, `WatchSnooze`).
   case snooze(ask: String, preset: String)
+  /// The phone's daily strip for today (story 1799).
+  case habits
+  /// One tap on a habit: a check flips, a counter adds one, on the phone's strip (story 2039). Never sent again by
+  /// itself (story 2040).
+  case habit(item: String)
 
   /// What kind of request, for the log (never its content).
   public var kind: String {
@@ -50,6 +55,8 @@ public enum WatchRequest: Codable, Equatable, Sendable {
     case .ask: "ask"
     case .answer: "answer"
     case .snooze: "snooze"
+    case .habits: "habits"
+    case .habit: "habit"
     }
   }
 }
@@ -68,6 +75,8 @@ public enum WatchReply: Codable, Equatable, Sendable {
   case answered(ask: String, WatchAnswer)
   /// The Cockpit has the thread read up to this message ID (story 2027).
   case seen(thread: String, upToID: String)
+  /// The phone's daily strip, after a tap when there was one (stories 1799, 2039).
+  case habits(WatchHabits)
   /// The far end was reached and said no (the Cockpit's own error, an ask already answered); `reason` is said on the
   /// wrist. Never a reason to try the other way.
   case failed(reason: String)

@@ -88,7 +88,7 @@ public struct WatchOutbox: Equatable, Sendable {
     case .delivery(_, .refused(let reason)): settle(at, .refused(reason: reason), from: [.sending, .waiting])
     case .unavailable: settle(at, .couldntSend(reason: line ?? "Can't reach your iPhone"), from: [.sending])
     case .failed(let reason): settle(at, .couldntSend(reason: reason), from: [.sending])
-    case .threads, .messages, .started, .asks, .ask, .answered, .seen:
+    case .threads, .messages, .started, .asks, .ask, .answered, .seen, .habits:
       settle(at, .couldntSend(reason: "The iPhone answered the wrong question"), from: [.sending])
     }
   }
