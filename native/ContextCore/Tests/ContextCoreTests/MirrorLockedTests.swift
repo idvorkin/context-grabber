@@ -59,7 +59,8 @@ final class MirrorLockedTests: XCTestCase {
     let differentText = [NSLocalizedDescriptionKey: "Temporarily unavailable"]
     let incidentText = [NSLocalizedDescriptionKey: "Protected health data is inaccessible"]
     XCTAssertTrue(MirrorFailures.isHealthLocked(lockedError))
-    XCTAssertTrue(MirrorFailures.isHealthLocked(NSError(domain: "com.apple.healthkit", code: 6, userInfo: differentText)))
+    XCTAssertTrue(
+      MirrorFailures.isHealthLocked(NSError(domain: "com.apple.healthkit", code: 6, userInfo: differentText)))
     XCTAssertFalse(
       MirrorFailures.isHealthLocked(NSError(domain: "com.apple.healthkit", code: 5, userInfo: incidentText)))
     XCTAssertFalse(
