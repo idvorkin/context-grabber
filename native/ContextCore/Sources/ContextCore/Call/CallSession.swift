@@ -448,9 +448,8 @@ public final class CallSession {
     start(backend, voice: voice, stt: stt)
   }
 
-  /// Where Igor is (#107). Before the socket opens it waits for the start frame; once open, while connecting or
-  /// live, it goes as its own frame. Idle or ended, it waits for the next call's start frame, unless
-  /// `clearLocation` forgets it first.
+  /// Where Igor is (#107). A fix offered before the first socket opens can ride the start frame. During reconnect
+  /// it waits for the bridge to accept the conversation, even if the retry socket has opened. `clearLocation` forgets it.
   public func setLocation(_ location: CallLocation) {
     self.location = location
     guard snapshot.isActive, socketOpen, callSocket != nil else { return }

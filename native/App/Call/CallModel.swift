@@ -436,8 +436,7 @@ final class CallModel: ObservableObject {
 
   // MARK: - where Igor is (story 092, #107)
 
-  /// A fix from the location tracker: before the socket opens it rides the start frame, afterwards it goes as its own
-  /// frame, and only when it is a significant move from the last one sent (a different known place, or 200 m).
+  /// Filter fixes against the last one handed to the call session, including fixes still held during reconnect.
   func offerLocation(_ fix: CLLocation, knownPlaces: [KnownPlace]) {
     let location = CallLocation.fix(
       lat: fix.coordinate.latitude, lon: fix.coordinate.longitude, accuracy: fix.horizontalAccuracy,
