@@ -126,9 +126,13 @@ public protocol BridgeSocket: AnyObject {
   var onBinary: ((Data) -> Void)? { get set }
   /// The socket is gone — closed by the far end, or failed. The argument says why, for the log.
   var onClose: ((String) -> Void)? { get set }
-  func send(text: String)
+  func send(text: String, completion: ((Error?) -> Void)?)
   func send(data: Data)
   func close()
+}
+
+extension BridgeSocket {
+  public func send(text: String) { send(text: text, completion: nil) }
 }
 
 public typealias CallMicBufferHandler = (_ samples: [Float], _ sampleRate: Double, _ capturedAt: UInt64?) -> Void
@@ -315,9 +319,13 @@ public final class CallSession {
   private var callSocket: BridgeSocket? { reconnect == nil ? socket : nil }
   /// Story 1073: the route the bridge was last told of (the start frame's, then each `route` frame's).
   private var sentRoute: CallRoute?
+  private final class LocationWrite {
+    var writtenFix: CallLocation?
+  }
   /// The last fix the app gave; rides the start frame, and a `location` frame when it changes (#107).
   private var location: CallLocation?
-  private var sentLocation: (fix: CallLocation, awaitingReplySince: Double?)?
+  private var sentLocation: CallLocation?
+  private var pendingLocationWrite: LocationWrite?
   /// Story 217: today so far, set just before a call starts.
   private var today: CallToday?
 
@@ -404,7 +412,7 @@ public final class CallSession {
       if let today { logged["today"] = today.description }
       let meta = self.deps.meta()
       self.sentRoute = meta?.route
-      self.sentLocation = self.location.map { ($0, nil) }
+      self.sentLocation = self.location
       if let meta { logged["route"] = meta.route.description }
       self.send(
         CallProtocol.startFrame(
@@ -446,8 +454,19 @@ public final class CallSession {
   public func setLocation(_ location: CallLocation) {
     self.location = location
     guard snapshot.isActive, socketOpen, callSocket != nil else { return }
-    sentLocation = (location, deps.scheduler.elapsed)
-    send(CallProtocol.locationFrame(location), frame: "location", ["location": location.description])
+    sentLocation = nil
+    let write = LocationWrite()
+    pendingLocationWrite = write
+    send(
+      CallProtocol.locationFrame(location), frame: "location", ["location": location.description]
+    ) { [weak self, weak write] error in
+      guard let self, let write, self.pendingLocationWrite === write else { return }
+      if error == nil {
+        write.writtenFix = location
+      } else {
+        self.pendingLocationWrite = nil
+      }
+    }
   }
 
   /// Story 1073: iOS changed the audio route. Once the socket is open, while connecting or live, a microphone or
@@ -492,8 +511,9 @@ public final class CallSession {
 
   private func noteSocketReceive() {
     lastRxAt = deps.scheduler.now
-    if let writtenAt = sentLocation?.awaitingReplySince, deps.scheduler.elapsed >= writtenAt {
-      sentLocation?.awaitingReplySince = nil
+    if let fix = pendingLocationWrite?.writtenFix {
+      sentLocation = fix
+      pendingLocationWrite = nil
     }
   }
 
@@ -569,9 +589,11 @@ public final class CallSession {
     finish(unreached ? CallProtocol.cockpitUnreachable : CallProtocol.connectionLost, badly: true)
   }
 
-  private func send(_ text: String, frame: String, _ fields: [String: Any] = [:]) {
+  private func send(
+    _ text: String, frame: String, _ fields: [String: Any] = [:], completion: ((Error?) -> Void)? = nil
+  ) {
     guard let socket = frame == "resume" ? socket : callSocket else { return }
-    socket.send(text: text)
+    socket.send(text: text, completion: completion)
     lastTxAt = deps.scheduler.now
     log("call_sent", fields.merging(["frame": frame]) { _, new in new })
   }
@@ -1270,7 +1292,6 @@ public final class CallSession {
   /// A live call's connection dropped: the call stays up, says *Reconnecting…*, plays its tone and tries again.
   private func beginReconnect(_ why: String) {
     log("call_resume", ["action": "begin", "message": why])
-    if sentLocation?.awaitingReplySince != nil { sentLocation = nil }
     reconnect = (deps.scheduler.elapsed, 0, nil)
     detachSocket()
     clearProbe()
@@ -1359,7 +1380,7 @@ public final class CallSession {
     deps.audio.playCue(.back)
     send(CallProtocol.sttStartFrame(), frame: "stt_start")
     send(CallProtocol.micFrame(muted: snapshot.muted), frame: "mic", ["muted": snapshot.muted])
-    if let location, location != sentLocation?.fix { setLocation(location) }
+    if let location, location != sentLocation { setLocation(location) }
     if let meta = deps.meta() {
       routeChanged(meta.route, audio: meta.audio, reason: "resume")
       if let network = meta.network { networkPathChanged(network) }
@@ -1387,6 +1408,7 @@ public final class CallSession {
   /// The socket that dropped, let go of without a word back to it.
   private func detachSocket() {
     socketOpen = false
+    pendingLocationWrite = nil
     guard let socket else { return }
     self.socket = nil
     socket.onOpen = nil

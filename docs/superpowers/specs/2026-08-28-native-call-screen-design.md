@@ -702,11 +702,10 @@ screen's, and they do not care which client is connected.
   - **Back:** the same conversation carries on, the microphone on as Igor left it (muted stays muted). Anything Larry
     held by the bridge appears in the captions once, oldest first, including words that happen to repeat.
     The bridge receives the current audio route and network after acceptance. It also receives Igor's current
-    location if it changed or if the previous connection dropped without any bridge reply after the last location
-    update. Any later text or audio from the bridge on that connection is enough to skip an unchanged fix. A quiet
-    drop can repeat a fix the bridge received. Pre-drop captions are settled
-    before held transcripts, context or consult updates appear. Larry's captions do not count as evidence of
-    missing audio until his first PCM frame comes through on the new connection. The
+    location if it changed, the last location update failed to send, or the connection dropped before any text or
+    audio came back on that connection after the update finished sending. A quiet drop can repeat a fix the bridge
+    received. Pre-drop captions settle before held transcripts, context or consult updates appear. Larry's captions
+    do not count as evidence of missing audio until his first PCM frame comes through on the new connection. The
     bridge holds only frames its old socket never accepted. A frame lost after the old socket accepted it may leave
     a gap in the captions. If the bridge confirms Larry was cut off mid-reply, the captions show *Larry was cut off*.
     Report any actual replay duplicate to Larry for event sequencing.

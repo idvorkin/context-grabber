@@ -364,13 +364,16 @@ final class CallResumeTests: XCTestCase {
     XCTAssertFalse(second.types.contains("location"))
   }
 
-  func testAResumeResendsTheLatestLiveFixWhenTheBridgeHasNotReplied() {
+  func testAResumeResendsTheLatestLiveFixWhenTrafficPrecededWriteCompletion() {
     let t = CallHarness()
     goLiveResumable(t)
     t.session.setLocation(home)
     t.socket.speak()
+    t.socket.deferTextWriteCompletion = true
     t.session.setLocation(school)
     XCTAssertEqual(t.socket.types.filter { $0 == "location" }.count, 2)
+    t.socket.speak()
+    t.socket.completeTextWrite()
     let second = t.nextSocket()
     t.socket.drop()
     second.open()
@@ -395,16 +398,21 @@ final class CallResumeTests: XCTestCase {
     XCTAssertEqual(second.frames.first { $0["type"] as? String == "location" }?["lat"] as? Double, 47.7)
   }
 
-  func testTheNextResumeSkipsAGapFixFollowedByAudio() {
+  func testTheNextResumeSkipsAResentFixConfirmedAfterItsWrite() {
     let t = CallHarness()
     goLiveResumable(t)
     let second = t.nextSocket()
     let third = t.nextSocket()
-    t.socket.drop()
+    t.socket.deferTextWriteCompletion = true
     t.session.setLocation(school)
+    t.socket.say(["type": "future_bridge_event"])
+    t.socket.drop()
+    second.deferTextWriteCompletion = true
     second.open()
     resumed(second)
     XCTAssertEqual(second.types.filter { $0 == "location" }.count, 1)
+    second.completeTextWrite()
+    t.socket.completeTextWrite(error: Boom("old connection lost"))
     second.speak()
     second.drop()
     third.open()
@@ -422,6 +430,28 @@ final class CallResumeTests: XCTestCase {
     second.open()
     resumed(second)
     XCTAssertEqual(second.types.filter { $0 == "location" }.count, 1)
+    second.drop()
+    third.open()
+    resumed(third)
+    let locations = third.frames.filter { $0["type"] as? String == "location" }
+    XCTAssertEqual(locations.count, 1)
+    XCTAssertEqual(locations.first?["lat"] as? Double, 47.7)
+  }
+
+  func testTheNextResumeResendsAFailedGapWriteDespiteBridgeTraffic() {
+    let t = CallHarness()
+    goLiveResumable(t)
+    let second = t.nextSocket()
+    let third = t.nextSocket()
+    t.socket.drop()
+    t.session.setLocation(school)
+    second.deferTextWriteCompletion = true
+    second.open()
+    resumed(second)
+    XCTAssertEqual(second.types.filter { $0 == "location" }.count, 1)
+    second.say(["type": "transcript", "who": "larry", "text": "Still here after the drop."])
+    second.completeTextWrite(error: Boom("write failed"))
+    second.speak()
     second.drop()
     third.open()
     resumed(third)

@@ -60,11 +60,22 @@ final class FakeSocket: BridgeSocket {
   /// Text and binary in the order sent: "t" or "b".
   var order: [String] = []
   var closed = false
+  var deferTextWriteCompletion = false
+  private var textWriteCompletions: [(Error?) -> Void] = []
 
-  func send(text: String) {
-    guard !closed else { return }
+  func send(text: String, completion: ((Error?) -> Void)?) {
+    guard !closed else {
+      completion?(URLError(.networkConnectionLost))
+      return
+    }
     texts.append(text)
     order.append("t")
+    guard let completion else { return }
+    if deferTextWriteCompletion {
+      textWriteCompletions.append(completion)
+    } else {
+      completion(nil)
+    }
   }
   func send(data: Data) {
     guard !closed else { return }
@@ -72,6 +83,14 @@ final class FakeSocket: BridgeSocket {
     order.append("b")
   }
   func close() { closed = true }
+
+  func completeTextWrite(error: Error? = nil) {
+    guard !textWriteCompletions.isEmpty else {
+      XCTFail("No text write waiting for completion")
+      return
+    }
+    textWriteCompletions.removeFirst()(error)
+  }
 
   func open() { onOpen?() }
   func say(_ m: [String: Any]) {
