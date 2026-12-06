@@ -317,9 +317,7 @@ public final class CallSession {
   private var sentRoute: CallRoute?
   /// The last fix the app gave; rides the start frame, and a `location` frame when it changes (#107).
   private var location: CallLocation?
-  /// Bead context-grabber-znpk: the fix this call's bridge has (from the start frame or a `location` frame), so a
-  /// resume sends only a newer one.
-  private var sentLocation: CallLocation?
+  private var sentLocation: (fix: CallLocation, awaitingReplySince: Double?)?
   /// Story 217: today so far, set just before a call starts.
   private var today: CallToday?
 
@@ -347,7 +345,6 @@ public final class CallSession {
     if !redial { handoffRedialTimes = [] }  // a call Igor placed may redial on its first handoff
     redialStart = false
     resetForCall(backend: backend, voice: voice, stt: stt, redial: redial)
-    sentLocation = nil
     freshAfterRefusal = afterRefusal
     let fields = deps.callSettings().fields(for: backend, voice: voice)
     let sttField = stt.frameField(for: backend)
@@ -407,7 +404,7 @@ public final class CallSession {
       if let today { logged["today"] = today.description }
       let meta = self.deps.meta()
       self.sentRoute = meta?.route
-      self.sentLocation = self.location
+      self.sentLocation = self.location.map { ($0, nil) }
       if let meta { logged["route"] = meta.route.description }
       self.send(
         CallProtocol.startFrame(
@@ -449,7 +446,7 @@ public final class CallSession {
   public func setLocation(_ location: CallLocation) {
     self.location = location
     guard snapshot.isActive, socketOpen, callSocket != nil else { return }
-    sentLocation = location
+    sentLocation = (location, deps.scheduler.elapsed)
     send(CallProtocol.locationFrame(location), frame: "location", ["location": location.description])
   }
 
@@ -493,8 +490,15 @@ public final class CallSession {
 
   // MARK: - socket
 
-  private func onText(_ text: String) {
+  private func noteSocketReceive() {
     lastRxAt = deps.scheduler.now
+    if let writtenAt = sentLocation?.awaitingReplySince, deps.scheduler.elapsed >= writtenAt {
+      sentLocation?.awaitingReplySince = nil
+    }
+  }
+
+  private func onText(_ text: String) {
+    noteSocketReceive()
     guard snapshot.isActive, let message = CallProtocol.parse(text) else { return }
     if reconnect != nil {
       guard resumeWithinGrace(), socketOpen else { return }
@@ -503,7 +507,7 @@ public final class CallSession {
   }
 
   private func onBinary(_ data: Data) {
-    lastRxAt = deps.scheduler.now
+    noteSocketReceive()
     guard snapshot.state == .live, reconnect == nil else { return }
     deps.audio.play(data)
     framesReceived += 1
@@ -1235,6 +1239,7 @@ public final class CallSession {
     probeTimer = nil
     socketOpen = false
     sentRoute = nil
+    sentLocation = nil
     framesSent = 0
     micSound = MicSound()
     framesReceived = 0
@@ -1265,6 +1270,7 @@ public final class CallSession {
   /// A live call's connection dropped: the call stays up, says *Reconnecting…*, plays its tone and tries again.
   private func beginReconnect(_ why: String) {
     log("call_resume", ["action": "begin", "message": why])
+    if sentLocation?.awaitingReplySince != nil { sentLocation = nil }
     reconnect = (deps.scheduler.elapsed, 0, nil)
     detachSocket()
     clearProbe()
@@ -1353,7 +1359,7 @@ public final class CallSession {
     deps.audio.playCue(.back)
     send(CallProtocol.sttStartFrame(), frame: "stt_start")
     send(CallProtocol.micFrame(muted: snapshot.muted), frame: "mic", ["muted": snapshot.muted])
-    if let location, location != sentLocation { setLocation(location) }
+    if let location, location != sentLocation?.fix { setLocation(location) }
     if let meta = deps.meta() {
       routeChanged(meta.route, audio: meta.audio, reason: "resume")
       if let network = meta.network { networkPathChanged(network) }

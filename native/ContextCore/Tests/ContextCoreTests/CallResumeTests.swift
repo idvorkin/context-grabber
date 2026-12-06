@@ -351,16 +351,33 @@ final class CallResumeTests: XCTestCase {
     XCTAssertFalse(second.types.contains("location"))
   }
 
-  func testAResumeDoesNotResendALocationFrameSentBeforeTheDrop() {
+  func testAResumeDoesNotResendALiveFixAfterTextFromTheBridge() {
     let t = CallHarness()
     goLiveResumable(t)
     t.session.setLocation(home)
     XCTAssertEqual(t.socket.types.filter { $0 == "location" }.count, 1)
+    t.socket.say(["type": "future_bridge_event"])
     let second = t.nextSocket()
     t.socket.drop()
     second.open()
     resumed(second)
     XCTAssertFalse(second.types.contains("location"))
+  }
+
+  func testAResumeResendsTheLatestLiveFixWhenTheBridgeHasNotReplied() {
+    let t = CallHarness()
+    goLiveResumable(t)
+    t.session.setLocation(home)
+    t.socket.speak()
+    t.session.setLocation(school)
+    XCTAssertEqual(t.socket.types.filter { $0 == "location" }.count, 2)
+    let second = t.nextSocket()
+    t.socket.drop()
+    second.open()
+    resumed(second)
+    let locations = second.frames.filter { $0["type"] as? String == "location" }
+    XCTAssertEqual(locations.count, 1)
+    XCTAssertEqual(locations.first?["lat"] as? Double, 47.7)
   }
 
   func testAResumeSendsOnlyTheNewestFixFromTheGapOnce() {
@@ -378,7 +395,24 @@ final class CallResumeTests: XCTestCase {
     XCTAssertEqual(second.frames.first { $0["type"] as? String == "location" }?["lat"] as? Double, 47.7)
   }
 
-  func testAResumeAfterAGapFixIsSentStillSendsNothingMoreOnTheNextResume() {
+  func testTheNextResumeSkipsAGapFixFollowedByAudio() {
+    let t = CallHarness()
+    goLiveResumable(t)
+    let second = t.nextSocket()
+    let third = t.nextSocket()
+    t.socket.drop()
+    t.session.setLocation(school)
+    second.open()
+    resumed(second)
+    XCTAssertEqual(second.types.filter { $0 == "location" }.count, 1)
+    second.speak()
+    second.drop()
+    third.open()
+    resumed(third)
+    XCTAssertFalse(third.types.contains("location"))
+  }
+
+  func testTheNextResumeResendsAGapFixWhenTheBridgeHasNotReplied() {
     let t = CallHarness()
     goLiveResumable(t)
     let second = t.nextSocket()
@@ -391,7 +425,9 @@ final class CallResumeTests: XCTestCase {
     second.drop()
     third.open()
     resumed(third)
-    XCTAssertFalse(third.types.contains("location"))
+    let locations = third.frames.filter { $0["type"] as? String == "location" }
+    XCTAssertEqual(locations.count, 1)
+    XCTAssertEqual(locations.first?["lat"] as? Double, 47.7)
   }
 
   func testRestartClosesThePendingSocketAndStartsAnOrdinaryCall() {
