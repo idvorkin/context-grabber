@@ -56,10 +56,14 @@ final class MirrorLockedTests: XCTestCase {
   }
 
   func testTheLockIsReadFromDomainAndCodeNotTheText() {
+    let differentText = [NSLocalizedDescriptionKey: "Temporarily unavailable"]
+    let incidentText = [NSLocalizedDescriptionKey: "Protected health data is inaccessible"]
     XCTAssertTrue(MirrorFailures.isHealthLocked(lockedError))
-    XCTAssertFalse(MirrorFailures.isHealthLocked(deniedError))
+    XCTAssertTrue(MirrorFailures.isHealthLocked(NSError(domain: "com.apple.healthkit", code: 6, userInfo: differentText)))
     XCTAssertFalse(
-      MirrorFailures.isHealthLocked(NSError(domain: "com.example", code: 6, userInfo: nil)),
+      MirrorFailures.isHealthLocked(NSError(domain: "com.apple.healthkit", code: 5, userInfo: incidentText)))
+    XCTAssertFalse(
+      MirrorFailures.isHealthLocked(NSError(domain: "com.example", code: 6, userInfo: incidentText)),
       "code 6 of another domain is no lock")
   }
 }

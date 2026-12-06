@@ -33,13 +33,14 @@ he sees, he does not have time to report, so they are never fixed.
   and every question asked then fails with *Protected health data is inaccessible* (#1671: Igor locked the phone a
   tenth of a second into a foreground grab, and all 31 questions failed and filed a report). That is the phone working,
   not a failure, so the grab is *phone locked*: no error shows, no report is filed, and the session log has one
-  `health_locked` event saying how many questions it turned away. Today keeps the numbers it showed before (they are
-  never blanked to "—", and the blank grab is not saved, sent to Larry or written to the home-screen tile); if the
-  lock came after today's numbers but before the week's, today's new numbers stay and the week keeps the last good
-  one. When the phone is already locked as a grab starts, Health is not asked at all. The grab runs again on its own as
-  soon as the phone is unlocked, or at the next time the app comes to the front, without ever putting up Health's
-  access sheet. Any other Health error in the same grab still shows and files as before, counting only those
-  questions.
+  `health_locked` event saying how many questions it turned away. Today keeps the numbers it showed before. If the
+  lock hits only during the week, the app shows today's fresh numbers alongside the last good week. The saved grab,
+  the usage tile, the daily strip's Health readings, shares, and Larry's context keep using the last completed grab.
+  When the phone is already locked at the start, the app asks Health nothing and logs zero questions. The grab runs
+  again when the phone unlocks or the app next comes to the front, without showing Health's access sheet. If the
+  phone is already unlocked when the blocked grab ends, the app tries again immediately once. If that attempt is
+  blocked too, the app waits for an unlock or another foreground refresh. Any other Health error in the same grab
+  still shows and files as before, counting only those questions.
 - **The Cockpit away for a moment files nothing; away for minutes files once.** A read of the chat list or a thread
   that fails because the Cockpit can't be reached (it answered a server error, any 5xx, most often 502, 503 or 504 from
   the proxy in front of it; or the request timed out, could not connect, or lost its connection midway) shows the
@@ -74,9 +75,9 @@ he sees, he does not have time to report, so they are never fixed.
 - The same kind again within 10 minutes saves nothing; the log has `bug_report_auto_skipped`.
 - An error shown while offline, or *Health is not available*, saves nothing; the log has `bug_report_auto_skipped`
   with `auto_file: false`.
-- A grab during which the phone locks shows no error and saves nothing; the log has one `health_locked` with the number
-  of questions Health turned away, Today keeps its last numbers, and the grab runs again once the phone is unlocked.
-  If the same grab also had another Health failure, that one alone shows and files.
+- A grab blocked by the lock clears any previous Health error. If the same grab also had another Health failure,
+  that one alone shows and files. If Health answers every question, Today and the week update as usual and the log
+  has no `health_locked` event.
 - A chat read that fails once with HTTP 502 (or any 5xx, a timeout, a refused or dropped connection) and then reads fine saves
   nothing; a thread that had loaded shows no banner for that one blip (the chat spec's *Cockpit not answering*), and the
   log has `chat` `cockpit_outage` `ended` with `filed: false`.

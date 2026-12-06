@@ -37,7 +37,6 @@ struct DiagnosticsView: View {
         if arrangement.dailyStrip {
           Section {
             DailyStripView(strip: model.dailyStrip)
-              .onChange(of: model.mirror.snapshot?.timestamp) { model.dailyStrip.refresh() }  // a grab
               // Tight (Igor): its own slim card, not a 44-point list row.
               .padding(.vertical, 5)
               .padding(.horizontal, 8)
@@ -216,7 +215,7 @@ private struct TodayCard: View {
 
   /// What VoiceOver reads: the heading the card no longer draws, when the numbers were read, and the numbers.
   private var spoken: String {
-    guard let snapshot = mirror.snapshot else { return "Today — tap to look" }
+    guard let snapshot = mirror.todaySnapshot else { return "Today — tap to look" }
     let numbers = Self.shown.map { key in
       let card = mirror.cards.first { $0.key == key }
       let name = key == .movement ? "Steps" : card?.label ?? key.rawValue
@@ -231,7 +230,7 @@ private struct TodayCard: View {
       // #355: just the numbers, no heading ("Today header adds nothing, just the content"); when they were read is
       // in the label VoiceOver reads.
       VStack(alignment: .leading, spacing: 10) {
-        if mirror.snapshot == nil {
+        if mirror.todaySnapshot == nil {
           Text("Today — tap to look").foregroundStyle(.secondary)
         } else {
           let cards = mirror.cards.filter { Self.shown.contains($0.key) }

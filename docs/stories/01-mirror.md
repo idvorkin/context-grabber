@@ -518,25 +518,10 @@ Part of the [user stories](README.md); persona and format are described there.
 - **so that** a locked phone, which hides Health on purpose, never reads as a failure, blanks my numbers or files a report
 
 #### Acceptance Criteria:
-- **Scenario:** The phone locks mid-grab
+- **Scenario:** Today recovers after a mid-grab lock
 - **Given:** Today shows the numbers of an earlier grab
 - **When:** the app grabs and I lock the phone before Health answers, so every question fails with *Protected health
-  data is inaccessible*
-- **Then:** no error shows and no automatic report is filed; the session log has one `health_locked` with how many
-  questions Health turned away; Today keeps its earlier numbers (none turn to "—") and the blank grab is not saved or
-  sent to Larry
-
-- **Scenario:** Unlocking afterwards
-- **Given:** a grab was turned away by the lock
-- **When:** I unlock the phone, or bring the app to the front
-- **Then:** the grab runs again by itself, without Health's access sheet, and Today shows the fresh numbers
-
-- **Scenario:** Locked, and something else went wrong too
-- **Given:** the phone locks during a grab
-- **When:** some questions fail for the lock and another fails for a different reason
-- **Then:** the error shows and files as before, counting only the question that failed for the other reason
-
-- **Scenario:** Nothing went wrong
-- **Given:** the phone stays unlocked
-- **When:** the app grabs and Health answers every question
-- **Then:** no error, no `health_locked`, and Today shows the new numbers
+  data is inaccessible*, and I later unlock it
+- **Then:** Today keeps its earlier numbers until a fresh grab succeeds after unlock, without showing Health's access
+  sheet. The blocked grab shows no error, files no automatic report, leaves the saved grab, usage tile and Larry's
+  context as they were, and logs one `health_locked` with the number of questions Health turned away.
