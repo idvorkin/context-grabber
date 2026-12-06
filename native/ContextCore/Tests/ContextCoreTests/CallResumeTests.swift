@@ -847,11 +847,18 @@ final class CallResumeTests: XCTestCase {
     second.open()
     let fresh = t.nextSocket()
     second.say(["type": "error", "code": "resume_failed"])
+    let redial = t.nextSocket()
     fresh.open()
-    fresh.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s2"])
+    fresh.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s2"])  // no resume token
     XCTAssertEqual(t.audio.cues, [.reconnecting, .back])
-    fresh.say(["type": "error", "code": "resume_failed"])  // nothing to refuse: ignored
+    t.session.networkChanged()
+    fresh.drop()
+    XCTAssertEqual(t.connects.count, 4, "the handoff redials")
     XCTAssertFalse(t.events.contains { $0.0 == "call_resume" && $0.1["action"] as? String == "fresh_redial" })
+    redial.open()
+    redial.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s3"])
+    XCTAssertEqual(t.audio.cues, [.reconnecting, .back], "no second back tone")
+    XCTAssertEqual(t.texts.filter { $0 == "note:Reconnected as a new call" }.count, 1)
   }
 
   func testARefusedResumeStartsAFreshCallAndSaysSo() {
