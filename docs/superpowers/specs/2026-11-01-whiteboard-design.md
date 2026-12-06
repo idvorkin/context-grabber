@@ -376,7 +376,9 @@ paper. That description is the requirement, and this lists only where paper need
   A pinch or pan that moves the board during the brief redraw keeps its new view. The touch log records the pinch's
   zoom change and marks a redraw that overlaps contact with the glass.
   If the board ever finds such ink missing from the screen a second later, it draws it again on its own, within a few
-  seconds, with no visible jump. Ink taken away in that second (an undo, a delete, a clear) isn't missing: the board
+  seconds, with no visible jump. That holds when the canvas never drew that part of the page at all (a kept label whose whole patch of
+  paper stayed blank, context-grabber-7un4): the board gets the canvas to draw that patch, and doing so changes nothing that's
+  saved: no save, no undo step, nothing sent to the Cockpit, the board not marked changed. Ink taken away in that second (an undo, a delete, a clear) isn't missing: the board
   neither redraws nor moves for it. Part of a kept mark missing counts too, and so does part of it drawn in a colour that
   isn't its own: a kept text of Larry's whose first letter showed in his purple and the rest blank or black is drawn
   again on its own a second later (context-grabber-ikya), by moving the view a screen away and straight back once, always

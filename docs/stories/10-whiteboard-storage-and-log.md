@@ -1721,3 +1721,23 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **Given:** a board on paper, on the iPad or its simulator
 - **When:** ink is pasted or one of Larry's marks is kept, and the board looks for it a second later
 - **Then:** the session log has a line at the paste or keep and one at each look, saying where the ink sits on the screen, how long since the paste or keep, the window and the app's state, the canvas's scale and zoom, each layer of the canvas over the ink and how it shows, which of its layers hold a picture over the ink (the canvas's tiles among them), which parts of the canvas are hidden or off the screen, and which of those pictures changed since the paste or keep
+
+---
+
+### User Story 1373:
+
+- **Summary:** Ink the canvas never drew is drawn, without changing what's saved
+- **Status:** in progress on branch `native/tile-heal-7un4`
+- **Issues:** bead `context-grabber-7un4` (a kept label, now and then on the iPad simulator, never drew: in every failed try the canvas had made no picture of that patch of paper at all, story 1372's evidence, and moving the view or drawing the board again didn't bring it)
+- **Spec:** [the whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md), *Ink the app adds is on the screen*
+
+#### Use Case:
+- **As Igor,** keeping Larry's label on a board on paper
+- **I want to** see it on the board every time
+- **so that** what the board holds is what I see, and nothing I didn't do is saved, undone or sent
+
+#### Acceptance Criteria:
+- **Scenario:** The canvas drew nothing where kept ink is
+- **Given:** a board on paper where I keep one of Larry's marks, and the canvas has drawn nothing of that patch of paper a second later
+- **When:** the board looks for the kept ink
+- **Then:** the board gets the canvas to draw that patch, the kept ink shows in its own colour, the session log says the board did so, and no save, undo step or change sent to the Cockpit comes of it
