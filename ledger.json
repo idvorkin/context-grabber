@@ -1,109 +1,53 @@
 {
  "reservations": [
   {
-   "id": 1798,
-   "journey": "02-larry.md",
-   "branch": "native/pull-logs-device",
-   "at": 1796316814.57476,
-   "until": "2026-12-04T16:53:34Z"
-  },
-  {
-   "id": 1799,
-   "journey": "02-larry.md",
-   "branch": "native/pull-logs-device",
-   "at": 1796316814.57476,
-   "until": "2026-12-04T16:53:34Z"
-  },
-  {
    "id": 1808,
    "journey": "05-call.md",
-   "branch": "native/call-live-activity-pdf5",
-   "at": 1796384886.3163798,
-   "until": "2026-12-05T11:48:06Z"
+   "branch": "native/callkit-6rkw",
+   "at": 1796561196.5022368,
+   "until": "2026-12-07T12:46:36Z"
   },
   {
    "id": 1814,
    "journey": "05-call.md",
    "branch": "native/callkit-6rkw",
-   "at": 1796393753.549788,
-   "until": "2026-12-05T14:15:53Z"
+   "at": 1796561196.5022368,
+   "until": "2026-12-07T12:46:36Z"
   },
   {
    "id": 1815,
    "journey": "05-call.md",
    "branch": "native/callkit-6rkw",
-   "at": 1796393753.549788,
-   "until": "2026-12-05T14:15:53Z"
+   "at": 1796561196.5022368,
+   "until": "2026-12-07T12:46:36Z"
   },
   {
    "id": 1816,
    "journey": "05-call.md",
    "branch": "native/callkit-6rkw",
-   "at": 1796393753.549788,
-   "until": "2026-12-05T14:15:53Z"
+   "at": 1796561196.5022368,
+   "until": "2026-12-07T12:46:36Z"
   },
   {
    "id": 1817,
    "journey": "05-call.md",
    "branch": "native/callkit-6rkw",
-   "at": 1796393753.549788,
-   "until": "2026-12-05T14:15:53Z"
+   "at": 1796561196.5022368,
+   "until": "2026-12-07T12:46:36Z"
   },
   {
    "id": 1818,
    "journey": "05-call.md",
    "branch": "native/callkit-6rkw",
-   "at": 1796393753.549788,
-   "until": "2026-12-05T14:15:53Z"
+   "at": 1796561196.5022368,
+   "until": "2026-12-07T12:46:36Z"
   },
   {
    "id": 1819,
    "journey": "05-call.md",
    "branch": "native/callkit-6rkw",
-   "at": 1796394025.603116,
-   "until": "2026-12-05T14:20:25Z"
-  },
-  {
-   "id": 1372,
-   "journey": "10-whiteboard-boards.md",
-   "branch": "native/board-recording-ng33",
-   "at": 1796395062.8242261,
-   "until": "2026-12-05T14:37:42Z"
-  },
-  {
-   "id": 1373,
-   "journey": "10-whiteboard-boards.md",
-   "branch": "native/board-recording-ng33",
-   "at": 1796395062.8242261,
-   "until": "2026-12-05T14:37:42Z"
-  },
-  {
-   "id": 1374,
-   "journey": "10-whiteboard-boards.md",
-   "branch": "native/board-recording-ng33",
-   "at": 1796395062.8242261,
-   "until": "2026-12-05T14:37:42Z"
-  },
-  {
-   "id": 1820,
-   "journey": "05-call.md",
-   "branch": "?",
-   "at": 1796395118.088181,
-   "until": "2026-12-05T14:38:38Z"
-  },
-  {
-   "id": 1910,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/trace-cockpit-8318-9q7x",
-   "at": 1796400538.444766,
-   "until": "2026-12-05T16:08:58Z"
-  },
-  {
-   "id": 1911,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/trace-cockpit-8318-9q7x",
-   "at": 1796400538.444766,
-   "until": "2026-12-05T16:08:58Z"
+   "at": 1796561196.5022368,
+   "until": "2026-12-07T12:46:36Z"
   }
  ]
 }
