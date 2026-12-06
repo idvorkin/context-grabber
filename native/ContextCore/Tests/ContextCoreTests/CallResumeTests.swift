@@ -602,6 +602,8 @@ final class CallResumeTests: XCTestCase {
       let t = CallHarness()
       t.appState = "background"
       t.audio.startMicError = Boom("microphone unavailable while locked")
+      // A held call takes the usual stop and prepare even with the engine's tap reading live (el3k).
+      t.audio.liveness = CallMicLiveness(engineRunning: true, interrupted: false, lastBufferAgeMs: 0)
       goLiveResumable(t, withMic: false)
       let heldSince = t.session.snapshot.heldSince
       XCTAssertNotNil(heldSince)
@@ -714,13 +716,14 @@ final class CallResumeTests: XCTestCase {
     XCTAssertEqual(refusal?["why"] as? String, "live")
     XCTAssertEqual(refusal?["last_buffer_ms"] as? Double, 100)
     let opened = t.audio.openedAt.count
-    let beforeReady = t.audio.captureMic(value: 0.3)  // captured by the kept tap before the fresh call is live
     freshReady(fresh)
     XCTAssertEqual(t.audio.openedAt.count, opened + 1, "playback opens the ordinary way")
     XCTAssertEqual(t.audio.calls, ["startMic"], "and the mic too")
-    beforeReady()
+    // The kept tap kept capturing: a buffer from before ready that reaches the fresh call's listener late is not sent.
+    t.audio.onBuffer?([Float](repeating: 0.3, count: 480), 48000, t.audio.micCaptureTime)
+    XCTAssertEqual(fresh.binaries.count, 0)
     t.audio.mic(value: 0.3)
-    XCTAssertEqual(fresh.binaries.count, 1, "only audio captured once the fresh call is live is sent")
+    XCTAssertEqual(fresh.binaries.count, 1, "audio captured once the fresh call is live is sent")
     XCTAssertEqual(t.audio.cues, [.reconnecting, .back])
     XCTAssertTrue(t.texts.contains("note:Reconnected as a new call"))
     t.session.stop()
