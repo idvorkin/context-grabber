@@ -1708,7 +1708,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 ### User Story 1372:
 
 - **Summary:** The session log says what the canvas was like when ink added in code didn't draw
-- **Status:** in progress on branch `native/canvas-state-7un4`
+- **Status:** implemented in 0e4c6588, 5e462fe0 and ac654906 on branch `native/canvas-state-7un4`; host rung `just test` green; seen on the iPad Pro 11-inch (M5) simulator in the small-label tests' session logs, every field written at the paste, the keep and each look, and in 2 failed tries of 10 the canvas's tile over the ink missing at the keep while all 8 passes had it
 - **Issues:** bead `context-grabber-7un4` (now and then on the iPad simulator a kept label, or part of a paste, never draws: the board holds every stroke in its colour and nothing on the canvas shows it, through every redraw it tries; on 2026-12-06 the first runs found the failed tries alike to the passing ones in everything but one thing: in every failed try the canvas had no tile over the ink when it was kept, and in every pass it had)
 
 #### Use Case:
