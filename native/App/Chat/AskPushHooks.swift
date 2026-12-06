@@ -104,16 +104,18 @@ final class GrabberAppDelegate: NSObject, UIApplicationDelegate {
   func application(
     _ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    let state: String
-    switch application.applicationState {
-    case .active: state = "active"
-    case .inactive: state = "inactive"
-    case .background: state = "background"
-    @unknown default: state = "unknown"
-    }
     let keys = (options ?? [:]).keys.map(\.rawValue).sorted()
-    MainActor.assumeIsolated { Self.launch = ["state": state, "options": keys] }
+    MainActor.assumeIsolated { Self.launch = ["options": keys] }
     return true
+  }
+
+  static func stateName(_ state: UIApplication.State) -> String {
+    switch state {
+    case .active: return "active"
+    case .inactive: return "inactive"
+    case .background: return "background"
+    @unknown default: return "unknown"
+    }
   }
 
   func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {

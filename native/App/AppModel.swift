@@ -229,11 +229,14 @@ final class AppModel: ObservableObject {
     BugStore().pruneLogs(logger: bugLogger)
     places.prune(reason: "launch")
     liveActivity.endLeftovers()
-    // Bead context-grabber-9qq0: why this launch happened (in the background, and for what), once the delegate has said.
-    DispatchQueue.main.async { [log] in
+    // Bead context-grabber-9qq0: why this launch happened. A scene app is "background" at launch however it starts, so
+    // the state a second in says which it was: still background is iOS starting the app on its own (a Live Activity's
+    // service after a kill, a location update), not someone opening it.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [log] in
       MainActor.assumeIsolated {
-        var fields = GrabberAppDelegate.launch ?? ["state": "unknown", "options": [String]()]
+        var fields = GrabberAppDelegate.launch ?? ["options": [String]()]
         fields["action"] = "launch"
+        fields["state"] = GrabberAppDelegate.stateName(UIApplication.shared.applicationState)
         log.event("app", fields)
       }
     }

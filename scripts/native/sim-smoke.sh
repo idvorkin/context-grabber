@@ -24,20 +24,18 @@ export SMOKE_POLL=${SMOKE_POLL:-1}
 source "$BUG_KIT/scripts/smoke-lib.sh"
 smoke_init "$SMOKE_UDID" "$BUNDLE"
 DOCS=$SMOKE_DOCS
-# CG's call sites pass their hooks as SIMCTL_CHILD_* assignments in front. Bead context-grabber-6rkw, 2026-12-06: iOS
-# sometimes starts the app in the background between smoke-lib's terminate and launch, and the launch then only brings
-# that copy forward, without the hooks (its log's first foreground comes from "background"). Launched again, up to
-# twice, and said so.
+# CG's call sites pass their hooks as SIMCTL_CHILD_* assignments in front. Bead context-grabber-9qq0, 2026-12-06: a
+# kill while a Live Activity is up makes iOS's liveactivitiesd start the app again, suspended, before smoke-lib's
+# launch; the launch then only brings that copy forward, without the hooks, and no new session starts. Launched again,
+# up to twice, and said so.
 relaunch() {
-  local tries=0 f
+  local tries=0
   while :; do
     launch "$@"
     sleep 2
-    f=$(this_log)
-    if [ -n "$f" ] && [ "$tries" -lt 2 ] \
-      && grep -m1 '"change":"foreground"' "$f" 2>/dev/null | grep -q '"scene_state":"background"'; then
+    if [ -z "$(this_log)" ] && [ "$tries" -lt 2 ]; then
       tries=$((tries + 1))
-      echo "      (the app was already up in the background, without this launch's hooks: launching again)"
+      echo "      (no new session: iOS had already started the app in the background; launching again)"
       continue
     fi
     return 0
