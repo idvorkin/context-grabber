@@ -694,7 +694,9 @@ screen's, and they do not care which client is connected.
     the Gym Timer's cues are), quiet enough not to talk over anyone. When the audio is coming back after a
     route change or interruption, the tones wait and play in order.
   - The phone tries immediately, then every 2 seconds for the first 10 seconds and every 5 seconds after that,
-    measured from the drop. An unanswered attempt gives way to the next one. Until accepted, the phone sends only
+    measured from the drop. The tries and the 90 seconds run on elapsed time, so the phone's clock being set
+    forward or back during a reconnect neither ends the call early nor stretches the wait; the call's timer still
+    counts from when it began. An unanswered attempt gives way to the next one. Until accepted, the phone sends only
     the resume request; hanging up ends the call locally. A reply that fails to confirm the pending conversation
     leaves the retries running until the deadline. Only an explicit refusal starts a fresh call.
   - **Back:** the same conversation carries on, the microphone on as Igor left it (muted stays muted). Anything Larry
@@ -1302,7 +1304,7 @@ delivers is separate and unchanged: once per dead burst.
   it is back on the same conversation with the "back" tone, the timer still counting, muted still muted, and no
   caption shown twice; *Larry was cut off* when his reply was cut short.
 - A refused resume attempts a fresh call. Once live, it plays the "back" tone and shows *Reconnected as a new call*.
-- No answer for 90 seconds ends the call *connection lost*.
+- No answer for 90 seconds ends the call *connection lost*, whatever the phone's clock does meanwhile.
 
 ## Rationale and risks
 **Why native rather than fixing the web view.** WebKit on iOS suspends

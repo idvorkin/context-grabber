@@ -21,26 +21,31 @@ final class FakeScheduler: CallScheduler {
     func cancel() { cancelled = true }
   }
 
+  /// The wall clock. `advance` moves it with `elapsed`; a test sets it alone to model the phone's clock being set.
   var now: Double = 1_000_000
+  /// The elapsed clock, on another origin than `now` so mixing the two shows. Timers fall due on it.
+  var elapsed: Double = 7_000_000
   private var timers: [Timer] = []
   private var seq = 0
 
   func after(_ ms: Double, _ block: @escaping () -> Void) -> CallTimer {
     seq += 1
-    let t = Timer(due: now + ms, seq: seq, block: block)
+    let t = Timer(due: elapsed + ms, seq: seq, block: block)
     timers.append(t)
     return t
   }
 
   func advance(_ ms: Double) {
-    let end = now + ms
+    let end = elapsed + ms
     while let next = timers.filter({ !$0.cancelled && $0.due <= end }).min(by: { ($0.due, $0.seq) < ($1.due, $1.seq) })
     {
       timers.removeAll { $0 === next }
-      now = next.due
+      now += next.due - elapsed
+      elapsed = next.due
       next.block()
     }
-    now = end
+    now += end - elapsed
+    elapsed = end
   }
 }
 
