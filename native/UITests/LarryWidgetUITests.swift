@@ -464,6 +464,8 @@ final class LarryWidgetUITests: XCTestCase {
     let newest = springboard.descendants(matching: .any).matching(identifier: "larry-newest").count
     let rows = chatRows.count
     add(swipes: 3)
+    // Bead context-grabber-y5sv: take the widget off again, or every run adds one until the page is full.
+    addTeardownBlock { [self] in removeTheNewestMediumWidget() }
     XCTAssertTrue(link("larry-decisions").appears(within: 15), springboard.debugDescription)
     XCTAssertGreaterThan(
       springboard.descendants(matching: .any).matching(identifier: "larry-decisions").count, before, "a new widget")
@@ -472,6 +474,90 @@ final class LarryWidgetUITests: XCTestCase {
       "medium has no decision title, so a large one would fail here")
     if before == 0 { XCTAssertEqual(chatRows.count - rows, 2, "two chats") }
     shot("larry-medium")
+  }
+
+  /// Bead context-grabber-y5sv: removes the medium Larry widget `add(swipes: 3)` put on the home screen. A widget is an
+  /// icon named for the app whose value is Widget; the medium one is the short one, and a new widget lands at the top of
+  /// the page, so the topmost short one holding the Decisions button is the one this test added.
+  /// It runs from the page the test left showing: a second press of the home button there scrolls to another page.
+  private func removeTheNewestMediumWidget() {
+    let grabberWidgets = springboard.icons.matching(
+      NSPredicate(format: "identifier == 'Grabber Native' AND value == 'Widget'")
+    )
+    let larryWidgets = grabberWidgets.containing(.button, identifier: "larry-decisions")
+    let largeHeight: CGFloat = 300
+    func mediumWidgets() -> [XCUIElement] {
+      larryWidgets.allElementsBoundByIndex.filter { $0.frame.height < largeHeight }
+    }
+    func logWidgets(_ phase: String) {
+      let frames = grabberWidgets.allElementsBoundByIndex.map { widget in
+        let frame = widget.frame
+        let size = frame.height >= largeHeight ? "large" : (frame.width > frame.height * 1.5 ? "medium" : "small")
+        return "\(size) \(frame)"
+      }
+      print("y5sv: Grabber widgets \(phase): \(frames)")
+    }
+
+    let mediumBefore = mediumWidgets()
+    let medium = mediumBefore.min { $0.frame.minY < $1.frame.minY }
+    guard let medium else { return XCTFail("no medium Larry widget to remove: \(springboard.debugDescription)") }
+    let expectedCount = mediumBefore.count - 1
+    let hittable = NSPredicate(format: "hittable == true")
+    let remove = springboard.buttons["Remove Widget"]
+    let confirm = springboard.alerts.buttons["Remove"]
+    let menuTimeout: TimeInterval = 5
+    let alert = springboard.alerts.firstMatch
+    var timedOut: XCUIElement?
+    logWidgets("before removal")
+    AnimationIdleWait.skippingSpringboardInTeardown {
+      medium.press(forDuration: 1.5)
+      for (button, leaving) in [(remove, remove), (confirm, alert)] {
+        guard pollUntil(hittable, button, timeout: menuTimeout) else {
+          timedOut = button
+          return
+        }
+        tap(button, until: leaving)
+      }
+    }
+    if let timedOut {
+      failWaitUntil(hittable, timedOut, timeout: menuTimeout, diagnosticApp: springboard)
+      return
+    }
+    guard !alert.exists else { return XCTFail("the Remove alert is still up: \(springboard.debugDescription)") }
+    // SpringBoard can briefly expose an empty widget tree while it redraws after the alert closes.
+    let deadline = Date().addingTimeInterval(10)
+    var count = mediumWidgets().count
+    var nextRead = Date().addingTimeInterval(0.5)
+    var settledCount: Int?
+    while nextRead <= deadline {
+      RunLoop.current.run(until: nextRead)
+      let previousCount = count
+      count = mediumWidgets().count
+      if count == expectedCount, count == previousCount {
+        settledCount = count
+        break
+      }
+      nextRead = Date().addingTimeInterval(0.5)
+    }
+    logWidgets("after removal")
+    XCTAssertEqual(
+      settledCount, expectedCount,
+      "the medium Larry widget count settled at one fewer, last read \(count): \(springboard.debugDescription)")
+  }
+
+  /// Taps `button` once, then waits up to 5 s for `leaving` to go. A tap lost to an animation is tried once more, 1.5 s
+  /// on, and only while the button is still there and hittable, so it never taps an element on its way out.
+  private func tap(_ button: XCUIElement, until leaving: XCUIElement) {
+    button.tap()
+    let start = Date()
+    var retapped = false
+    while leaving.exists, Date().timeIntervalSince(start) < 5 {
+      RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+      if !retapped, Date().timeIntervalSince(start) >= 1.5, leaving.exists, button.exists, button.isHittable {
+        retapped = true
+        button.tap()
+      }
+    }
   }
 
   private func openTimer(_ app: XCUIApplication) {

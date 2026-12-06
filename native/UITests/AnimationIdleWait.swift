@@ -38,6 +38,20 @@ enum AnimationIdleWait {
       return
     }
     test.addTeardownBlock { restoreSpringboardWait() }
+    skippingSpringboardNow(steps)
+  }
+
+  /// Bead context-grabber-y5sv: the same skip from inside a teardown block, where XCTest refuses another teardown
+  /// block; `steps` restore the wait when they end, as above.
+  static func skippingSpringboardInTeardown(_ steps: () -> Void) {
+    guard installed == true else {
+      steps()
+      return
+    }
+    skippingSpringboardNow(steps)
+  }
+
+  private static func skippingSpringboardNow(_ steps: () -> Void) {
     springboardSkip = true
     defer { restoreSpringboardWait() }
     print("story 1924: springboard skips the wait for the home screen's edit menu")
