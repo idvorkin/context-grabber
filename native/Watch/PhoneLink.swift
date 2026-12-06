@@ -13,7 +13,6 @@ import os
 @Observable
 final class PhoneLink: NSObject {
   var threads: [WatchThread] { snapshot?.threads ?? [] }
-  var updatedAt: Date? { snapshot?.updatedAt }
   /// Why the last refresh didn't land, said under the list; nil after one that did.
   private(set) var problem: String?
   private(set) var loading = false

@@ -41,10 +41,8 @@ struct ThreadView: View {
       .safeAreaInset(edge: .top) {
         if let problem = state.problem {
           VStack(alignment: .leading, spacing: 2) {
+            // No time since it last updated (bead context-grabber-1c0o).
             Text(problem).font(.footnote).foregroundStyle(.orange)
-            if let updatedAt = state.updatedAt {
-              Text("Updated \(updatedAt, style: .relative) ago").font(.caption2).foregroundStyle(.secondary)
-            }
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal)
@@ -128,9 +126,6 @@ struct MessageRow: View {
         Text("… more on phone").font(.footnote.italic()).foregroundStyle(.secondary)
           .accessibilityIdentifier("watch-more-\(message.id)")
           .onScrollVisibilityChange(threshold: 0.9) { endShows = $0 }
-      }
-      if let at = message.at {
-        Text(at, style: .relative).font(.caption2).foregroundStyle(.tertiary)
       }
     }
     .task(id: eligible) {
