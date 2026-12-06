@@ -5948,7 +5948,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 1799:
 
 - **Summary:** My daily habits at the bottom of the watch's Chats
-- **Status:** built in 8e71a8da6 and c5f57964e; host-tested (WatchHabitsTests), seen on the watchOS simulator from fixtures (GRABBER_WATCH_HABITS=1) and read from the iPhone simulator's strip through GRABBER_WATCH_REQUEST (habits → all five); the phone's real strip on the wrist needs Igor's watch (bead context-grabber-m6fn)
+- **Status:** built in f5622a60 and 639c1595; host-tested (WatchHabitsTests: the phone's answer, its order and notes, the wire bodies), seen on the watchOS simulator from fixtures (GRABBER_WATCH_HABITS=1) and read from the iPhone simulator's strip through GRABBER_WATCH_REQUEST (habits → all five); the phone's real strip on the wrist needs Igor's watch (bead context-grabber-m6fn)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
 - **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
 
@@ -5967,7 +5967,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2044:
 
 - **Summary:** Before the phone has answered, the watch's habits say unknown
-- **Status:** built in 8e71a8da6 and c5f57964e; seen on the watchOS simulator with no paired iPhone (GRABBER_WATCH_HABITS=0: real Chats, *?* before a first answer); host-tested (WatchHabitsTests); on the wrist needs Igor's watch (bead context-grabber-m6fn)
+- **Status:** built in f5622a60 and 639c1595; host-tested (WatchHabitsTests: only the watch's own today is today), seen on the watchOS simulator with no paired iPhone (GRABBER_WATCH_HABITS=0: real Chats, *?* before a first answer); on the wrist needs Igor's watch (bead context-grabber-m6fn)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
 - **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
 
@@ -5985,7 +5985,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2039:
 
 - **Summary:** A tap on the watch checks a habit on the phone
-- **Status:** built in 8e71a8da6 and c5f57964e; the phone's answer and the requests host-tested (WatchHabitsTests); the iPhone simulator smoke through GRABBER_WATCH_REQUEST (habit:journal → journal=1, logged daily_strip via watch, habits again → journal=1); a real tap from the wrist reaching the phone and the iPad needs Igor's watch (bead context-grabber-m6fn)
+- **Status:** built in f5622a60, 639c1595 and 2367798e; the wire bodies host-tested (WatchHabitsTests); the iPhone simulator smoke through GRABBER_WATCH_REQUEST (habits, habit:journal, habits again: journal 0 → 1, logged daily_strip via watch); a real tap from the wrist reaching the phone and the iPad needs Igor's watch (bead context-grabber-m6fn)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
 - **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
 
@@ -6004,7 +6004,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2045:
 
 - **Summary:** A tap on the watch counts one more of a counter habit
-- **Status:** built in 8e71a8da6 and c5f57964e; the request and the phone's answer host-tested (WatchHabitsTests); a real tap from the wrist needs Igor's watch (bead context-grabber-m6fn)
+- **Status:** built in f5622a60 and 639c1595; the counter's value in the phone's answer and the tap's wire body host-tested (WatchHabitsTests); a counter tap not yet run on a simulator; a real tap from the wrist needs Igor's watch (bead context-grabber-m6fn)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
 - **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
 
@@ -6022,7 +6022,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2046:
 
 - **Summary:** A second tap on the watch takes a check back
-- **Status:** built in 8e71a8da6 and c5f57964e; the phone's change is the strip's own tap, host-tested (WatchHabitsTests); a real tap from the wrist needs Igor's watch (bead context-grabber-m6fn)
+- **Status:** built in f5622a60 and 639c1595; the phone takes it back with the strip's own tap; not yet run on a simulator; a real second tap from the wrist needs Igor's watch (bead context-grabber-m6fn)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
 - **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
 
@@ -6040,7 +6040,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2047:
 
 - **Summary:** A check the timer, breathing or Health supplied stays on a watch tap
-- **Status:** built in 8e71a8da6 and c5f57964e; the fixed check in the phone's answer host-tested (WatchHabitsTests); the wrist's failure tap needs Igor's watch (bead context-grabber-m6fn)
+- **Status:** built in f5622a60 and 639c1595; the fixed check in the phone's answer host-tested (WatchHabitsTests); the wrist's failure tap needs Igor's watch (bead context-grabber-m6fn)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
 - **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
 
@@ -6058,7 +6058,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2040:
 
 - **Summary:** With the phone out of reach, the habit line says so and a tap changes nothing
-- **Status:** built in 8e71a8da6 and c5f57964e; the greyed line and 'Can't reach your iPhone' seen on the watchOS simulator (GRABBER_WATCH_HABITS=away); the real out-of-reach tap needs Igor's watch (bead context-grabber-m6fn)
+- **Status:** built in f5622a60 and 639c1595; the greyed line and 'Can't reach your iPhone' seen on the watchOS simulator (GRABBER_WATCH_HABITS=away); the real out-of-reach tap needs Igor's watch (bead context-grabber-m6fn)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
 - **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
 
@@ -6077,7 +6077,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2048:
 
 - **Summary:** A watch tap with no answer is checked, never sent twice
-- **Status:** built in 8e71a8da6 and c5f57964e; the unconfirmed outcome host-tested (WatchHabitsTests); a lost reply on the wrist needs Igor's watch (bead context-grabber-m6fn)
+- **Status:** built in f5622a60, 639c1595 and 2367798e; not host-tested (the watch's link to the phone has no host test) and not run on a simulator (the watch simulator has no paired iPhone, bead 16dt); a lost reply on the wrist needs Igor's watch (bead context-grabber-m6fn)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
 - **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
 
