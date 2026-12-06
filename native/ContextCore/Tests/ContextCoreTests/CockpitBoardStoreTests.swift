@@ -261,8 +261,7 @@ final class CockpitBoardStoreTests: XCTestCase {
     var written: BoardStoreCache?
     let source = try await session.keepInk(
       newID: "b-2", device: "ipad-7c2e", syncSource: { XCTFail("The source queue is empty") },
-      saveReplacement: { written = $0 }
-    ) { _ in 200 }
+      saveReplacement: { written = $0 }, createBoard: { _ in 200 })
     let replacement = try XCTUnwrap(written)
 
     XCTAssertEqual(source?.setAside, [])
@@ -304,11 +303,11 @@ final class CockpitBoardStoreTests: XCTestCase {
       _ = try await session.keepInk(
         newID: "b-3", device: "ipad-7c2e",
         syncSource: { await session.sync(offline, save: { _ in }, finished: { _, _ in }) },
-        saveReplacement: { _ in XCTFail("No replacement should be written") }
-      ) { _ in
-        XCTFail("The source is still waiting for a save")
-        return 200
-      }
+        saveReplacement: { _ in XCTFail("No replacement should be written") },
+        createBoard: { _ in
+          XCTFail("The source is still waiting for a save")
+          return 200
+        })
       XCTFail("Expected waiting saves")
     } catch CockpitBoardSession.KeepError.savesWaiting {
       XCTAssertEqual(session.cache, source)
@@ -324,14 +323,14 @@ final class CockpitBoardStoreTests: XCTestCase {
     let source = try await session.keepInk(
       newID: "b-3", device: "ipad-7c2e",
       syncSource: { await session.sync(pass, save: { _ in }, finished: { _, _ in }) },
-      saveReplacement: { _ in }
-    ) { _ in
-      let asked = await recovered.asked
-      let posted = await recovered.posted
-      XCTAssertEqual(asked, ["GET /boards/b-1/ops?since=5", "POST /boards/b-1/ops"])
-      XCTAssertEqual(posted.first?["batch_id"]?.string, "batch-1")
-      return 200
-    }
+      saveReplacement: { _ in },
+      createBoard: { _ in
+        let asked = await recovered.asked
+        let posted = await recovered.posted
+        XCTAssertEqual(asked, ["GET /boards/b-1/ops?since=5", "POST /boards/b-1/ops"])
+        XCTAssertEqual(posted.first?["batch_id"]?.string, "batch-1")
+        return 200
+      })
     XCTAssertEqual(source?.setAside, [])
     let replacement = try XCTUnwrap(session.cache)
     XCTAssertEqual(replacement.boardID, "b-3")
