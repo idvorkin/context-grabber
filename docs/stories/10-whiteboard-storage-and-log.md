@@ -1526,7 +1526,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 ### User Story 1346:
 
 - **Summary:** Ink drawn on a deleted Cockpit board can be kept as a new board
-- **Status:** implemented in [20002d0e](https://github.com/idvorkin/context-grabber/commit/20002d0e), verified on the iPad Pro 11-inch (M5) simulator against the fake Cockpit (`WhiteboardCockpitBoardsUITests.testInkOnADeletedBoardIsKeptAsANewBoard`). Recovery during a save in flight was introduced in [b0479bb9](https://github.com/idvorkin/context-grabber/commit/b0479bb9). Host coverage lives in `CockpitBoardStoreTests`.
+- **Status:** implemented in [20002d0e](https://github.com/idvorkin/context-grabber/commit/20002d0e), verified on the iPad Pro 11-inch (M5) simulator against the fake Cockpit (`WhiteboardCockpitBoardsUITests.testInkOnADeletedBoardIsKeptAsANewBoard`). Recovery during a save in flight was introduced in [588b547d](https://github.com/idvorkin/context-grabber/commit/588b547d). Host coverage lives in `CockpitBoardStoreTests`.
 - **Issues:** cockpit-8kh; bead context-grabber-t12b; bead context-grabber-qff6 (review of the drawing PR: ink refused while *Keep my ink* was on its way was dropped with no note)
 - **Spec:** [Boards live in the Cockpit](../superpowers/specs/2026-11-22-boards-in-the-cockpit-design.md), *Trying it before the rollout: Boards from the Cockpit (beta)*, Drawing on a Cockpit board
 
