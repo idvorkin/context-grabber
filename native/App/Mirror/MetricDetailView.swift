@@ -17,7 +17,7 @@ struct MetricDetailView: View {
 
   private var config: MetricConfig { metric.config }
   private var color: Color { Color(hex: config.color) }
-  private var snap: MirrorSnapshot? { mirror.snapshot }
+  private var snap: MirrorSnapshot? { mirror.todaySnapshot }
   private var series: WeeklySeries? { snap?.weekly[metric] }
   private var clock: LocalClock { mirror.clock }
   private var todayKey: String { clock.dateKey(mirror.now()) }

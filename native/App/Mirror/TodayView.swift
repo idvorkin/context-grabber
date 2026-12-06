@@ -9,7 +9,6 @@ import SwiftUI
 struct TodayView: View {
   @ObservedObject var app: AppModel
   @ObservedObject var mirror: MirrorModel
-  @Environment(\.scenePhase) private var scenePhase
   @Environment(\.horizontalSizeClass) private var widthClass
   @State private var shareText: ShareItem?
   @State private var showSettings = false
@@ -23,16 +22,16 @@ struct TodayView: View {
       VStack(alignment: .leading, spacing: 14) {
         header
         if let problem = mirror.problem { BugProblemView(problem: problem, logger: mirror.bugLogger) }
-        if let h = mirror.snapshot?.health {
+        if let h = mirror.todaySnapshot?.health {
           let line = SummaryText.buildSummary(h, locationCount: 0)
           if !line.isEmpty {
             Text(line).font(.callout).foregroundStyle(.secondary).accessibilityIdentifier("today-summary")
           }
         }
-        if let note = mirror.note, mirror.snapshot == nil {
+        if let note = mirror.note, mirror.todaySnapshot == nil {
           Text(note).foregroundStyle(.secondary).padding(.top, 40).frame(maxWidth: .infinity)
             .accessibilityIdentifier("today-note")
-        } else if mirror.snapshot == nil && !mirror.grabbing {
+        } else if mirror.todaySnapshot == nil && !mirror.grabbing {
           Text("No data yet — pull to grab.").foregroundStyle(.secondary).padding(.top, 40).frame(maxWidth: .infinity)
         } else {
           LazyVGrid(columns: columns, spacing: 10) {
@@ -69,8 +68,7 @@ struct TodayView: View {
       }
     }
     .onAppear { mirror.grab(reason: "open") }
-    .onChange(of: scenePhase) { _, phase in if phase == .active { mirror.grab(reason: "foreground") } }
-    .onReceive(every30) { _ in mirror.grab(reason: "timer") }
+    .onReceive(every30) { _ in mirror.timerGrab() }
     // In a wide window a sheet is a small dialog: the detail takes the whole window there (#672).
     .sheet(item: detailFillsWindow == false ? $app.openMetricKey : .constant(nil)) { item in
       MetricDetailView(app: app, mirror: mirror, metric: item.key)
@@ -103,7 +101,7 @@ struct TodayView: View {
             .background(Capsule().fill(Color.accentColor.opacity(0.15)))
         }
       }
-      if let stamp = mirror.snapshot?.timestamp, let ms = parseISO(stamp) {
+      if let stamp = mirror.todaySnapshot?.timestamp, let ms = parseISO(stamp) {
         Text("Grabbed \(jsDate(ms).formatted(date: .omitted, time: .shortened))")
           .font(.caption)
           .foregroundStyle(.secondary)

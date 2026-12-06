@@ -502,3 +502,26 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** Grabber running on the Mac
 - **When:** I open the cog's sheet
 - **Then:** there is no *Updates* row
+
+---
+
+### User Story 446:
+
+- **Summary:** Locking the phone during a grab keeps Today's numbers and files no report
+- **Issues:** [#1671](https://github.com/idvorkin/context-grabber/issues/1671), bead context-grabber-w2l3
+- **Status:** implemented in [9d0018b7](https://github.com/idvorkin/context-grabber/commit/9d0018b7); the lock's classification (all locked files nothing, mixed reports only the others, none reports nothing) verified on the host (`MirrorLockedTests`), the app on the Mac build; the phone is not yet verified (lock it during a grab: no report, the last numbers stay, fresh ones after unlock; a simulator cannot lock)
+- **Spec:** [An error on screen files a report by itself](../superpowers/specs/2026-11-19-errors-file-themselves-design.md)
+
+#### Use Case:
+- **As** someone who opens the app and locks the phone a moment later
+- **I want to** find Today's last numbers still there, and fresh ones once I unlock
+- **so that** a locked phone, which hides Health on purpose, never reads as a failure, blanks my numbers or files a report
+
+#### Acceptance Criteria:
+- **Scenario:** Today recovers after a mid-grab lock
+- **Given:** Today shows the numbers of an earlier grab
+- **When:** the app grabs and I lock the phone before Health answers, so every question fails with *Protected health
+  data is inaccessible*, and I later unlock it
+- **Then:** Today keeps its earlier numbers until a fresh grab succeeds after unlock, without showing Health's access
+  sheet. The blocked grab shows no error, files no automatic report, leaves the saved grab, usage tile and Larry's
+  context as they were, and logs one `health_locked` with the number of questions Health turned away.
