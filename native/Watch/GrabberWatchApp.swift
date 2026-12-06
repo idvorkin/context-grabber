@@ -19,6 +19,8 @@ struct GrabberWatchApp: App {
           gallery
         } else if ProcessInfo.processInfo.environment["GRABBER_WATCH_SEEN_CHECK"] == "1" {
           SeenCheck()
+        } else if let hook = ProcessInfo.processInfo.environment["GRABBER_WATCH_SNOOZE"] {
+          SnoozeCheck(hook: hook)
         } else {
           chats
         }
@@ -67,7 +69,8 @@ struct GrabberWatchApp: App {
             retry: { await phone.loadAsk(id) },
             decisions: { phone.path = [.decisions] },
             shown: { phone.shown($0) },
-            acceptsTap: { phone.acceptsTap(on: $0) }
+            acceptsTap: { phone.acceptsTap(on: $0) },
+            snooze: { ask, choice in await phone.snooze(ask, until: choice) }
           )
           .task(id: id) { await phone.openAsk(id) }
         }

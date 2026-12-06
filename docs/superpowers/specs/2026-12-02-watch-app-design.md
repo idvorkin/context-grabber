@@ -100,6 +100,21 @@ An answer never waits to be sent later, as on the iPhone:
 Opening an ask reads it again and clears an earlier visit's lines. While it stays open, a tap's result stays until the
 next tap. Any failed read offers *Retry*. An answer the iPhone can't send in the time the watch waits isn't sent.
 
+**Snoozing a decision** (Igor, 2026-12-06: "yes on snooze"; bead context-grabber-utv3). Under an open ask's options is
+*Snooze*. It opens the iPhone's own three snoozes, in its order and its words: *Later today*, *Tomorrow morning*,
+*Next week*. One tap on one snoozes the ask, so it takes two taps in all. It is the same snooze the iPhone's Inbox
+menu sends, through the iPhone, and nothing else is offered. While a snooze or an answer is on its way, neither can
+be tapped again.
+
+- *Taken:* the screen says when the ask wakes, as the iPhone does ("Snoozed until Mon 9:00 AM", or "Snoozed" when
+  the Cockpit doesn't say), offers *Decisions*, and the ask leaves the list and the counts until it wakes.
+- *It couldn't go:* with the iPhone out of reach, or the iPhone unable to reach the Cockpit, the watch says so with
+  "— not sent" ("Can't reach your iPhone — not sent"). The ask stays with its options and *Snooze*, and nothing is
+  sent later by itself: Igor snoozes again.
+- *Refused, or already answered elsewhere:* said as for an answer; a refused ask stays, an answered one leaves.
+- *It may have got through:* the watch says "Couldn't confirm your snooze" and reads the ask again without sending
+  the snooze again. Still open, it shows its options; snoozed, it is no longer open.
+
 The watch can't copy text, so an error it shows can be copied from Grabber on the iPhone when the iPhone was reached.
 
 **Complications.** Igor can put four Grabber complications on a watch face, or find them in the Smart Stack:
@@ -225,10 +240,14 @@ and to fall back to the iPhone when it isn't.
 - A reply is posted once, even when it falls back or is retried after one way had already delivered it.
 - An answer that may have got through never goes the other way by itself; the watch reads the ask again.
 - An answer that is refused, already given elsewhere, or for a changed ask says so; none is sent later by itself.
+- *Snooze* on an open ask offers the iPhone's three snoozes in its words; one tap snoozes it as the iPhone's Inbox does,
+  the watch says until when, and the ask leaves the lists until it wakes.
+- A snooze with no way to the Cockpit says "— not sent", keeps the ask, and is never sent later by itself; one that may
+  have got through says "Couldn't confirm your snooze" and reads the ask again without resending.
 - Tapping a mirrored "New decision" notification opens that ask on the watch, with no other screen first.
 - A tap in the first 0.6 seconds after a different decision appears on the ask screen answers nothing; the options dim and the wrist gets a light tap; a tap after that answers. The same decision coming back is ready at once.
 - Tapping one for an ask no longer open shows its recorded answer when the Cockpit has one, and *Decisions*; one that can't be read offers *Retry*.
 
 ## Stories
 
-[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749), [1755–1761](../../stories/02-larry.md#user-story-1755), [1775–1780](../../stories/02-larry.md#user-story-1775), [1791–1793](../../stories/02-larry.md#user-story-1791) and [2000–2002](../../stories/02-larry.md#user-story-2000), [2027–2030](../../stories/02-larry.md#user-story-2027) in *Feeding Larry*.
+[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749), [1755–1761](../../stories/02-larry.md#user-story-1755), [1775–1780](../../stories/02-larry.md#user-story-1775), [1791–1793](../../stories/02-larry.md#user-story-1791) and [2000–2002](../../stories/02-larry.md#user-story-2000), [2027–2030](../../stories/02-larry.md#user-story-2027), [2041–2043](../../stories/02-larry.md#user-story-2041) in *Feeding Larry*.

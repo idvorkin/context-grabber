@@ -13,6 +13,8 @@ public struct WatchAskScreen: Equatable, Sendable {
   public var problem: String?
   /// Why the last read failed; *Retry* reads again (story 1734).
   public var readProblem: String?
+  /// A snooze taken: the phone's "Snoozed until …" (story 2041).
+  public var snoozed: String?
   public var loading = false
   public var sending = false
 
@@ -31,12 +33,12 @@ public struct WatchAskScreen: Equatable, Sendable {
 
 public struct WatchAskBook: Sendable {
   /// The open asks, kept when a read fails, and why it did (story 1729).
-  public private(set) var asks: [WatchAsk] = []
+  public internal(set) var asks: [WatchAsk] = []
   public private(set) var problem: String?
   public private(set) var loaded = false
-  private var screens: [String: WatchAskScreen] = [:]
-  private var listRead = 0
-  private var reads: [String: Int] = [:]
+  var screens: [String: WatchAskScreen] = [:]
+  var listRead = 0
+  var reads: [String: Int] = [:]
 
   public init() {}
 
@@ -99,6 +101,7 @@ public struct WatchAskBook: Sendable {
       screen.ask = ask
       screen.finished = false
       screen.recorded = nil
+      screen.snoozed = nil
       screen.readProblem = nil
       if let at = asks.firstIndex(where: { $0.id == id }) { asks[at] = ask }
     case .ask(_, .finished(let recorded)):
@@ -164,7 +167,7 @@ public struct WatchAskBook: Sendable {
     return again
   }
 
-  private mutating func finish(_ id: String, _ screen: inout WatchAskScreen) {
+  mutating func finish(_ id: String, _ screen: inout WatchAskScreen) {
     screen.finished = true
     listRead += 1
     asks.removeAll { $0.id == id }

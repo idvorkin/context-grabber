@@ -83,6 +83,8 @@ public enum WatchAnswer: Codable, Equatable, Sendable {
   case refused(String)
   /// Sent, but nothing certain came back: the ask is read again, never resent (story 1741).
   case unconfirmed
+  /// Snoozed: the phone's line for when it wakes (story 2041).
+  case snoozed(String)
 
   public static let alreadyAnsweredLine = "Already answered elsewhere"
   public static let changedLine = "This decision changed since it loaded — look again"

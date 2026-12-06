@@ -5890,6 +5890,60 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 - **When:** I reach the end of what the watch shows
 - **Then:** it ends with "… more on phone", and the reply counts as read once that line has been on screen a moment
 
+### User Story 2041:
+
+- **Summary:** Snoozing a decision from the wrist in two taps
+- **Status:** built in SHA; the request, the phone's answer and the wrist's landing host-tested (WatchSnoozeTests), the screens seen in the watch simulator from the GRABBER_WATCH_SNOOZE hook; snoozing for real needs Igor's wrist (bead context-grabber-utv3)
+- **Spec:** [Grabber on the Apple Watch — Snoozing a decision](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-utv3
+
+#### Use Case:
+- **As** Igor, with a decision on my watch that I can't settle right now
+- **I want to** snooze it from the wrist with the same choices the iPhone gives me
+- **so that** it leaves my lists until a better time without my reaching for the phone
+
+#### Acceptance Criteria:
+- **Scenario:** Snoozing an open ask
+- **Given:** an open ask on the watch, with the iPhone and the Cockpit reachable
+- **When:** I tap *Snooze* and then *Tomorrow morning* (or *Later today*, or *Next week*, the iPhone's three)
+- **Then:** the ask is snoozed as the iPhone's Inbox snoozes it, the watch says "Snoozed until …" with when it wakes, and the ask leaves the list on the watch, the iPhone and the Cockpit until it wakes
+
+### User Story 2042:
+
+- **Summary:** A wrist snooze with the iPhone out of reach says not sent
+- **Status:** built in SHA; "— not sent" and the ask kept host-tested (WatchSnoozeTests) and seen in the watch simulator; for real needs Igor's wrist (bead context-grabber-utv3)
+- **Spec:** [Grabber on the Apple Watch — Snoozing a decision](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-utv3
+
+#### Use Case:
+- **As** Igor, snoozing a decision on my watch
+- **I want to** be told plainly when the snooze didn't go
+- **so that** I never think a decision is put off when it isn't
+
+#### Acceptance Criteria:
+- **Scenario:** No way to the Cockpit
+- **Given:** an open ask on the watch, and the iPhone out of reach or unable to reach the Cockpit
+- **When:** I snooze it
+- **Then:** the watch says "Can't reach your iPhone — not sent" (or "Can't reach the Cockpit — not sent"), the ask stays with its options and *Snooze*, and nothing is sent later by itself
+
+### User Story 2043:
+
+- **Summary:** A wrist snooze that may have gone is checked, not sent twice
+- **Status:** built in SHA; host-tested (WatchSnoozeTests: read again, never resent, never "not sent"); for real needs Igor's wrist (bead context-grabber-utv3)
+- **Spec:** [Grabber on the Apple Watch — Snoozing a decision](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-utv3
+
+#### Use Case:
+- **As** Igor, snoozing a decision on my watch
+- **I want to** know when the watch can't tell whether my snooze went
+- **so that** I'm not told "not sent" about a snooze that landed
+
+#### Acceptance Criteria:
+- **Scenario:** Sent, but nothing certain came back
+- **Given:** an open ask on the watch, and a snooze the iPhone or the Cockpit took without the watch hearing back
+- **When:** the wait runs out
+- **Then:** the watch says "Couldn't confirm your snooze", reads the ask again without resending, and shows it open with its options or no longer open
+
 ### User Story 2031:
 
 - **Summary:** A message I send never follows a redirect
