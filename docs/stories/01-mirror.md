@@ -502,3 +502,41 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** Grabber running on the Mac
 - **When:** I open the cog's sheet
 - **Then:** there is no *Updates* row
+
+---
+
+### User Story 446:
+
+- **Summary:** Locking the phone during a grab keeps Today's numbers and files no report
+- **Issues:** [#1671](https://github.com/idvorkin/context-grabber/issues/1671), bead context-grabber-w2l3
+- **Status:** in progress
+- **Spec:** [An error on screen files a report by itself](../superpowers/specs/2026-11-19-errors-file-themselves-design.md)
+
+#### Use Case:
+- **As** someone who opens the app and locks the phone a moment later
+- **I want to** find Today's last numbers still there, and fresh ones once I unlock
+- **so that** a locked phone, which hides Health on purpose, never reads as a failure, blanks my numbers or files a report
+
+#### Acceptance Criteria:
+- **Scenario:** The phone locks mid-grab
+- **Given:** Today shows the numbers of an earlier grab
+- **When:** the app grabs and I lock the phone before Health answers, so every question fails with *Protected health
+  data is inaccessible*
+- **Then:** no error shows and no automatic report is filed; the session log has one `health_locked` with how many
+  questions Health turned away; Today keeps its earlier numbers (none turn to "—") and the blank grab is not saved or
+  sent to Larry
+
+- **Scenario:** Unlocking afterwards
+- **Given:** a grab was turned away by the lock
+- **When:** I unlock the phone, or bring the app to the front
+- **Then:** the grab runs again by itself, without Health's access sheet, and Today shows the fresh numbers
+
+- **Scenario:** Locked, and something else went wrong too
+- **Given:** the phone locks during a grab
+- **When:** some questions fail for the lock and another fails for a different reason
+- **Then:** the error shows and files as before, counting only the question that failed for the other reason
+
+- **Scenario:** Nothing went wrong
+- **Given:** the phone stays unlocked
+- **When:** the app grabs and Health answers every question
+- **Then:** no error, no `health_locked`, and Today shows the new numbers

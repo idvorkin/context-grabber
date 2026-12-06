@@ -1,6 +1,6 @@
 # An error on screen files a report by itself
 
-Status: decided by Igor on 2026-11-14 (idvorkin/bug-kit#119), for #876. Stories 155–157.
+Status: decided by Igor on 2026-11-14 (idvorkin/bug-kit#119), for #876. Stories 155–157; Health locked with the phone (#1671), story 446.
 
 ## The idea in one line
 
@@ -29,6 +29,17 @@ he sees, he does not have time to report, so they are never fixed.
     offline*), even when the app had not yet noticed it was offline (#1268: the iPad waking);
   - a board link that can't open because this build has no iCloud (the Mac's own build): the board lives on the device
     that drew it, which no fix in the app can change (#1254).
+- **Health locked with the phone files nothing and shows nothing.** iOS encrypts Health while the phone is locked,
+  and every question asked then fails with *Protected health data is inaccessible* (#1671: Igor locked the phone a
+  tenth of a second into a foreground grab, and all 31 questions failed and filed a report). That is the phone working,
+  not a failure, so the grab is *phone locked*: no error shows, no report is filed, and the session log has one
+  `health_locked` event saying how many questions it turned away. Today keeps the numbers it showed before (they are
+  never blanked to "—", and the blank grab is not saved, sent to Larry or written to the home-screen tile); if the
+  lock came after today's numbers but before the week's, today's new numbers stay and the week keeps the last good
+  one. When the phone is already locked as a grab starts, Health is not asked at all. The grab runs again on its own as
+  soon as the phone is unlocked, or at the next time the app comes to the front, without ever putting up Health's
+  access sheet. Any other Health error in the same grab still shows and files as before, counting only those
+  questions.
 - **The Cockpit away for a moment files nothing; away for minutes files once.** A read of the chat list or a thread
   that fails because the Cockpit can't be reached (it answered a server error, any 5xx, most often 502, 503 or 504 from
   the proxy in front of it; or the request timed out, could not connect, or lost its connection midway) shows the
@@ -63,6 +74,9 @@ he sees, he does not have time to report, so they are never fixed.
 - The same kind again within 10 minutes saves nothing; the log has `bug_report_auto_skipped`.
 - An error shown while offline, or *Health is not available*, saves nothing; the log has `bug_report_auto_skipped`
   with `auto_file: false`.
+- A grab during which the phone locks shows no error and saves nothing; the log has one `health_locked` with the number
+  of questions Health turned away, Today keeps its last numbers, and the grab runs again once the phone is unlocked.
+  If the same grab also had another Health failure, that one alone shows and files.
 - A chat read that fails once with HTTP 502 (or any 5xx, a timeout, a refused or dropped connection) and then reads fine saves
   nothing; a thread that had loaded shows no banner for that one blip (the chat spec's *Cockpit not answering*), and the
   log has `chat` `cockpit_outage` `ended` with `filed: false`.
