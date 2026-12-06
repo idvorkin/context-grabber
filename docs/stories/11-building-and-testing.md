@@ -2781,20 +2781,13 @@ Part of the [user stories](README.md); persona and format are described there.
 #### Use Case:
 - **As Igor,** reading the session logs a failed simulator run kept (story 1514)
 - **I want to** see in each log which UI test launched the app
-- **so that** the failing try's own log is found at once, not guessed from times among its class's other tests
+- **so that** I can tell the case's logs from those of other tests in its class
 
 #### Acceptance Criteria:
 - **Scenario:** A UI test launches the app
 - **Given:** any UI test in either UI test bundle (the app's and the Board Lab's)
 - **When:** it launches the app
-- **Then:** that launch's session log opens with a `session_start` line whose `ui_test` field is the test's class and name, as `Class/testName`, so `jq 'select(.ui_test=="Class/testName")'` finds it
+- **Then:** that launch's session log opens with a `session_start` line whose `ui_test` field is the test's class and name, as `Class/testName`
 
-- **Scenario:** A test reuses the running app
-- **Given:** a class whose tests share one running app (story 672)
-- **When:** a later test of the class gets that app back without a launch
-- **Then:** the log still names the class's earlier test, the one that launched it
-
-- **Scenario:** Not a UI test
-- **Given:** a launch on a phone, the Mac, or the simulator outside a UI test (the smoke, a launch hook)
-- **When:** the session log starts
-- **Then:** `session_start` has no `ui_test` field
+- Reusing a running app (story 672) keeps the log's original test name. A relaunch records the test that relaunched it.
+- Phone, Mac, and simulator launches outside UI tests, including smoke runs and launch hooks, have no `ui_test` field.

@@ -89,7 +89,7 @@ extension XCUIApplication {
     let app = XCUIApplication()
     if !animated { app.launchEnvironment["GRABBER_NO_ANIMATIONS"] = "1" }
     // Story 1912: the session log names the test that launched it.
-    if let test = UITestNames.running { app.launchEnvironment["GRABBER_UI_TEST"] = test }
+    app.launchEnvironment["GRABBER_UI_TEST"] = UITestNames.running
     // Story 1924: nor does XCTest wait for the glass's never-ending animations after each step.
     AnimationIdleWait.install()
     AnimationIdleWait.skip = !animated
@@ -125,10 +125,9 @@ final class UITestNames: NSObject, XCTestObservation {
   }
 
   /// "-[Class testName]" as `Class/testName`, the form `-only-testing:` takes.
-  static func slashed(_ name: String) -> String {
-    let inner = name.trimmingCharacters(in: CharacterSet(charactersIn: "-[]"))
-    let parts = inner.split(separator: " ", maxSplits: 1)
-    return parts.count == 2 ? "\(parts[0])/\(parts[1])" : inner
+  private static func slashed(_ name: String) -> String? {
+    guard let match = name.wholeMatch(of: #/-\[(?:\w+\.)*(\w+) (\w+)\]/#) else { return nil }
+    return "\(match.1)/\(match.2)"
   }
 }
 
@@ -166,6 +165,7 @@ enum SharedApp {
       if (test.testRun?.totalFailureCount ?? 1) > 0 { spoiled = true }
     }
     if let app, !spoiled, owner == self.owner, environment == self.environment, app.state == .runningForeground {
+      app.launchEnvironment["GRABBER_UI_TEST"] = UITestNames.running
       back(app)
       return app
     }
