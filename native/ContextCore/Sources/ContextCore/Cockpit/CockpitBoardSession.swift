@@ -3,6 +3,7 @@ public final class CockpitBoardSession {
   public enum KeepError: Error {
     case createFailed(Int)
     case savesWaiting
+    case replacementWriteFailed(Error)
   }
 
   public private(set) var cache: BoardStoreCache?
@@ -57,24 +58,39 @@ public final class CockpitBoardSession {
   }
 
   public func keepInk(
-    newID: String, device: String, createBoard: @MainActor (BoardStoreJSON) async throws -> Int
+    newID: String, device: String, syncSource: @MainActor () async -> Void,
+    saveReplacement: (BoardStoreCache) throws -> Void,
+    createBoard: @MainActor (BoardStoreJSON) async throws -> Int
   ) async throws -> BoardStoreCache? {
     guard !keeping, let board = cache?.boardID, var create = cache?.keptInkBoard(newID: newID) else { return nil }
     keeping = true
     defer { keeping = false }
 
+    if cache?.queue.isEmpty == false {
+      if !syncing { await syncSource() }
+      guard try await settledSource(board: board) != nil else { return nil }
+    }
     create["device"] = .string(device)
     let status = try await createBoard(create)
     guard status == 200 else { throw KeepError.createFailed(status) }
-    while syncing { await withCheckedContinuation { passWaiter = $0 } }
-    guard cache?.boardID == board else { return nil }
-    guard cache?.queue.isEmpty == true else { throw KeepError.savesWaiting }
-    guard let ink = cache?.takeSetAside(), let source = cache else { return nil }
+    guard var source = try await settledSource(board: board) else { return nil }
 
     var replacement = CockpitBoardEdit.emptyBoard(id: newID, name: create["name"]?.string ?? "Board (kept ink)")
-    replacement.enqueue(ink)
+    replacement.enqueue(source.takeSetAside())
+    do {
+      try saveReplacement(replacement)
+    } catch {
+      throw KeepError.replacementWriteFailed(error)
+    }
     cache = replacement
     return source
+  }
+
+  private func settledSource(board: String) async throws -> BoardStoreCache? {
+    while syncing { await withCheckedContinuation { passWaiter = $0 } }
+    guard let cache, cache.boardID == board else { return nil }
+    guard cache.queue.isEmpty else { throw KeepError.savesWaiting }
+    return cache
   }
 
   private func edit(_ change: @escaping (inout BoardStoreCache) -> Void) {

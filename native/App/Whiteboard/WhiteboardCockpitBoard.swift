@@ -146,7 +146,9 @@ final class CockpitBoardModel: ObservableObject {
     keeping = true
     defer { keeping = false }
     do {
-      let source = try await session.keepInk(newID: newID, device: device) { create in
+      let source = try await session.keepInk(
+        newID: newID, device: device, syncSource: sync, saveReplacement: disk.save
+      ) { create in
         let (_, response) = try await CockpitHTTP.data(
           for: try CockpitBoardStore.createRequest(body: create, cockpit: target))
         return (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -158,7 +160,6 @@ final class CockpitBoardModel: ObservableObject {
         ["action": "kept_ink", "board": boardID, "new_board": newID, "ops": replacement.queue.first?.ops.count ?? 0])
       boardID = newID
       shown = [:]
-      persist()
       show(forceRedraw: true)
       await sync()
     } catch CockpitBoardSession.KeepError.savesWaiting {
@@ -169,6 +170,8 @@ final class CockpitBoardModel: ObservableObject {
       }
     } catch CockpitBoardSession.KeepError.createFailed(let status) {
       fail("the new board wasn't made (HTTP \(status))", operation: "keep_ink")
+    } catch CockpitBoardSession.KeepError.replacementWriteFailed(let error) {
+      fail("the new board's copy couldn't be written (\(error.localizedDescription))", operation: "keep_ink")
     } catch {
       fail("the new board wasn't made (\(error.localizedDescription))", operation: "keep_ink")
     }

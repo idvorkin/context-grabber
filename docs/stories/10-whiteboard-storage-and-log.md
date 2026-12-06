@@ -1539,7 +1539,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **Scenario:** Ink refused because the board was deleted
 - **Given:** a Cockpit board deleted on another device after the iPad last saw it, and a stroke drawn on it on the iPad
 - **When:** the iPad hears the board is deleted
-- **Then:** the note lets me keep all the refused ink on a new *(kept ink)* board once pending saves settle, or let go of the ink the note currently offers
+- **Then:** the note lets me keep all the refused ink on a new *(kept ink)* board once pending saves settle and the new copy is saved on the device, or let go of the ink the note currently offers
 
 ### User Story 1361:
 

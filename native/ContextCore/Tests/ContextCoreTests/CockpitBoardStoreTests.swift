@@ -262,6 +262,67 @@ final class CockpitBoardStoreTests: XCTestCase {
     XCTAssertEqual(source.queue.first?.batchID, "batch-1")
     XCTAssertEqual(CockpitBoardEdit.strokes(source).map(\.id), ["s5"])
     XCTAssertTrue(problem?.contains("POST /boards/b-1/ops") == true)
+
+    let offline = CockpitBoardSync(
+      cockpit: cockpit, device: "ipad-7c2e", by: "igor", send: { _ in (503, Data()) },
+      newBatchID: { "unused" }, now: { "t" })
+    do {
+      _ = try await session.keepInk(
+        newID: "b-3", device: "ipad-7c2e",
+        syncSource: { await session.sync(offline, save: { _ in }, finished: { _, _ in }) },
+        saveReplacement: { _ in XCTFail("No replacement should be written") }
+      ) { _ in
+        XCTFail("The source is still waiting for a save")
+        return 200
+      }
+      XCTFail("Expected waiting saves")
+    } catch CockpitBoardSession.KeepError.savesWaiting {
+      XCTAssertEqual(session.cache, source)
+    }
+  }
+
+  @MainActor
+  func testKeepRetriesTheFrozenSourceSaveBeforeCreatingAnotherBoard() async throws {
+    let (session, _, _) = await keepDuringSave(status: 503)
+    let recovered = FakeStore()
+    await recovered.setRefuse([["op": 0, "id": "s5", "reason": "deleted", "rev": 5]])
+    let pass = sync(recovered)
+    let source = try await session.keepInk(
+      newID: "b-3", device: "ipad-7c2e",
+      syncSource: { await session.sync(pass, save: { _ in }, finished: { _, _ in }) },
+      saveReplacement: { _ in }
+    ) { _ in
+      let asked = await recovered.asked
+      let posted = await recovered.posted
+      XCTAssertEqual(asked, ["GET /boards/b-1/ops?since=5", "POST /boards/b-1/ops"])
+      XCTAssertEqual(posted.first?["batch_id"]?.string, "batch-1")
+      return 200
+    }
+    XCTAssertEqual(source?.setAside, [])
+    let replacement = try XCTUnwrap(session.cache)
+    XCTAssertEqual(replacement.boardID, "b-3")
+    XCTAssertEqual(CockpitBoardEdit.strokes(replacement).map(\.id), ["s3", "s5"])
+  }
+
+  @MainActor
+  func testKeepLeavesBothRefusedStrokesOnSourceWhenReplacementWriteFails() async {
+    var written: [String: BoardStoreCache] = [:]
+    let (session, result, _) = await keepDuringSave(status: 200) { copy in
+      if copy.boardID == "b-2" {
+        XCTAssertEqual(CockpitBoardEdit.strokes(copy).map(\.id), ["s3", "s5"])
+        throw CocoaError(.fileWriteOutOfSpace)
+      }
+      written[copy.boardID] = copy
+    }
+    XCTAssertThrowsError(try result.get()) { error in
+      guard case CockpitBoardSession.KeepError.replacementWriteFailed = error else {
+        return XCTFail("Expected a replacement write failure, got \(error)")
+      }
+    }
+    XCTAssertEqual(session.cache?.boardID, "b-1")
+    XCTAssertEqual(session.cache?.setAside, [addStroke("s3"), addStroke("s5")])
+    XCTAssertEqual(written["b-1"], session.cache)
+    XCTAssertNil(written["b-2"])
   }
 
   @MainActor
@@ -284,12 +345,17 @@ final class CockpitBoardStoreTests: XCTestCase {
   }
 
   @MainActor
-  private func keepDuringSave(status: Int) async -> (CockpitBoardSession, Result<BoardStoreCache?, Error>, String?) {
+  private func keepDuringSave(status: Int, saveCopy: @escaping (BoardStoreCache) throws -> Void = { _ in }) async
+    -> (CockpitBoardSession, Result<BoardStoreCache?, Error>, String?)
+  {
     let session = recoverySession()
     let createReply = HeldBoardReply<Int>("replacement requested")
     let createAnswered = expectation(description: "create response delivered")
     let keep = Task {
-      try await session.keepInk(newID: "b-2", device: "ipad-7c2e") { body in
+      try await session.keepInk(
+        newID: "b-2", device: "ipad-7c2e", syncSource: { XCTFail("The source starts with no waiting saves") },
+        saveReplacement: saveCopy
+      ) { body in
         XCTAssertEqual(body, ["id": "b-2", "name": "Store trial (kept ink)", "device": "ipad-7c2e"])
         let status = await createReply.receive()
         createAnswered.fulfill()
@@ -304,7 +370,7 @@ final class CockpitBoardStoreTests: XCTestCase {
     session.enqueue([addStroke("s5")])
     let save = Task {
       var problem: String?
-      await session.sync(sync, save: { _ in }, finished: { report, _ in problem = report.problem })
+      await session.sync(sync, save: saveCopy, finished: { report, _ in problem = report.problem })
       return problem
     }
     await fulfillment(of: [saveReply.requested], timeout: 5)
