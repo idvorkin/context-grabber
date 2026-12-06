@@ -14,8 +14,6 @@
   @MainActor
   final class WatchBridge: NSObject {
     let chat: ChatModel
-    /// The daily strip the watch's habit line reads and taps (stories 1799, 2039).
-    private let strip: DailyStripModel?
     /// The daily strip the watch's habit line reads and taps (stories 1799, 2039; WatchBridge+Habits.swift).
     let strip: DailyStripModel?
     private let log: SessionLog

@@ -122,7 +122,7 @@ struct HabitGlyph: View {
   #Preview("Today's habits") {
     NavigationStack {
       ThreadsView(
-        threads: WatchPreviewFixtures.threads, problem: nil, updatedAt: Date(), loading: false, refresh: {},
+        threads: WatchPreviewFixtures.threads, problem: nil, loading: false, refresh: {},
         habits: WatchHabitsState(habits: WatchPreviewFixtures.habits, fresh: true))
     }
   }
@@ -137,7 +137,7 @@ struct HabitGlyph: View {
       NavigationStack {
         ThreadsView(
           threads: WatchPreviewFixtures.threads, problem: away ? "Can't reach your iPhone" : nil,
-          updatedAt: Date(timeIntervalSinceNow: -900), loading: false, refresh: {},
+          loading: false, refresh: {},
           habits: WatchHabitsState(
             habits: WatchPreviewFixtures.habits, fresh: !away, problem: away ? "Can't reach your iPhone" : nil))
       }
