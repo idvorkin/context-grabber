@@ -5893,7 +5893,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2041:
 
 - **Summary:** Snoozing a decision from the wrist in two taps
-- **Status:** built in SHA; the request, the phone's answer and the wrist's landing host-tested (WatchSnoozeTests), the screens seen in the watch simulator from the GRABBER_WATCH_SNOOZE hook; snoozing for real needs Igor's wrist (bead context-grabber-utv3)
+- **Status:** built in [0b7fd90d0](https://github.com/idvorkin/context-grabber/commit/0b7fd90d0); the request, the phone's answer and the wrist's landing host-tested (WatchSnoozeTests), the screens seen in the watch simulator from the GRABBER_WATCH_SNOOZE hook; snoozing for real needs Igor's wrist (bead context-grabber-utv3)
 - **Spec:** [Grabber on the Apple Watch — Snoozing a decision](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-utv3
 
@@ -5911,7 +5911,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2042:
 
 - **Summary:** A wrist snooze with the iPhone out of reach says not sent
-- **Status:** built in SHA; "— not sent" and the ask kept host-tested (WatchSnoozeTests) and seen in the watch simulator; for real needs Igor's wrist (bead context-grabber-utv3)
+- **Status:** built in [0b7fd90d0](https://github.com/idvorkin/context-grabber/commit/0b7fd90d0); "— not sent" and the ask kept host-tested (WatchSnoozeTests) and seen in the watch simulator; for real needs Igor's wrist (bead context-grabber-utv3)
 - **Spec:** [Grabber on the Apple Watch — Snoozing a decision](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-utv3
 
@@ -5929,7 +5929,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2043:
 
 - **Summary:** A wrist snooze that may have gone is checked, not sent twice
-- **Status:** built in SHA; host-tested (WatchSnoozeTests: read again, never resent, never "not sent"); for real needs Igor's wrist (bead context-grabber-utv3)
+- **Status:** built in [0b7fd90d0](https://github.com/idvorkin/context-grabber/commit/0b7fd90d0); host-tested (WatchSnoozeTests: read again, never resent, never "not sent"); for real needs Igor's wrist (bead context-grabber-utv3)
 - **Spec:** [Grabber on the Apple Watch — Snoozing a decision](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-utv3
 
