@@ -229,6 +229,14 @@ final class AppModel: ObservableObject {
     BugStore().pruneLogs(logger: bugLogger)
     places.prune(reason: "launch")
     liveActivity.endLeftovers()
+    // Bead context-grabber-9qq0: why this launch happened (in the background, and for what), once the delegate has said.
+    DispatchQueue.main.async { [log] in
+      MainActor.assumeIsolated {
+        var fields = GrabberAppDelegate.launch ?? ["state": "unknown", "options": [String]()]
+        fields["action"] = "launch"
+        log.event("app", fields)
+      }
+    }
     // Stories 1801–1807: the call on the Live Activity, and its Hang up.
     call.cardChanged = { [weak self] card in self?.liveActivity.syncCall(card) }
     call.callCardCleared = { [weak self] in self?.liveActivity.dismissCall() }

@@ -95,8 +95,27 @@ final class AskPushRegistrar: ObservableObject {
   }
 }
 
-/// The app delegate exists only for the APNs token, which iOS gives nowhere else.
+/// The app delegate exists for the APNs token, which iOS gives nowhere else, and for why iOS launched the app.
 final class GrabberAppDelegate: NSObject, UIApplicationDelegate {
+  /// Bead context-grabber-9qq0: what woke the app (its state at launch and iOS's launch-option keys), for the
+  /// session log's `launch` line. Set before the first scene; read once by AppModel.
+  @MainActor static var launch: [String: Any]?
+
+  func application(
+    _ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?
+  ) -> Bool {
+    let state: String
+    switch application.applicationState {
+    case .active: state = "active"
+    case .inactive: state = "inactive"
+    case .background: state = "background"
+    @unknown default: state = "unknown"
+    }
+    let keys = (options ?? [:]).keys.map(\.rawValue).sorted()
+    MainActor.assumeIsolated { Self.launch = ["state": state, "options": keys] }
+    return true
+  }
+
   func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
     MainActor.assumeIsolated { AskPushRegistrar.shared.gotToken(deviceToken) }
   }
