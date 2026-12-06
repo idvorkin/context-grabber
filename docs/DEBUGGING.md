@@ -158,8 +158,9 @@ Read `call_playback` and `call_out_level` against the bridge's `speaker.wav` for
   whatever the path, with `engine_running`, `interrupted`, `last_buffer_ms` (the age of the tap's last buffer, -1
   for none; live is 2000 ms or less), `held` and `app_state`. A locked
   phone's refusal that never reaches `call_ready` after `kept: false` is iOS refusing to start the audio again.
-  `fresh_redial` (with `held`) marks a network handoff that redialled the fresh call before it went live; the
-  redial is still the refusal's fresh call (bead context-grabber-a67i).
+  `fresh_redial` (with `held` and `audio_kept`) marks a network handoff that redialled the fresh call before it went
+  live; the redial is still the refusal's fresh call, and `audio_kept: true` says it kept the refusal's running audio
+  rather than starting it again (bead context-grabber-a67i).
   The `call_sent` event for `resume` names the session. The token stays out of the log.
 - `call_socket` with `action: redirect_refused` records the HTTP status at the handshake. The redirect destination stays out of the log.
 - `call_caption` with `who: note` records the displayed *Larry was cut off* or *Reconnected as a new call* line.

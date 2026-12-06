@@ -839,6 +839,35 @@ final class CallResumeTests: XCTestCase {
     XCTAssertTrue(t.texts.contains("note:Reconnected as a new call"))
   }
 
+  func testAHandoffWhileAKeptFreshCallDialsKeepsTheRunningAudio() {
+    let t = CallHarness()
+    let fresh = refuse(t, liveness: CallMicLiveness(engineRunning: true, interrupted: false, lastBufferAgeMs: 100))
+    let redial = t.nextSocket()
+    fresh.open()
+    t.session.networkChanged()
+    fresh.drop()
+    XCTAssertEqual(t.connects.count, 4, "the handoff redials")
+    let redialed = t.last("call_resume")
+    XCTAssertEqual(redialed?["action"] as? String, "fresh_redial")
+    XCTAssertEqual(redialed?["audio_kept"] as? Bool, true)
+    XCTAssertEqual(t.audio.stops, 0, "the running audio is not stopped across the redial")
+    XCTAssertFalse(t.audio.calls.contains("prepare"), "nor started again, which a locked phone can refuse")
+    let opened = t.audio.openedAt.count
+    redial.open()
+    redial.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s3"])
+    XCTAssertEqual(t.session.snapshot.state, .live)
+    XCTAssertEqual(t.audio.openedAt.count, opened + 1, "playback opens the ordinary way")
+    XCTAssertEqual(t.audio.calls, ["startMic"], "and the mic too")
+    t.audio.onBuffer?([Float](repeating: 0.3, count: 480), 48000, t.audio.micCaptureTime)
+    XCTAssertEqual(redial.binaries.count, 0, "a buffer captured before ready is not sent")
+    t.audio.mic(value: 0.3)
+    XCTAssertEqual(redial.binaries.count, 1)
+    XCTAssertEqual(t.audio.cues, [.reconnecting, .back])
+    XCTAssertTrue(t.texts.contains("note:Reconnected as a new call"))
+    t.session.stop()
+    XCTAssertEqual(t.audio.stops, 1)
+  }
+
   func testAHandoffAfterTheFreshCallIsLiveIsAnOrdinaryRedial() {
     let t = CallHarness()
     goLiveResumable(t)

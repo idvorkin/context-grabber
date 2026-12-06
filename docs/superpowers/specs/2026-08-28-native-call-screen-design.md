@@ -723,8 +723,8 @@ screen's, and they do not care which client is connected.
     it plays the "back" tone when audio is available and shows *Reconnected as a new call*.
     The lock-screen card keeps counting from the original call. The new call's chat link waits for its own thread.
     A network handoff while that fresh call is still dialing redials it as the same fresh call: once live it still
-    plays the "back" tone and shows *Reconnected as a new call*, and a call waiting for the app keeps its notice
-    and deadline.
+    plays the "back" tone and shows *Reconnected as a new call*, a call waiting for the app keeps its notice
+    and deadline, and a fresh call that kept the running audio keeps it through the redial.
   - **Nothing for 90 seconds:** the call ends *connection lost*, as before; a fresh tap starts a fresh call.
   - A call that isn't live yet, or a bridge too old to keep conversations, behaves as before: a handoff redials
     as a fresh call (below), anything else ends the call.
