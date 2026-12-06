@@ -34,6 +34,38 @@ public struct MirrorSnapshot: Equatable, Sendable {
 public struct MirrorFailure: Equatable, Sendable {
   public var query: String
   public var message: String
+  /// Story 446: Health was locked with the phone (HKError.errorDatabaseInaccessible), the phone working, not a failure.
+  public var locked: Bool
+
+  public init(query: String, message: String, locked: Bool = false) {
+    self.query = query
+    self.message = message
+    self.locked = locked
+  }
+}
+
+/// Story 446 (#1671): a grab's failures split into the questions the locked phone turned away, which file nothing,
+/// and the rest, which report as before.
+public struct MirrorFailures: Equatable, Sendable {
+  /// How many questions Health turned away because the phone was locked.
+  public let locked: Int
+  /// Every other failure: these still show and file.
+  public let reported: [MirrorFailure]
+
+  public init(_ failures: [MirrorFailure]) {
+    locked = failures.filter(\.locked).count
+    reported = failures.filter { !$0.locked }
+  }
+
+  public var isLocked: Bool { locked > 0 }
+
+  /// HealthKit's errorDatabaseInaccessible: "The HealthKit data is unavailable because it's protected and the
+  /// device is locked." Read from the error's domain and code (HKError.Code 6), never its text; ContextCore has no
+  /// HealthKit, so the domain is spelled out.
+  public static func isHealthLocked(_ error: Error) -> Bool {
+    let ns = error as NSError
+    return ns.domain == "com.apple.healthkit" && ns.code == 6
+  }
 }
 
 public final class MirrorGrab: @unchecked Sendable {
@@ -69,9 +101,18 @@ public final class MirrorGrab: @unchecked Sendable {
     return f
   }
 
+  /// Story 446: whether any question so far was turned away by the locked phone. Unlike `takeFailures()` it keeps
+  /// them, so a grab can stop before publishing a locked-out phase and still tally every failure at the end.
+  public var sawLocked: Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    return _failures.contains(where: \.locked)
+  }
+
   private func fail(_ query: String, _ error: Error) {
     lock.lock()
-    _failures.append(MirrorFailure(query: query, message: "\(error)"))
+    _failures.append(
+      MirrorFailure(query: query, message: "\(error)", locked: MirrorFailures.isHealthLocked(error)))
     lock.unlock()
   }
 

@@ -33,6 +33,9 @@ final class MirrorModel: ObservableObject {
   /// (a healthkit run caches days without exercise minutes, which Health will not let an app write).
   private var fixtureCache: HealthCache?
   private var grabTask: Task<Void, Never>?
+  /// Story 446: a grab was turned away by the locked phone, so the unlock (or the next foreground) grabs again.
+  private var waitingForUnlock = false
+  private var unlockObserver: NSObjectProtocol?
 
   static let lastSnapshotKey = "last_snapshot"
   /// Story 242: writing Mindful Minutes is asked with the reads, where Health's sheet can show (not over a cover).
@@ -53,6 +56,20 @@ final class MirrorModel: ObservableObject {
       let stamp = json["timestamp"]?.string, let health = json["health"].flatMap(HealthData.init(json:))
     {
       snapshot = MirrorSnapshot(timestamp: stamp, health: health)
+    }
+    unlockObserver = NotificationCenter.default.addObserver(
+      forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main
+    ) { [weak self] _ in Task { @MainActor in self?.grabAfterUnlock(reason: "unlock") } }
+  }
+
+  /// Story 446: the grab a locked phone turned away, once Health can answer. Through `refresh`, so it never puts up
+  /// Health's sheet, and after any grab still running.
+  private func grabAfterUnlock(reason: String) {
+    guard waitingForUnlock else { return }
+    waitingForUnlock = false
+    Task { [weak self] in
+      await self?.grabTask?.value
+      self?.refresh(reason: reason)
     }
   }
 
@@ -151,6 +168,13 @@ final class MirrorModel: ObservableObject {
         phase = nil
         return
       }
+      // Story 446: Health is encrypted while the phone is locked, so every question would fail; ask none.
+      if !UIApplication.shared.isProtectedDataAvailable {
+        healthLocked(questions: 0, reason: reason, started: started, phase: "before")
+        phase = nil
+        grabStartedAt = nil
+        return
+      }
       do {
         try await hk.requestAuthorization(share: Self.grabShareTypes)
         log.event("health_auth", ["ok": true])
@@ -163,6 +187,14 @@ final class MirrorModel: ObservableObject {
     let now = now()
     phase = "Today"
     let health = await grab.health(now: now)
+    // Story 446 (#1671): the phone locked before Health answered today. Today keeps its last numbers: nothing is
+    // published, saved or sent to Larry, and the grab runs again on unlock.
+    if grab.sawLocked {
+      phase = nil
+      grabStartedAt = nil
+      _ = settle(grab, reason: reason, started: started, phase: "today")
+      return
+    }
     let stamp = fixedNow ?? jsMillis(Date())
     var snap = MirrorSnapshot(
       timestamp: isoString(stamp), health: health, weekly: snapshot?.weekly ?? [:],
@@ -170,27 +202,19 @@ final class MirrorModel: ObservableObject {
     snapshot = snap  // today shows before the week arrives; stale bars beat none
     phase = "Week"
     let week = await grab.weekly(now: now)
-    snap.weekly = week.series
-    snap.sleepBundle = week.sleepBundle
-    snap.workoutsByDay = await grab.workoutsByDay(now: now)
-    snapshot = snap
-    // Stories 1611-1613: the week, summed up, to Larry; never the fixture week (the hook pins the time).
-    if fixedNow == nil { app.dailyPush.afterGrab(snap) }
+    let workoutsByDay = await grab.workoutsByDay(now: now)
+    // Story 446: locked mid-week, today's fresh numbers stay and the week keeps its last good one.
+    if !grab.sawLocked {
+      snap.weekly = week.series
+      snap.sleepBundle = week.sleepBundle
+      snap.workoutsByDay = workoutsByDay
+      snapshot = snap
+      // Stories 1611-1613: the week, summed up, to Larry; never the fixture week (the hook pins the time).
+      if fixedNow == nil { app.dailyPush.afterGrab(snap) }
+    }
     phase = nil
     grabStartedAt = nil
-    let failures = grab.takeFailures()
-    for f in failures { log.event("health_query_failed", ["query": f.query, "message": f.message]) }
-    // The phone's own cache, not Health: logged, never counted in the problem line below.
-    for f in grab.takeCacheFailures() {
-      log.event("error", ["where": "health_cache", "query": f.query, "message": f.message])
-    }
-    if failures.isEmpty {
-      problem = nil
-    } else {
-      problem = .grabber(
-        "Health did not answer \(failures.count) of the grab's questions; those read \u{2014}.", context: "Today.grab",
-        extra: Dictionary(failures.map { ($0.query, JSONValue.string($0.message)) }, uniquingKeysWith: { a, _ in a }))
-    }
+    let failures = settle(grab, reason: reason, started: started, phase: "week")
     let ms = Int(Date().timeIntervalSince(started) * 1000)
     log.event(
       "mirror_grabbed",
@@ -199,13 +223,53 @@ final class MirrorModel: ObservableObject {
         "heart_rate": health.heartRate as Any, "workouts": health.workouts.count,
         "series": snap.weekly.count,
         "days_with_steps": (snap.weekly[.steps]?.daily ?? []).filter { $0.value != nil }.count,
-        "failed_queries": failures.count,
+        "failed_queries": failures.reported.count, "locked_queries": failures.locked,
       ])
     let stored = JSValue.object([
       ("timestamp", .string(snap.timestamp)), ("health", health.json), ("location", .null),
       ("locationHistory", .array([])),
     ])
     app.database.setSetting(Self.lastSnapshotKey, stored.stringify())
+  }
+
+  /// The grab's failures to the log and the problem line. Story 446: the questions the locked phone turned away
+  /// are one `health_locked` event, no problem and no report; every other failure shows and files as before.
+  private func settle(_ grab: MirrorGrab, reason: String, started: Date, phase: String) -> MirrorFailures {
+    let log = app.log
+    let failures = MirrorFailures(grab.takeFailures())
+    for f in failures.reported { log.event("health_query_failed", ["query": f.query, "message": f.message]) }
+    // The phone's own cache, not Health: logged, never counted in the problem line below.
+    for f in grab.takeCacheFailures() {
+      log.event("error", ["where": "health_cache", "query": f.query, "message": f.message])
+    }
+    if failures.isLocked {
+      healthLocked(questions: failures.locked, reason: reason, started: started, phase: phase)
+    } else {
+      waitingForUnlock = false  // Health answered: nothing waits for the unlock any more
+    }
+    if !failures.reported.isEmpty {
+      let reported = failures.reported
+      problem = .grabber(
+        "Health did not answer \(reported.count) of the grab's questions; those read \u{2014}.", context: "Today.grab",
+        extra: Dictionary(reported.map { ($0.query, JSONValue.string($0.message)) }, uniquingKeysWith: { a, _ in a }))
+    } else if !failures.isLocked {
+      problem = nil
+    }
+    return failures
+  }
+
+  /// Story 446: the locked phone turned the grab away. One event, and the grab again once the phone is unlocked;
+  /// if it already is (the lock lifted while the grab ran), once at once, never twice in a row.
+  private func healthLocked(questions: Int, reason: String, started: Date, phase: String) {
+    let available = UIApplication.shared.isProtectedDataAvailable
+    app.log.event(
+      "health_locked",
+      [
+        "questions": questions, "reason": reason, "phase": phase, "protected_data": available,
+        "ms": Int(Date().timeIntervalSince(started) * 1000),
+      ])
+    waitingForUnlock = true
+    if available && reason != "unlock_retry" { grabAfterUnlock(reason: "unlock_retry") }
   }
 
   // MARK: - exports
