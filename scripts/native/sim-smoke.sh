@@ -362,6 +362,9 @@ if want call; then
 # sent the dump, stt_stop and stop and ended as "stopped". Once with synthetic audio (the protocol path, whatever
 # the simulator's audio does), once with the real engine (voice processing, the tap, the player node).
 xcrun simctl privacy "$SMOKE_UDID" grant microphone "$BUNDLE" 2>/dev/null || true
+# Story 1818: *Use the iPhone's call screen* is kept in the app's database, so an earlier run stopped midway can leave it
+# on. Every call here launches with it off; only its own check turns it on, for that call.
+export SIMCTL_CHILD_GRABBER_CALL_IPHONE_SCREEN=0
 PORT=${CALL_PORT:-$((8799 + ${BUILD_LANE_PORT_OFFSET:-0}))}  # ten up per build lane (story 785)
 REPORT=$(mktemp -t fake-bridge); : >"$REPORT"
 # Taken already, another bridge would answer instead; checked first, as the wait below can't tell whose it is.
@@ -572,8 +575,6 @@ elif [[ "$iphone" == start:false* ]] && [ "$live" -ge 1 ]; then
 else
   bad "iPhone call screen: call_iphone '$iphone', call cards $cards, ready $live"
 fi
-# The switch is kept in the app's database: turned off again for the checks after this one.
-SIMCTL_CHILD_GRABBER_CALL_IPHONE_SCREEN=0 relaunch
 
 resume_check resume $((PORT + 2))
 resume_check refuse $((PORT + 3))
