@@ -155,9 +155,8 @@ final class CockpitBoardModel: ObservableObject {
       }
       guard let source, let replacement = cache else { return }
       persist(source)
-      log.event(
-        "board_store",
-        ["action": "kept_ink", "board": boardID, "new_board": newID, "ops": replacement.queue.first?.ops.count ?? 0])
+      let ops = replacement.queue.reduce(0) { $0 + $1.ops.count }
+      log.event("board_store", ["action": "kept_ink", "board": boardID, "new_board": newID, "ops": ops])
       boardID = newID
       shown = [:]
       show(forceRedraw: true)

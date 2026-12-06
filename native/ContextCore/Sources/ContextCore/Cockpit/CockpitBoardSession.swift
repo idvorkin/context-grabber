@@ -76,7 +76,9 @@ public final class CockpitBoardSession {
     guard var source = try await settledSource(board: board) else { return nil }
 
     var replacement = CockpitBoardEdit.emptyBoard(id: newID, name: create["name"]?.string ?? "Board (kept ink)")
-    replacement.enqueue(source.takeSetAside())
+    for save in CockpitBoardMirror.saves(source.takeSetAside()) {
+      replacement.enqueue(save)
+    }
     do {
       try saveReplacement(replacement)
     } catch {

@@ -243,7 +243,8 @@ default. It is for trying the store while Larry and the app build it, not for Ig
     strokes refused while the new board was being made. The device must save the new board's ink before clearing it
     from the old board. If that write fails, the old canvas and its recovery choices stay available with a copyable
     problem. The same applies if source saves are still waiting. In that case, tapping *Keep my ink* again retries
-    the waiting saves before asking the Cockpit to make another board.
+    the waiting saves before asking the Cockpit to make another board. Large recoveries go up in order across saves
+    sized for the Cockpit's limit.
   - Both recovery buttons are disabled while *Keep my ink* is underway. When available, *Let it go* drops only the
     ink the note offered when tapped. Ink refused by a save that comes back afterwards is offered again.
   - Saves go to the Cockpit the board was read from. Igor's own boards aren't in the store yet (the web still saves

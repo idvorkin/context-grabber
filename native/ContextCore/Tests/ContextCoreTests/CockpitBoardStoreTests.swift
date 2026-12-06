@@ -247,6 +247,40 @@ final class CockpitBoardStoreTests: XCTestCase {
   }
 
   @MainActor
+  func testKeepWritesLargeRecoveryAsSendableSavesInOrder() async throws {
+    let session = CockpitBoardSession()
+    let ids = ["s3", "s5"]
+    let point: BoardStoreJSON = [1000.25, -1000.25, 0.5, 1000, 0, 1, 2]
+    let points = BoardStoreJSON.array(Array(repeating: point, count: 130_000))
+    var initial = board()
+    initial.setAside = ids.map { id in
+      ["op": "add_strokes", "strokes": [["id": .string(id), "pts": points]]]
+    }
+    session.open(initial)
+
+    var written: BoardStoreCache?
+    let source = try await session.keepInk(
+      newID: "b-2", device: "ipad-7c2e", syncSource: { XCTFail("The source queue is empty") },
+      saveReplacement: { written = $0 }
+    ) { _ in 200 }
+    let replacement = try XCTUnwrap(written)
+
+    XCTAssertEqual(source?.setAside, [])
+    XCTAssertEqual(replacement.queue.count, 2)
+    XCTAssertEqual(CockpitBoardEdit.strokes(replacement).map(\.id), ids)
+    for (index, batch) in replacement.queue.enumerated() {
+      var frozen = batch
+      frozen.batchID = "batch-\(index)"
+      frozen.baseRev = index
+      frozen.deviceAt = "2026-11-25T10:00:00Z"
+      let request = try CockpitBoardStore.postRequest(
+        board: replacement.boardID, body: frozen.wire(device: "ipad-7c2e", by: "igor"), cockpit: cockpit)
+      let body = try XCTUnwrap(request.httpBody)
+      XCTAssertLessThan(body.count, 8_000_000)
+    }
+  }
+
+  @MainActor
   func testKeepStaysOnSourceWhenASaveCannotSettle() async throws {
     let (session, result, problem) = await keepDuringSave(status: 503)
     XCTAssertThrowsError(try result.get()) { error in
@@ -342,6 +376,23 @@ final class CockpitBoardStoreTests: XCTestCase {
     XCTAssertEqual(session.cache?.boardID, "b-1")
     XCTAssertEqual(session.cache?.setAside, [addStroke("s5")])
     XCTAssertEqual(session.cache?.queue, [])
+  }
+
+  @MainActor
+  func testHeldReplyDeliversAResponseSentBeforeTheRequest() async {
+    let reply = HeldBoardReply<Int>("late request")
+    let delivered = expectation(description: "early response delivered")
+    reply.send(200)
+    var value: Int?
+    let request = Task {
+      value = await reply.receive()
+      delivered.fulfill()
+    }
+
+    await fulfillment(of: [reply.requested, delivered], timeout: 5)
+    if value == nil { reply.send(500) }
+    await request.value
+    XCTAssertEqual(value, 200)
   }
 
   @MainActor
@@ -458,22 +509,31 @@ final class CockpitBoardStoreTests: XCTestCase {
 private final class HeldBoardReply<Value: Sendable> {
   let requested: XCTestExpectation
   private var waiter: CheckedContinuation<Value, Never>?
+  private var buffered: Value?
 
   init(_ description: String) {
     requested = XCTestExpectation(description: description)
   }
 
   func receive() async -> Value {
-    await withCheckedContinuation {
-      waiter = $0
+    await withCheckedContinuation { continuation in
+      if let buffered {
+        self.buffered = nil
+        continuation.resume(returning: buffered)
+      } else {
+        waiter = continuation
+      }
       requested.fulfill()
     }
   }
 
   func send(_ value: Value) {
-    let waiting = waiter
-    waiter = nil
-    waiting?.resume(returning: value)
+    if let waiter {
+      self.waiter = nil
+      waiter.resume(returning: value)
+    } else {
+      buffered = value
+    }
   }
 }
 
