@@ -65,6 +65,21 @@ final class BoardHandOffSendTests: XCTestCase {
     XCTAssertEqual(sent.status, 200)
   }
 
+  /// The result carries the message's status, not the upload's: a Cockpit that takes the picture and then fails the
+  /// message is away (5xx), and the board waits rather than filing at once.
+  func testAMessageThatFailsAfterAGoodUploadWaitsWithTheMessagesStatus() async throws {
+    let sent = try await BoardHandOffSend.deliver(
+      jpeg, cockpit: cockpit,
+      upload: { request, _ in self.answer(request, 200, #"{"ok": true, "ref": "2026-12-04/abc.jpg"}"#) },
+      message: { _ in
+        let request = URLRequest(url: URL(string: "https://cockpit.test/chat")!)
+        return self.answer(request, 503, #"{"ok": false, "error": "down"}"#)
+      })
+    XCTAssertEqual(sent.status, 503)
+    guard case .retry = sent.outcome else { return XCTFail("\(sent.outcome)") }
+    XCTAssertEqual(CockpitOutage.kind(status: try XCTUnwrap(sent.status)), .away)
+  }
+
   private actor Counter {
     var count = 0
     func add() { count += 1 }
