@@ -5945,6 +5945,64 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 - **When:** the wait runs out
 - **Then:** the watch says "Couldn't confirm your snooze", reads the ask again without resending, and shows it open with its options or no longer open
 
+### User Story 1799:
+
+- **Summary:** My daily habits at the bottom of the watch's Chats
+- **Status:** not built (bead context-grabber-m6fn)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
+- **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
+
+#### Use Case:
+- **As** Igor, with my watch on and the phone in a bag
+- **I want to** see at a glance which of my daily habits today already counts and how long since the others
+- **so that** I know what's left today without taking out the phone
+
+#### Acceptance Criteria:
+- **Scenario:** Scrolling to the bottom of Chats
+- **Given:** the phone in reach, with Gym checked today, Journal last written three days ago and two balloons today
+- **When:** I open Grabber on the watch and scroll past *Done*
+- **Then:** the last line shows Gym, Meditation, Journal, Balloons and Magic in the phone's order and drawings: Gym
+  green with ✓, Journal grey with *3d*, Balloons with 2, and the others as the phone shows them
+
+### User Story 2039:
+
+- **Summary:** A tap on the watch checks or counts a habit on the phone
+- **Status:** not built (bead context-grabber-m6fn)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
+- **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
+
+#### Use Case:
+- **As** Igor, just back from the gym with only my watch to hand
+- **I want to** tap a habit on my wrist to mark it
+- **so that** recording it takes a second, and the phone and the iPad agree
+
+#### Acceptance Criteria:
+- **Scenario:** Marking a habit from the wrist
+- **Given:** the phone in reach and Journal not yet written today
+- **When:** I tap Journal on the watch's habit line, then tap Balloons
+- **Then:** Journal turns green on the watch, the phone's strip shows Journal done and one more balloon, the iPad
+  follows as it does for a tap on the phone, and a second tap on Journal takes it back; a check the Gym Timer,
+  breathing or Health supplied stays, with a light tap on the wrist
+
+### User Story 2040:
+
+- **Summary:** With the phone out of reach, the habit line says so and a tap changes nothing
+- **Status:** not built (bead context-grabber-m6fn)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
+- **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
+
+#### Use Case:
+- **As** Igor, on a run with the phone at home
+- **I want** the watch to be honest about what it can't record
+- **so that** I never think a habit counts when the phone never got it
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping a habit with no phone
+- **Given:** the phone out of the watch's reach
+- **When:** I scroll to the habit line and tap Gym
+- **Then:** the line shows what it last read, greyed, with the line naming what it can't reach; the tap says it
+  couldn't send, Gym doesn't turn green, and nothing is sent later by itself
+
 ### User Story 2031:
 
 - **Summary:** A message I send never follows a redirect

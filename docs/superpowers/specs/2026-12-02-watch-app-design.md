@@ -41,6 +41,24 @@ no time since (Igor, 2026-12-06, bead context-grabber-1c0o: *"drop time since up
 shows its title, and unread threads are marked. Pull down from the top of Chats
 and release to refresh, even when the list is empty.
 
+**Today's habits (the bottom of Chats)** (Igor via Larry, 2026-12-06, bead context-grabber-m6fn: *"record and
+review daily habits fast, the same habits as the phone app, as a short line or a complication at the bottom of the
+scroll"*). The last thing on Chats, under *Done*, is one short line: the phone's daily strip, the same five habits in
+the same order and with the same drawings, Gym, Meditation, Journal, Balloons and Magic. Each reads as it does on
+the phone: a check is green with ✓ once today counts, and grey with the days since its last day (*3d*, or *–* before
+the first) until then; a counter shows today's number once it is above 0, and the days since its last day at 0.
+
+- A tap on a check marks today done, and another tap takes it back, as on the phone. A check that the Gym Timer,
+  breathing or Health supplied stays: a tap on it changes nothing and the wrist gets a light tap.
+- A tap on a counter adds one. Taking one off stays on the phone (its week), as do earlier days.
+- What a tap changes is the phone's strip: it shows on the phone at once, and on the iPad as the phone's strip
+  already syncs. The line shows the phone's answer, so it never says done when the phone didn't record it.
+- The line reads the phone's strip when Chats opens or refreshes, and after every tap. With the phone out of reach,
+  it shows what it last read, greyed, with the line naming what it can't reach (as in *Neither way*), and a tap
+  says it couldn't send instead of changing anything. Nothing is sent later by itself.
+- Every tap from the watch is in the phone's session log as the phone's own taps are, marked as coming from the
+  watch.
+
 **A thread.** Its last messages (about ten), oldest at the top and newest at the bottom, scrolled to the newest. Each
 says who wrote it, with no time since (bead context-grabber-1c0o). Long messages wrap, and very long ones are cut short with "…" and end with "… more on phone". Links
 show as text. The Cockpit's own lines, such as "moved" or a thread's opening line, are left out. Below them:
@@ -234,6 +252,9 @@ and to fall back to the iPhone when it isn't.
 - The *New chat* complication opens the new-chat input with no screen between.
 - The *Top decision* card shows the first waiting decision and its recommended option, never shows an old reading as
   current, says calmly when none wait, and opens that decision with no screen between.
+- The bottom of Chats shows the phone's five daily habits as the phone shows them; a tap there checks, unchecks or
+  counts on the phone, and the phone and the iPad show it; a check from the timer, breathing or Health can't be
+  unchecked from the wrist; with the phone out of reach a tap changes nothing and says so.
 - An ask answered on the watch is answered on the iPhone and in the Cockpit, and leaves both lists.
 - With neither way to the Cockpit, the watch shows its last list and the line naming what it can't reach. A reply made then shows "Couldn't send" with *Retry*, and an answer made then says it couldn't send.
 - With a direct endpoint set up, the watch works with the iPhone out of reach, and looks the same as through the iPhone.
@@ -251,4 +272,4 @@ and to fall back to the iPhone when it isn't.
 
 ## Stories
 
-[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749), [1755–1761](../../stories/02-larry.md#user-story-1755), [1775–1780](../../stories/02-larry.md#user-story-1775), [1791–1793](../../stories/02-larry.md#user-story-1791) and [2000–2002](../../stories/02-larry.md#user-story-2000), [2027–2030](../../stories/02-larry.md#user-story-2027), [2041–2043](../../stories/02-larry.md#user-story-2041) in *Feeding Larry*.
+[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749), [1755–1761](../../stories/02-larry.md#user-story-1755), [1775–1780](../../stories/02-larry.md#user-story-1775), [1791–1793](../../stories/02-larry.md#user-story-1791) and [2000–2002](../../stories/02-larry.md#user-story-2000), [2027–2030](../../stories/02-larry.md#user-story-2027), [2041–2043](../../stories/02-larry.md#user-story-2041), [1799](../../stories/02-larry.md#user-story-1799) and [2039–2040](../../stories/02-larry.md#user-story-2039) in *Feeding Larry*.
