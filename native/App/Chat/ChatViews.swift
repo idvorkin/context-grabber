@@ -761,7 +761,6 @@ private struct LinkChip: View {
   }
 }
 
-/// Stories 549-552: the thread's links under its title, folded or not as this thread was left.
 /// Story 1798: the thread's chips under its title, as its row shows them (story 1707's order, story 1710's full size);
 /// no line when it has none. A chip does nothing when tapped.
 private struct ThreadChipsLine: View {
@@ -783,6 +782,7 @@ private struct ThreadChipsLine: View {
   }
 }
 
+/// Stories 549-552: the thread's links under its title, folded or not as this thread was left.
 private struct ThreadLinksStrip: View {
   @ObservedObject var chat: ChatModel
   let thread: String

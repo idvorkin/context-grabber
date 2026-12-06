@@ -1466,7 +1466,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 838:
 
 - **Summary:** A chip names the machine that started or posts in a chat
-- **Status:** confirmed 2026-12-06 (Larry: option A): the machine chip is the Cockpit's (Cockpit story 360), which also gives it to a thread a machine started (`started_by_machine`, his change); rows show it (stories 1705, 1707) and the open chat's header shows it with story 1798
+- **Status:** native app only: implemented in [beeba2d7f](https://github.com/idvorkin/context-grabber/commit/beeba2d7f) (the header half; rows already showed the Cockpit's chip); verified by `ChatThreadHeaderChipsTests` (host) and on the simulator against the live Cockpit (thread igor2-88g.1711, a machine-started thread with no agent rows, shows the purple *MacBook Pro* chip under its title). Confirmed 2026-12-06 (Larry: option A): the machine chip is the Cockpit's (Cockpit story 360), which also gives it to a thread a machine started (`started_by_machine`, his change); rows show it (stories 1705, 1707) and the open chat's header shows it with story 1798
 - **Issues:** bead context-grabber-p5s4, bead context-grabber-l0g1
 - **Spec:** [Native chat — Which machine started a chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -4980,7 +4980,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 1798:
 
 - **Summary:** An open chat shows the chips its row shows
-- **Status:** native app only: implemented in [640fe411d](https://github.com/idvorkin/context-grabber/commit/640fe411d); verified by `ChatThreadHeaderChipsTests` (host, real thread answers from the live Cockpit: 2035 carries *MacBook Pro*, 2044 none; a later read without chips clears them; a 304 or failure keeps them; order kept, a malformed chip left out) and `ChatThreadHeaderChipsUITests` (simulator, fake Cockpit: the chips under the title in order, none on a chat without)
+- **Status:** native app only: implemented in [beeba2d7f](https://github.com/idvorkin/context-grabber/commit/beeba2d7f); verified by `ChatThreadHeaderChipsTests` (host, real thread answers from the live Cockpit: 2035 carries *MacBook Pro*, 2044 none; a later read without chips clears them; a 304 or failure keeps them; order kept, a malformed chip left out) and `ChatThreadHeaderChipsUITests` (simulator, fake Cockpit: the chips under the title in order, none on a chat without)
 - **Issues:** context-grabber-p5s4
 - **Spec:** [Native chat — A thread's chips in its header](../superpowers/specs/2026-10-25-native-chat-design.md)
 
