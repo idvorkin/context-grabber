@@ -167,12 +167,16 @@ public protocol CallAudio: AnyObject {
   func voiceProcessing() -> Bool?
   /// Story 1813: a reconnect tone, mixed quietly into the call's own audio.
   func playCue(_ cue: CallCue)
+  /// Bead context-grabber-el3k: whether the mic tap is delivering now, for a refused resume.
+  func micLiveness() -> CallMicLiveness
 }
 
 extension CallAudio {
   public func micStartupDeadline() -> MicStartupDeadline { MicStartupDeadline() }
   /// Story 1073: echo cancellation on the call's microphone; nil when the audio layer can't say.
   public func voiceProcessing() -> Bool? { nil }
+  /// An audio layer that can't say is never live, so a refusal starts its audio the usual way.
+  public func micLiveness() -> CallMicLiveness { .unknown }
 }
 
 public struct CallSessionDeps {
@@ -253,6 +257,9 @@ public final class CallSession {
   private var reconnect: (droppedAt: Double, tries: Int, timer: CallTimer?)?
   /// A fresh call started because the bridge refused to resume: it says so once it is live.
   private var freshAfterRefusal = false
+  /// Bead context-grabber-el3k: that fresh call kept the old call's running audio (its mic tap was live), so it
+  /// neither prepares audio nor counts a buffer captured before it was live.
+  private var audioKeptAfterRefusal = false
 
   private var framesSent = 0
   /// Stories 1082 and 1083: how the mic sounded, per five seconds in `call_stats` and for the call at its ending.
@@ -344,7 +351,9 @@ public final class CallSession {
     start(backend, voice: voice, stt: stt, afterRefusal: false)
   }
 
-  private func start(_ backend: CallBackend, voice: CallVoice, stt: CallSTT, afterRefusal: Bool) {
+  private func start(
+    _ backend: CallBackend, voice: CallVoice, stt: CallSTT, afterRefusal: Bool, audioKept: Bool = false
+  ) {
     if snapshot.isActive {
       log("call_ignored", ["action": "start", "backend": backend.rawValue, "state": snapshot.state.rawValue])
       return
@@ -354,6 +363,7 @@ public final class CallSession {
     redialStart = false
     resetForCall(backend: backend, voice: voice, stt: stt, redial: redial)
     freshAfterRefusal = afterRefusal
+    audioKeptAfterRefusal = afterRefusal && audioKept
     let fields = deps.callSettings().fields(for: backend, voice: voice)
     let sttField = stt.frameField(for: backend)
     log(
@@ -364,7 +374,7 @@ public final class CallSession {
       ])
     emit()
     guard snapshot.state == .connecting else { return }
-    if afterRefusal, snapshot.held {
+    if afterRefusal, snapshot.held || audioKeptAfterRefusal {
       connect(backend: backend, frame: (fields.voice, fields.model, sttField))
       return
     }
@@ -714,6 +724,9 @@ public final class CallSession {
   private func onReady(outRate: Double, backend: String, session: String) {
     let afterRefusal = freshAfterRefusal
     freshAfterRefusal = false
+    // The kept tap was delivering all along: only what it captures from here belongs to the fresh conversation.
+    if audioKeptAfterRefusal { micCaptureAfter = deps.audio.micCaptureTime }
+    audioKeptAfterRefusal = false
     log("call_ready", ["out_rate": outRate, "backend": backend, "session": session])
     self.outRate = outRate
     update {
@@ -1394,9 +1407,32 @@ public final class CallSession {
     guard let backend = snapshot.backend else { return finish(CallProtocol.connectionLost, badly: true) }
     let voice = snapshot.voice
     let stt = snapshot.stt
+    // Bead context-grabber-el3k: with the app not in front, a working tap keeps the running audio, which iOS could
+    // refuse to start again (#582). In front, a held call, or a tap that isn't delivering starts its audio the usual,
+    // proven way (Larry for Igor, 2026-12-06: the kept path waits on a phone log before it takes foreground refusals
+    // too). The log says which and why.
+    let liveness = deps.audio.micLiveness()
+    let appState = deps.appState()
+    let why: String
+    if snapshot.held {
+      why = "held"
+    } else if !CallHold.holds(appState: appState) {
+      why = "app in front"
+    } else {
+      why = liveness.why
+    }
+    let keepAudio = why == "live"
+    var fields = liveness.fields
+    fields["action"] = "refusal_audio"
+    fields["kept"] = keepAudio
+    fields["mic"] = liveness.why
+    fields["why"] = why
+    fields["held"] = snapshot.held
+    fields["app_state"] = appState
+    log("call_resume", fields)
     log("call_resume", ["action": "fresh"])
-    finish(CallProtocol.connectionLost, badly: true, redialing: true, keepHold: snapshot.held)
-    start(backend, voice: voice, stt: stt, afterRefusal: true)
+    finish(CallProtocol.connectionLost, badly: true, redialing: true, keepHold: snapshot.held, keepAudio: keepAudio)
+    start(backend, voice: voice, stt: stt, afterRefusal: true, audioKept: keepAudio)
   }
 
   private func addResumeNote(_ text: String) {
@@ -1417,7 +1453,10 @@ public final class CallSession {
     socket.close()
   }
 
-  private func finish(_ reason: String, badly: Bool, redialing: Bool = false, keepHold: Bool = false) {
+  /// `keepAudio`: a refused resume's fresh call takes over the running audio (bead context-grabber-el3k).
+  private func finish(
+    _ reason: String, badly: Bool, redialing: Bool = false, keepHold: Bool = false, keepAudio: Bool = false
+  ) {
     guard snapshot.isActive else { return }
     reconnect?.timer?.cancel()
     closeLarryRow()
@@ -1453,8 +1492,10 @@ public final class CallSession {
       $0.redialing = redialing
       $0.reconnecting = false
     }
-    audioPrepared = false
-    deps.audio.stop()
+    if !keepAudio {
+      audioPrepared = false
+      deps.audio.stop()
+    }
     onLevel?(0)
   }
 

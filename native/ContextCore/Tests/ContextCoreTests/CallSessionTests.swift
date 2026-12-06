@@ -152,6 +152,9 @@ final class FakeAudio: CallAudio {
   func flush() { flushes += 1 }
   func stop() { stops += 1 }
   func stats() -> PlaybackStats? { statsValue }
+  /// Bead context-grabber-el3k: what the tap looks like when a resume is refused; never live unless a test says so.
+  var liveness = CallMicLiveness.unknown
+  func micLiveness() -> CallMicLiveness { liveness }
   /// Story 1813: the reconnect tones played, in order.
   var cues: [CallCue] = []
   func playCue(_ cue: CallCue) { cues.append(cue) }

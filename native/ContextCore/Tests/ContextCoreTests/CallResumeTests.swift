@@ -602,6 +602,8 @@ final class CallResumeTests: XCTestCase {
       let t = CallHarness()
       t.appState = "background"
       t.audio.startMicError = Boom("microphone unavailable while locked")
+      // A held call takes the usual stop and prepare even with the engine's tap reading live (el3k).
+      t.audio.liveness = CallMicLiveness(engineRunning: true, interrupted: false, lastBufferAgeMs: 0)
       goLiveResumable(t, withMic: false)
       let heldSince = t.session.snapshot.heldSince
       XCTAssertNotNil(heldSince)
@@ -682,6 +684,112 @@ final class CallResumeTests: XCTestCase {
     t.audio.onBuffer?([Float](repeating: 0.3, count: 480), 48000, nil)
     t.audio.mic(value: 0.3)
     XCTAssertEqual(fresh.binaries.count, 2)
+  }
+
+  // MARK: a refusal keeps a live tap's audio (bead context-grabber-el3k)
+
+  private func refuse(_ t: CallHarness, liveness: CallMicLiveness, appState: String = "background") -> FakeSocket {
+    goLiveResumable(t)
+    t.appState = appState  // the phone locked during the call
+    let second = t.nextSocket()
+    t.socket.drop()
+    second.open()
+    t.audio.liveness = liveness
+    t.audio.calls.removeAll()
+    let fresh = t.nextSocket()
+    second.say(["type": "error", "code": "resume_failed", "message": "no such session"])
+    return fresh
+  }
+
+  private func freshReady(_ fresh: FakeSocket) {
+    fresh.open()
+    fresh.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s2"])
+  }
+
+  func testARefusalWithALiveTapKeepsTheRunningAudioForTheFreshCall() {
+    let t = CallHarness()
+    let fresh = refuse(t, liveness: CallMicLiveness(engineRunning: true, interrupted: false, lastBufferAgeMs: 100))
+    XCTAssertEqual(t.audio.stops, 0, "the running audio is not stopped")
+    XCTAssertFalse(t.audio.calls.contains("prepare"), "nor started again, which a locked phone can refuse")
+    XCTAssertEqual(t.connects.count, 3, "the fresh call dials at once")
+    let refusal = t.events.last { $0.0 == "call_resume" && $0.1["action"] as? String == "refusal_audio" }?.1
+    XCTAssertEqual(refusal?["kept"] as? Bool, true)
+    XCTAssertEqual(refusal?["why"] as? String, "live")
+    XCTAssertEqual(refusal?["last_buffer_ms"] as? Double, 100)
+    let opened = t.audio.openedAt.count
+    freshReady(fresh)
+    XCTAssertEqual(t.audio.openedAt.count, opened + 1, "playback opens the ordinary way")
+    XCTAssertEqual(t.audio.calls, ["startMic"], "and the mic too")
+    // The kept tap kept capturing: a buffer from before ready that reaches the fresh call's listener late is not sent.
+    t.audio.onBuffer?([Float](repeating: 0.3, count: 480), 48000, t.audio.micCaptureTime)
+    XCTAssertEqual(fresh.binaries.count, 0)
+    t.audio.mic(value: 0.3)
+    XCTAssertEqual(fresh.binaries.count, 1, "audio captured once the fresh call is live is sent")
+    XCTAssertEqual(t.audio.cues, [.reconnecting, .back])
+    XCTAssertTrue(t.texts.contains("note:Reconnected as a new call"))
+    t.session.stop()
+    XCTAssertEqual(t.audio.stops, 1, "hanging up the fresh call stops the audio")
+  }
+
+  func testARefusalWithADeadTapStartsTheFreshCallsAudioTheUsualWay() {
+    for (liveness, why) in [
+      (CallMicLiveness(engineRunning: true, interrupted: false, lastBufferAgeMs: 5_000), "last buffer too old"),
+      (CallMicLiveness(engineRunning: true, interrupted: false, lastBufferAgeMs: nil), "no buffer"),
+      (CallMicLiveness(engineRunning: true, interrupted: true, lastBufferAgeMs: 100), "interrupted"),
+      (CallMicLiveness(engineRunning: false, interrupted: false, lastBufferAgeMs: 100), "engine stopped"),
+    ] {
+      let t = CallHarness()
+      let fresh = refuse(t, liveness: liveness)
+      XCTAssertEqual(t.audio.stops, 1, why)
+      XCTAssertEqual(t.audio.calls, ["prepare"], why)
+      let refusal = t.events.last { $0.0 == "call_resume" && $0.1["action"] as? String == "refusal_audio" }?.1
+      XCTAssertEqual(refusal?["kept"] as? Bool, false, why)
+      XCTAssertEqual(refusal?["why"] as? String, why)
+      freshReady(fresh)
+      t.audio.mic(value: 0.3)
+      XCTAssertEqual(fresh.binaries.count, 1, why)
+    }
+  }
+
+  func testARefusalWithTheAppInFrontStartsTheFreshCallsAudioTheUsualWay() {
+    let t = CallHarness()
+    let fresh = refuse(
+      t, liveness: CallMicLiveness(engineRunning: true, interrupted: false, lastBufferAgeMs: 100), appState: "active")
+    XCTAssertEqual(t.audio.stops, 1)
+    XCTAssertEqual(t.audio.calls, ["prepare"])
+    let refusal = t.events.last { $0.0 == "call_resume" && $0.1["action"] as? String == "refusal_audio" }?.1
+    XCTAssertEqual(refusal?["kept"] as? Bool, false)
+    XCTAssertEqual(refusal?["why"] as? String, "app in front")
+    XCTAssertEqual(refusal?["mic"] as? String, "live")
+    XCTAssertEqual(refusal?["app_state"] as? String, "active")
+    freshReady(fresh)
+    t.audio.mic(value: 0.3)
+    XCTAssertEqual(fresh.binaries.count, 1)
+  }
+
+  func testAKeptFreshCallThatNeverGoesLiveStopsTheAudio() {
+    let t = CallHarness()
+    let fresh = refuse(t, liveness: CallMicLiveness(engineRunning: true, interrupted: false, lastBufferAgeMs: 0))
+    XCTAssertEqual(t.audio.stops, 0)
+    fresh.open()
+    fresh.drop()
+    XCTAssertEqual(t.session.snapshot.state, .ended)
+    XCTAssertEqual(t.audio.stops, 1)
+  }
+
+  func testAnOrdinaryCallStillPreparesAndStopsItsAudio() {
+    let t = CallHarness()
+    t.audio.liveness = CallMicLiveness(engineRunning: true, interrupted: false, lastBufferAgeMs: 0)
+    goLiveResumable(t)
+    XCTAssertEqual(t.audio.calls.first, "prepare")
+    t.session.stop()
+    XCTAssertEqual(t.audio.stops, 1)
+  }
+
+  func testMicLivenessSaysWhy() {
+    XCTAssertTrue(CallMicLiveness(engineRunning: true, interrupted: false, lastBufferAgeMs: 2_000).live)
+    XCTAssertFalse(CallMicLiveness(engineRunning: true, interrupted: false, lastBufferAgeMs: 2_001).live)
+    XCTAssertEqual(CallMicLiveness.unknown.why, "engine stopped")
   }
 
   func testARefusedResumeStartsAFreshCallAndSaysSo() {

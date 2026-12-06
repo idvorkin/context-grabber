@@ -151,6 +151,13 @@ Read `call_playback` and `call_out_level` against the bridge's `speaker.wav` for
   `try_failed` records a dial error, and `try_lost` records a retry socket closing. `gave_up` records how many
   tries went out by the 90-second deadline. A successful `resumed` records the gap, tries and
   `last_reply_complete` (true, false or `unknown`). `refused` names the reason and `fresh` marks the new call.
+  Between them, `refusal_audio` says whether the fresh call kept the running audio (`kept: true`) or stopped it
+  and prepared it again (bead context-grabber-el3k), and why: `why` is `live` (kept), `held`, `app in front` (the
+  app was active: the usual path, by choice until a phone log shows the kept path working), or what the mic tap
+  was: `engine stopped`, `interrupted`, `no buffer` or `last buffer too old`. `mic` is the tap's own verdict
+  whatever the path, with `engine_running`, `interrupted`, `last_buffer_ms` (the age of the tap's last buffer, -1
+  for none; live is 2000 ms or less), `held` and `app_state`. A locked
+  phone's refusal that never reaches `call_ready` after `kept: false` is iOS refusing to start the audio again.
   The `call_sent` event for `resume` names the session. The token stays out of the log.
 - `call_socket` with `action: redirect_refused` records the HTTP status at the handshake. The redirect destination stays out of the log.
 - `call_caption` with `who: note` records the displayed *Larry was cut off* or *Reconnected as a new call* line.
