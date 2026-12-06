@@ -933,11 +933,13 @@ When it's on, a call with Larry is a call to the iPhone itself:
   do.
 - **A phone call arriving** rings as usual. Answering it puts Larry on hold: the microphone stops sending and Larry's
   audio stops, the call screen says *On hold*, and the call carries on when the phone call ends. Declining it changes
-  nothing. To the bridge a hold is a muted microphone, and it pauses its two-minute idle clock while the mic is muted,
+  nothing. To the bridge a hold is a muted microphone marked as a hold (`hold` in the mic frame, so it can tell a hold
+  from Igor muting), and it pauses its two-minute idle clock while the mic is muted,
   so a hold never ends the call *idle 2 min*. A hold longer than **15 minutes** ends the call with Larry *on hold 15
   min* (Larry for Igor, 2026-12-04: the voice vendor bills while it's held, and a phone call that long means Igor has
   moved on). iOS may put Grabber to sleep during the phone call; then the call ends when the hold lifts or Grabber
-  next opens, not at the fifteenth minute exactly (a cap on the bridge is bead `context-grabber-t3sl`). A redial on its
+  next opens, not at the fifteenth minute exactly. The bridge ends a hold past fifteen minutes too (Cockpit bead
+  `cockpit-166i`); the app shows that ending the same way, *on hold 15 min*, with no reconnect and no tones. A redial on its
   own (a network change, a microphone that never started) keeps the hold and its fifteen minutes. Nothing the phone call
   does to the microphone counts as a broken microphone, and no reconnect tone plays over it. A phone call that takes
   the network with it is covered by the reconnect above.

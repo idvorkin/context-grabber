@@ -557,8 +557,15 @@ public final class CallSession {
       }
     }
     if snapshot.state == .live, reconnect == nil {
-      send(CallProtocol.micFrame(muted: bridgeMuted), frame: "mic", ["muted": bridgeMuted, "hold": held])
+      sendMic()
     }
+  }
+
+  /// The mic as the bridge should know it: muted by Igor or on hold, and whether it's a hold (stories 1816, 1819).
+  private func sendMic() {
+    send(
+      CallProtocol.micFrame(muted: bridgeMuted, hold: snapshot.onHold), frame: "mic",
+      ["muted": bridgeMuted, "hold": snapshot.onHold])
   }
 
   /// Story 1819: the cap's timer, for what's left of the 15 minutes from when the hold began.
@@ -591,7 +598,7 @@ public final class CallSession {
     update { $0.muted = muted }
     // On hold the bridge stays muted whatever Igor's own mute says (story 1816).
     if snapshot.state == .live, reconnect == nil {
-      send(CallProtocol.micFrame(muted: bridgeMuted), frame: "mic", ["muted": bridgeMuted])
+      sendMic()
     }
   }
 
@@ -817,7 +824,7 @@ public final class CallSession {
     send(CallProtocol.sttStartFrame(), frame: "stt_start")
     // A hold answered before Larry did is told at once, so the bridge's idle clock waits (story 1816). A mute carried
     // from the last call is not announced, as before: the phone simply sends nothing.
-    if snapshot.onHold { send(CallProtocol.micFrame(muted: true), frame: "mic", ["muted": true, "hold": true]) }
+    if snapshot.onHold { sendMic() }
     if snapshot.onHold {
       // Story 1816: answered a phone call before Larry did: the mic opens when the hold lifts.
       micWaitsForHold = true
@@ -1490,7 +1497,7 @@ public final class CallSession {
     update { $0.reconnecting = false }
     if !snapshot.onHold { deps.audio.playCue(.back) }
     send(CallProtocol.sttStartFrame(), frame: "stt_start")
-    send(CallProtocol.micFrame(muted: bridgeMuted), frame: "mic", ["muted": bridgeMuted, "hold": snapshot.onHold])
+    sendMic()
     if let location, location != sentLocation { setLocation(location) }
     if let meta = deps.meta() {
       routeChanged(meta.route, audio: meta.audio, reason: "resume")

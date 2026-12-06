@@ -210,4 +210,75 @@ final class CallHoldForPhoneTests: XCTestCase {
     t.session.appBecameActive()
     XCTAssertEqual(t.session.snapshot.endedReason, CallProtocol.heldTooLong)
   }
+
+  // MARK: the hold on the wire (Larry, 2026-12-06, cockpit-166i)
+
+  /// The mic frames exactly as the bridge reads them.
+  private func micFrames(_ s: FakeSocket) -> [String] {
+    s.texts.filter { $0.contains(#""type":"mic""#) }
+  }
+
+  func testEveryMicFrameSaysWhetherItsAHold() {
+    let t = CallHarness()
+    healthy(t)
+    t.session.setOnHold(true)
+    t.session.setMuted(false)  // unmuting during the hold: still a hold to the bridge
+    t.session.setMuted(true)
+    t.session.setOnHold(false)  // back, muted as Igor left it
+    t.session.setMuted(false)  // an ordinary unmute
+    XCTAssertEqual(
+      micFrames(t.socket),
+      [
+        #"{"hold":true,"muted":true,"type":"mic"}"#,
+        #"{"hold":true,"muted":true,"type":"mic"}"#,
+        #"{"hold":false,"muted":true,"type":"mic"}"#,
+        #"{"hold":false,"muted":false,"type":"mic"}"#,
+      ])
+  }
+
+  func testAHoldAtReadyAndAtAResumeIsSentAsAHold() {
+    let t = CallHarness()
+    t.session.start(.gemini, voice: .tony)
+    t.socket.open()
+    t.session.setOnHold(true)
+    t.socket.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s1", "resume_token": "k"])
+    XCTAssertEqual(micFrames(t.socket), [#"{"hold":true,"muted":true,"type":"mic"}"#], "at ready")
+    let second = t.nextSocket()
+    t.socket.drop()
+    second.open()
+    second.say([
+      "type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s1", "resumed": true,
+      "last_reply_complete": true, "transport": "websocket",
+    ])
+    XCTAssertEqual(micFrames(second), [#"{"hold":true,"muted":true,"type":"mic"}"#], "at the resume")
+  }
+
+  // MARK: the bridge's own 15-minute end (cockpit-166i)
+
+  func testTheBridgesHoldCapEndsTheCallAsTheAppsOwnWould() {
+    let t = CallHarness()
+    t.session.start(.gemini, voice: .tony)
+    t.socket.open()
+    t.socket.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s1", "resume_token": "k"])
+    t.session.setOnHold(true)
+    t.socket.say(["type": "closed", "reason": "hold_cap"])
+    XCTAssertEqual(t.session.snapshot.state, .ended)
+    XCTAssertEqual(CallProtocol.endingText(t.session.snapshot.endedReason), "on hold 15 min")
+    XCTAssertFalse(t.session.snapshot.endedBadly)
+    XCTAssertTrue(t.audio.cues.isEmpty, "no reconnect tones")
+  }
+
+  func testAHoldCapErrorThenACloseIsAnEndingNotADrop() {
+    let t = CallHarness()
+    t.session.start(.gemini, voice: .tony)
+    t.socket.open()
+    t.socket.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s1", "resume_token": "k"])
+    t.session.setOnHold(true)
+    let connects = t.connects.count
+    t.socket.say(["type": "error", "code": "hold_cap", "message": "held past 15 minutes"])
+    t.socket.drop()
+    XCTAssertEqual(CallProtocol.endingText(t.session.snapshot.endedReason), "on hold 15 min")
+    XCTAssertEqual(t.connects.count, connects, "no reconnect")
+    XCTAssertTrue(t.audio.cues.isEmpty)
+  }
 }
