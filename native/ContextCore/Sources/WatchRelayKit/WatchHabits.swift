@@ -49,3 +49,25 @@ public struct WatchHabits: Codable, Equatable, Sendable {
     self.habits = habits
   }
 }
+
+extension WatchHabits {
+  /// The phone's strip as the watch shows it (story 1799), from plain values so it is host-tested. `items`: each habit
+  /// in the strip's order and whether it counts; `values`: today's value per item; `daysSince`: each item's days since
+  /// its last day; `fixed`: the checks the Gym Timer, breathing or Health supplied today. A check is 1 when today counts
+  /// by any source, as the phone's strip draws it.
+  public init(
+    day: String, items: [(name: String, isCounter: Bool)], values: [String: Int], daysSince: [String: Int],
+    fixed: Set<String>
+  ) {
+    self.init(
+      day: day,
+      habits: items.map { item in
+        let since = daysSince[item.name]
+        let value =
+          item.isCounter ? max(0, values[item.name] ?? 0) : ((values[item.name] ?? 0) > 0 || since == 0 ? 1 : 0)
+        return WatchHabit(
+          item: item.name, isCounter: item.isCounter, value: value, daysSince: since,
+          fixed: !item.isCounter && fixed.contains(item.name))
+      })
+  }
+}

@@ -16,6 +16,8 @@
     let chat: ChatModel
     /// The daily strip the watch's habit line reads and taps (stories 1799, 2039).
     private let strip: DailyStripModel?
+    /// The daily strip the watch's habit line reads and taps (stories 1799, 2039; WatchBridge+Habits.swift).
+    let strip: DailyStripModel?
     private let log: SessionLog
     private let database: AppDatabase
     private var activationFailed = false
@@ -137,27 +139,10 @@
       case .snooze(let id, let preset):
         return await snooze(id, preset: preset, by: deadline)
       case .habits:
-        return habits()
-      case .habit(let name):
-        guard let item = DailyItem(rawValue: name) else { return Answer(reply: .failed(reason: "Unknown habit")) }
-        strip?.change(item, from: "watch")
-        return habits()
+        return Answer(reply: habitsReply(tap: nil))
+      case .habit(let item):
+        return Answer(reply: habitsReply(tap: item))
       }
-    }
-
-    /// The phone's strip as the watch's habit line shows it (stories 1799, 2039).
-    private func habits() -> Answer {
-      guard let strip else { return Answer(reply: .failed(reason: "No daily strip on this phone")) }
-      strip.refresh()
-      let habits = DailyItem.allCases.map { item in
-        WatchHabit(
-          item: item.rawValue, isCounter: item.isCounter,
-          value: item == .gym
-            ? (strip.gymToday ? 1 : 0)
-            : item == .meditation ? (strip.meditationToday ? 1 : 0) : strip.value(item),
-          daysSince: strip.daysSince[item], fixed: strip.isFixed(item))
-      }
-      return Answer(reply: .habits(WatchHabits(day: strip.today, habits: habits)))
     }
 
     /// The open asks read afresh; nil when they were, else the answer that says why not. A read cancelled, or

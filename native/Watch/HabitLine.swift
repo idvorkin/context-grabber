@@ -3,7 +3,6 @@
 //  strip's tap (so the iPad follows through the phone's iCloud sync); the line draws only what the phone answered.
 
 import SwiftUI
-import WatchKit
 import WatchRelayKit
 
 /// What the habit line shows: the phone's last answer, whether it is today's fresh read, and why not.
@@ -81,7 +80,7 @@ struct HabitGlyph: View {
 
   var body: some View {
     switch item {
-    case "gym": WatchKettlebell(size: 15)
+    case "gym": KettlebellIcon(size: 15)
     case "meditation": Image(systemName: "figure.mind.and.body").font(.system(size: 14))
     case "journal": Image("strip-quill").renderingMode(.template).resizable().scaledToFit().frame(width: 17)
     case "balloons": Image("strip-poodle").renderingMode(.template).resizable().scaledToFit().frame(width: 17)
@@ -90,65 +89,28 @@ struct HabitGlyph: View {
   }
 }
 
-/// The phone strip's kettlebell (no kettlebell in SF Symbols): a bell under a handle, in the current colour.
-/// ponytail: a copy of the phone's KettlebellIcon; one shared drawing once the prototype is approved.
-struct WatchKettlebell: View {
-  let size: CGFloat
-
-  var body: some View {
-    ZStack(alignment: .top) {
-      RoundedRectangle(cornerRadius: size * 0.2, style: .continuous)
-        .stroke(lineWidth: size * 0.14)
-        .frame(width: size * 0.56, height: size * 0.46)
-        .offset(y: size * 0.05)
-      Circle()
-        .frame(width: size * 0.78, height: size * 0.78)
-        .offset(y: size * 0.22)
-    }
-    .frame(width: size, height: size, alignment: .top)
-    .accessibilityHidden(true)
-  }
-}
-
-extension PhoneLink {
-  /// Reads the phone's strip (story 1799). Phone-only: a direct Cockpit endpoint has no strip.
-  func loadHabits() async {
-    let routed = await send(.habits)
-    land(routed, tapped: nil)
-  }
-
-  /// One tap on a habit (story 2039). Out of reach, nothing changes and nothing is sent later (story 2040).
-  func tapHabit(_ habit: WatchHabit) async {
-    let routed = await send(.habit(item: habit.item))
-    land(routed, tapped: habit)
-  }
-
-  private func land(_ routed: WatchRouted, tapped: WatchHabit?) {
-    var state = habits
-    switch routed.reply {
-    case .habits(let fresh):
-      state = WatchHabitsState(habits: fresh, fresh: true, problem: nil)
-      // A check the timer, breathing or Health supplied stays: the tap changed nothing, and the wrist says so.
-      if let tapped, fresh.habits.first(where: { $0.item == tapped.item })?.fixed == true {
-        WKInterfaceDevice.current().play(.failure)
-      } else if tapped != nil {
-        WKInterfaceDevice.current().play(.click)
-      }
-      saveHabits(state)
-    case .failed(let reason):
-      state.problem = reason
-    case .unavailable:
-      state.fresh = false
-      state.problem = (routed.line ?? "Can't reach your iPhone") + (tapped == nil ? "" : " — not sent")
-      if tapped != nil { WKInterfaceDevice.current().play(.failure) }
-    default:
-      state.problem = "The iPhone answered the wrong question"
-    }
-    habits = state
-  }
-}
-
 #if DEBUG
+  extension WatchPreviewFixtures {
+    /// Gym from the timer today, Journal three days ago, two balloons, Magic never (stories 1799, 2039).
+    static let habits = WatchHabits(
+      day: "2026-12-06",
+      habits: [
+        WatchHabit(item: "gym", isCounter: false, value: 1, daysSince: 0, fixed: true),
+        WatchHabit(item: "meditation", isCounter: false, value: 0, daysSince: 1, fixed: false),
+        WatchHabit(item: "journal", isCounter: false, value: 0, daysSince: 3, fixed: false),
+        WatchHabit(item: "balloons", isCounter: true, value: 2, daysSince: 0, fixed: false),
+        WatchHabit(item: "magic", isCounter: true, value: 0, daysSince: nil, fixed: false),
+      ])
+  }
+
+  #Preview("Today's habits") {
+    NavigationStack {
+      ThreadsView(
+        threads: WatchPreviewFixtures.threads, problem: nil, updatedAt: Date(), loading: false, refresh: {},
+        habits: WatchHabitsState(habits: WatchPreviewFixtures.habits, fresh: true))
+    }
+  }
+
   /// Launch hook `GRABBER_WATCH_HABITS=1` (or `away`): Chats with the habit line from fixtures, for a simulator
   /// screenshot. The watch simulator has no paired iPhone (bead context-grabber-16dt), so a tap here changes the
   /// fixture the way the phone would answer: a check flips, a counter adds one, a timer's check stays.
