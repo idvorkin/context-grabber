@@ -23,6 +23,10 @@ final class CockpitBoardModel: ObservableObject {
   private var cache: BoardStoreCache?
   private var syncing = false
   private var again = false
+  /// Those waiting for the pass that is out to come home (*Keep my ink*, bead qff6).
+  private var passWaiters: [CheckedContinuation<Void, Never>] = []
+  /// A *Keep my ink* on its way: a second tap makes no second board.
+  private var keeping = false
   /// The device's own changes made while a pass is out, put back on the copy the pass brings home.
   private var madeDuringPass: [(inout BoardStoreCache) -> Void] = []
   private var loggedError: String?
@@ -114,7 +118,12 @@ final class CockpitBoardModel: ObservableObject {
       return
     }
     syncing = true
-    defer { syncing = false }
+    defer {
+      syncing = false
+      let waiting = passWaiters
+      passWaiters = []
+      for waiter in waiting { waiter.resume() }
+    }
     repeat {
       again = false
       await pass()
@@ -166,13 +175,21 @@ final class CockpitBoardModel: ObservableObject {
     show()
   }
 
+  /// Until no pass is out, so what one sets aside is on the live copy before anything reads it (bead qff6).
+  private func passesHome() async {
+    while syncing { await withCheckedContinuation { passWaiters.append($0) } }
+  }
+
   /// *Keep my ink as a new board*: a new Cockpit board named for this one plus *(kept ink)*, with the set-aside ink.
+  /// Bead qff6: the ink is taken after the board is made and any pass then out has come home, in one step on the live
+  /// copy, so ink refused during the await goes onto the new board instead of being cleared with no note.
   func keepInk() async {
-    guard var cache, let target = writes else { return }
+    guard !keeping, let cache, let target = writes else { return }
     let board = boardID
     let newID = "b-" + UUID().uuidString.lowercased()
-    guard let kept = cache.keptInk(newID: newID) else { return }
-    var create = kept.create
+    guard var create = cache.keptInkBoard(newID: newID) else { return }
+    keeping = true
+    defer { keeping = false }
     create["device"] = .string(device)
     do {
       let (_, response) = try await CockpitHTTP.data(
@@ -186,13 +203,15 @@ final class CockpitBoardModel: ObservableObject {
       fail("the new board wasn't made (\(error.localizedDescription))", operation: "keep_ink")
       return
     }
-    guard board == boardID else { return }
-    edit { $0.dismissSetAside() }
+    await passesHome()
+    guard board == boardID, var live = self.cache else { return }
+    let kept = live.takeSetAside()
+    edit { $0.forgetSetAside(kept.taken) }
     persist()
     let newName = create["name"]?.string ?? "Board (kept ink)"
     var fresh = CockpitBoardEdit.emptyBoard(id: newID, name: newName)
-    fresh.enqueue(kept.ops)
-    log.event("board_store", ["action": "kept_ink", "board": boardID, "new_board": newID, "ops": kept.ops.count])
+    fresh.enqueue(kept.ink)
+    log.event("board_store", ["action": "kept_ink", "board": boardID, "new_board": newID, "ops": kept.ink.count])
     boardID = newID
     name = newName
     self.cache = fresh
@@ -203,8 +222,10 @@ final class CockpitBoardModel: ObservableObject {
     await sync()
   }
 
+  /// Lets go of the ink the note offered; ink a pass that is out sets aside after stays offered (bead qff6).
   func letInkGo() {
-    edit { $0.dismissSetAside() }
+    guard let gone = cache?.setAside else { return }
+    edit { $0.forgetSetAside(gone) }
     persist()
     log.event("board_store", ["action": "let_ink_go", "board": boardID])
     show()

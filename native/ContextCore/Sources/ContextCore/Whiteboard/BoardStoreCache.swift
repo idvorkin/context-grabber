@@ -224,20 +224,32 @@ public struct BoardStoreCache: Equatable, Sendable, Codable {
 
   // MARK: Deleted boards
 
-  /// *Keep my ink as a new board*: `POST /boards`'s body and the set-aside ink as its first batch, at base 0.
-  public mutating func keptInk(newID: String) -> (create: BoardStoreJSON, ops: [BoardStoreJSON])? {
-    let ink = setAside.filter { Self.adding.contains($0["op"]?.string ?? "") }
-    guard !ink.isEmpty else { return nil }
+  /// *Keep my ink as a new board*: `POST /boards`'s body, named for this board plus *(kept ink)*; nil with no ink set
+  /// aside. It takes nothing: the ink is taken once the new board exists (`takeSetAside`).
+  public func keptInkBoard(newID: String) -> BoardStoreJSON? {
+    guard setAside.contains(where: { Self.adding.contains($0["op"]?.string ?? "") }) else { return nil }
     let board = things[BoardStoreClash.boardID]?.body
     var create: BoardStoreJSON = [
       "id": .string(newID), "name": .string((board?["name"]?.string ?? "Board") + " (kept ink)"),
     ]
     if let paper = board?["paper"] { create["paper"] = paper }
-    setAside = []
-    return (create, ink)
+    return create
   }
 
-  public mutating func dismissSetAside() { setAside = [] }
+  /// Bead qff6: everything set aside now, taken off in one step, and the ink among it as the new board's first batch at
+  /// base 0. `taken` is what another copy of this board (a pass's) forgets, so ink set aside after is never dropped.
+  public mutating func takeSetAside() -> (ink: [BoardStoreJSON], taken: [BoardStoreJSON]) {
+    let taken = setAside
+    forgetSetAside(taken)
+    return (taken.filter { Self.adding.contains($0["op"]?.string ?? "") }, taken)
+  }
+
+  /// Takes `gone` off the set-aside, one for one; anything set aside since stays offered (*Let it go*, bead qff6).
+  public mutating func forgetSetAside(_ gone: [BoardStoreJSON]) {
+    for op in gone {
+      if let at = setAside.firstIndex(of: op) { setAside.remove(at: at) }
+    }
+  }
 
   // MARK: What the device shows
 
