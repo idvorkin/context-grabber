@@ -4215,7 +4215,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1717:
 
 - **Summary:** Grabber on the Apple Watch opens on the chats
-- **Status:** built in 6f985495d and 532b1eb8f, its icon in 735e1b13c; the Chats screen verified on the watchOS simulator; the icon verified in the watchOS simulator build's bundle (CFBundleIcons names AppIcon, with the 1024 rendition), its look on the app grid and app list needs Igor's wrist; the full live and Done lists from the iPhone need a paired check (bead context-grabber-16dt) and Igor's wrist; rows without their time since in c91a83f55 (bead context-grabber-1c0o), the app built and launched on the watchOS simulator (a headless watch simulator can't scroll to show a whole row), the rows' look needs Igor's wrist
+- **Status:** built in 6f985495d and 532b1eb8f, its icon in 735e1b13c; the Chats screen verified on the watchOS simulator; the icon verified in the watchOS simulator build's bundle (CFBundleIcons names AppIcon, with the 1024 rendition), its look on the app grid and app list needs Igor's wrist; the full live and Done lists from the iPhone need a paired check (bead context-grabber-16dt) and Igor's wrist; rows without their time since in 3f6e2e83b (bead context-grabber-1c0o), the app built and launched on the watchOS simulator (a headless watch simulator can't scroll to show a whole row), the rows' look needs Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599), bead context-grabber-yzxr (no icon on the watch)
 
@@ -4634,7 +4634,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1738:
 
 - **Summary:** The watch says so when neither way works
-- **Status:** built in 6f985495d and 532b1eb8f; the three lines host-tested (WatchRouteTests), and "Can't reach your iPhone" seen on the watchOS simulator with no iPhone; first-failure and offline relaunch behavior need a paired check (bead context-grabber-16dt); the line without the time since the last refresh in c91a83f55 (bead context-grabber-1c0o), seen on the watchOS simulator with a saved list and no iPhone
+- **Status:** built in 6f985495d and 532b1eb8f; the three lines host-tested (WatchRouteTests), and "Can't reach your iPhone" seen on the watchOS simulator with no iPhone; first-failure and offline relaunch behavior need a paired check (bead context-grabber-16dt); the line without the time since the last refresh in 3f6e2e83b (bead context-grabber-1c0o), seen on the watchOS simulator with a saved list and no iPhone
 - **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4745,7 +4745,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1744:
 
 - **Summary:** Refreshing a thread on the wrist
-- **Status:** built with story 1718 (62421c18b); the problem line staying in sight and the latest read winning need a paired check (bead context-grabber-16dt) and Igor's wrist; the problem line and messages without their time since in c91a83f55 (bead context-grabber-1c0o), a fixture thread's messages seen with no age on the watchOS simulator
+- **Status:** built with story 1718 (62421c18b); the problem line staying in sight and the latest read winning need a paired check (bead context-grabber-16dt) and Igor's wrist; the problem line and messages without their time since in 3f6e2e83b (bead context-grabber-1c0o), a fixture thread's messages seen with no age on the watchOS simulator
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
