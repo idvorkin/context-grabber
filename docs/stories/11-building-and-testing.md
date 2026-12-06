@@ -2775,7 +2775,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1912:
 
 - **Summary:** Each UI test's session log names the test that launched the app
-- **Status:** in progress on branch `native/ui-test-name-q3fy`
+- **Status:** implemented in 04a7cbfa on branch `native/ui-test-name-q3fy`; verified on rung 2 (iPad Pro 11-inch (M5) simulator): `WhiteboardTurnUITests/testTheBarNamesItsButtonsAndHasNoHole` and the Board Lab's `WhiteboardTitleRenameUITests/testAnotherDevicesBoardHasAPlainName` each left a session log whose `session_start` named it in `ui_test`; host rung `just test` green
 - **Issues:** bead `context-grabber-q3fy` (2026-11-24: a simulator's logs held every test's sessions, so the session log of `WhiteboardDropRoomUITests`' failing try couldn't be told from its class's other tests)
 
 #### Use Case:
