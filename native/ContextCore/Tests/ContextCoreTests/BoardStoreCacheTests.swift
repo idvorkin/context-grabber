@@ -245,9 +245,7 @@ final class BoardStoreCacheTests: XCTestCase {
 
     XCTAssertEqual(cache.keptInkBoard(newID: "b-2"), ["id": "b-2", "name": "Plan (kept ink)", "paper": "dots"])
     XCTAssertEqual(cache.setAside.count, 2, "naming the new board takes nothing")
-    let kept = cache.takeSetAside()
-    XCTAssertEqual(kept.ink, [add], "the refused ink only, at base 0")
-    XCTAssertEqual(kept.taken, [add, ["op": "rename", "name": "Later"]])
+    XCTAssertEqual(cache.takeSetAside(), [add], "the refused ink only, at base 0")
     XCTAssertEqual(cache.setAside, [])
     XCTAssertNil(cache.keptInkBoard(newID: "b-3"), "nothing left to keep")
 
@@ -255,51 +253,6 @@ final class BoardStoreCacheTests: XCTestCase {
     dismissed.setAside = [add]
     dismissed.forgetSetAside(dismissed.setAside)
     XCTAssertEqual(dismissed.setAside, [])
-  }
-
-  /// A deleted board's refusal of every op of the device's next save, ink first.
-  private func refuseAsDeleted(_ cache: inout BoardStoreCache, _ ops: [BoardStoreJSON], batch: String) {
-    cache.enqueue(ops)
-    _ = cache.freeze(batchID: batch, deviceAt: at)
-    let refused: [BoardStoreJSON] = ops.indices.map {
-      ["op": .int(Int64($0)), "id": "x", "reason": "deleted", "rev": 5, "device": "web-3f9a", "by": "igor", "at": "t5"]
-    }
-    _ = cache.receive(status: 200, answer: answer(rev: 5, applied: [], refused: refused), me: me, slug: "7c2e")
-  }
-
-  // Bead qff6 (story 1346): Keep my ink read the set-aside before its network await and cleared it all after, so ink a
-  // pass set aside during that await was dropped with no note.
-  func testInkSetAsideWhileKeepIsOnItsWayIsNeverDropped() throws {
-    let first: BoardStoreJSON = ["op": "add_strokes", "strokes": [stroke("s3")]]
-    let later: BoardStoreJSON = ["op": "add_strokes", "strokes": [stroke("s5")]]
-    var live = board()
-    refuseAsDeleted(&live, [first], batch: "b1")
-
-    // Keep names the new board from the copy and goes to make it.
-    XCTAssertNotNil(live.keptInkBoard(newID: "b-2"))
-    // Meanwhile a pass comes home with another stroke refused as deleted.
-    refuseAsDeleted(&live, [later], batch: "b2")
-    // The new board is made; Keep takes what is set aside now.
-    let kept = live.takeSetAside()
-
-    XCTAssertEqual(kept.ink + live.setAside, [first, later], "every refused stroke is kept or still offered")
-  }
-
-  // Bead qff6: a take replayed on a pass's copy (one taken before the take) forgets only what it took, so a stroke
-  // the pass set aside stays offered; *Let it go* forgets the same way.
-  func testATakeReplayedOnAPassForgetsOnlyWhatItTook() {
-    let first: BoardStoreJSON = ["op": "add_strokes", "strokes": [stroke("s3")]]
-    let later: BoardStoreJSON = ["op": "add_strokes", "strokes": [stroke("s5")]]
-    var live = board()
-    refuseAsDeleted(&live, [first], batch: "b1")
-    var pass = live
-
-    let kept = live.takeSetAside()
-    refuseAsDeleted(&pass, [later], batch: "b2")
-    pass.forgetSetAside(kept.taken)
-
-    XCTAssertEqual(kept.ink, [first])
-    XCTAssertEqual(pass.setAside, [later], "the stroke refused during the pass is still offered")
   }
 
   // Section 6: new ink refused `exists` is never dropped: it goes up again under a name with the device's slug.

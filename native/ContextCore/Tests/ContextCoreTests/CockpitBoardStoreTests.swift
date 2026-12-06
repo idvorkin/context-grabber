@@ -225,6 +225,127 @@ final class CockpitBoardStoreTests: XCTestCase {
     XCTAssertEqual(cache.queue, [])
   }
 
+  @MainActor
+  func testKeepTakesInkRefusedWhileCreateAndSaveAreInFlight() async throws {
+    let (session, result, _) = await keepDuringSave(status: 200)
+    let source = try XCTUnwrap(try result.get())
+    let replacement = try XCTUnwrap(session.cache)
+
+    XCTAssertEqual(replacement.boardID, "b-2")
+    XCTAssertEqual(CockpitBoardEdit.strokes(replacement).map(\.id), ["s3", "s5"])
+    XCTAssertEqual(source.boardID, "b-1")
+    XCTAssertTrue(source.setAside.isEmpty)
+    XCTAssertTrue(source.queue.isEmpty)
+    XCTAssertTrue(CockpitBoardEdit.strokes(source).isEmpty)
+
+    let store = FakeStore()
+    await session.sync(sync(store), save: { _ in }, finished: { _, _ in })
+    let asked = await store.asked
+    let posted = await store.posted
+    XCTAssertEqual(asked.last, "POST /boards/b-2/ops")
+    XCTAssertEqual(posted.first?["ops"]?.array, [addStroke("s3"), addStroke("s5")])
+  }
+
+  @MainActor
+  func testKeepStaysOnSourceWhenASaveCannotSettle() async throws {
+    let (session, result, problem) = await keepDuringSave(status: 503)
+    XCTAssertThrowsError(try result.get()) { error in
+      guard case CockpitBoardSession.KeepError.savesWaiting = error else {
+        return XCTFail("Expected waiting saves, got \(error)")
+      }
+    }
+    let source = try XCTUnwrap(session.cache)
+
+    XCTAssertEqual(source.boardID, "b-1")
+    XCTAssertEqual(source.setAside, [addStroke("s3")])
+    XCTAssertEqual(source.queue.first?.ops, [addStroke("s5")])
+    XCTAssertEqual(source.queue.first?.batchID, "batch-1")
+    XCTAssertEqual(CockpitBoardEdit.strokes(source).map(\.id), ["s5"])
+    XCTAssertTrue(problem?.contains("POST /boards/b-1/ops") == true)
+  }
+
+  @MainActor
+  func testLetGoPreservesInkRefusedByTheReturningSave() async throws {
+    let session = recoverySession()
+    let saveReply = HeldBoardReply<(Int, Data)>("source save requested")
+    let sync = recoverySync(saveReply)
+    session.enqueue([addStroke("s5")])
+    let save = Task { await session.sync(sync, save: { _ in }, finished: { _, _ in }) }
+    await fulfillment(of: [saveReply.requested], timeout: 5)
+
+    XCTAssertTrue(session.discardSetAside())
+    XCTAssertEqual(session.cache?.setAside, [])
+    saveReply.send((200, deletedSaveAnswer))
+    await save.value
+
+    XCTAssertEqual(session.cache?.boardID, "b-1")
+    XCTAssertEqual(session.cache?.setAside, [addStroke("s5")])
+    XCTAssertEqual(session.cache?.queue, [])
+  }
+
+  @MainActor
+  private func keepDuringSave(status: Int) async -> (CockpitBoardSession, Result<BoardStoreCache?, Error>, String?) {
+    let session = recoverySession()
+    let createReply = HeldBoardReply<Int>("replacement requested")
+    let createAnswered = expectation(description: "create response delivered")
+    let keep = Task {
+      try await session.keepInk(newID: "b-2", device: "ipad-7c2e") { body in
+        XCTAssertEqual(body, ["id": "b-2", "name": "Store trial (kept ink)", "device": "ipad-7c2e"])
+        let status = await createReply.receive()
+        createAnswered.fulfill()
+        return status
+      }
+    }
+    await fulfillment(of: [createReply.requested], timeout: 5)
+    XCTAssertFalse(session.discardSetAside())
+
+    let saveReply = HeldBoardReply<(Int, Data)>("source save requested")
+    let sync = recoverySync(saveReply)
+    session.enqueue([addStroke("s5")])
+    let save = Task {
+      var problem: String?
+      await session.sync(sync, save: { _ in }, finished: { report, _ in problem = report.problem })
+      return problem
+    }
+    await fulfillment(of: [saveReply.requested], timeout: 5)
+    createReply.send(200)
+    await fulfillment(of: [createAnswered], timeout: 5)
+    XCTAssertEqual(session.cache?.boardID, "b-1")
+    saveReply.send((status, deletedSaveAnswer))
+
+    let problem = await save.value
+    return (session, await keep.result, problem)
+  }
+
+  @MainActor
+  private func recoverySession() -> CockpitBoardSession {
+    let session = CockpitBoardSession()
+    var cache = board()
+    cache.setAside = [addStroke("s3")]
+    session.open(cache)
+    return session
+  }
+
+  private func addStroke(_ id: String) -> BoardStoreJSON {
+    ["op": "add_strokes", "strokes": [stroke(id)]]
+  }
+
+  private var deletedSaveAnswer: Data {
+    CockpitBoardStore.data([
+      "ok": true, "rev": 5, "applied": [],
+      "refused": [["op": 0, "id": "s5", "reason": "deleted", "rev": 5, "device": "web-3f9a", "by": "igor", "at": "t"]],
+    ])
+  }
+
+  private func recoverySync(_ saveReply: HeldBoardReply<(Int, Data)>) -> CockpitBoardSync {
+    CockpitBoardSync(
+      cockpit: cockpit, device: "ipad-7c2e", by: "igor",
+      send: { request in
+        if request.httpMethod == "POST" { return await saveReply.receive() }
+        return (200, CockpitBoardStore.data(["rev": 5, "batches": []]))
+      }, newBatchID: { "batch-1" }, now: { "t" })
+  }
+
   // Not answering: a pass stops with a copyable problem naming the address and what failed.
   func testUnreachableIsACopyableProblem() async {
     var cache = board()
@@ -264,6 +385,29 @@ final class CockpitBoardStoreTests: XCTestCase {
     XCTAssertTrue(report.problem?.contains("ops?since=5") == true)
     XCTAssertFalse(report.pulled)
     XCTAssertEqual(cache.queue.count, 1)
+  }
+}
+
+@MainActor
+private final class HeldBoardReply<Value: Sendable> {
+  let requested: XCTestExpectation
+  private var waiter: CheckedContinuation<Value, Never>?
+
+  init(_ description: String) {
+    requested = XCTestExpectation(description: description)
+  }
+
+  func receive() async -> Value {
+    await withCheckedContinuation {
+      waiter = $0
+      requested.fulfill()
+    }
+  }
+
+  func send(_ value: Value) {
+    let waiting = waiter
+    waiter = nil
+    waiting?.resume(returning: value)
   }
 }
 

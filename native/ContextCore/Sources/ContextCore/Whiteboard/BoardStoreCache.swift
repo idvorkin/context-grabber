@@ -236,12 +236,10 @@ public struct BoardStoreCache: Equatable, Sendable, Codable {
     return create
   }
 
-  /// Bead qff6: everything set aside now, taken off in one step, and the ink among it as the new board's first batch at
-  /// base 0. `taken` is what another copy of this board (a pass's) forgets, so ink set aside after is never dropped.
-  public mutating func takeSetAside() -> (ink: [BoardStoreJSON], taken: [BoardStoreJSON]) {
-    let taken = setAside
-    forgetSetAside(taken)
-    return (taken.filter { Self.adding.contains($0["op"]?.string ?? "") }, taken)
+  public mutating func takeSetAside() -> [BoardStoreJSON] {
+    let ink = setAside.filter { Self.adding.contains($0["op"]?.string ?? "") }
+    setAside = []
+    return ink
   }
 
   /// Takes `gone` off the set-aside, one for one; anything set aside since stays offered (*Let it go*, bead qff6).
