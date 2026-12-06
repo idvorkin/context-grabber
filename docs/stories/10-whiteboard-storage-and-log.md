@@ -1526,8 +1526,8 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 ### User Story 1346:
 
 - **Summary:** Ink drawn on a deleted Cockpit board can be kept as a new board
-- **Status:** implemented in [20002d0e](https://github.com/idvorkin/context-grabber/commit/20002d0e); verified on the iPad Pro 11-inch (M5) simulator against the fake Cockpit (`WhiteboardCockpitBoardsUITests.testInkOnADeletedBoardIsKeptAsANewBoard`); *Let it go* is not exercised by a test
-- **Issues:** cockpit-8kh; bead context-grabber-t12b
+- **Status:** implemented in [20002d0e](https://github.com/idvorkin/context-grabber/commit/20002d0e), verified on the iPad Pro 11-inch (M5) simulator against the fake Cockpit (`WhiteboardCockpitBoardsUITests.testInkOnADeletedBoardIsKeptAsANewBoard`). Recovery during a save in flight was introduced in [588b547d](https://github.com/idvorkin/context-grabber/commit/588b547d). Host coverage lives in `CockpitBoardStoreTests`.
+- **Issues:** cockpit-8kh; bead context-grabber-t12b; bead context-grabber-qff6 (review of the drawing PR: ink refused while *Keep my ink* was on its way was dropped with no note)
 - **Spec:** [Boards live in the Cockpit](../superpowers/specs/2026-11-22-boards-in-the-cockpit-design.md), *Trying it before the rollout: Boards from the Cockpit (beta)*, Drawing on a Cockpit board
 
 #### Use Case:
@@ -1539,7 +1539,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **Scenario:** Ink refused because the board was deleted
 - **Given:** a Cockpit board deleted on another device after the iPad last saw it, and a stroke drawn on it on the iPad
 - **When:** the iPad hears the board is deleted
-- **Then:** the note offers *Keep my ink as a new board* and *Let it go*; keeping it makes a Cockpit board named for the old one plus *(kept ink)* with that stroke, and letting it go drops the stroke
+- **Then:** the note lets me keep all the refused ink on a new *(kept ink)* board once pending saves settle and the new copy is saved on the device, or let go of the ink the note currently offers
 
 ### User Story 1361:
 

@@ -238,6 +238,15 @@ default. It is for trying the store while Larry and the app build it, not for Ig
   - When the board was deleted on another device, ink drawn on it isn't lost: the note offers **Keep my ink as a new
     board**, which makes a new Cockpit board named for the old one plus *(kept ink)* holding that ink, and opens it.
     **Let it go** drops the ink.
+  - *Keep my ink* waits until the new board has been made and the source board's saves in flight have come back
+    (bead context-grabber-qff6). It then opens the new board and shows all the ink set aside by that point, including
+    strokes refused while the new board was being made. The device must save the new board's ink before clearing it
+    from the old board. If that write fails, the old canvas and its recovery choices stay available with a copyable
+    problem. The same applies if source saves are still waiting. In that case, tapping *Keep my ink* again retries
+    the waiting saves before asking the Cockpit to make another board. Large recoveries go up in order across saves
+    sized for the Cockpit's limit.
+  - Both recovery buttons are disabled while *Keep my ink* is underway. When available, *Let it go* drops only the
+    ink the note offered when tapped. Ink refused by a save that comes back afterwards is offered again.
   - Saves go to the Cockpit the board was read from. Igor's own boards aren't in the store yet (the web still saves
     them to its ink files), so only trial boards like *Scratch: iPad store smoke test* are drawn on here.
 

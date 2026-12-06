@@ -17,14 +17,12 @@ final class CockpitBoardModel: ObservableObject {
   @Published private(set) var notes: [BoardStoreCache.Note] = []
   @Published private(set) var problem: BugProblem?
   @Published private(set) var inkSetAside = false
+  @Published private(set) var keeping = false
   /// Bumped when the canvas must take `drawing` (a load, or a stroke taken back), never on the canvas's own change.
   @Published private(set) var redraws = 0
   private(set) var boardID: String
-  private var cache: BoardStoreCache?
-  private var syncing = false
-  private var again = false
-  /// The device's own changes made while a pass is out, put back on the copy the pass brings home.
-  private var madeDuringPass: [(inout BoardStoreCache) -> Void] = []
+  private let session = CockpitBoardSession()
+  private var cache: BoardStoreCache? { session.cache }
   private var loggedError: String?
   /// The strokes the canvas was last given or last took, in draw order.
   private var showing: [CockpitBoardEdit.Stroke] = []
@@ -50,7 +48,7 @@ final class CockpitBoardModel: ObservableObject {
 
   func open() async {
     if let saved = disk.load(board: boardID) {
-      cache = saved
+      session.open(saved)
       show()
     } else {
       do {
@@ -61,7 +59,7 @@ final class CockpitBoardModel: ObservableObject {
           fail("the board didn't load (HTTP \(status))", operation: "open")
           return
         }
-        cache = BoardStoreCache(snapshot: snapshot)
+        session.open(BoardStoreCache(snapshot: snapshot))
         persist()
         show()
       } catch {
@@ -96,7 +94,7 @@ final class CockpitBoardModel: ObservableObject {
       fail("this change couldn't be saved (\(failure))", operation: "encode")
     case .success(let ops):
       guard !ops.isEmpty else { return }
-      edit { $0.enqueue(ops) }
+      session.enqueue(ops)
       drawing = new
       if let cache = self.cache { showing = CockpitBoardEdit.strokes(cache) }
       persist()
@@ -109,30 +107,6 @@ final class CockpitBoardModel: ObservableObject {
   }
 
   func sync() async {
-    guard !syncing else {
-      again = true
-      return
-    }
-    syncing = true
-    defer { syncing = false }
-    repeat {
-      again = false
-      await pass()
-    } while again
-  }
-
-  /// A change of the device's own to the copy, kept through a pass that is out.
-  private func edit(_ change: @escaping (inout BoardStoreCache) -> Void) {
-    guard var cache else { return }
-    change(&cache)
-    self.cache = cache
-    if syncing { madeDuringPass.append(change) }
-  }
-
-  private func pass() async {
-    guard var cache else { return }
-    let board = boardID
-    madeDuringPass = []
     let device = device
     var sync = CockpitBoardSync(
       cockpit: writes ?? reads, device: device, by: "igor",
@@ -144,13 +118,12 @@ final class CockpitBoardModel: ObservableObject {
       now: { ISO8601DateFormatter().string(from: Date()) })
     if writes == nil { sync.limit = 0 }  // reads only until the Cockpit takes the iPad's saves
     let disk = disk
-    let report = await sync.run(&cache) { copy in try disk.save(copy) }
-    let made = madeDuringPass
-    madeDuringPass = []
-    guard board == boardID else { return }
-    for change in made { change(&cache) }
-    self.cache = cache
-    if !made.isEmpty { persist() }
+    await session.sync(sync, save: { copy in try disk.save(copy) }, finished: finishPass)
+  }
+
+  private func finishPass(_ report: CockpitBoardSync.Report, replayed: Bool) {
+    guard let cache else { return }
+    if replayed { persist() }
     if let failure = report.problem {
       fail(failure, operation: "sync")
     } else {
@@ -168,50 +141,51 @@ final class CockpitBoardModel: ObservableObject {
 
   /// *Keep my ink as a new board*: a new Cockpit board named for this one plus *(kept ink)*, with the set-aside ink.
   func keepInk() async {
-    guard var cache, let target = writes else { return }
-    let board = boardID
+    guard !keeping, inkSetAside, let target = writes else { return }
     let newID = "b-" + UUID().uuidString.lowercased()
-    guard let kept = cache.keptInk(newID: newID) else { return }
-    var create = kept.create
-    create["device"] = .string(device)
+    keeping = true
+    defer { keeping = false }
     do {
-      let (_, response) = try await CockpitHTTP.data(
-        for: try CockpitBoardStore.createRequest(body: create, cockpit: target))
-      let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-      guard status == 200 else {
-        fail("the new board wasn't made (HTTP \(status))", operation: "keep_ink")
-        return
+      let source = try await session.keepInk(
+        newID: newID, device: device, syncSource: sync, saveReplacement: disk.save
+      ) { create in
+        let (_, response) = try await CockpitHTTP.data(
+          for: try CockpitBoardStore.createRequest(body: create, cockpit: target))
+        return (response as? HTTPURLResponse)?.statusCode ?? 0
       }
+      guard let source, let replacement = cache else { return }
+      persist(source)
+      let ops = replacement.queue.reduce(0) { $0 + $1.ops.count }
+      log.event("board_store", ["action": "kept_ink", "board": boardID, "new_board": newID, "ops": ops])
+      boardID = newID
+      shown = [:]
+      show(forceRedraw: true)
+      await sync()
+    } catch CockpitBoardSession.KeepError.savesWaiting {
+      let waiting = "Saves still waiting on \(boardID). Keep my ink couldn't open the new board."
+      if loggedError?.hasPrefix(waiting) != true {
+        let detail = loggedError.map { "\n\($0)" } ?? ""
+        fail(waiting + detail, operation: "keep_ink", heading: "Saves still waiting")
+      }
+    } catch CockpitBoardSession.KeepError.createFailed(let status) {
+      fail("the new board wasn't made (HTTP \(status))", operation: "keep_ink")
+    } catch CockpitBoardSession.KeepError.replacementWriteFailed(let error) {
+      fail("the new board's copy couldn't be written (\(error.localizedDescription))", operation: "keep_ink")
     } catch {
       fail("the new board wasn't made (\(error.localizedDescription))", operation: "keep_ink")
-      return
     }
-    guard board == boardID else { return }
-    edit { $0.dismissSetAside() }
-    persist()
-    let newName = create["name"]?.string ?? "Board (kept ink)"
-    var fresh = CockpitBoardEdit.emptyBoard(id: newID, name: newName)
-    fresh.enqueue(kept.ops)
-    log.event("board_store", ["action": "kept_ink", "board": boardID, "new_board": newID, "ops": kept.ops.count])
-    boardID = newID
-    name = newName
-    self.cache = fresh
-    shown = [:]
-    showing = []
-    persist()
-    show()
-    await sync()
   }
 
+  /// Lets go of the ink the note offered; ink a pass that is out sets aside after stays offered (bead qff6).
   func letInkGo() {
-    edit { $0.dismissSetAside() }
+    guard !keeping, session.discardSetAside() else { return }
     persist()
     log.event("board_store", ["action": "let_ink_go", "board": boardID])
     show()
   }
 
   /// The canvas shows the copy as it opens: the Cockpit's ink with this device's waiting saves on top.
-  private func show() {
+  private func show(forceRedraw: Bool = false) {
     guard let cache else { return }
     let live = CockpitBoardEdit.strokes(cache)
     let ids = Set(live.map(\.id))
@@ -231,7 +205,7 @@ final class CockpitBoardModel: ObservableObject {
       next[key] = (stroke.id, made.renderBounds, stroke.record)
     }
     shown = next
-    if live != showing {
+    if forceRedraw || live != showing {
       showing = live
       drawing = PKDrawing(strokes: strokes)
       redraws += 1
@@ -252,21 +226,21 @@ final class CockpitBoardModel: ObservableObject {
     }
   }
 
-  private func persist() {
-    guard let cache else { return }
+  private func persist(_ copy: BoardStoreCache? = nil) {
+    guard let cache = copy ?? cache else { return }
     do { try disk.save(cache) } catch {
       fail("the board's copy couldn't be written (\(error.localizedDescription))", operation: "save_copy")
     }
   }
 
-  private func fail(_ what: String, operation: String) {
+  private func fail(_ what: String, operation: String, heading: String = "Cockpit not answering") {
     if loggedError != what {
       log.event("error", ["where": "CockpitBoardModel.\(operation)", "board": boardID, "error": what])
       loggedError = what
     }
-    status = "Cockpit not answering"
+    status = heading
     problem = BugProblem(
-      message: what.hasPrefix("Cockpit not answering") ? what : "Cockpit not answering: \(what)",
+      message: what.hasPrefix(heading) ? what : "\(heading): \(what)",
       context: "CockpitBoardView.\(operation)",
       build: "\(BuildInfo.sha) \(BuildInfo.branch)",
       extra: [
@@ -416,6 +390,7 @@ struct CockpitBoardView: View {
               .accessibilityIdentifier("cockpit-board-keep-ink")
             Button("Let it go", role: .destructive) { model.letInkGo() }
           }
+          .disabled(model.keeping)
         }
       }
       .padding()
@@ -489,7 +464,7 @@ private struct CockpitCanvas: UIViewRepresentable {
     init(model: CockpitBoardModel) { self.model = model }
 
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
-      guard !loading else { return }
+      guard !loading, redraws == model.redraws else { return }
       model.canvasChanged(canvasView.drawing)
     }
   }

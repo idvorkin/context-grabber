@@ -243,14 +243,15 @@ final class BoardStoreCacheTests: XCTestCase {
     XCTAssertEqual(cache.setAside, [add, ["op": "rename", "name": "Later"]])
     XCTAssertEqual(cache.notes.map(\.reason), ["deleted", "deleted", "deleted"])
 
-    let kept = try XCTUnwrap(cache.keptInk(newID: "b-2"))
-    XCTAssertEqual(kept.create, ["id": "b-2", "name": "Plan (kept ink)", "paper": "dots"])
-    XCTAssertEqual(kept.ops, [add], "the refused ink only, at base 0")
+    XCTAssertEqual(cache.keptInkBoard(newID: "b-2"), ["id": "b-2", "name": "Plan (kept ink)", "paper": "dots"])
+    XCTAssertEqual(cache.setAside.count, 2, "naming the new board takes nothing")
+    XCTAssertEqual(cache.takeSetAside(), [add], "the refused ink only, at base 0")
     XCTAssertEqual(cache.setAside, [])
+    XCTAssertNil(cache.keptInkBoard(newID: "b-3"), "nothing left to keep")
 
     var dismissed = board()
     dismissed.setAside = [add]
-    dismissed.dismissSetAside()
+    dismissed.forgetSetAside(dismissed.setAside)
     XCTAssertEqual(dismissed.setAside, [])
   }
 
