@@ -9,14 +9,16 @@
   import WatchRelayKit
 
   extension WatchBridge {
-    /// The phone's strip for the watch, after applying `tap` (an item's name) when there is one.
+    /// The phone's strip for the watch, after applying `tap` (an item's name) when there is one. The strip is answered
+    /// only once it was read, and after a tap only once the tap was saved or was a check that stays.
     func habitsReply(tap: String?) -> WatchReply {
       guard let strip else { return .failed(reason: "No daily strip on this phone") }
       if let tap {
         guard let item = DailyItem(rawValue: tap) else { return .failed(reason: "Unknown habit") }
-        strip.change(item, from: "watch")
+        if case .failed(let reason) = strip.change(item, from: "watch") { return .failed(reason: reason) }
+      } else if !strip.refresh() {
+        return .failed(reason: "Couldn't read the daily strip on the iPhone")
       }
-      strip.refresh()
       var values: [String: Int] = [:]
       for item in DailyItem.allCases { values[item.rawValue] = strip.value(item) }
       // Gym and Meditation also count from the timer, breathing or Health, as the strip draws them.

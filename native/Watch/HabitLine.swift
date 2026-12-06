@@ -12,34 +12,37 @@ struct WatchHabitsState: Codable, Equatable {
   var fresh = false
   /// Why the last read or tap didn't land, said under the line.
   var problem: String?
+  /// The newest read or tap asked of the phone: an older one's answer lands on nothing.
+  var request = 0
 
   private enum CodingKeys: String, CodingKey { case habits }
 }
 
-/// The five habits in one line: a drawing and a note each, tap to check or count.
+/// The five habits in one line: a drawing and a note each, tap to check or count. Only the phone's answer for today is
+/// drawn; before one, or with a kept one from an earlier day, each habit reads "?".
 struct HabitLine: View {
   let state: WatchHabitsState
-  let tap: (WatchHabit) -> Void
+  let tap: (String) -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 0) {
-        ForEach(state.habits?.habits ?? Self.placeholder) { habit in
+        ForEach(cells) { cell in
           Button {
-            tap(habit)
+            tap(cell.item)
           } label: {
             VStack(spacing: 2) {
-              HabitGlyph(item: habit.item).frame(height: 18)
-              Text(habit.note).font(.system(size: 12, weight: .semibold)).monospacedDigit()
-                .foregroundStyle(noteColor(habit))
+              HabitGlyph(item: cell.item).frame(height: 18)
+              Text(cell.habit?.note ?? "?").font(.system(size: 12, weight: .semibold)).monospacedDigit()
+                .foregroundStyle(noteColor(cell.habit))
             }
             .frame(maxWidth: .infinity, minHeight: 40)
-            .foregroundStyle(habit.counts ? noteColor(habit) : Color.secondary)
+            .foregroundStyle(noteColor(cell.habit))
             .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
-          .accessibilityLabel(label(habit))
-          .accessibilityIdentifier("habit-\(habit.item)")
+          .accessibilityLabel(label(cell))
+          .accessibilityIdentifier("habit-\(cell.item)")
         }
       }
       .opacity(state.fresh ? 1 : 0.5)
@@ -50,14 +53,27 @@ struct HabitLine: View {
     .accessibilityIdentifier("habit-line")
   }
 
-  private func noteColor(_ habit: WatchHabit) -> Color {
-    habit.counts ? (habit.isCounter ? Self.counterColor(habit.item) : .green) : .secondary
+  private struct Cell: Identifiable {
+    let item: String
+    let habit: WatchHabit?
+    var id: String { item }
+  }
+
+  private var cells: [Cell] {
+    guard let today = state.habits, today.isToday() else { return Self.items.map { Cell(item: $0, habit: nil) } }
+    return today.habits.map { Cell(item: $0.item, habit: $0) }
+  }
+
+  private func noteColor(_ habit: WatchHabit?) -> Color {
+    guard let habit, habit.counts else { return .secondary }
+    return habit.isCounter ? Self.counterColor(habit.item) : .green
   }
 
   private static func counterColor(_ item: String) -> Color { item == "balloons" ? .pink : .purple }
 
-  private func label(_ habit: WatchHabit) -> String {
-    let name = Self.names[habit.item] ?? habit.item
+  private func label(_ cell: Cell) -> String {
+    let name = Self.names[cell.item] ?? cell.item
+    guard let habit = cell.habit else { return "\(name), unknown" }
     if habit.isCounter, habit.value > 0 { return "\(name), \(habit.value) today" }
     if habit.counts { return "\(name), done today" }
     guard let days = habit.daysSince else { return "\(name), never" }
@@ -68,10 +84,8 @@ struct HabitLine: View {
     "gym": "Gym", "meditation": "Meditation", "journal": "Journal", "balloons": "Balloons", "magic": "Magic",
   ]
 
-  /// Before the first read: the five drawings with dashes.
-  static let placeholder = ["gym", "meditation", "journal", "balloons", "magic"].map {
-    WatchHabit(item: $0, isCounter: $0 == "balloons" || $0 == "magic", value: 0, daysSince: nil, fixed: false)
-  }
+  /// The phone strip's five habits in its order, drawn before its first answer.
+  static let items = ["gym", "meditation", "journal", "balloons", "magic"]
 }
 
 /// The phone strip's drawings: a kettlebell, the mind-and-body figure, the quill, the balloon poodle and the wand.
@@ -92,15 +106,17 @@ struct HabitGlyph: View {
 #if DEBUG
   extension WatchPreviewFixtures {
     /// Gym from the timer today, Journal three days ago, two balloons, Magic never (stories 1799, 2039).
-    static let habits = WatchHabits(
-      day: "2026-12-06",
-      habits: [
-        WatchHabit(item: "gym", isCounter: false, value: 1, daysSince: 0, fixed: true),
-        WatchHabit(item: "meditation", isCounter: false, value: 0, daysSince: 1, fixed: false),
-        WatchHabit(item: "journal", isCounter: false, value: 0, daysSince: 3, fixed: false),
-        WatchHabit(item: "balloons", isCounter: true, value: 2, daysSince: 0, fixed: false),
-        WatchHabit(item: "magic", isCounter: true, value: 0, daysSince: nil, fixed: false),
-      ])
+    static var habits: WatchHabits {
+      WatchHabits(
+        day: WatchHabits.day(of: Date()),
+        habits: [
+          WatchHabit(item: "gym", isCounter: false, value: 1, daysSince: 0, fixed: true),
+          WatchHabit(item: "meditation", isCounter: false, value: 0, daysSince: 1, fixed: false),
+          WatchHabit(item: "journal", isCounter: false, value: 0, daysSince: 3, fixed: false),
+          WatchHabit(item: "balloons", isCounter: true, value: 2, daysSince: 0, fixed: false),
+          WatchHabit(item: "magic", isCounter: true, value: 0, daysSince: nil, fixed: false),
+        ])
+    }
   }
 
   #Preview("Today's habits") {
@@ -112,41 +128,21 @@ struct HabitGlyph: View {
   }
 
   /// Launch hook `GRABBER_WATCH_HABITS=1` (or `away`): Chats with the habit line from fixtures, for a simulator
-  /// screenshot. The watch simulator has no paired iPhone (bead context-grabber-16dt), so a tap here changes the
-  /// fixture the way the phone would answer: a check flips, a counter adds one, a timer's check stays.
+  /// screenshot. The watch simulator has no paired iPhone (bead context-grabber-16dt), so a tap here does nothing;
+  /// the phone's real handler is smoked on the iPhone simulator (`GRABBER_WATCH_REQUEST=habits` or `habit:<item>`).
   struct HabitsCheck: View {
     let away: Bool
-    @State private var state: WatchHabitsState
-
-    init(away: Bool) {
-      self.away = away
-      _state = State(
-        initialValue: WatchHabitsState(
-          habits: WatchPreviewFixtures.habits, fresh: !away, problem: away ? "Can't reach your iPhone" : nil))
-    }
 
     var body: some View {
       NavigationStack {
         ThreadsView(
           threads: WatchPreviewFixtures.threads, problem: away ? "Can't reach your iPhone" : nil,
-          updatedAt: Date(timeIntervalSinceNow: -900), loading: false, refresh: {}, habits: state,
-          tapHabit: tap)
+          updatedAt: Date(timeIntervalSinceNow: -900), loading: false, refresh: {},
+          habits: WatchHabitsState(
+            habits: WatchPreviewFixtures.habits, fresh: !away, problem: away ? "Can't reach your iPhone" : nil))
       }
       // The line is the last thing on Chats: open scrolled to it, as the command line can't scroll the simulator.
       .defaultScrollAnchor(.bottom)
-    }
-
-    private func tap(_ habit: WatchHabit) {
-      guard !away, let habits = state.habits else {
-        state.problem = "Can't reach your iPhone — not sent"
-        return
-      }
-      let next = habits.habits.map { h -> WatchHabit in
-        guard h.item == habit.item, !h.fixed else { return h }
-        let value = h.isCounter ? h.value + 1 : (h.value > 0 ? 0 : 1)
-        return WatchHabit(item: h.item, isCounter: h.isCounter, value: value, daysSince: value > 0 ? 0 : h.daysSince, fixed: false)
-      }
-      state = WatchHabitsState(habits: WatchHabits(day: habits.day, habits: next), fresh: true)
     }
   }
 #endif

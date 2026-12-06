@@ -21,7 +21,7 @@ struct GrabberWatchApp: App {
           SeenCheck()
         } else if let hook = ProcessInfo.processInfo.environment["GRABBER_WATCH_SNOOZE"] {
           SnoozeCheck(hook: hook)
-        } else if let hook = ProcessInfo.processInfo.environment["GRABBER_WATCH_HABITS"] {
+        } else if let hook = ProcessInfo.processInfo.environment["GRABBER_WATCH_HABITS"], hook == "1" || hook == "away" {
           HabitsCheck(away: hook == "away")
         } else {
           chats
@@ -46,7 +46,7 @@ struct GrabberWatchApp: App {
         openNewChat: { phone.openNewChat() },
         retryNewChat: { await phone.retryNewChat() },
         habits: phone.habits,
-        tapHabit: { habit in Task { await phone.tapHabit(habit) } }
+        tapHabit: { item in Task { await phone.tapHabit(item) } }
       )
       .task { await phone.loadHabits() }
       .navigationDestination(for: WatchScreen.self) { screen in

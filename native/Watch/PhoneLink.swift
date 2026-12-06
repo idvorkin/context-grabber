@@ -381,7 +381,10 @@ extension PhoneLink: WCSessionDelegate {
   }
 
   nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
-    guard session.isReachable else { return }
+    guard session.isReachable else {
+      Task { @MainActor in self.habitsOutOfReach() }
+      return
+    }
     Task { @MainActor in self.catchUp() }
   }
 

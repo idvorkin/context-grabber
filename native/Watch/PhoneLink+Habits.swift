@@ -9,38 +9,59 @@ import WatchRelayKit
 extension PhoneLink {
   /// Reads the phone's strip (story 1799). Phone-only: a direct Cockpit endpoint has no strip.
   func loadHabits() async {
+    let id = nextHabitsRequest()
     let routed = await send(.habits)
-    land(routed, tapped: nil)
+    land(routed, tapped: nil, id: id)
   }
 
   /// One tap on a habit (story 2039). Out of reach, nothing changes and nothing is sent later (story 2040).
-  func tapHabit(_ habit: WatchHabit) async {
-    let routed = await send(.habit(item: habit.item))
-    land(routed, tapped: habit)
+  func tapHabit(_ item: String) async {
+    let id = nextHabitsRequest()
+    let routed = await send(.habit(item: item))
+    land(routed, tapped: item, id: id)
   }
 
-  private func land(_ routed: WatchRouted, tapped: WatchHabit?) {
+  /// The phone went out of reach: the line greys and says so without waiting for a request (story 2040).
+  func habitsOutOfReach() {
+    habits.fresh = false
+    habits.problem = "Can't reach your iPhone"
+  }
+
+  private func nextHabitsRequest() -> Int {
+    habits.request += 1
+    return habits.request
+  }
+
+  /// A request's result, unless a newer one was asked since: an older answer never overwrites a newer one.
+  private func land(_ routed: WatchRouted, tapped: String?, id: Int) {
+    if let tapped { feel(routed.reply, tapped: tapped) }
+    guard id == habits.request else { return }
     var state = habits
     switch routed.reply {
     case .habits(let fresh):
-      state = WatchHabitsState(habits: fresh, fresh: true, problem: nil)
-      // A check the timer, breathing or Health supplied stays: the tap changed nothing, and the wrist says so.
-      if let tapped, fresh.habits.first(where: { $0.item == tapped.item })?.fixed == true {
-        WKInterfaceDevice.current().play(.failure)
-      } else if tapped != nil {
-        WKInterfaceDevice.current().play(.click)
-      }
+      state = WatchHabitsState(habits: fresh, fresh: true, problem: nil, request: id)
       saveHabits(state)
     case .failed(let reason):
       state.problem = reason
-    case .unavailable:
+    case .unavailable(let why):
       state.fresh = false
-      state.problem = (routed.line ?? "Can't reach your iPhone") + (tapped == nil ? "" : " — not sent")
-      if tapped != nil { WKInterfaceDevice.current().play(.failure) }
+      let line = routed.line ?? "Can't reach your iPhone"
+      // Sent with nothing certain back, the tap may have landed: never sent again, and read again once in reach.
+      state.problem =
+        tapped == nil ? line : why == .notSent ? line + " — not sent" : "Not confirmed — check the phone"
     default:
       state.problem = "The iPhone answered the wrong question"
     }
     habits = state
+  }
+
+  /// The wrist's answer to a tap: a click once the phone saved it, a failure tap for a check that stays or no save.
+  private func feel(_ reply: WatchReply, tapped: String) {
+    if case .habits(let fresh) = reply, fresh.habits.first(where: { $0.item == tapped })?.fixed != true {
+      WKInterfaceDevice.current().play(.click)
+    } else {
+      WKInterfaceDevice.current().play(.failure)
+    }
   }
 
   private static var habitsCache: URL { URL.cachesDirectory.appending(path: "watch-habits.json") }

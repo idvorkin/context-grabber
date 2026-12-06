@@ -5964,6 +5964,11 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 - **Then:** the last line shows Gym, Meditation, Journal, Balloons and Magic in the phone's order and drawings: Gym
   green with ✓, Journal grey with *3d*, Balloons with 2, and the others as the phone shows them
 
+- **Scenario:** Before the phone has answered today
+- **Given:** the watch has never read the strip, or last read it on an earlier day
+- **When:** I scroll to the habit line
+- **Then:** each habit shows its drawing with *?*, and VoiceOver says unknown, never yesterday's values as today's
+
 ### User Story 2039:
 
 - **Summary:** A tap on the watch checks or counts a habit on the phone
@@ -6000,8 +6005,14 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 - **Scenario:** Tapping a habit with no phone
 - **Given:** the phone out of the watch's reach
 - **When:** I scroll to the habit line and tap Gym
-- **Then:** the line shows what it last read, greyed, with the line naming what it can't reach; the tap says it
-  couldn't send, Gym doesn't turn green, and nothing is sent later by itself
+- **Then:** the line shows what it last read, greyed, with the line naming what it can't reach, as soon as the phone
+  goes; the tap says it wasn't sent, Gym doesn't turn green, and nothing is sent later by itself
+
+- **Scenario:** A tap that left with no answer
+- **Given:** the phone in reach as I tap Balloons, but its answer never comes back
+- **When:** the wait runs out
+- **Then:** the line says *Not confirmed — check the phone*, stays greyed, never sends the tap again, and reads the
+  phone's strip again once the phone is back in reach
 
 ### User Story 2031:
 

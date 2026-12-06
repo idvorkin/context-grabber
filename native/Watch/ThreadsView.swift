@@ -17,7 +17,7 @@ struct ThreadsView: View {
   var retryNewChat: () async -> Void = {}
   /// The phone's daily strip, the last line on Chats (stories 1799, 2039, 2040); nil hides it.
   var habits: WatchHabitsState?
-  var tapHabit: (WatchHabit) -> Void = { _ in }
+  var tapHabit: (String) -> Void = { _ in }
   @State private var doneOpen = false
 
   var body: some View {

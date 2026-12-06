@@ -27,6 +27,7 @@ struct RelayTransport: WatchTransport {
           if let reply = try? WatchRelay.reply(from: answer) { return finish(reply) }
           // An answer may have got through, so a garbled reply to one is nothing certain (story 1741).
           if request.tappedAsk != nil { return finish(.unavailable(.noReply)) }
+          if case .habit = request { return finish(.unavailable(.noReply)) }
           finish(.failed(reason: "The iPhone's answer was garbled"))
         },
         errorHandler: { error in

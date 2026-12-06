@@ -54,8 +54,13 @@ the first) until then; a counter shows today's number once it is above 0, and th
 - What a tap changes is the phone's strip: it shows on the phone at once, and on the iPad as the phone's strip
   already syncs. The line shows the phone's answer, so it never says done when the phone didn't record it.
 - The line reads the phone's strip when Chats opens or refreshes, and after every tap. With the phone out of reach,
-  it shows what it last read, greyed, with the line naming what it can't reach (as in *Neither way*), and a tap
-  says it couldn't send instead of changing anything. Nothing is sent later by itself.
+  it shows what it last read, greyed, with the line naming what it can't reach (as in *Neither way*), as soon as the
+  phone goes out of reach, and a tap says it wasn't sent instead of changing anything. A tap that left but had no
+  answer says *Not confirmed — check the phone*: it may have landed, so the line stays greyed and reads the phone
+  again once it is back in reach. Nothing is sent later by itself.
+- Before the phone's first answer, and with a kept read from an earlier day, each habit shows its drawing with *?*
+  (VoiceOver: unknown), never a value the phone didn't give for today.
+- A tap the phone couldn't save (or a strip it couldn't read) says why under the line, with no click.
 - Every tap from the watch is in the phone's session log as the phone's own taps are, marked as coming from the
   watch.
 
