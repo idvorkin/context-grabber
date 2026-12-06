@@ -701,12 +701,17 @@ screen's, and they do not care which client is connected.
     leaves the retries running until the deadline. Only an explicit refusal starts a fresh call.
   - **Back:** the same conversation carries on, the microphone on as Igor left it (muted stays muted). Anything Larry
     held by the bridge appears in the captions once, oldest first, including words that happen to repeat.
-    The bridge receives the current audio route and network after acceptance. Pre-drop captions are settled
-    before held transcripts, context or consult updates appear. Larry's captions do not count as evidence of
-    missing audio until his first PCM frame comes through on the new connection. The
-    bridge holds only frames its old socket never accepted. A frame lost after the old socket accepted it may leave
-    a gap in the captions. If the bridge confirms Larry was cut off mid-reply, the captions show *Larry was cut off*.
+    The bridge receives the current audio route and network after acceptance. Pre-drop captions settle before held
+    transcripts, context or consult updates appear. Larry's captions do not count as evidence of missing audio
+    until his first PCM frame comes through on the new connection. The bridge holds only frames its old socket
+    never accepted. A frame lost after the old socket accepted it may leave a gap in the captions. If the bridge
+    confirms Larry was cut off mid-reply, the captions show *Larry was cut off*.
     Report any actual replay duplicate to Larry for event sequencing.
+  - **Location on resume:** Grabber keeps the latest fix while reconnecting and sends it at most once per accepted
+    resume. It skips the send when the latest fix matches the one it considers shared. The fix sent at call start
+    counts as shared. After a location update, the fix counts as shared only if the send succeeds and the same
+    connection then receives text or audio. A failed send or a drop before that traffic leaves the fix eligible
+    for the next resume. A quiet drop can repeat a fix the bridge already received.
   - **The bridge no longer has the conversation** (it refused to resume): the phone tries a fresh call using the
     usual audio startup. A locked phone can prevent that startup. A call waiting for the app keeps its notice and
     original five-minute deadline. Its audio starts when Igor brings Grabber forward. Once the fresh call is live,
@@ -792,14 +797,14 @@ When a call starts, the phone's current position — coordinates, how
 accurate, when — goes to the bridge with the call, resolved on the phone
 against the known places (*Home*, *Work*, *Kettlebility*, *Flow Fitness*)
 so the bridge gets a name when there is one. It is fetched while the call
-is dialling and never delays it: if the fix is in hand when the bridge
-answers it rides the start; if it lands later it follows as its own small
-message. During the call, a **significant move** — a different known
+is dialling and never delays it. If the fix is in hand when the call sends
+its opening message, it rides along. If it lands later, it follows in a small message
+of its own. While connected, a **significant move** — a different known
 place, or 200 m from the last fix — sends one more; a walk to school is a
 handful of messages, not a stream. Diagnostics logs each one (*location:
 Home (±12 m)*). No fix is ever a reason for a call not to start: without
 location permission, or with no fix in time, the call simply carries no
-location. What Larry does with it is the bridge's.
+location. What Larry does with it is the bridge's. See [Interruptions](#interruptions) for location on resume.
 
 ### What the call says about itself
 

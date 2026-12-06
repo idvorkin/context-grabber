@@ -52,21 +52,26 @@ final class BridgeWebSocket: CockpitRedirectRefusal, BridgeSocket, URLSessionWeb
     }
   }
 
-  func send(text: String) {
-    guard !gone else { return }
-    send(.string(text))
+  func send(text: String, completion: ((Error?) -> Void)?) {
+    send(.string(text), completion: completion)
   }
 
   func send(data: Data) {
-    guard !gone else { return }
     send(.data(data))
   }
 
-  /// A failed send is followed by the receive loop's failure, which reports it; the completion only tells the
-  /// drain the frame has left the queue.
-  private func send(_ message: URLSessionWebSocketTask.Message) {
+  private func send(_ message: URLSessionWebSocketTask.Message, completion: ((Error?) -> Void)? = nil) {
+    guard !gone else {
+      completion?(URLError(.networkConnectionLost))
+      return
+    }
     drain.sending()
-    task.send(message) { [self] _ in DispatchQueue.main.async { self.drain.completed() } }
+    task.send(message) { [self] error in
+      DispatchQueue.main.async {
+        self.drain.completed()
+        completion?(error)
+      }
+    }
   }
 
   /// Ours: no `onClose` for a close we asked for. Nothing more is delivered from here on, but the socket itself
