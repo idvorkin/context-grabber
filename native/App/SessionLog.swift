@@ -36,13 +36,14 @@ final class SessionLog: @unchecked Sendable {
       // No file, no evidence: say so once where a tethered run can see it; every event after this is dropped.
       print("SessionLog: cannot open \(url.path): \(error)")
     }
-    event(
-      "session_start",
-      [
-        "device": UIDevice.current.model, "system": UIDevice.current.systemVersion,
-        "app": BuildInfo.version, "sha": BuildInfo.sha, "branch": BuildInfo.branch,
-        "started": ISO8601DateFormatter().string(from: startedAt),
-      ])
+    var start: [String: Any] = [
+      "device": UIDevice.current.model, "system": UIDevice.current.systemVersion,
+      "app": BuildInfo.version, "sha": BuildInfo.sha, "branch": BuildInfo.branch,
+      "started": ISO8601DateFormatter().string(from: startedAt),
+    ]
+    // Story 1912: the UI test that launched the app, so a failed try's log is told from its class's other tests.
+    if let test = ProcessInfo.processInfo.environment["GRABBER_UI_TEST"], !test.isEmpty { start["ui_test"] = test }
+    event("session_start", start)
   }
 
   /// The log as written so far, every queued event included.

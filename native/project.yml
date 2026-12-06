@@ -329,6 +329,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.idvorkin.grabbernative.uitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: GrabberNative
+        # Story 1912: the observer that hands each test's name to the app it launches (FastTesting.swift).
+        INFOPLIST_KEY_NSPrincipalClass: GrabberUITestNames
         CODE_SIGN_STYLE: Automatic
   # The Board Lab (story 1501, plan 2026-11-22-board-lab-plan.md): the app's sources with their own @main, whose only
   # window is the boards list. The same AppModel and board, without the home window or the scene-phase work, so a
@@ -403,6 +405,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.idvorkin.grabbernative.boardlab.uitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: BoardLab
+        # Story 1912: the observer that hands each test's name to the app it launches (FastTesting.swift).
+        INFOPLIST_KEY_NSPrincipalClass: GrabberUITestNames
         CODE_SIGN_STYLE: Automatic
 schemes:
   BoardLab:

@@ -182,7 +182,15 @@ suite closes, the run waits for it to finish writing the bundle (up to 120 s, `X
 stops xcodebuild; stopped sooner, the bundle can't be opened (story 790). A simulator run in which any try failed
 also keeps the session logs the app wrote during the run, in `native/Build/logs/<name>.session-logs/`, and names the
 folder: the next run's install clears the app's container, and with it the board's own account of what went wrong
-(story 1514).
+(story 1514). Filter on the [session log's `ui_test` field](DEBUGGING.md#the-session-log) to list candidate files
+for a test.
+
+```sh
+jq -r 'select(.ui_test == "WhiteboardTurnUITests/testHoldingTheMicPicksTheMicrophone") | input_filename' path/to/session-logs/*.jsonl
+```
+
+A retried case that launches the app on both attempts leaves two candidate files. A class sharing one running app
+(story 672) keeps the original test's name until a test relaunches the app.
 
 Which classes a change gets, from an explicit map that `scripts/native/test-ladder-map.sh` checks against the real
 script's dry run:

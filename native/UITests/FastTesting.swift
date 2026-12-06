@@ -88,6 +88,8 @@ extension XCUIApplication {
     AnimationIdleWait.restoreSpringboardWait()
     let app = XCUIApplication()
     if !animated { app.launchEnvironment["GRABBER_NO_ANIMATIONS"] = "1" }
+    // Story 1912: the session log names the test that launched it.
+    app.launchEnvironment["GRABBER_UI_TEST"] = UITestNames.running
     // Story 1924: nor does XCTest wait for the glass's never-ending animations after each step.
     AnimationIdleWait.install()
     AnimationIdleWait.skip = !animated
@@ -99,6 +101,33 @@ extension XCUIApplication {
     // Story 1794: no test finds another's unsent words in a bar. `ChatDraftUITests` turns this back on.
     app.launchEnvironment["GRABBER_CHAT_DRAFTS"] = "off"
     return app
+  }
+}
+
+/// Story 1912 (bead context-grabber-q3fy): the test running now, as `Class/testName`, which `forTests()` hands to the
+/// app so its session log says which test launched it. Each UI test bundle names this its principal class
+/// (`INFOPLIST_KEY_NSPrincipalClass`), so XCTest makes one when the bundle loads, before the first test starts.
+@objc(GrabberUITestNames)
+final class UITestNames: NSObject, XCTestObservation {
+  nonisolated(unsafe) static var running: String?
+
+  override init() {
+    super.init()
+    XCTestObservationCenter.shared.addTestObserver(self)
+  }
+
+  func testCaseWillStart(_ testCase: XCTestCase) {
+    Self.running = Self.slashed(testCase.name)
+  }
+
+  func testCaseDidFinish(_ testCase: XCTestCase) {
+    Self.running = nil
+  }
+
+  /// "-[Class testName]" as `Class/testName`, the form `-only-testing:` takes.
+  private static func slashed(_ name: String) -> String? {
+    guard let match = name.wholeMatch(of: #/-\[(?:\w+\.)*(\w+) (\w+)\]/#) else { return nil }
+    return "\(match.1)/\(match.2)"
   }
 }
 
@@ -136,6 +165,7 @@ enum SharedApp {
       if (test.testRun?.totalFailureCount ?? 1) > 0 { spoiled = true }
     }
     if let app, !spoiled, owner == self.owner, environment == self.environment, app.state == .runningForeground {
+      app.launchEnvironment["GRABBER_UI_TEST"] = UITestNames.running
       back(app)
       return app
     }

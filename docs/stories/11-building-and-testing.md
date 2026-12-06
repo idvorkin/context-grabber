@@ -2772,3 +2772,25 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a collector is set
 - **When:** a step runs with no bead named
 - **Then:** nothing is sent and the step runs as it would unwrapped
+
+---
+
+### User Story 1912:
+
+- **Summary:** Each UI test's session log names the test that launched the app
+- **Status:** implemented in 04a7cbfa on branch `native/ui-test-name-q3fy`; verified on rung 2 (iPad Pro 11-inch (M5) simulator): `WhiteboardTurnUITests/testTheBarNamesItsButtonsAndHasNoHole` and the Board Lab's `WhiteboardTitleRenameUITests/testAnotherDevicesBoardHasAPlainName` each left a session log whose `session_start` named it in `ui_test`; host rung `just test` green
+- **Issues:** bead `context-grabber-q3fy` (2026-11-24: a simulator's logs held every test's sessions, so the session log of `WhiteboardDropRoomUITests`' failing try couldn't be told from its class's other tests)
+
+#### Use Case:
+- **As Igor,** reading the session logs a failed simulator run kept (story 1514)
+- **I want to** see in each log which UI test launched the app
+- **so that** I can tell the case's logs from those of other tests in its class
+
+#### Acceptance Criteria:
+- **Scenario:** A UI test launches the app
+- **Given:** any UI test in either UI test bundle (the app's and the Board Lab's)
+- **When:** it launches the app
+- **Then:** that launch's session log opens with a `session_start` line whose `ui_test` field is the test's class and name, as `Class/testName`
+
+- Reusing a running app (story 672) keeps the log's original test name. A relaunch records the test that relaunched it.
+- Phone, Mac, and simulator launches outside UI tests, including smoke runs and launch hooks, have no `ui_test` field.
