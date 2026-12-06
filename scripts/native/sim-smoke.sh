@@ -24,7 +24,25 @@ export SMOKE_POLL=${SMOKE_POLL:-1}
 source "$BUG_KIT/scripts/smoke-lib.sh"
 smoke_init "$SMOKE_UDID" "$BUNDLE"
 DOCS=$SMOKE_DOCS
-relaunch() { launch "$@"; }  # CG's call sites pass their hooks as SIMCTL_CHILD_* assignments in front
+# CG's call sites pass their hooks as SIMCTL_CHILD_* assignments in front. Bead context-grabber-6rkw, 2026-12-06: iOS
+# sometimes starts the app in the background between smoke-lib's terminate and launch, and the launch then only brings
+# that copy forward, without the hooks (its log's first foreground comes from "background"). Launched again, up to
+# twice, and said so.
+relaunch() {
+  local tries=0 f
+  while :; do
+    launch "$@"
+    sleep 2
+    f=$(this_log)
+    if [ -n "$f" ] && [ "$tries" -lt 2 ] \
+      && grep -m1 '"change":"foreground"' "$f" 2>/dev/null | grep -q '"scene_state":"background"'; then
+      tries=$((tries + 1))
+      echo "      (the app was already up in the background, without this launch's hooks: launching again)"
+      continue
+    fi
+    return 0
+  done
+}
 bad() { not_ok "$@"; }
 listening() {  # listening <port>: waits up to 5 s for a fake server to take connections, a tenth of a second at a time; the caller judges
   local tries=0
