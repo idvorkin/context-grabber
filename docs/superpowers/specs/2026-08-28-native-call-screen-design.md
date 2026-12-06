@@ -701,7 +701,8 @@ screen's, and they do not care which client is connected.
     leaves the retries running until the deadline. Only an explicit refusal starts a fresh call.
   - **Back:** the same conversation carries on, the microphone on as Igor left it (muted stays muted). Anything Larry
     held by the bridge appears in the captions once, oldest first, including words that happen to repeat.
-    The bridge receives the current audio route and network after acceptance. Pre-drop captions are settled
+    The bridge receives the current audio route and network after acceptance, and Igor's location only when a
+    newer fix came in during the gap: the one it already had is not sent again. Pre-drop captions are settled
     before held transcripts, context or consult updates appear. Larry's captions do not count as evidence of
     missing audio until his first PCM frame comes through on the new connection. The
     bridge holds only frames its old socket never accepted. A frame lost after the old socket accepted it may leave

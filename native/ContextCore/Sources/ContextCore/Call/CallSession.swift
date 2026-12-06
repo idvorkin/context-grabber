@@ -317,6 +317,9 @@ public final class CallSession {
   private var sentRoute: CallRoute?
   /// The last fix the app gave; rides the start frame, and a `location` frame when it changes (#107).
   private var location: CallLocation?
+  /// Bead context-grabber-znpk: the fix this call's bridge has (from the start frame or a `location` frame), so a
+  /// resume sends only a newer one.
+  private var sentLocation: CallLocation?
   /// Story 217: today so far, set just before a call starts.
   private var today: CallToday?
 
@@ -344,6 +347,7 @@ public final class CallSession {
     if !redial { handoffRedialTimes = [] }  // a call Igor placed may redial on its first handoff
     redialStart = false
     resetForCall(backend: backend, voice: voice, stt: stt, redial: redial)
+    sentLocation = nil
     freshAfterRefusal = afterRefusal
     let fields = deps.callSettings().fields(for: backend, voice: voice)
     let sttField = stt.frameField(for: backend)
@@ -403,6 +407,7 @@ public final class CallSession {
       if let today { logged["today"] = today.description }
       let meta = self.deps.meta()
       self.sentRoute = meta?.route
+      self.sentLocation = self.location
       if let meta { logged["route"] = meta.route.description }
       self.send(
         CallProtocol.startFrame(
@@ -443,7 +448,8 @@ public final class CallSession {
   /// `clearLocation` forgets it first.
   public func setLocation(_ location: CallLocation) {
     self.location = location
-    guard snapshot.isActive, socketOpen else { return }
+    guard snapshot.isActive, socketOpen, callSocket != nil else { return }
+    sentLocation = location
     send(CallProtocol.locationFrame(location), frame: "location", ["location": location.description])
   }
 
@@ -1347,7 +1353,7 @@ public final class CallSession {
     deps.audio.playCue(.back)
     send(CallProtocol.sttStartFrame(), frame: "stt_start")
     send(CallProtocol.micFrame(muted: snapshot.muted), frame: "mic", ["muted": snapshot.muted])
-    if let location { setLocation(location) }
+    if let location, location != sentLocation { setLocation(location) }
     if let meta = deps.meta() {
       routeChanged(meta.route, audio: meta.audio, reason: "resume")
       if let network = meta.network { networkPathChanged(network) }

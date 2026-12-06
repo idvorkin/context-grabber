@@ -1910,7 +1910,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** A dropped call reconnects to the same conversation
 - **Status:** implemented in [fe5672b0](https://github.com/idvorkin/context-grabber/commit/fe5672b0), with handshake and recovery corrections in [74fafc30](https://github.com/idvorkin/context-grabber/commit/74fafc30), the capture cutoff and caption boundaries in [12d0e9be](https://github.com/idvorkin/context-grabber/commit/12d0e9be), and metadata refresh, the held-caption audio watch and socket timing in [09cbc646](https://github.com/idvorkin/context-grabber/commit/09cbc646), ordinary audio start-up restored in [913c55ec](https://github.com/idvorkin/context-grabber/commit/913c55ec), and a cutoff that sends a buffer with no capture time in [0143a11a](https://github.com/idvorkin/context-grabber/commit/0143a11a). The original build passed the Mac and simulator builds and synthetic call smoke. The recovery corrections have host coverage in `CallResumeTests`. A real handoff and the lock-screen card await the live bridge and phone.
-- **Issues:** bead context-grabber-udt4 (carried from the React Native bead 3fn; Larry for Igor, 2026-12-04; bridge side cockpit 1433042)
+- **Issues:** bead context-grabber-udt4 (carried from the React Native bead 3fn; Larry for Igor, 2026-12-04; bridge side cockpit 1433042); bead context-grabber-znpk (a resume sent the location again)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Interruptions*
 
 #### Use Case:
@@ -1925,7 +1925,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Then:** a soft tone plays and the screen says *Reconnecting…*; then a different tone plays, the same conversation carries on with me still muted and the timer still counting, Larry's words from the gap appear once, and *Larry was cut off* says his reply was cut short
 - The bridge holds only frames its old socket never accepted. Held captions appear once, even when their words match earlier captions. A frame lost after socket acceptance can leave a gap. The cut-off caption appears when the bridge confirms Larry was cut off mid-reply. Report actual replay duplicates to Larry for event sequencing.
 - Pending captions settle at the drop. Held transcripts and consult updates start below them. Speech captured before resume is accepted stays off the wire.
-- After acceptance, the bridge gets the current audio route and network. Held captions alone never trigger a missing-audio report, and buffers from the gap never satisfy the startup check.
+- After acceptance, the bridge gets the current audio route and network, and my location only when a newer fix arrived during the gap; one it already had is not sent again. Held captions alone never trigger a missing-audio report, and buffers from the gap never satisfy the startup check.
 
 ---
 
