@@ -2769,3 +2769,32 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a collector is set
 - **When:** a step runs with no bead named
 - **Then:** nothing is sent and the step runs as it would unwrapped
+
+---
+
+### User Story 1912:
+
+- **Summary:** Each UI test's session log names the test that launched the app
+- **Status:** in progress on branch `native/ui-test-name-q3fy`
+- **Issues:** bead `context-grabber-q3fy` (2026-11-24: a simulator's logs held every test's sessions, so the session log of `WhiteboardDropRoomUITests`' failing try couldn't be told from its class's other tests)
+
+#### Use Case:
+- **As Igor,** reading the session logs a failed simulator run kept (story 1514)
+- **I want to** see in each log which UI test launched the app
+- **so that** the failing try's own log is found at once, not guessed from times among its class's other tests
+
+#### Acceptance Criteria:
+- **Scenario:** A UI test launches the app
+- **Given:** any UI test in either UI test bundle (the app's and the Board Lab's)
+- **When:** it launches the app
+- **Then:** that launch's session log opens with a `session_start` line whose `ui_test` field is the test's class and name, as `Class/testName`, so `jq 'select(.ui_test=="Class/testName")'` finds it
+
+- **Scenario:** A test reuses the running app
+- **Given:** a class whose tests share one running app (story 672)
+- **When:** a later test of the class gets that app back without a launch
+- **Then:** the log still names the class's earlier test, the one that launched it
+
+- **Scenario:** Not a UI test
+- **Given:** a launch on a phone, the Mac, or the simulator outside a UI test (the smoke, a launch hook)
+- **When:** the session log starts
+- **Then:** `session_start` has no `ui_test` field
