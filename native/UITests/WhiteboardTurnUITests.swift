@@ -67,7 +67,10 @@ final class WhiteboardTurnUITests: XCTestCase {
     // A menu's rows keep their labels but not their identifiers.
     XCTAssertTrue(app.buttons["Find microphones"].exists, app.debugDescription)
     shot("whiteboard-mic-hold")
-    talk.tap()
+    // Bead context-grabber-g4iy: tapped the moment it showed, the row could take the tap while the menu moved in and do
+    // nothing, the menu left over the bar and the switch "not found" (#686; beads 3zil, xnvx). Tapped once it settles,
+    // and again only while the menu is still up: the bar's switch reads again once it has closed.
+    talk.tapUntilGone(took: { ghosts.exists })
     wait(ghosts, label: "Ask at my pauses: on, 1 showing", timeout: 8)
   }
 

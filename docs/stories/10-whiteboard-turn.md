@@ -2473,7 +2473,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 
 - **Summary:** Hold the mic to pick the microphone, even with the mic closed
 - **Status:** implemented in [b7a1cb54](https://github.com/idvorkin/context-grabber/commit/b7a1cb54) and [f0b27eb8](https://github.com/idvorkin/context-grabber/commit/f0b27eb8) (the dictation made at the board's opening, the *Find microphones* row matched by its label); verified by the lint and host rungs (`BoardMicMenuTests`: the rows, the tick, a pick kept from before a relaunch, when *Find microphones* shows), the Mac build, and the iPad simulator (`WhiteboardTurnUITests.testHoldingTheMicPicksTheMicrophone`: holding the closed mic shows *Talk to Claude*, *Automatic* and *Find microphones*, and the row still talks; the rest of WhiteboardTurnUITests green, and the whole whiteboard suite green apart from this test before its fix). The simulator has no microphone to pick: the pocket mic in the list, *Find microphones* on a paired one, and what reading them does to music playing are the iPad's to show
-- **Issues:** bead `context-grabber-h5c0`
+- **Issues:** bead `context-grabber-h5c0`; bead `context-grabber-g4iy` (the test failed its first try now and then: *Talk to Claude* tapped while the menu moved in left the menu over the bar and the switch "not found"; the test now taps the row once it settles, and again only while the menu stays up, as beads 3zil and xnvx did for the Ask rows)
 - **Spec:** [Claude and Larry draw back](../superpowers/specs/2026-11-01-whiteboard-shapes-design.md), *Which microphone, and what it hears*
 
 #### Use Case:
