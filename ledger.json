@@ -85,13 +85,6 @@
    "until": "2026-12-07T22:14:25Z"
   },
   {
-   "id": 1372,
-   "journey": "10-whiteboard-boards.md",
-   "branch": "native/canvas-state-7un4",
-   "at": 1796596625.546252,
-   "until": "2026-12-07T22:37:05Z"
-  },
-  {
    "id": 2044,
    "journey": "02-larry.md",
    "branch": "?",
@@ -125,6 +118,13 @@
    "branch": "?",
    "at": 1796600536.365154,
    "until": "2026-12-07T23:42:16Z"
+  },
+  {
+   "id": 1373,
+   "journey": "10-whiteboard-boards.md",
+   "branch": "native/tile-heal-7un4",
+   "at": 1796601442.074403,
+   "until": "2026-12-07T23:57:22Z"
   }
  ]
 }
