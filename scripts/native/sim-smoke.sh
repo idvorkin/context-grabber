@@ -29,10 +29,15 @@ DOCS=$SMOKE_DOCS
 # launch; the launch then only brings that copy forward, without the hooks, and no new session starts. Launched again,
 # up to twice, and said so.
 relaunch() {
-  local tries=0
+  local tries=0 waited
   while :; do
     launch "$@"
-    sleep 2
+    # A new session's log can take a few seconds to appear: wait up to 5 s for it before calling the launch a miss.
+    waited=0
+    while [ -z "$(this_log)" ] && [ "$waited" -lt 25 ]; do
+      sleep 0.2
+      waited=$((waited + 1))
+    done
     if [ -z "$(this_log)" ] && [ "$tries" -lt 2 ]; then
       tries=$((tries + 1))
       echo "      (no new session: iOS had already started the app in the background; launching again)"
