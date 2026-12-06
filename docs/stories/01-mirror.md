@@ -509,7 +509,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** Locking the phone during a grab keeps Today's numbers and files no report
 - **Issues:** [#1671](https://github.com/idvorkin/context-grabber/issues/1671), bead context-grabber-w2l3
-- **Status:** in progress
+- **Status:** implemented in [9d0018b7](https://github.com/idvorkin/context-grabber/commit/9d0018b7); the lock's classification (all locked files nothing, mixed reports only the others, none reports nothing) verified on the host (`MirrorLockedTests`), the app on the Mac build; the phone is not yet verified (lock it during a grab: no report, the last numbers stay, fresh ones after unlock; a simulator cannot lock)
 - **Spec:** [An error on screen files a report by itself](../superpowers/specs/2026-11-19-errors-file-themselves-design.md)
 
 #### Use Case:
