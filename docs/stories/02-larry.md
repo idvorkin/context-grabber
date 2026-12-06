@@ -1466,7 +1466,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 838:
 
 - **Summary:** A chip names the machine that started or posts in a chat
-- **Status:** draft (2026-12-06, context-grabber-p5s4): option A asked of Larry, the Cockpit's machine chip (Cockpit story 360) to cover a thread a machine started (`started_by_machine`) as well as one it posts in; rows already show the Cockpit's chip (stories 1705, 1707), the header is story 1798
+- **Status:** confirmed 2026-12-06 (Larry: option A): the machine chip is the Cockpit's (Cockpit story 360), which also gives it to a thread a machine started (`started_by_machine`, his change); rows show it (stories 1705, 1707) and the open chat's header shows it with story 1798
 - **Issues:** bead context-grabber-p5s4, bead context-grabber-l0g1
 - **Spec:** [Native chat — Which machine started a chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 
@@ -4980,7 +4980,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 1798:
 
 - **Summary:** An open chat shows the chips its row shows
-- **Status:** draft (2026-12-06, context-grabber-p5s4): waiting on Larry's answer before the app code
+- **Status:** in progress (context-grabber-p5s4)
 - **Issues:** context-grabber-p5s4
 - **Spec:** [Native chat — A thread's chips in its header](../superpowers/specs/2026-10-25-native-chat-design.md)
 

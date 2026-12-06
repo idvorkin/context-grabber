@@ -764,11 +764,16 @@ def thread_answer(t, query):
     client merging by id ends with exactly the thread, which is all the contract promises, and an older row whose
     receipt moved on is always among them. An unknown `after`, or none, is the whole thread, `full: true`."""
     messages = t["messages"] if t else []
-    tag = "W/\"" + hashlib.sha1(json.dumps(messages, sort_keys=True).encode()).hexdigest()[:16] + "\""
+    # Story 1798: the thread's chips ride on its answer, as the Cockpit's do (thread_chips.fields); absent for none.
+    chips = (t or {}).get("chips") or []
+    tag = "W/\"" + hashlib.sha1(json.dumps([messages, chips], sort_keys=True).encode()).hexdigest()[:16] + "\""
     after = (query.get("after") or [""])[0]
     full = not after or after not in {m.get("id") for m in messages} or bool(t and t.get("rewritten"))
     cursor = messages[-1]["id"] if messages else ""
-    return tag, {"ok": True, "full": full, "cursor": cursor, "messages": messages}
+    answer = {"ok": True, "full": full, "cursor": cursor, "messages": messages}
+    if chips:
+        answer.update(chips=chips, chip=chips[0])
+    return tag, answer
 
 
 class Handler(BaseHTTPRequestHandler):

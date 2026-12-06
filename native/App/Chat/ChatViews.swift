@@ -762,6 +762,27 @@ private struct LinkChip: View {
 }
 
 /// Stories 549-552: the thread's links under its title, folded or not as this thread was left.
+/// Story 1798: the thread's chips under its title, as its row shows them (story 1707's order, story 1710's full size);
+/// no line when it has none. A chip does nothing when tapped.
+private struct ThreadChipsLine: View {
+  let chips: [ChatThreadChip]
+
+  var body: some View {
+    if !chips.isEmpty {
+      WordFlow(spacing: 4, lineSpacing: 3) {
+        ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
+          ThreadChip(chip: chip).fixedSize()
+        }
+      }
+      .padding(.horizontal, 12).padding(.vertical, 4)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(Color(.systemGroupedBackground))
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier("chat-thread-chips")
+    }
+  }
+}
+
 private struct ThreadLinksStrip: View {
   @ObservedObject var chat: ChatModel
   let thread: String
@@ -1089,6 +1110,7 @@ struct ChatThreadView: View {
             bodyCap: ChatDecisions.threadCardBodyCap(threadHeight: threadHeight).map { CGFloat($0) },
             dismissKeyboard: compact ? dismissComposer : nil
           )
+          ThreadChipsLine(chips: chat.headerChips(key))
           ThreadLinksStrip(chat: chat, thread: key, links: chat.withStates(chat.rowLinks[key] ?? []))
         }
         if let problem = chat.archiveProblem {

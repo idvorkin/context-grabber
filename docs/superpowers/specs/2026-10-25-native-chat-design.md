@@ -174,8 +174,8 @@ or posts in, an agent or a script there rather than Igor himself, shows a small 
 Cockpit names it (*MacBook Pro*, *Mac*), on its row in the list and in the open chat's header. A chat Igor started and
 no machine has posted in has no chip. The chip is one of the thread's chips (*A thread's chip and link*, above): the
 Cockpit decides which threads wear it and what it says, so the app has no rule of its own and never shows two chips
-for one machine. *Draft (2026-12-06), option A asked of Larry:* the Cockpit's machine chip covers a thread a machine
-started as well as one it posts in.
+for one machine. The Cockpit's machine chip covers a thread a machine started as well as one it posts in (Larry,
+2026-12-06).
 
 **A thread's chips in its header** (story 1798). The open chat shows the same chips its row shows, in the same order
 and look, at the top of the thread under its title: a machine's chip, *Page*, and any the Cockpit adds later. They sit

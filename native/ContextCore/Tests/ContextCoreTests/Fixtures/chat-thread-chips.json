@@ -1,0 +1,111 @@
+{
+ "answers": {
+  "igor2-88g.2035": {
+   "actions": [
+    {
+     "icon": "archivebox",
+     "id": "archive",
+     "kind": "post",
+     "label": "Archive"
+    }
+   ],
+   "archived": false,
+   "chip": {
+    "icon": "laptopcomputer",
+    "label": "MacBook Pro",
+    "tint": "purple"
+   },
+   "chips": [
+    {
+     "icon": "laptopcomputer",
+     "label": "MacBook Pro",
+     "tint": "purple"
+    }
+   ],
+   "cursor": "a2545d26dc6c",
+   "full": true,
+   "looks_done": false,
+   "looks_done_why": "",
+   "messages": [
+    {
+     "client": "Grabber app",
+     "id": "3351b145-9a45-4e9b-ae99-0513773772cf",
+     "receipt": {
+      "received_ts": "2026-12-04T20:51:48-08:00",
+      "seen_ts": "2026-12-04T20:51:52-08:00",
+      "state": "seen"
+     },
+     "source": "app",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-04T20:51:48-08:00",
+     "who": "igor"
+    },
+    {
+     "asked": "(redacted)",
+     "id": "a2545d26dc6c",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2035",
+     "ts": "2026-12-04T20:52:02-08:00",
+     "who": "larry"
+    }
+   ],
+   "ok": true,
+   "pinned": false,
+   "seen": "2026-12-04T20:52:02-08:00",
+   "skill": null,
+   "thread": "igor2-88g.2035",
+   "version": "c2cd5cd716.1796372208",
+   "waiting_on_larry": false
+  },
+  "igor2-88g.2044": {
+   "actions": [
+    {
+     "icon": "archivebox",
+     "id": "archive",
+     "kind": "post",
+     "label": "Archive"
+    }
+   ],
+   "archived": false,
+   "cursor": "e72685895e36",
+   "full": true,
+   "looks_done": true,
+   "looks_done_why": "",
+   "messages": [
+    {
+     "client": "Grabber app",
+     "id": "7a8628f8-f008-4106-9db8-c0b459338b13",
+     "receipt": {
+      "received_ts": "2026-12-04T06:39:56-08:00",
+      "seen_ts": "2026-12-04T06:40:03-08:00",
+      "state": "seen"
+     },
+     "source": "app",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2044",
+     "ts": "2026-12-04T06:39:56-08:00",
+     "who": "igor"
+    },
+    {
+     "asked": "(redacted)",
+     "id": "e72685895e36",
+     "source": "cli",
+     "text": "(redacted)",
+     "thread": "igor2-88g.2044",
+     "ts": "2026-12-04T06:40:19-08:00",
+     "who": "larry"
+    }
+   ],
+   "ok": true,
+   "pinned": false,
+   "seen": "2026-12-04T06:40:19-08:00",
+   "skill": null,
+   "thread": "igor2-88g.2044",
+   "version": "c2cd5cd716.1796372208",
+   "waiting_on_larry": false
+  }
+ },
+ "captured": "2026-12-06 GET /chat/<key> from the live Cockpit, the last two messages kept, texts redacted"
+}

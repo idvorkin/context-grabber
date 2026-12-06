@@ -29,6 +29,9 @@ public struct ChatThreadPoll: Equatable, Sendable {
   }
 
   public private(set) var rows: [Row] = []
+  /// Story 1798: the thread's chips as its last answer gave them, in the Cockpit's order; nil until a thread was read
+  /// (the list's row then speaks for it). An answer with none is an empty list: the chips went.
+  public private(set) var chips: [ChatThreadChip]?
   public private(set) var cursor: String?
   public private(set) var etag: String?
   /// True once a read (or the device copy) gave this thread its rows.
@@ -66,6 +69,7 @@ public struct ChatThreadPoll: Equatable, Sendable {
       }
       incoming.append(Row(id: id, json: json))
     }
+    chips = Self.chips(body)
     let full = (object["full"] as? Bool) ?? true
     let nextCursor = (object["cursor"] as? String) ?? incoming.last?.id
     let outcome: Outcome
@@ -93,6 +97,27 @@ public struct ChatThreadPoll: Equatable, Sendable {
     cursor = nextCursor
     self.etag = etag
     return outcome
+  }
+
+  /// The chips one answer carries: `chips` in its order, else the single `chip` an older Cockpit sends, at most
+  /// `ChatThreadChip.rowLimit`, a malformed one left out; empty for none.
+  static func chips(_ body: Data) -> [ChatThreadChip] {
+    // ChatWireKit keeps its lossy list to itself; this one is the same: a chip that won't decode is left out.
+    struct Maybe: Decodable {
+      let chip: ChatThreadChip?
+      init(from decoder: Decoder) throws { chip = try? ChatThreadChip(from: decoder) }
+    }
+    struct Answer: Decodable {
+      let chips: [ChatThreadChip]
+      enum Keys: String, CodingKey { case chip, chips }
+      init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        let listed = (try? c.decodeIfPresent([Maybe].self, forKey: .chips))?.compactMap(\.chip)
+        let single = (try? c.decodeIfPresent(ChatThreadChip.self, forKey: .chip)).flatMap { $0 }
+        chips = Array((listed ?? single.map { [$0] } ?? []).prefix(ChatThreadChip.rowLimit))
+      }
+    }
+    return (try? JSONDecoder().decode(Answer.self, from: body))?.chips ?? []
   }
 
   /// After an error, or a local guess the Cockpit refused: the next read is a whole one.
