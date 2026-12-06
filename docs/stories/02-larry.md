@@ -1465,21 +1465,22 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ### User Story 838:
 
-- **Summary:** A chip names the machine that started a chat
-- **Status:** not built: spec written for bead context-grabber-p5s4; waits on the Cockpit naming the machine that started a thread (bead context-grabber-l0g1), which no Cockpit does today
+- **Summary:** A chip names the machine that started or posts in a chat
+- **Status:** draft (2026-12-06, context-grabber-p5s4): option A asked of Larry, the Cockpit's machine chip (Cockpit story 360) to cover a thread a machine started (`started_by_machine`) as well as one it posts in; rows already show the Cockpit's chip (stories 1705, 1707), the header is story 1798
 - **Issues:** bead context-grabber-p5s4, bead context-grabber-l0g1
 - **Spec:** [Native chat — Which machine started a chat](../superpowers/specs/2026-10-25-native-chat-design.md)
 
 #### Use Case:
-- **As a** man whose computers start chats with Larry on their own
-- **I want to** see which machine started a chat, on its row and inside it
+- **As a** man whose computers start chats with Larry, and post in them, on their own
+- **I want to** see which machine is behind a chat, on its row and inside it
 - **so that** I can tell a machine's chat from one I started without opening it
 
 #### Acceptance Criteria:
-- **Scenario:** A chat a machine started
-- **Given:** the Cockpit says a chat was started by the machine *ig-mba*, and another was started by me on the phone
+- **Scenario:** A chat a machine started or posts in
+- **Given:** the Cockpit gives one chat the machine chip *MacBook Pro*, and another chat I started has no machine in it
 - **When:** I open the chat list, and then the first chat
-- **Then:** its row and its header show a chip reading *ig-mba*; the chat I started has no chip; a Cockpit that names no machine shows no chip on any chat
+- **Then:** its row and its header show one chip reading *MacBook Pro*; the chat I started has no chip; no chat shows
+  two chips for one machine
 
 ---
 
@@ -4973,6 +4974,27 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 - **When:** the phone's background check runs
 - **Then:** the Mac thread raises no notification on the phone or the watch but still counts as unread, the thread I
   started raises one, and the log names each reply's thread, speaker and why
+
+---
+
+### User Story 1798:
+
+- **Summary:** An open chat shows the chips its row shows
+- **Status:** draft (2026-12-06, context-grabber-p5s4): waiting on Larry's answer before the app code
+- **Issues:** context-grabber-p5s4
+- **Spec:** [Native chat — A thread's chips in its header](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Igor reading a chat
+- **I want** the chips I saw on its row, such as the machine behind it or *Page*, at the top of the open chat
+- **so that** I still know what kind of chat it is once I'm inside it
+
+#### Acceptance Criteria:
+- **Scenario:** Opening a chat with chips
+- **Given:** a chat whose row shows *MacBook Pro*, and a chat with no chips
+- **When:** I open each
+- **Then:** the first shows *MacBook Pro* under its title, with the row's symbol and colour, never cut short; the second
+  shows no chip line; when the Cockpit later changes the chat's chips, the next read of the chat shows the new ones
 
 ---
 

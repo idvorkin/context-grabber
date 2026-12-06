@@ -169,13 +169,19 @@ launches, and is not shared with the iPad or the Cockpit's page, which keep show
 take it off yet).
 
 **Which machine started a chat** (Igor, 2026-11-21: *"In chat mode, sometimes the chat gets started by one of the
-machines. Can we get a chip making that clear: the machine name?"*). A chat that one of Igor's computers started, an
-agent or a script there rather than Igor himself, shows a small chip with that machine's name: on its row in the list,
-under the title, and in the open chat's header. A chat Igor started himself, from the phone, the Cockpit's page or
-Telegram, has no chip. The name is the one the Cockpit gives; the app never works it out from a sender's label. A
-Cockpit that names no machine, as every one does today, changes nothing: no chip anywhere. Whether a chat Larry starts
-counts as a machine's, and with which name, is the Cockpit's call (asked of Larry, 2026-11-21). *Not built yet: it waits
-on the Cockpit naming the machine* (bead context-grabber-l0g1).
+machines. Can we get a chip making that clear: the machine name?"*; story 838). A chat one of Igor's computers started
+or posts in, an agent or a script there rather than Igor himself, shows a small chip with that machine's name, as the
+Cockpit names it (*MacBook Pro*, *Mac*), on its row in the list and in the open chat's header. A chat Igor started and
+no machine has posted in has no chip. The chip is one of the thread's chips (*A thread's chip and link*, above): the
+Cockpit decides which threads wear it and what it says, so the app has no rule of its own and never shows two chips
+for one machine. *Draft (2026-12-06), option A asked of Larry:* the Cockpit's machine chip covers a thread a machine
+started as well as one it posts in.
+
+**A thread's chips in its header** (story 1798). The open chat shows the same chips its row shows, in the same order
+and look, at the top of the thread under its title: a machine's chip, *Page*, and any the Cockpit adds later. They sit
+on a line of their own, each at full size, wrapping rather than cutting a label short; a chat with no chips shows no
+line. Reading the thread again shows the chips it has now, so a chip the Cockpit adds or takes away while the chat is
+open appears or goes. Tapping a chip does nothing; a thread's link stays on the row's long press.
 
 **Only the new messages** (Igor, 2026-11-21: *"have inbox have new message filtering as well"*). Above the list, a
 two-way switch of the same kind as Review's: *All*, the list as it always was, or *New*, only the live chats with a
