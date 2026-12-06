@@ -124,7 +124,8 @@ From the tap on Call until the call ends, the card is the call's (bead `context-
   the card of anything still running comes back as it is now.
 
 **With *Use the iPhone's call screen* on** (the setting from bead `context-grabber-6rkw`), iOS shows its own call bar and lock-screen
-controls, so the app shows no call card of its own: never two.
+controls, so the app shows no call card of its own: never two. If the iPhone can't take the call, it goes on as an
+ordinary call with its card.
 
 ### When it goes away
 

@@ -2106,7 +2106,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** A long phone call
 - **Given:** a call with Larry is on hold for a phone call, with the iPhone's call screen on
 - **When:** the hold passes 15 minutes
-- **Then:** the call with Larry ends, the call screen says *on hold 15 min*, and a hold shorter than that ends nothing (the bridge waits while the mic is muted)
+- **Then:** the call with Larry ends, the call screen says *on hold 15 min*, and a hold shorter than that ends nothing (the bridge waits while the mic is muted); if iOS has put Grabber to sleep, it ends when the hold lifts or Grabber next opens
 
 ---
 
@@ -2127,3 +2127,24 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a live call whose connection dropped
 - **When:** the phone's clock is set forward or back before the 90 seconds are up
 - **Then:** the call ends *connection lost* 90 real seconds after the drop unless a valid answer resumes it first
+
+---
+
+### User Story 1821:
+
+- **Summary:** A call the iPhone can't take goes on as an ordinary call
+- **Status:** not implemented
+- **Issues:** bead context-grabber-6rkw (2026-12-04: on the simulator the iPhone's call screen never answered and the call never started; Larry: a call never waits on it)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
+
+#### Use Case:
+- **As Igor,** calling Larry with the iPhone's call screen on
+- **I want** the call to go through even when the iPhone's call screen can't take it
+- **so that** a setting never stops me reaching Larry
+
+#### Acceptance Criteria:
+- **Scenario:** The iPhone's call screen doesn't take the call
+- **Given:** *Use the iPhone's call screen* is on
+- **When:** the iPhone refuses the call, resets, or doesn't answer or hand over the audio within 3 seconds
+- **Then:** the call goes on as an ordinary call with the app's own card, and the iPhone shows no call
+

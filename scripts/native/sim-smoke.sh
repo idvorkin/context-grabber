@@ -362,9 +362,6 @@ if want call; then
 # sent the dump, stt_stop and stop and ended as "stopped". Once with synthetic audio (the protocol path, whatever
 # the simulator's audio does), once with the real engine (voice processing, the tap, the player node).
 xcrun simctl privacy "$SMOKE_UDID" grant microphone "$BUNDLE" 2>/dev/null || true
-# Story 1818: *Use the iPhone's call screen* is kept in the app's database, so an earlier run stopped midway can leave it
-# on. Every call here launches with it off; only its own check turns it on, for that call.
-export SIMCTL_CHILD_GRABBER_CALL_IPHONE_SCREEN=0
 PORT=${CALL_PORT:-$((8799 + ${BUILD_LANE_PORT_OFFSET:-0}))}  # ten up per build lane (story 785)
 REPORT=$(mktemp -t fake-bridge); : >"$REPORT"
 # Taken already, another bridge would answer instead; checked first, as the wait below can't tell whose it is.
@@ -559,21 +556,25 @@ resume_check() {  # $1: resume or refuse, $2: port
 # app's. How the iPhone draws it, End and Mute there, and a phone call's hold are the phone's (TESTING.md).
 SIMCTL_CHILD_GRABBER_CALL="ws://localhost:$PORT" SIMCTL_CHILD_GRABBER_CALL_AUDIO=synthetic \
   SIMCTL_CHILD_GRABBER_CALL_IPHONE_SCREEN=1 relaunch
-wait_js 'any(.[]; .type=="call_ended" and .reason=="stopped")' 60 || echo "      (timed out waiting for the hang-up)"
+stopped=yes
+wait_js 'any(.[]; .type=="call_ended" and .reason=="stopped")' 60 || stopped=no
 sleep 2
 f=$(this_log)
 # `.ok | tostring`, not `.ok // ""`: jq's `//` reads false as missing (2026-12-06: the fallback read as "start:").
 iphone=$(jq -sr '[.[] | select(.type=="call_iphone") | "\(.action):\(.ok | tostring)"] | join(",")' "$f")
 why=$(jq -sr '[.[] | select(.type=="call_iphone" and .ok == false) | .message][0] // ""' "$f")
 cards=$(jq -sr '[.[] | select(.type=="live_activity" and .kind=="call")] | length' "$f")
+card_start=$(jq -sr '[.[] | select(.type=="live_activity" and .kind=="call" and .action=="start" and .ok==true)] | length' "$f")
 live=$(jq -sr '[.[] | select(.type=="call_ready")] | length' "$f")
-if [[ "$iphone" == start:true* ]] && [ "$cards" = "0" ] && [ "$live" -ge 1 ]; then
+# Both ways the call must connect and be hung up; a call left live passes neither.
+if [[ "$iphone" == *start:true* ]] && [ "$cards" = "0" ] && [ "$live" -ge 1 ] && [ "$stopped" = yes ]; then
   ok "iPhone call screen: the call went through CallKit ($iphone), connected, hung up, no call card of the app's"
-elif [[ "$iphone" == start:false* ]] && [ "$live" -ge 1 ]; then
-  # The simulator's CallKit may refuse or never answer: the call must still go through, as an ordinary one.
-  ok "iPhone call screen: CallKit didn't take the call here ($why), and it went on as an ordinary call"
+elif [[ "$iphone" == start:false* ]] && [ -n "$why" ] && [ "$card_start" -ge 1 ] && [ "$live" -ge 1 ] \
+  && [ "$stopped" = yes ]; then
+  # The simulator's CallKit may refuse or never answer: the call goes on as an ordinary one, with its own card.
+  ok "iPhone call screen: CallKit didn't take the call here ($why), and it went on as an ordinary call with its card"
 else
-  bad "iPhone call screen: call_iphone '$iphone', call cards $cards, ready $live"
+  bad "iPhone call screen: call_iphone '$iphone' why '$why', call cards $cards (started $card_start), ready $live, hung up $stopped"
 fi
 
 resume_check resume $((PORT + 2))

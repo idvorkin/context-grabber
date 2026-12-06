@@ -231,6 +231,7 @@ final class AppModel: ObservableObject {
     liveActivity.endLeftovers()
     // Stories 1801–1807: the call on the Live Activity, and its Hang up.
     call.cardChanged = { [weak self] card in self?.liveActivity.syncCall(card) }
+    call.callCardCleared = { [weak self] in self?.liveActivity.dismissCall() }
     #if !targetEnvironment(macCatalyst)
       CallCardHangUp.handler = { [weak self] id in self?.call.hangUpFromCard(id) }
     #endif

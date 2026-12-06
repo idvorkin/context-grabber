@@ -922,8 +922,13 @@ Settings has a switch, **Use the iPhone's call screen**, off by default and only
 When it's on, a call with Larry is a call to the iPhone itself:
 
 - **What Igor sees:** the green call bar at the top of the screen while the call runs, and the iPhone's own call screen
-  on the lock screen (*Larry*, the time, *Mute*, *End*), in the car on CarPlay, and on the watch. The app shows no call
-  card of its own on the lock screen or in the island (the Live Activity steps aside), so there are never two.
+  on the lock screen (*Larry*, the time, *Mute*, *End*), in the car on CarPlay, and on the watch. While the iPhone shows
+  the call, the app shows no call card of its own on the lock screen or in the island (the Live Activity steps aside,
+  and a card left from the last call goes at once), so there are never two.
+- **If the iPhone can't take the call** (it refuses, resets, doesn't answer within 3 seconds, or doesn't hand over the
+  audio within 3 more), the call goes on at once as an ordinary call, with the app's own card; Igor never waits on it.
+  An answer from the iPhone after that is turned down, so it never shows a call nobody is on. Tapping Call again while
+  the iPhone is still answering does nothing.
 - **End and Mute** on the iPhone's call screen, CarPlay or the watch do exactly what the call screen's Hang up and mute
   do.
 - **A phone call arriving** rings as usual. Answering it puts Larry on hold: the microphone stops sending and Larry's
@@ -931,7 +936,12 @@ When it's on, a call with Larry is a call to the iPhone itself:
   nothing. To the bridge a hold is a muted microphone, and it pauses its two-minute idle clock while the mic is muted,
   so a hold never ends the call *idle 2 min*. A hold longer than **15 minutes** ends the call with Larry *on hold 15
   min* (Larry for Igor, 2026-12-04: the voice vendor bills while it's held, and a phone call that long means Igor has
-  moved on). A phone call that takes the network with it is covered by the reconnect above.
+  moved on). iOS may put Grabber to sleep during the phone call; then the call ends when the hold lifts or Grabber
+  next opens, not at the fifteenth minute exactly (a cap on the bridge is bead `context-grabber-t3sl`). A redial on its
+  own (a network change, a microphone that never started) keeps the hold and its fifteen minutes. Nothing the phone call
+  does to the microphone counts as a broken microphone, and no reconnect tone plays over it. A phone call that takes
+  the network with it is covered by the reconnect above.
+- **Restart** is a new call, so it follows the switch as it is then.
 - **Recents:** calls with Larry don't appear in the Phone app's Recents.
 - **Switching it** applies from the next call; a call already running keeps the way it started.
 - Everything else about the call (the screen, captions, the reconnect, the tones) is the same.
@@ -1338,7 +1348,8 @@ delivers is separate and unchanged: once per dead burst.
 - No answer for 90 seconds ends the call *connection lost*, whatever the phone's clock does meanwhile.
 
 - With *Use the iPhone's call screen* on: a call shows the green call bar and the iPhone's call screen on the lock
-  screen, with no call card of the app's; End and Mute there end and mute the call; answering a phone call puts Larry
+  screen, with no call card of the app's (unless the iPhone couldn't take it within 3 seconds, when it goes on as an
+  ordinary call with its card); End and Mute there end and mute the call; answering a phone call puts Larry
   on hold and he comes back when it ends, with no *idle 2 min*; a hold past 15 minutes ends the call *on hold 15 min*;
   the call is not in Recents. Off (the default), calls are as before.
 

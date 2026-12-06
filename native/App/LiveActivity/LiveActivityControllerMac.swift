@@ -12,5 +12,6 @@
     func sync(_ content: LiveActivityContent?, kind: LiveActivityKind, stepEndsAt: Double?) {}
     func end(_ kind: LiveActivityKind, reason: String) {}
     func syncCall(_ card: LiveActivityCallTracker) {}
+    func dismissCall() {}
   }
 #endif

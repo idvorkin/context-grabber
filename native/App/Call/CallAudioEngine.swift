@@ -29,6 +29,13 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   // Touched only on `queue`.
   private var engine: AVAudioEngine?
   private var player: AVAudioPlayerNode?
+  /// Story 1814: this call's audio session is the iPhone's to activate (a CallKit call). Set from the main thread
+  /// before `prepare`; read on `queue`.
+  var systemActivates: Bool {
+    get { lock.withLock { systemActivation } }
+    set { lock.withLock { systemActivation = newValue } }
+  }
+  private var systemActivation = false
   private var playerFormat: AVAudioFormat?
   /// Story 1813: the reconnect tones' own player on the call's mixer, so they go out through voice processing as
   /// Larry's audio does (the echo cancelling keeps hearing them as the call's output), and the files once read.
@@ -344,6 +351,20 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     return buffer
   }
 
+  /// Story 1816: the iPhone took the call's audio (a phone call answered over it) or gave it back. A pause and a
+  /// rebuild, as an interruption is for an ordinary call; the first hand-over, before the engine exists, is the call's
+  /// start and does nothing here.
+  func systemAudio(active: Bool) {
+    queue.async { [self] in
+      log("call_audio", ["action": "system_audio", "active": active, "engine": engine != nil])
+      if active {
+        if paused { onInterruption(ended: true) }
+      } else {
+        onInterruption(ended: false)
+      }
+    }
+  }
+
   /// Barge-in: everything of Larry's not yet heard goes. The player's clock restarts from zero.
   func flush() {
     queue.async { [self] in
@@ -374,11 +395,14 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       healGate.invalidate()
       micListener = nil
       teardown()
-      do {
-        try session.setActive(false, options: .notifyOthersOnDeactivation)
-        log("call_audio", ["action": "inactive", "ok": true])
-      } catch {
-        log("call_audio", ["action": "inactive", "ok": false, "message": describe(error)])
+      // Story 1814: a CallKit call's session is deactivated by the iPhone when its call ends.
+      if !systemActivates {
+        do {
+          try session.setActive(false, options: .notifyOthersOnDeactivation)
+          log("call_audio", ["action": "inactive", "ok": true])
+        } catch {
+          log("call_audio", ["action": "inactive", "ok": false, "message": describe(error)])
+        }
       }
       setHealth(nil)
     }
@@ -433,10 +457,16 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
 
   // MARK: - on the queue
 
-  private func configureSession() throws {
+  /// The call's session category, also set by CallKit's start before it hands the audio over (story 1814).
+  static func configureCategory(_ session: AVAudioSession = .sharedInstance()) throws {
     let options: AVAudioSession.CategoryOptions = [.defaultToSpeaker, .allowBluetoothA2DP, .allowBluetoothHFP]
     try session.setCategory(.playAndRecord, mode: .voiceChat, options: options)
-    try session.setActive(true)
+  }
+
+  private func configureSession() throws {
+    try Self.configureCategory(session)
+    // Story 1814: a CallKit call's session is activated by the iPhone, never by the app.
+    if !systemActivates { try session.setActive(true) }
     log(
       "call_audio",
       [
@@ -903,7 +933,11 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
         [weak self] note in
         let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt ?? 0
         let ended = AVAudioSession.InterruptionType(rawValue: raw) == .ended
-        self?.queue.async { self?.onInterruption(ended: ended) }
+        self?.queue.async {
+          // Story 1816: on a CallKit call the iPhone says when the audio goes and comes back (systemAudio).
+          guard self?.systemActivates == false else { return }
+          self?.onInterruption(ended: ended)
+        }
       })
     observers.append(
       center.addObserver(forName: AVAudioSession.routeChangeNotification, object: session, queue: nil) {

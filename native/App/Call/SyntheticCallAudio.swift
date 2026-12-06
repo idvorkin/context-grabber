@@ -65,6 +65,12 @@ final class SyntheticCallAudio: CallAudio {
     log("call_cue", ["cue": cue.rawValue, "ok": bundled, "synthetic": true])
   }
 
+  /// Story 1814: the synthetic call has no real session to hand over.
+  var systemActivates = false
+  func systemAudio(active: Bool) {
+    log("call_audio", ["action": "system_audio", "active": active, "synthetic": true])
+  }
+
   func flush() {
     scheduledS = min(scheduledS, playedS)
   }
