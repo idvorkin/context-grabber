@@ -1407,14 +1407,28 @@ public final class CallSession {
     guard let backend = snapshot.backend else { return finish(CallProtocol.connectionLost, badly: true) }
     let voice = snapshot.voice
     let stt = snapshot.stt
-    // Bead context-grabber-el3k: a working tap keeps the running audio, which a locked phone could refuse to start
-    // again; a held call or a tap that isn't delivering starts its audio the usual way. The log says which and why.
+    // Bead context-grabber-el3k: with the app not in front, a working tap keeps the running audio, which iOS could
+    // refuse to start again (#582). In front, a held call, or a tap that isn't delivering starts its audio the usual,
+    // proven way (Larry for Igor, 2026-12-06: the kept path waits on a phone log before it takes foreground refusals
+    // too). The log says which and why.
     let liveness = deps.audio.micLiveness()
-    let keepAudio = !snapshot.held && liveness.live
+    let appState = deps.appState()
+    let why: String
+    if snapshot.held {
+      why = "held"
+    } else if !CallHold.holds(appState: appState) {
+      why = "app in front"
+    } else {
+      why = liveness.why
+    }
+    let keepAudio = why == "live"
     var fields = liveness.fields
     fields["action"] = "refusal_audio"
     fields["kept"] = keepAudio
+    fields["mic"] = liveness.why
+    fields["why"] = why
     fields["held"] = snapshot.held
+    fields["app_state"] = appState
     log("call_resume", fields)
     log("call_resume", ["action": "fresh"])
     finish(CallProtocol.connectionLost, badly: true, redialing: true, keepHold: snapshot.held, keepAudio: keepAudio)

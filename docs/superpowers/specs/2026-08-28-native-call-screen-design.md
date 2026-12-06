@@ -713,10 +713,12 @@ screen's, and they do not care which client is connected.
     connection then receives text or audio. A failed send or a drop before that traffic leaves the fix eligible
     for the next resume. A quiet drop can repeat a fix the bridge already received.
   - **The bridge no longer has the conversation** (it refused to resume): the phone tries a fresh call using the
-    usual audio startup, except when the call's microphone is still delivering sound: then the fresh call keeps the
-    call's audio running rather than starting it again, so a locked phone (which can refuse to start audio) still
-    gets its fresh call, and a tone waiting to play still plays. Without a working microphone, a locked phone can
-    prevent that startup. Diagnostics say which way each refusal went and why. A call waiting for the app keeps its
+    usual audio startup, except when Grabber isn't in front (the phone locked or another app up) and the call's
+    microphone is still delivering sound: then the fresh call keeps the call's audio running rather than starting it
+    again, so a locked phone (which can refuse to start audio) still gets its fresh call, and a tone waiting to play
+    still plays. With Grabber in front it always starts the audio the usual way, until a phone log shows the kept
+    audio working (Larry for Igor, 2026-12-06). Without a working microphone, a locked phone can prevent that
+    startup. Diagnostics say which way each refusal went and why. A call waiting for the app keeps its
     notice and original five-minute deadline. Its audio starts when Igor brings Grabber forward. Once the fresh call is live,
     it plays the "back" tone when audio is available and shows *Reconnected as a new call*.
     The lock-screen card keeps counting from the original call. The new call's chat link waits for its own thread.

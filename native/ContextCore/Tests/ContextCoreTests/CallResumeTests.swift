@@ -688,8 +688,9 @@ final class CallResumeTests: XCTestCase {
 
   // MARK: a refusal keeps a live tap's audio (bead context-grabber-el3k)
 
-  private func refuse(_ t: CallHarness, liveness: CallMicLiveness) -> FakeSocket {
+  private func refuse(_ t: CallHarness, liveness: CallMicLiveness, appState: String = "background") -> FakeSocket {
     goLiveResumable(t)
+    t.appState = appState  // the phone locked during the call
     let second = t.nextSocket()
     t.socket.drop()
     second.open()
@@ -748,6 +749,22 @@ final class CallResumeTests: XCTestCase {
       t.audio.mic(value: 0.3)
       XCTAssertEqual(fresh.binaries.count, 1, why)
     }
+  }
+
+  func testARefusalWithTheAppInFrontStartsTheFreshCallsAudioTheUsualWay() {
+    let t = CallHarness()
+    let fresh = refuse(
+      t, liveness: CallMicLiveness(engineRunning: true, interrupted: false, lastBufferAgeMs: 100), appState: "active")
+    XCTAssertEqual(t.audio.stops, 1)
+    XCTAssertEqual(t.audio.calls, ["prepare"])
+    let refusal = t.events.last { $0.0 == "call_resume" && $0.1["action"] as? String == "refusal_audio" }?.1
+    XCTAssertEqual(refusal?["kept"] as? Bool, false)
+    XCTAssertEqual(refusal?["why"] as? String, "app in front")
+    XCTAssertEqual(refusal?["mic"] as? String, "live")
+    XCTAssertEqual(refusal?["app_state"] as? String, "active")
+    freshReady(fresh)
+    t.audio.mic(value: 0.3)
+    XCTAssertEqual(fresh.binaries.count, 1)
   }
 
   func testAKeptFreshCallThatNeverGoesLiveStopsTheAudio() {
