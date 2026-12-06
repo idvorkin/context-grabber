@@ -4,8 +4,8 @@
 //  again at each look a second on, what each view over the ink was (its size, scale, window, whether hidden), the window
 //  and the scene, the touch, and what of PaperKit's tree is hidden or off the screen, so a failed try's log can be set
 //  beside a passing one's before anything is fixed. It also says when (`ms_since_step`, `media_ms`), where the spot was on
-//  the screen (`spot_window`), and whether any of the canvas's drawn layers over the ink took new contents since the step
-//  (`layers_drawn`): the first run with it (2026-12-06, 19 passes and a failure) found everything else alike.
+//  the screen (`spot_window`), which layers with contents are over the ink (`contents_layers`: a failed try lacked the
+//  tile over it, 2026-12-06), and which of them took a new contents object since the step (`layers_drawn`).
 
 import PaperKit
 import QuartzCore
@@ -66,11 +66,29 @@ extension PaperBoardController {
         "off_screen": offScreen.count, "off_screen_kinds": names(offScreen),
         "media_ms": Int(now * 1000), "spot_window": rect(view.convert(spot, to: nil)),
         "layers_with_contents": drawn.count,
+        "contents_layers": Self.contentsLayerNames(under: paperView.layer, covering: spot, in: view.layer),
       ].merging(since) { $1 })
   }
 
   /// The step's moment and each drawn layer's contents then, per board and step, for the looks after it.
   private static var canvasSteps: [String: (at: CFTimeInterval, layers: [ObjectIdentifier: ObjectIdentifier])] = [:]
+
+  /// Each layer with contents over the spot, as `<layer class>/<its view's class or ->` with its frame in `space`, sorted, so
+  /// a layer missing from a failed try's list is named (the first two failures had one fewer than every pass).
+  private static func contentsLayerNames(under root: CALayer, covering spot: CGRect, in space: CALayer) -> [String] {
+    var out: [String] = []
+    var queue = root.sublayers ?? []
+    while let next = queue.first, out.count < 60 {
+      queue.removeFirst()
+      queue += next.sublayers ?? []
+      let frame = next.convert(next.bounds, to: space)
+      guard next.contents != nil, frame.intersects(spot) else { continue }
+      let owner = next.delegate.map { "\(type(of: $0))" } ?? "-"
+      let box = [frame.minX, frame.minY, frame.width, frame.height].map { Int($0.rounded()) }
+      out.append("\(type(of: next))/\(owner) \(box)")
+    }
+    return out.sorted()
+  }
 
   /// Each layer under `root` with contents whose frame in `space` meets `spot`: the layer, and its contents' identity.
   private static func drawnLayers(under root: CALayer, covering spot: CGRect, in space: CALayer)

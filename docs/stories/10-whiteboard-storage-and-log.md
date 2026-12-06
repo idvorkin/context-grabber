@@ -1709,7 +1709,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 
 - **Summary:** The session log says what the canvas was like when ink added in code didn't draw
 - **Status:** in progress on branch `native/canvas-state-7un4`
-- **Issues:** bead `context-grabber-7un4` (now and then on the iPad simulator a kept label, or part of a paste, never draws: the board holds every stroke in its colour and nothing on the canvas shows it, through every redraw it tries; a run of 20 on 2026-12-06 caught one, and what the log said then was alike in the failed try and the passing one)
+- **Issues:** bead `context-grabber-7un4` (now and then on the iPad simulator a kept label, or part of a paste, never draws: the board holds every stroke in its colour and nothing on the canvas shows it, through every redraw it tries; on 2026-12-06 the first runs found the failed tries alike to the passing ones in everything but one thing: in every failed try the canvas had no tile over the ink when it was kept, and in every pass it had)
 
 #### Use Case:
 - **As Igor,** chasing ink that the board holds but the canvas never drew
@@ -1720,4 +1720,4 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **Scenario:** Ink is pasted or kept on a board on paper
 - **Given:** a board on paper, on the iPad or its simulator
 - **When:** ink is pasted or one of Larry's marks is kept, and the board looks for it a second later
-- **Then:** the session log has a line at the paste or keep and one at each look, saying where the ink sits on the screen, how long since the paste or keep, the window and the app's state, the canvas's scale and zoom, each layer of the canvas over the ink and how it shows, which parts of the canvas are hidden or off the screen, and whether any of the canvas's layers over the ink drew again since the paste or keep
+- **Then:** the session log has a line at the paste or keep and one at each look, saying where the ink sits on the screen, how long since the paste or keep, the window and the app's state, the canvas's scale and zoom, each layer of the canvas over the ink and how it shows, which of its layers hold a picture over the ink (the canvas's tiles among them), which parts of the canvas are hidden or off the screen, and which of those pictures changed since the paste or keep
