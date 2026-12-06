@@ -5948,7 +5948,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 1799:
 
 - **Summary:** My daily habits at the bottom of the watch's Chats
-- **Status:** not built (bead context-grabber-m6fn)
+- **Status:** built in 8e71a8da6 and c5f57964e; host-tested (WatchHabitsTests) and seen on the watchOS simulator from fixtures (GRABBER_WATCH_HABITS=1); the phone's real strip on the wrist needs Igor's watch (bead context-grabber-m6fn)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
 - **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
 
@@ -5967,7 +5967,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2039:
 
 - **Summary:** A tap on the watch checks or counts a habit on the phone
-- **Status:** not built (bead context-grabber-m6fn)
+- **Status:** built in 8e71a8da6 and c5f57964e; the phone's answer and both requests host-tested (WatchHabitsTests), the phone and watch builds pass; a real tap from the wrist reaching the phone and the iPad needs Igor's watch (bead context-grabber-m6fn)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
 - **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
 
@@ -5987,7 +5987,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2040:
 
 - **Summary:** With the phone out of reach, the habit line says so and a tap changes nothing
-- **Status:** not built (bead context-grabber-m6fn)
+- **Status:** built in 8e71a8da6 and c5f57964e; the greyed line and 'Can't reach your iPhone' seen on the watchOS simulator (GRABBER_WATCH_HABITS=away); the real out-of-reach tap needs Igor's watch (bead context-grabber-m6fn)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
 - **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
 
