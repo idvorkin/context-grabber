@@ -31,6 +31,10 @@ DOCS=$SMOKE_DOCS
 relaunch() {
   local tries=0 waited
   while :; do
+    # The wake comes about half a second after a kill with a card up, and once (the kill takes the card down): kill
+    # first, give it time, and let smoke-lib's launch kill whatever it woke before starting the app afresh.
+    $SMOKE_SIMCTL terminate "$SIM" "$BUNDLE" >/dev/null 2>&1 || true
+    sleep 1.5
     launch "$@"
     # A new session's log can take a few seconds to appear: wait up to 5 s for it before calling the launch a miss.
     waited=0
