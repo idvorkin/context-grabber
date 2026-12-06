@@ -1702,3 +1702,22 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **Given:** a mirrored board, and a stroke added to the Cockpit's copy on the web board or by Larry
 - **When:** I draw on the board on the iPad
 - **Then:** the iPad's stroke goes up and the web's stroke stays on the Cockpit's copy
+
+---
+
+### User Story 1372:
+
+- **Summary:** The session log says what the canvas was like when ink added in code didn't draw
+- **Status:** implemented in [c705c6be](https://github.com/idvorkin/context-grabber/commit/c705c6be), [8769371f](https://github.com/idvorkin/context-grabber/commit/8769371f) and [da726ce3](https://github.com/idvorkin/context-grabber/commit/da726ce3) on branch `native/canvas-state-7un4`; host rung `just test` green; seen on the iPad Pro 11-inch (M5) simulator in the small-label tests' session logs, every field written at the paste, the keep and each look, and in 2 failed tries of 10 the canvas's tile over the ink missing at the keep while all 8 passes had it
+- **Issues:** bead `context-grabber-7un4` (now and then on the iPad simulator a kept label, or part of a paste, never draws: the board holds every stroke in its colour and nothing on the canvas shows it, through every redraw it tries; on 2026-12-06 the first runs found the failed tries alike to the passing ones in everything but one thing: in every failed try the canvas had no tile over the ink when it was kept, and in every pass it had)
+
+#### Use Case:
+- **As Igor,** chasing ink that the board holds but the canvas never drew
+- **I want to** have the session log say, when the ink goes in and again a second later, what the canvas was like and whether it drew anything since
+- **so that** a failed try's log can be set beside a passing one's and show what differs, before anyone guesses at a fix
+
+#### Acceptance Criteria:
+- **Scenario:** Ink is pasted or kept on a board on paper
+- **Given:** a board on paper, on the iPad or its simulator
+- **When:** ink is pasted or one of Larry's marks is kept, and the board looks for it a second later
+- **Then:** the session log has a line at the paste or keep and one at each look, saying where the ink sits on the screen, how long since the paste or keep, the window and the app's state, the canvas's scale and zoom, each layer of the canvas over the ink and how it shows, which of its layers hold a picture over the ink (the canvas's tiles among them), which parts of the canvas are hidden or off the screen, and which of those pictures changed since the paste or keep
