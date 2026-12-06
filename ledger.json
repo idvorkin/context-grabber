@@ -118,6 +118,13 @@
    "branch": "native/watch-snooze-utv3",
    "at": 1796595549.893332,
    "until": "2026-12-07T22:19:09Z"
+  },
+  {
+   "id": 1372,
+   "journey": "10-whiteboard-boards.md",
+   "branch": "native/canvas-state-7un4",
+   "at": 1796596625.546252,
+   "until": "2026-12-07T22:37:05Z"
   }
  ]
 }
