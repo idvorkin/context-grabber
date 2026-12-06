@@ -13,7 +13,7 @@
 
   @MainActor
   final class WatchBridge: NSObject {
-    private let chat: ChatModel
+    let chat: ChatModel
     private let log: SessionLog
     private let database: AppDatabase
     private var activationFailed = false
@@ -98,7 +98,7 @@
     }
 
     /// What one request came to; `failure` is the log's content-free reason for a `.failed` reply.
-    private struct Answer {
+    struct Answer {
       let reply: WatchReply
       var failure: String?
 
@@ -131,12 +131,14 @@
             id: id, chat.decisions.asks.first { $0.id == id }.map { .open(WatchAsk($0)) } ?? .finished(recorded: nil)))
       case .answer(let id, let option, let updatedAt):
         return await answer(id, option: option, updatedAt: updatedAt, by: deadline)
+      case .snooze(let id, let preset):
+        return await snooze(id, preset: preset, by: deadline)
       }
     }
 
     /// The open asks read afresh; nil when they were, else the answer that says why not. A read cancelled, or
     /// overtaken by a tap on the phone or a newer read that failed, is made once more.
-    private func readAsks(by deadline: ContinuousClock.Instant) async -> Answer? {
+    func readAsks(by deadline: ContinuousClock.Instant) async -> Answer? {
       let decisions = chat.decisions
       guard decisions.cockpit != ChatCockpit.nowhere else {
         return Answer(reply: .failed(reason: ChatCockpit.noAddress), failure: "no_address")
@@ -508,7 +510,7 @@
 
   /// One answer's POST inside what is left of the watch's wait, and whether the Cockpit settled it.
   @MainActor
-  private final class WatchAnswerPost {
+  final class WatchAnswerPost {
     enum State { case unused, notSent, unsettled, settled }
 
     private(set) var state = State.unused

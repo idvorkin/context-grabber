@@ -76,7 +76,7 @@ extension WatchRoute {
         return WatchRouted(reply: reply, path: way.path, tried: tried, misses: misses)
       }
       misses[way.path] = why
-      if why == .noReply, case .answer(let ask, _, _) = request {
+      if why == .noReply, let ask = request.tappedAsk {
         return WatchRouted(reply: .answered(ask: ask, .unconfirmed), path: way.path, tried: tried, misses: misses)
       }
       if why != .notSent { return WatchRouted(reply: reply, path: way.path, tried: tried, misses: misses) }

@@ -135,7 +135,7 @@ same tests pass on Linux, but only the Mac's run says the app is right. Left out
 
 - **Host.** `just test` runs `WatchRelayKitTests` for the relay envelope, row metadata and order, a thread's
   last messages (which show, who wrote them, where long ones are cut), a reply's states and
-  its id on *Retry*, a new chat's states, its id on *Retry* and when it holds *New chat* off, an ask's option order and marks, which ask read or answer lands, an alert's ask id, the moment an ask screen ignores taps after a different decision appears (story 1766), the complications' counts
+  its id on *Retry*, a new chat's states, its id on *Retry* and when it holds *New chat* off, an ask's option order and marks, which ask read, answer or snooze lands (the phone's presets, its reply, "not sent" against unconfirmed), an alert's ask id, the moment an ask screen ignores taps after a different decision appears (story 1766), the complications' counts
   (the newest of each wins, a dash before any), their links, ordered read marks, and routing with scripted transports.
   `ChatReadClockTests` cover the rows returned after overlapping Chats reads, including a newer failure.
   The package's Linux rung also runs those tests.
@@ -144,6 +144,7 @@ same tests pass on Linux, but only the Mac's run says the app is right. Left out
   `GRABBER_WATCH_GALLERY=1` shows the complications' faces (all but the corner) to screenshot, and
   `cards` and `cards-empty` the Smart Stack card at its 46 mm size (current and old; none waiting and never counted): the command line can't
   put one on a watch face, and `simctl openurl` fails on watchOS (error 115), so their links are host-tested only.
+  `GRABBER_WATCH_SNOOZE=ask|choose|snoozed|away|unconfirmed` opens one state of a wrist snooze (stories 2041–2043).
   Launch with `GRABBER_WATCH_SEEN_CHECK=1` to open a fixture thread of unread replies. Scroll quickly past a reply,
   then hold the end of a regular reply and the cut reply's "… more on phone" line on screen for at least 0.6 seconds
   each. Check the watch's `seen-check` log for the ends held on screen.

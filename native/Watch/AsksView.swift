@@ -57,6 +57,8 @@ struct AskView: View {
   /// Story 1766: the screen shows this ask's options, and whether a tap on one may answer it now.
   var shown: (String) -> Void = { _ in }
   var acceptsTap: (String) -> Bool = { _ in true }
+  /// Stories 2041–2043: *Snooze* under the options; nil hides it.
+  var snooze: ((WatchAsk, WatchSnoozeChoice) async -> Void)?
   /// Taps ignored on this screen: each dims the options briefly and taps the wrist.
   @State private var refusals = 0
   @State private var dimmed = false
@@ -74,7 +76,7 @@ struct AskView: View {
         Button("Retry") { Task { await retry() } }.accessibilityIdentifier("watch-ask-retry")
       }
       if screen.finished {
-        Text("No longer open").font(.headline)
+        Text(screen.snoozed ?? "No longer open").font(.headline)
         if let recorded = screen.recorded {
           Text("Answer: \(recorded)").font(.footnote).accessibilityIdentifier("watch-ask-recorded")
         }
@@ -101,6 +103,9 @@ struct AskView: View {
           .disabled(screen.sending)
           .opacity(dimmed ? 0.4 : 1)
           .accessibilityIdentifier("watch-option-\(option.key)")
+        }
+        if let snooze {
+          SnoozeButton(disabled: screen.sending) { choice in Task { await snooze(ask, choice) } }
         }
         if ask.hasOwnAnswer {
           Text("Your own answer: on the iPhone").font(.caption2).foregroundStyle(.secondary)

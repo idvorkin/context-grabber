@@ -35,6 +35,8 @@ public enum WatchRequest: Codable, Equatable, Sendable {
   case ask(id: String)
   /// One tap's answer, with the version the watch showed (stories 1720, 1732).
   case answer(ask: String, option: String, updatedAt: String)
+  /// One snooze, with the phone's preset key (stories 2041–2043, `WatchSnooze`).
+  case snooze(ask: String, preset: String)
 
   /// What kind of request, for the log (never its content).
   public var kind: String {
@@ -47,6 +49,7 @@ public enum WatchRequest: Codable, Equatable, Sendable {
     case .asks: "asks"
     case .ask: "ask"
     case .answer: "answer"
+    case .snooze: "snooze"
     }
   }
 }

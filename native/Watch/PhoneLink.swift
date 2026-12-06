@@ -39,7 +39,7 @@ final class PhoneLink: NSObject {
   /// The way that last served a read; nil until one has.
   private var lastRead: WatchPath?
   /// The open asks and each ask screen opened (stories 1720, 1722, 1729–1734, 1741).
-  private(set) var decisions = WatchAskBook()
+  var decisions = WatchAskBook()
   /// Story 1766: which decision the ask screen shows and since when, so a tap aimed at the one before it answers nothing.
   /// Not observed: no view draws from it.
   @ObservationIgnored private var taps = WatchTapGuard()
@@ -336,10 +336,10 @@ final class PhoneLink: NSObject {
   }
 
   /// One request, by whichever way answers; never throws.
-  private func send(_ request: WatchRequest) async -> WatchRouted {
+  func send(_ request: WatchRequest) async -> WatchRouted {
     let route = WatchRoute(relay: RelayTransport(), direct: nil)
     let routed: WatchRouted
-    if case .answer = request {
+    if request.tappedAsk != nil {
       routed = await route.answer(request, lastRead: lastRead)
     } else {
       routed = await route.send(request)
