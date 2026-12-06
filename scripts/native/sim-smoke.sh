@@ -559,14 +559,16 @@ SIMCTL_CHILD_GRABBER_CALL="ws://localhost:$PORT" SIMCTL_CHILD_GRABBER_CALL_AUDIO
 wait_js 'any(.[]; .type=="call_ended" and .reason=="stopped")' 60 || echo "      (timed out waiting for the hang-up)"
 sleep 2
 f=$(this_log)
-iphone=$(jq -sr '[.[] | select(.type=="call_iphone") | "\(.action):\(.ok // "")"] | join(",")' "$f")
+# `.ok | tostring`, not `.ok // ""`: jq's `//` reads false as missing (2026-12-06: the fallback read as "start:").
+iphone=$(jq -sr '[.[] | select(.type=="call_iphone") | "\(.action):\(.ok | tostring)"] | join(",")' "$f")
+why=$(jq -sr '[.[] | select(.type=="call_iphone" and .ok == false) | .message][0] // ""' "$f")
 cards=$(jq -sr '[.[] | select(.type=="live_activity" and .kind=="call")] | length' "$f")
 live=$(jq -sr '[.[] | select(.type=="call_ready")] | length' "$f")
 if [[ "$iphone" == start:true* ]] && [ "$cards" = "0" ] && [ "$live" -ge 1 ]; then
   ok "iPhone call screen: the call went through CallKit ($iphone), connected, hung up, no call card of the app's"
 elif [[ "$iphone" == start:false* ]] && [ "$live" -ge 1 ]; then
   # The simulator's CallKit may refuse or never answer: the call must still go through, as an ordinary one.
-  ok "iPhone call screen: CallKit didn't take the call here, and it went on as an ordinary call ($iphone)"
+  ok "iPhone call screen: CallKit didn't take the call here ($why), and it went on as an ordinary call"
 else
   bad "iPhone call screen: call_iphone '$iphone', call cards $cards, ready $live"
 fi
