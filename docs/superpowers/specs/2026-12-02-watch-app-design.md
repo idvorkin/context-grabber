@@ -36,15 +36,16 @@ hands it whatever it needs.
 
 **Chats (the first screen).** The watch shows all threads the Cockpit lists in the iPhone's *All* view. Live threads
 are pinned first (Larry's above a skill's), then newest first. Finished and archived threads are in the iPhone's order
-under *Done*, which starts collapsed and shows the number of rows. Each row shows its title, who spoke last and how
-long ago. A thread with no messages shows its title, and unread threads are marked. Pull down from the top of Chats
+under *Done*, which starts collapsed and shows the number of rows. Each row shows its title and who spoke last, with
+no time since (Igor, 2026-12-06, bead context-grabber-1c0o: *"drop time since updates"*). A thread with no messages
+shows its title, and unread threads are marked. Pull down from the top of Chats
 and release to refresh, even when the list is empty.
 
 **A thread.** Its last messages (about ten), oldest at the top and newest at the bottom, scrolled to the newest. Each
-says who wrote it. Long messages wrap, and very long ones are cut short with "…" and end with "… more on phone". Links
+says who wrote it, with no time since (bead context-grabber-1c0o). Long messages wrap, and very long ones are cut short with "…" and end with "… more on phone". Links
 show as text. The Cockpit's own lines, such as "moved" or a thread's opening line, are left out. Below them:
-*Reply*, and *Refresh*, which reads the thread again. When a read fails, the line saying why (*Neither way* below) and when
-the messages last updated stay in sight above them.
+*Reply*, and *Refresh*, which reads the thread again. When a read fails, the line saying why (*Neither way* below) stays
+in sight above them.
 
 A reply counts as read once its end has been visible for 0.6 seconds while the thread is in front (Larry, 2026-12-03).
 For a cut reply, its end is the "… more on phone" line. A reply with only an attachment stays unread on the watch.
@@ -177,9 +178,9 @@ answers, whichever way they went.
 - *An answer* starts on the way that last loaded anything. The watch tries the other way only if the answer clearly
   wasn't delivered. If the answer may have gone through, the watch checks the ask as described under *Decisions*.
 
-**Neither way.** With no way to the Cockpit, the screens keep the last list and messages they showed, with when they last
-updated and one of these lines. The watch keeps the last Chats list and each opened thread's last
-messages on that watch alone, outside backups. The first failed refresh shows the line and keeps the time of the last successful refresh.
+**Neither way.** With no way to the Cockpit, the screens keep the last list and messages they showed, with one of these
+lines, and no time since they last updated (bead context-grabber-1c0o). The watch keeps the last Chats list and each
+opened thread's last messages on that watch alone, outside backups.
 
 - "Can't reach your iPhone": there is no direct endpoint, and the iPhone is out of reach.
 - "Can't reach the Cockpit or your iPhone": the endpoint failed, and the iPhone is out of reach.

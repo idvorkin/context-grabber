@@ -32,7 +32,7 @@ struct GrabberWatchApp: App {
     @Bindable var phone = delegate.phone
     NavigationStack(path: $phone.path) {
       ThreadsView(
-        threads: phone.threads, problem: phone.problem, updatedAt: phone.updatedAt, loading: phone.loading,
+        threads: phone.threads, problem: phone.problem, loading: phone.loading,
         refresh: {
           await phone.refresh()
           await phone.loadAsks()

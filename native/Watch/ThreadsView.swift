@@ -7,7 +7,6 @@ import WatchRelayKit
 struct ThreadsView: View {
   let threads: [WatchThread]
   let problem: String?
-  let updatedAt: Date?
   let loading: Bool
   let refresh: () async -> Void
   /// The open asks' count, for the row into *Decisions*; nil before the first read.
@@ -47,10 +46,8 @@ struct ThreadsView: View {
         .accessibilityIdentifier("watch-decisions")
         if let problem {
           VStack(alignment: .leading, spacing: 2) {
+            // No time since the list last updated (bead context-grabber-1c0o).
             Text(problem).font(.footnote).foregroundStyle(.orange)
-            if let updatedAt {
-              Text("Updated \(updatedAt, style: .relative) ago").font(.caption2).foregroundStyle(.secondary)
-            }
           }
           .accessibilityIdentifier("watch-problem")
         }
@@ -103,9 +100,6 @@ struct ThreadRow: View {
       if let speaker = thread.speaker {
         Text(speaker).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
       }
-      if let lastAt = thread.lastAt {
-        Text(lastAt, style: .relative).font(.caption2).foregroundStyle(.tertiary)
-      }
     }
     .padding(8)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -130,14 +124,14 @@ struct ThreadRow: View {
 
   #Preview("Chats") {
     NavigationStack {
-      ThreadsView(threads: WatchPreviewFixtures.threads, problem: nil, updatedAt: Date(), loading: false, refresh: {})
+      ThreadsView(threads: WatchPreviewFixtures.threads, problem: nil, loading: false, refresh: {})
     }
   }
 
   #Preview("A new chat starting") {
     NavigationStack {
       ThreadsView(
-        threads: WatchPreviewFixtures.threads, problem: nil, updatedAt: Date(), loading: false, refresh: {},
+        threads: WatchPreviewFixtures.threads, problem: nil, loading: false, refresh: {},
         newChat: WatchPreviewFixtures.newChat)
     }
   }
@@ -146,7 +140,7 @@ struct ThreadRow: View {
     NavigationStack {
       ThreadsView(
         threads: WatchPreviewFixtures.threads, problem: "Can't reach your iPhone",
-        updatedAt: Date(timeIntervalSinceNow: -900), loading: false, refresh: {})
+        loading: false, refresh: {})
     }
   }
 #endif

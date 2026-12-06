@@ -4215,7 +4215,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1717:
 
 - **Summary:** Grabber on the Apple Watch opens on the chats
-- **Status:** built in 6f985495d and 532b1eb8f, its icon in 735e1b13c; the Chats screen verified on the watchOS simulator; the icon verified in the watchOS simulator build's bundle (CFBundleIcons names AppIcon, with the 1024 rendition), its look on the app grid and app list needs Igor's wrist; the full live and Done lists from the iPhone need a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Status:** built in 6f985495d and 532b1eb8f, its icon in 735e1b13c; the Chats screen verified on the watchOS simulator; the icon verified in the watchOS simulator build's bundle (CFBundleIcons names AppIcon, with the 1024 rendition), its look on the app grid and app list needs Igor's wrist; the full live and Done lists from the iPhone need a paired check (bead context-grabber-16dt) and Igor's wrist; rows without their time since in c91a83f55 (bead context-grabber-1c0o), the app built and launched on the watchOS simulator (a headless watch simulator can't scroll to show a whole row), the rows' look needs Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599), bead context-grabber-yzxr (no icon on the watch)
 
@@ -4229,8 +4229,8 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** Grabber on my iPhone and my paired watch, with the iPhone nearby and able to reach the Cockpit
 - **When:** I open Grabber from the watch's app grid or app list
 - **Then:** its icon there is the same as on my iPhone, never a blank circle, and its first screen lists all Cockpit
-  threads from the iPhone's *All* view in the same order, pinned first, then newest first, with finished and archived threads under *Done*. Rows show the title, the last speaker and time
-  when a message exists, and an unread mark when applicable.
+  threads from the iPhone's *All* view in the same order, pinned first, then newest first, with finished and archived threads under *Done*. Rows show the title and the last speaker when a
+  message exists, with no time since (bead context-grabber-1c0o), and an unread mark when applicable.
 
 ### User Story 1718:
 
@@ -4634,7 +4634,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1738:
 
 - **Summary:** The watch says so when neither way works
-- **Status:** built in 6f985495d and 532b1eb8f; the three lines host-tested (WatchRouteTests), and "Can't reach your iPhone" seen on the watchOS simulator with no iPhone; first-failure and offline relaunch behavior need a paired check (bead context-grabber-16dt)
+- **Status:** built in 6f985495d and 532b1eb8f; the three lines host-tested (WatchRouteTests), and "Can't reach your iPhone" seen on the watchOS simulator with no iPhone; first-failure and offline relaunch behavior need a paired check (bead context-grabber-16dt); the line without the time since the last refresh in c91a83f55 (bead context-grabber-1c0o), seen on the watchOS simulator with a saved list and no iPhone
 - **Spec:** [Grabber on the Apple Watch — How the watch reaches the Cockpit](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4647,7 +4647,8 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Neither way works
 - **Given:** no way to the Cockpit, with chats loaded earlier
 - **When:** I open Grabber on the watch or the next refresh fails
-- **Then:** it shows the last list saved locally on this watch, the time of the last successful refresh, and a line:
+- **Then:** it shows the last list saved locally on this watch, with no time since it last updated (bead
+  context-grabber-1c0o), and a line:
   "Can't reach your iPhone" with no direct endpoint, "Can't reach the Cockpit or your iPhone" when the endpoint failed
   too, or "Can't reach the Cockpit" when the iPhone was reached but can't reach it.
 
@@ -4744,7 +4745,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1744:
 
 - **Summary:** Refreshing a thread on the wrist
-- **Status:** built with story 1718 (62421c18b); the problem line staying in sight and the latest read winning need a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Status:** built with story 1718 (62421c18b); the problem line staying in sight and the latest read winning need a paired check (bead context-grabber-16dt) and Igor's wrist; the problem line and messages without their time since in c91a83f55 (bead context-grabber-1c0o), a fixture thread's messages seen with no age on the watchOS simulator
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** [#1599](https://github.com/idvorkin/context-grabber/issues/1599)
 
@@ -4757,8 +4758,8 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Tapping *Refresh*
 - **Given:** a thread open on the watch
 - **When:** I tap *Refresh* below its messages
-- **Then:** its last messages show as the Cockpit now has them. If the read fails, the messages stay, and the reason and
-  when they last updated show without scrolling. An older read finishing afterward changes nothing.
+- **Then:** its last messages show as the Cockpit now has them. If the read fails, the messages stay, and the reason
+  shows without scrolling, with no time since they last updated (bead context-grabber-1c0o). An older read finishing afterward changes nothing.
 
 ---
 
