@@ -17,7 +17,7 @@ hands it whatever it needs.
 - See the chat threads, pinned first and then newest, and open one to read its last few messages.
 - Reply to a thread by speaking (the watch's own dictation) or with a quick reply.
 - Start a new chat with Larry by speaking its first message (Igor, 2026-12-02, through Larry: "a New chat button").
-- See the open Inbox asks and answer one with one tap on an option, the recommended one first.
+- See the open Inbox asks and answer one with one tap on an option, the recommended one first, or snooze it.
 - Watch-face complications (Igor, 2026-12-02: "All but (d)"): the decisions waiting, the unread chats, and *New chat*
   one tap away.
 - Arrive with every Grabber install, with the same build number as the phone app.
@@ -189,8 +189,8 @@ answers, whichever way they went.
 - *Reading, replying and starting a chat* try the direct endpoint first when configured. If it can't connect, hears nothing back, gets
   a gateway error or a sign-in page, or has its key rejected, the watch tries the iPhone. A reply is posted once, even
   when the first way had already delivered it.
-- *An answer* starts on the way that last loaded anything. The watch tries the other way only if the answer clearly
-  wasn't delivered. If the answer may have gone through, the watch checks the ask as described under *Decisions*.
+- *An answer or a snooze* starts on the way that last loaded anything. The watch tries the other way only if it clearly
+  wasn't delivered. If it may have gone through, the watch checks the ask as described under *Decisions*.
 
 **Neither way.** With no way to the Cockpit, the screens keep the last list and messages they showed, with when they last
 updated and one of these lines. The watch keeps the last Chats list and each opened thread's last
