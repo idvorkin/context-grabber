@@ -513,6 +513,11 @@ resume_check() {  # $1: resume or refuse, $2: port
   hi=$(jq -sr '[.[] | select(.type=="call_caption" and .who=="larry" and .text=="Hi Igor, this is the fake bridge.")] | length' "$f")
   still=$(jq -sr '[.[] | select(.type=="call_caption" and .who=="larry" and .text=="Still here after the drop.")] | length' "$f")
   fresh=$(jq -sr '[.[] | select(.type=="call_caption" and .who=="note" and .text=="Reconnected as a new call")] | length' "$f")
+  # Bead context-grabber-el3k: the synthetic mic is live at the refusal, so the fresh call keeps the audio: one
+  # refusal_audio line saying kept, and no second audio session (the original call's is the only prepare).
+  local kept sessions
+  kept=$(jq -sr '[.[] | select(.type=="call_resume" and .action=="refusal_audio") | "\(.kept):\(.why)"] | join(",")' "$f")
+  sessions=$(jq -sr '[.[] | select(.type=="call_audio" and .action=="session")] | length' "$f")
   local wire
   wire=$(jq -sr --arg mode "$mode" '
     ([.[] | select(.first != null)]) as $calls
@@ -534,11 +539,12 @@ resume_check() {  # $1: resume or refuse, $2: port
       bad "reconnect: steps '$steps' cues '$cues' ended '$ended' rows shown $hi then $still, bridge match $wire"
     fi
   else
-    if [[ "$steps" == begin,try*refused,fresh ]] && [ "$cues" = "reconnecting:true,back:true" ] \
-      && [ "$ended" = "connection lost,stopped" ] && [ "$fresh" = "1" ] && [ "$wire" = "true" ]; then
-      ok "reconnect: refusal opened a new session with the new-call caption, both cue requests and bundled files verified"
+    if [[ "$steps" == begin,try*refused,refusal_audio,fresh ]] && [ "$cues" = "reconnecting:true,back:true" ] \
+      && [ "$ended" = "connection lost,stopped" ] && [ "$fresh" = "1" ] && [ "$wire" = "true" ] \
+      && [ "$kept" = "true:live" ] && [ "$sessions" = "1" ]; then
+      ok "reconnect: refusal opened a new session on the kept audio with the new-call caption, both cue requests and bundled files verified"
     else
-      bad "reconnect ($mode): steps '$steps' cues '$cues' ended '$ended', new-call captions $fresh, bridge match $wire"
+      bad "reconnect ($mode): steps '$steps' cues '$cues' ended '$ended', new-call captions $fresh, bridge match $wire, audio kept '$kept', audio sessions $sessions"
     fi
   fi
   kill "$RESUME_BRIDGE" 2>/dev/null || true

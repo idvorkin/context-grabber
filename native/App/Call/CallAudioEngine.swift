@@ -96,6 +96,12 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   private var publishedMicDeadline = MicStartupDeadline()
   /// Story 1073: the engine's echo cancellation, published for the main thread; nil with no engine.
   private var publishedVoiceProcessing: Bool?
+  /// Bead context-grabber-el3k: the tap's liveness, published for the main thread. The tap's last buffer is on an
+  /// elapsed clock (bead context-grabber-4016), and the engine counts as running from what the tap last saw.
+  private let elapsedClock = CallElapsedClock()
+  private var publishedLastBufferAt: Double?
+  private var publishedEngineRunning = false
+  private var publishedPaused = false
 
   /// #441, #582: whether the app was in front when a start was tried, read on the audio queue without waiting on main.
   private var appState = "unknown"
@@ -398,6 +404,16 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     lock.withLock { publishedVoiceProcessing }
   }
 
+  /// Bead context-grabber-el3k: read on main when the bridge refuses a resume, without waiting on the audio queue.
+  func micLiveness() -> CallMicLiveness {
+    let now = elapsedClock.ms
+    return lock.withLock {
+      CallMicLiveness(
+        engineRunning: publishedEngineRunning, interrupted: publishedPaused,
+        lastBufferAgeMs: publishedLastBufferAt.map { max(0, now - $0) })
+    }
+  }
+
   private func currentMicDeadline() -> MicStartupDeadline {
     let route = session.currentRoute
     let bluetooth = (route.inputs + route.outputs).contains {
@@ -603,6 +619,11 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   private func onTapBuffer(_ samples: [Float], rate: Double, capturedAt: UInt64?) {
     guard let listener = micListener else { return }
     lastBufferAt = nowMs
+    let running = engine?.isRunning == true
+    lock.withLock {
+      publishedLastBufferAt = elapsedClock.ms
+      publishedEngineRunning = running
+    }
     micStallRearm = false
     if !firstBufferLogged {
       firstBufferLogged = true
@@ -933,9 +954,11 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     guard engine != nil else { return }
     if !ended {
       paused = true
+      lock.withLock { publishedPaused = true }
       return
     }
     paused = false
+    lock.withLock { publishedPaused = false }
     // Fable on #578: a pause, not a heal; what was queued before a phone call is stale after it.
     tail.reset()
     do {
@@ -979,7 +1002,11 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     }
     mixTapInstalled = false
     engine = nil
-    lock.withLock { publishedVoiceProcessing = nil }
+    lock.withLock {
+      publishedVoiceProcessing = nil
+      publishedLastBufferAt = nil
+      publishedEngineRunning = false
+    }
     player = nil
     playerFormat = nil
   }
@@ -1006,6 +1033,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       scheduledS = 0
       playhead = 0
       playerTimeS = 0
+      publishedPaused = false
     }
   }
 

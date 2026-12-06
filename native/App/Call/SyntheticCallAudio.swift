@@ -69,6 +69,11 @@ final class SyntheticCallAudio: CallAudio {
     scheduledS = min(scheduledS, playedS)
   }
 
+  /// Bead context-grabber-el3k: the synthetic mic is live while its timer runs, so the smoke's refusal keeps it.
+  func micLiveness() -> CallMicLiveness {
+    CallMicLiveness(engineRunning: mic != nil, interrupted: false, lastBufferAgeMs: mic != nil ? 0 : nil)
+  }
+
   func stop() {
     mic?.invalidate()
     mic = nil

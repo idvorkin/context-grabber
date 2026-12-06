@@ -1946,7 +1946,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** The bridge refuses to resume
 - **Given:** a live call whose connection dropped
 - **When:** the phone reconnects and the bridge refuses to resume the conversation
-- **Then:** Grabber attempts a fresh call with the usual audio startup. A mic waiting for Grabber keeps its notice and deadline and starts when the app comes forward. Once the fresh call is live, the "back" tone plays when audio is available and a caption line says *Reconnected as a new call*. The lock-screen card keeps counting from the original call, and the chat link waits for the fresh call's own thread.
+- **Then:** Grabber attempts a fresh call. When the call's microphone is still delivering sound, the fresh call keeps the call's audio running, so it starts with the phone locked and a waiting tone still plays; otherwise it starts its audio the usual way. A mic waiting for Grabber keeps its notice and deadline and starts when the app comes forward. Once the fresh call is live, the "back" tone plays when audio is available and a caption line says *Reconnected as a new call*. The lock-screen card keeps counting from the original call, and the chat link waits for the fresh call's own thread.
 
 ---
 
