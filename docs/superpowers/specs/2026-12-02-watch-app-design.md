@@ -57,7 +57,7 @@ the first) until then; a counter shows today's number once it is above 0, and th
   it shows what it last read, greyed, with the line naming what it can't reach (as in *Neither way*), as soon as the
   phone goes out of reach, and a tap says it wasn't sent instead of changing anything. A tap that left but had no
   answer says *Not confirmed — check the phone*: it may have landed, so the line stays greyed and reads the phone
-  again once it is back in reach. Nothing is sent later by itself.
+  again a moment later, or once it is back in reach. Nothing is sent later by itself.
 - Before the phone's first answer, and with a kept read from an earlier day, each habit shows its drawing with *?*
   (VoiceOver: unknown), never a value the phone didn't give for today.
 - A tap the phone couldn't save (or a strip it couldn't read) says why under the line, with no click.
@@ -277,4 +277,4 @@ and to fall back to the iPhone when it isn't.
 
 ## Stories
 
-[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749), [1755–1761](../../stories/02-larry.md#user-story-1755), [1775–1780](../../stories/02-larry.md#user-story-1775), [1791–1793](../../stories/02-larry.md#user-story-1791) and [2000–2002](../../stories/02-larry.md#user-story-2000), [2027–2030](../../stories/02-larry.md#user-story-2027), [2041–2043](../../stories/02-larry.md#user-story-2041), [1799](../../stories/02-larry.md#user-story-1799) and [2039–2040](../../stories/02-larry.md#user-story-2039) in *Feeding Larry*.
+[1717–1744](../../stories/02-larry.md#user-story-1717), [1749–1754](../../stories/02-larry.md#user-story-1749), [1755–1761](../../stories/02-larry.md#user-story-1755), [1775–1780](../../stories/02-larry.md#user-story-1775), [1791–1793](../../stories/02-larry.md#user-story-1791) and [2000–2002](../../stories/02-larry.md#user-story-2000), [2027–2030](../../stories/02-larry.md#user-story-2027), [2041–2043](../../stories/02-larry.md#user-story-2041), [1799](../../stories/02-larry.md#user-story-1799), [2039–2040](../../stories/02-larry.md#user-story-2039) and [2044–2048](../../stories/02-larry.md#user-story-2044) in *Feeding Larry*.

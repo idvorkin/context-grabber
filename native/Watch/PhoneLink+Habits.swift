@@ -3,6 +3,7 @@
 //  what the phone answered, and keeps the last read on disk, greyed, until a fresh one lands.
 
 import Foundation
+import WatchConnectivity
 import WatchKit
 import WatchRelayKit
 
@@ -49,10 +50,21 @@ extension PhoneLink {
       // Sent with nothing certain back, the tap may have landed: never sent again, and read again once in reach.
       state.problem =
         tapped == nil ? line : why == .notSent ? line + " — not sent" : "Not confirmed — check the phone"
+      if tapped != nil, why != .notSent { rereadAfterUnconfirmed(id) }
     default:
       state.problem = "The iPhone answered the wrong question"
     }
     habits = state
+  }
+
+  /// After a tap with no certain answer, the strip is read again shortly, never the tap; out of reach, `catchUp` reads
+  /// it once the phone is back (story 2040).
+  private func rereadAfterUnconfirmed(_ id: Int) {
+    Task {
+      try? await Task.sleep(for: .seconds(2))
+      guard id == habits.request, WCSession.default.isReachable else { return }
+      await loadHabits()
+    }
   }
 
   /// The wrist's answer to a tap: a click once the phone saved it, a failure tap for a check that stays or no save.

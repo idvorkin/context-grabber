@@ -118,8 +118,7 @@ final class DailyStripModel: ObservableObject {
   func change(_ item: DailyItem, by step: Int = 1, from: String? = nil) -> Change {
     // The day may have turned since the strip was drawn.
     guard let store, refresh() else {
-      log.event("error", via(from, ["where": "daily_strip", "item": item.rawValue, "message": "strip not read"]))
-      return .failed("Couldn't read the daily strip on the iPhone")
+      return refused(item, "Couldn't read the daily strip on the iPhone", operation: "read before a tap", from: from)
     }
     if isFixed(item) {
       log.event(
@@ -136,13 +135,29 @@ final class DailyStripModel: ObservableObject {
         try store.set(item, day: today, value: next)
       }
     } catch {
-      log.event("error", via(from, ["where": "daily_strip", "item": item.rawValue, "message": "\(error)"]))
-      return .failed("Couldn't save it on the iPhone: \(error.localizedDescription)")
+      return refused(
+        item, "Couldn't save it on the iPhone: \(error.localizedDescription)", operation: "save a tap", from: from,
+        detail: "\(error)")
     }
     log.event("ui", via(from, ["action": "daily_strip", "item": item.rawValue, "value": next, "day": today]))
     problem = nil
     sync?.changed(day: today)
-    return refresh() ? .written : .failed("Saved on the iPhone, but couldn't read the strip back")
+    guard refresh() else {
+      return refused(
+        item, "Saved on the iPhone, but couldn't read the strip back", operation: "read after a tap", from: from)
+    }
+    return .written
+  }
+
+  /// A tap that didn't land: logged, and shown under the strip as a copyable problem the watch's reply also carries.
+  private func refused(
+    _ item: DailyItem, _ message: String, operation: String, from: String?, detail: String? = nil
+  ) -> Change {
+    log.event("error", via(from, ["where": "daily_strip", "item": item.rawValue, "message": detail ?? message]))
+    var extra: [String: JSONValue] = ["item": .string(item.rawValue), "today": .string(today)]
+    if let from { extra["via"] = .string(from) }
+    problem = .grabber(message, context: "daily strip: \(operation)", extra: extra)
+    return .failed(message)
   }
 
   /// `via`: where a tap came from ("watch"), so the log tells it from the phone's own.
