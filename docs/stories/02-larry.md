@@ -4229,8 +4229,8 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** Grabber on my iPhone and my paired watch, with the iPhone nearby and able to reach the Cockpit
 - **When:** I open Grabber from the watch's app grid or app list
 - **Then:** its icon there is the same as on my iPhone, never a blank circle, and its first screen lists all Cockpit
-  threads from the iPhone's *All* view in the same order, pinned first, then newest first, with finished and archived threads under *Done*. Rows show the title, the last speaker and time
-  when a message exists, and an unread mark when applicable.
+  threads from the iPhone's *All* view in the same order, pinned first, then newest first, with finished and archived threads under *Done*. Rows show the title and the last speaker when a
+  message exists, with no time since (bead context-grabber-1c0o), and an unread mark when applicable.
 
 ### User Story 1718:
 
@@ -4647,7 +4647,8 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Neither way works
 - **Given:** no way to the Cockpit, with chats loaded earlier
 - **When:** I open Grabber on the watch or the next refresh fails
-- **Then:** it shows the last list saved locally on this watch, the time of the last successful refresh, and a line:
+- **Then:** it shows the last list saved locally on this watch, with no time since it last updated (bead
+  context-grabber-1c0o), and a line:
   "Can't reach your iPhone" with no direct endpoint, "Can't reach the Cockpit or your iPhone" when the endpoint failed
   too, or "Can't reach the Cockpit" when the iPhone was reached but can't reach it.
 
@@ -4757,8 +4758,8 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Tapping *Refresh*
 - **Given:** a thread open on the watch
 - **When:** I tap *Refresh* below its messages
-- **Then:** its last messages show as the Cockpit now has them. If the read fails, the messages stay, and the reason and
-  when they last updated show without scrolling. An older read finishing afterward changes nothing.
+- **Then:** its last messages show as the Cockpit now has them. If the read fails, the messages stay, and the reason
+  shows without scrolling, with no time since they last updated (bead context-grabber-1c0o). An older read finishing afterward changes nothing.
 
 ---
 
