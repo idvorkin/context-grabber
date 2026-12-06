@@ -858,7 +858,8 @@ final class CallResumeTests: XCTestCase {
     redial.open()
     redial.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s3"])
     XCTAssertEqual(t.audio.cues, [.reconnecting, .back], "no second back tone")
-    XCTAssertEqual(t.texts.filter { $0 == "note:Reconnected as a new call" }.count, 1)
+    let notes = t.events.filter { $0.0 == "call_caption" && $0.1["text"] as? String == "Reconnected as a new call" }
+    XCTAssertEqual(notes.count, 1, "the redial adds no second new-call caption")
   }
 
   func testARefusedResumeStartsAFreshCallAndSaysSo() {
