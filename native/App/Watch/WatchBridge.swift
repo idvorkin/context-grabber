@@ -48,7 +48,7 @@
         }
         .sink { [weak self] glance in
           guard let self, self.feeds.offer(glance) else { return }
-          self.pushGlance()
+          self.pushGlance(resend: self.feeds.resending)
         }
       // Chats with a reply not yet read, each once, as the badge counts them; none before a first list read.
       unreadWatch = chat.$threads
@@ -59,22 +59,26 @@
         }
         .sink { [weak self] unread in
           guard let self, self.feeds.offer(unread) else { return }
-          self.pushGlance()
+          self.pushGlance(resend: self.feeds.resending)
         }
     }
 
     /// The count to the watch: as complication data while a Grabber complication is on the active face (Apple
     /// allows 50 a day, and it wakes the watch app), else as plain user info, delivered when the watch app next runs.
-    private func pushGlance() {
+    /// `resend`: only the same decisions told again (story 2049), always plain user info, so it spends none of the 50
+    /// and leaves a queued complication transfer to wake the face.
+    private func pushGlance(resend: Bool = false) {
       let session = WCSession.default
       let glances = feeds.current
       guard !glances.isEmpty, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
         let info = try? WatchGlance.userInfo(glances)
       else { return }
-      let complication = session.isComplicationEnabled && session.remainingComplicationUserInfoTransfers > 0
+      let complication = WatchGlanceFeed.usesComplication(
+        resend: resend, complicationOnFace: session.isComplicationEnabled,
+        remaining: session.remainingComplicationUserInfoTransfers)
       // Only the newest count matters: a queued older one is dropped.
       for transfer in session.outstandingUserInfoTransfers
-      where !WatchGlance.glances(from: transfer.userInfo).isEmpty {
+      where !WatchGlance.glances(from: transfer.userInfo).isEmpty && !(resend && transfer.isCurrentComplicationInfo) {
         transfer.cancel()
       }
       if complication {
@@ -87,7 +91,7 @@
         [
           "action": "glance_pushed", "decisions": feeds.current(.decisions)?.count ?? -1,
           "unread": feeds.current(.unread)?.count ?? -1,
-          "complication": complication,
+          "complication": complication, "resend": resend,
           "left": session.remainingComplicationUserInfoTransfers,
         ])
     }

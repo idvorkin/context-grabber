@@ -6196,7 +6196,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2049:
 
 - **Summary:** An unchanged decision stays current on the card while the iPhone reads
-- **Status:** built in [2e814f381](https://github.com/idvorkin/context-grabber/commit/2e814f381); host-tested (WatchGlanceResendTests: the resend at 45 minutes, the card never old while the iPhone reads, at most about 32 a day); not yet seen on a watch
+- **Status:** built in [2e814f381](https://github.com/idvorkin/context-grabber/commit/2e814f381); host-tested (WatchGlanceResendTests: the resend at 45 minutes, the card never old while the iPhone reads, at most about 32 a day, a resend never a complication update); not yet seen on a watch
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-1yhr
 
@@ -6210,6 +6210,11 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 - **Given:** the iPhone in reach and reading the decisions, and the same top decision for over an hour
 - **When:** I look at the card
 - **Then:** it shows the decision and its recommended option, never "As of", because the iPhone tells the watch again once what it last sent is 45 minutes old, at most one more message about every 45 minutes
+
+- **Scenario:** A resend spares the face's daily updates
+- **Given:** a Grabber complication on the face, and the same top decision told again after 45 minutes
+- **When:** the iPhone sends it
+- **Then:** it goes as an ordinary message that refreshes the card when the watch app next runs, and it spends none of the face's 50 complication updates a day, which stay for a real change in the counts
 
 ---
 

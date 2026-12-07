@@ -14,7 +14,16 @@ public struct WatchGlanceFeed: Equatable, Sendable {
   /// (`WatchDecisionCard.freshFor`), so an unchanged decision never turns "As of" while the iPhone keeps reading.
   public static let resendAfter: TimeInterval = 45 * 60
 
+  /// Whether the last count to go was only the same decisions told again (story 2049).
+  public private(set) var resending = false
+
   public init() {}
+
+  /// Whether a push goes as complication data, which wakes the face from Apple's 50 a day: only a real change, while a
+  /// Grabber complication is on the face and some remain. A resend goes as an ordinary message (story 2049).
+  public static func usesComplication(resend: Bool, complicationOnFace: Bool, remaining: Int) -> Bool {
+    !resend && complicationOnFace && remaining > 0
+  }
 
   /// A count just read; true when `current` goes to the watch: what it shows changed, or this older read differs from it
   /// and the watch may have kept that older one itself, so it is corrected (story 1776); or, for the decisions, the
@@ -26,7 +35,9 @@ public struct WatchGlanceFeed: Equatable, Sendable {
     let refresh =
       glance.kind == .decisions && current == glance
       && sentCountedAt.map { glance.countedAt.timeIntervalSince($0) >= Self.resendAfter } == true
-    guard !glance.shows(sameAs: held) || refresh else { return false }
+    let changed = !glance.shows(sameAs: held)
+    guard changed || refresh else { return false }
+    resending = !changed
     if let current { sentCountedAt = current.countedAt }
     return true
   }
@@ -36,6 +47,8 @@ public struct WatchGlanceFeed: Equatable, Sendable {
 public struct WatchGlanceFeeds: Equatable, Sendable {
   private var decisions = WatchGlanceFeed()
   private var unread = WatchGlanceFeed()
+  /// Whether the last count to go was only the same decisions told again (story 2049).
+  public private(set) var resending = false
 
   public init() {}
 
@@ -48,6 +61,8 @@ public struct WatchGlanceFeeds: Equatable, Sendable {
 
   /// A count just read; true when `current` goes to the watch.
   public mutating func offer(_ glance: WatchGlance) -> Bool {
-    glance.kind == .decisions ? decisions.offer(glance) : unread.offer(glance)
+    let sends = glance.kind == .decisions ? decisions.offer(glance) : unread.offer(glance)
+    if sends { resending = glance.kind == .decisions ? decisions.resending : unread.resending }
+    return sends
   }
 }

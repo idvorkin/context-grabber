@@ -1,6 +1,7 @@
 // Story 2049 (bead context-grabber-1yhr): an unchanged decision stays current on the Top decision card. The oracle is
 // the spec's *Complications*: the iPhone, still reading the same decisions, tells the watch again once what it last
-// sent is 45 minutes old, and no more often; the card's hour then never runs out while the iPhone reads.
+// sent is 45 minutes old, and no more often; the card's hour then never runs out while the iPhone reads. A resend goes as
+// an ordinary message and never spends the face's 50-a-day complication updates; a real change still does.
 
 import WatchRelayKit
 import XCTest
@@ -53,5 +54,33 @@ final class WatchGlanceResendTests: XCTestCase {
     let unread = { (t: TimeInterval) in WatchGlance(.unread, count: 2, countedAt: Date(timeIntervalSince1970: t)) }
     XCTAssertTrue(feed.offer(unread(0)))
     XCTAssertFalse(feed.offer(unread(3 * 60 * minute)), "no card turns old on it")
+  }
+
+  func testFeedsSayWhenAPushIsOnlyAResend() {
+    var feeds = WatchGlanceFeeds()
+    XCTAssertTrue(feeds.offer(reading(at: 0)))
+    XCTAssertFalse(feeds.resending, "the first reading is a change")
+    XCTAssertTrue(feeds.offer(reading(at: 45 * minute)))
+    XCTAssertTrue(feeds.resending, "the same decisions told again")
+    XCTAssertTrue(feeds.offer(WatchGlance(.unread, count: 1, countedAt: Date(timeIntervalSince1970: 46 * minute))))
+    XCTAssertFalse(feeds.resending, "a new unread count is a change")
+    let other = [WatchAsk(id: "igor2-2", title: "Other?", context: "", options: [])]
+    XCTAssertTrue(feeds.offer(WatchGlance(asks: other, countedAt: Date(timeIntervalSince1970: 47 * minute))))
+    XCTAssertFalse(feeds.resending, "a new top decision is a change")
+  }
+
+  func testAResendNeverSpendsAComplicationUpdate() {
+    for onFace in [false, true] {
+      for remaining in [0, 1, 50] {
+        XCTAssertFalse(WatchGlanceFeed.usesComplication(resend: true, complicationOnFace: onFace, remaining: remaining))
+      }
+    }
+  }
+
+  func testARealChangeStillWakesTheFace() {
+    XCTAssertTrue(WatchGlanceFeed.usesComplication(resend: false, complicationOnFace: true, remaining: 1))
+    XCTAssertFalse(WatchGlanceFeed.usesComplication(resend: false, complicationOnFace: true, remaining: 0), "none left")
+    XCTAssertFalse(
+      WatchGlanceFeed.usesComplication(resend: false, complicationOnFace: false, remaining: 50), "not on the face")
   }
 }
