@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The first pre-merge step (story 1638, bead context-grabber-zisx): renames story links to commits a pipeline rebase
-# replaced. Every rebase rewrites the branch's shas, so a Status line written before it names a commit the branch no
+# replaced, and a Status line's plain sha the same way (bead context-grabber-fhb9). Every rebase rewrites the branch's shas, so a Status line written before it names a commit the branch no
 # longer has, and each one cost a review round (#1492, #1498, #1501, #1509, #1510 on 2026-11-25). story-commits.py
 # lets such a link through when one branch commit carries the same change (same patch-id); this renames it before the
 # merge, so main only ever links commits it has.
@@ -38,4 +38,4 @@ git -C "$wt" commit -q -m "Stories: name the commits as the rebase left them (st
   git -C "$wt" push -q "$remote" "HEAD:refs/heads/$branch" ||
   { echo "FAIL story-commits: couldn't commit and push the renamed links to $remote/$branch"; exit 1; }
 git fetch -q "$remote" "$branch" 2>/dev/null
-echo "ok   story-commits: renamed $fixes link(s) to the rebased commits, pushed $(git -C "$wt" rev-parse --short HEAD) to $remote/$branch"
+echo "ok   story-commits: renamed $fixes link(s) or sha(s) to the rebased commits, pushed $(git -C "$wt" rev-parse --short HEAD) to $remote/$branch"

@@ -93,7 +93,7 @@ out=$(cd "$r" && "$here/scripts/native/story-commits-pre-merge.sh" 2>&1)
 status=$?
 pushed=$(git -C "$tmp/rb-origin.git" rev-parse feature)
 expect "pre-merge behind a force-pushed branch renames the link and pushes it" 0 "fixed 01-a.md:2: ${old:0:8} was rebased to ${new:0:8}
-ok   story-commits: renamed 1 link(s) to the rebased commits, pushed ${pushed:0:7} to origin/feature"
+ok   story-commits: renamed 1 link(s) or sha(s) to the rebased commits, pushed ${pushed:0:7} to origin/feature"
 if [ "$(git -C "$tmp/rb-origin.git" diff --name-only feature~1 feature)" = "docs/stories/01-a.md" ] &&
   [ "$(rg rev-parse HEAD)" = "$prerebase" ] && [ "$(rg diff --cached --name-only)" = "staged.txt" ]; then
   echo "ok   the pushed commit changes only the story, and the checkout is left as it was"
@@ -126,10 +126,57 @@ pushed=$(git -C "$tmp/rb-origin.git" rev-parse feature)
 expect "pre-merge on a detached HEAD at the pushed head renames and pushes to that branch" 0 "note story-commits: detached HEAD at $(rg rev-parse --short=8 HEAD); judging origin/feature, the one branch there
 fixed 01-a.md:2: ${new:0:8} was rebased to ${new1:0:8}
 fixed 01-a.md:3: ${old2:0:8} was rebased to ${new2:0:8}
-ok   story-commits: renamed 2 link(s) to the rebased commits, pushed ${pushed:0:7} to origin/feature"
+ok   story-commits: renamed 2 link(s) or sha(s) to the rebased commits, pushed ${pushed:0:7} to origin/feature"
 out=$(cd "$r" && "$here/scripts/native/story-commits-pre-merge.sh" feature 2>&1)
 status=$?
 expect "after that push, the branch named once is still the one judged" 0 "ok   story-commits: origin/feature names only its own commits"
+
+# Bead context-grabber-fhb9: a Status line naming its commit in plain text, as #1679's did ("in c91a83f55 (bead …)"),
+# is renamed like a link; plain hex no branch commit matches, and ids that only look like hex, are left alone.
+rg checkout -q feature && rg reset -q --hard origin/feature
+echo feature3 >>"$r/code.txt" && rg commit -qam feature3
+old3=$(rg rev-parse HEAD)
+printf -- '- **Status:** without their time since in %s (bead context-grabber-1c0o); seen on 012c7f47-d35b and deadbee5 too\n' \
+  "${old3:0:9}" >>"$r/docs/stories/01-a.md"
+rg commit -qam status3
+rg checkout -q main && echo yet >>"$r/other.txt" && rg commit -qam "main moves a third time" && rg push -q origin main
+rg checkout -q feature && rg rebase -q main && rg push -q -f origin feature
+new3=$(rg rev-parse HEAD~1)
+out=$("$here/scripts/native/story-commits.py" --base main "$r/docs/stories")
+status=$?
+# The rebase replaced the links' commits too; those lines are covered above, so only the plain one is judged here.
+has() {  # has <name> <line>: exit 0 and that exact line in the output
+  if [ "$status" = 0 ] && grep -qxF -- "$2" <<<"$out"; then echo "ok   $1"; else
+    echo "FAIL $1: exit $status, output:"; echo "$out"; fail=1; fi
+}
+has "a plain sha the rebase replaced passes with a note" "note 01-a.md:4: ${old3:0:9} was rebased to ${new3:0:9} (plain text)"
+rg reset -q --hard HEAD~2
+out=$(cd "$r" && "$here/scripts/native/story-commits-pre-merge.sh" 2>&1)
+status=$?
+pushed=$(git -C "$tmp/rb-origin.git" rev-parse feature)
+has "pre-merge renames a plain sha the rebase replaced" "fixed 01-a.md:4: ${old3:0:9} was rebased to ${new3:0:9} (plain text)"
+has "pre-merge pushes the renamed story" "ok   story-commits: renamed 3 link(s) or sha(s) to the rebased commits, pushed ${pushed:0:7} to origin/feature"
+if git -C "$tmp/rb-origin.git" show feature:docs/stories/01-a.md |
+  grep -qF -- "since in ${new3:0:9} (bead context-grabber-1c0o); seen on 012c7f47-d35b and deadbee5 too"; then
+  echo "ok   the pushed Status names the rebased commit and leaves the rest of the line alone"
+else
+  echo "FAIL the pushed Status line:"
+  git -C "$tmp/rb-origin.git" show feature:docs/stories/01-a.md | tail -1
+  fail=1
+fi
+
+# The real case, where its objects exist (this Mac's clone): #1679's code commit c91a83f55, replaced by 3f6e2e83b.
+if git cat-file -e c91a83f55^{commit} 2>/dev/null && git cat-file -e 85ec3561b^{commit} 2>/dev/null; then
+  mkdir -p "$tmp/real/docs/stories"
+  printf -- '- **Status:** the problem line and messages without their time since in c91a83f55 (bead context-grabber-1c0o)\n' \
+    >"$tmp/real/docs/stories/02-larry.md"
+  out=$(scripts/native/story-commits.py --repo . --rev 85ec3561b --base 8a5952dcf --fix "$tmp/real/docs/stories")
+  status=$?
+  expect "the real case: c91a83f55 is renamed to 3f6e2e83b" 0 "fixed 02-larry.md:1: c91a83f55 was rebased to 3f6e2e83b (plain text)
+story-commits: 0 commit links, every one in this branch's history"
+else
+  echo "skip the real case: c91a83f55 isn't in this clone (it was never pushed)"
+fi
 
 if out=$(scripts/native/story-commits.py docs/stories); then
   echo "ok   the repo's own stories: $out"
