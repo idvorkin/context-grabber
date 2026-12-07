@@ -3869,7 +3869,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2052:
 
 - **Summary:** Background location points reach the archive within about 15 minutes while they keep arriving, without a Health wake
-- **Status:** implemented in [8055a260](https://github.com/idvorkin/context-grabber/commit/8055a260); host-verified by `just test` (`LocationArchiveTriggerTests`: a run with none yet, nothing on screen, during a run, one per 15 minutes whatever started the last, skipped deliveries counted) and the Mac build (rung 1.5). Background location only runs on the phone: the delay is read from its `location_archive` and `archive` lines after tonight's install
+- **Status:** implemented in [ba05305d](https://github.com/idvorkin/context-grabber/commit/ba05305d); host-verified by `just test` (`LocationArchiveTriggerTests`: a run with none yet, nothing on screen, during a run, one per 15 minutes whatever started the last, skipped deliveries counted) and the Mac build (rung 1.5). Background location only runs on the phone: the delay is read from its `location_archive` and `archive` lines after tonight's install
 - **Issues:** Larry, 2026-12-06 (Igor in New York on trip mode): today's background points waited a median 23 min and up to 7.5 h for the archive; every background run was a Health wake
 - **Spec:** [Stats archive — Places as they come](../superpowers/specs/2026-10-19-native-stats-archive-design.md#places-as-they-come)
 
