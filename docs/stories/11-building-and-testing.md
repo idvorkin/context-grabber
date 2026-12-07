@@ -2794,3 +2794,24 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - Reusing a running app (story 672) keeps the log's original test name. A relaunch records the test that relaunched it.
 - Phone, Mac, and simulator launches outside UI tests, including smoke runs and launch hooks, have no `ui_test` field.
+
+---
+
+### User Story 1913:
+
+- **Summary:** A failing host test run names the failing test and its assertion
+- **Status:** in progress
+- **Issues:** bead `context-grabber-h0ma` (2026-11-30, the #1563 lane: the host rung kept only the last 20 lines of `swift test`, so a failing case's line was cut off and the run showed only exit 1)
+
+#### Use Case:
+- **As** an agent or Igor whose `just test` just failed on the host rung
+- **I want to** see which tests failed and the assertion lines that say why
+- **so that** I can fix the failure without rerunning the suite to find it
+
+#### Acceptance Criteria:
+- **Scenario:** One assertion fails among thousands of passing tests
+- **Given:** ContextCore's host tests, with one test failing in a bundle followed by other bundles' passing totals
+- **When:** `just native-test-host` runs
+- **Then:** it fails as before, printing each test bundle's totals, then the failing test's name and its assertion line last, and where the whole output was kept (`native/Build/logs/host-tests.log`)
+
+- A passing run prints only the bundles' totals. A compile error shows its error line.
