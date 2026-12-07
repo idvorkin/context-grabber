@@ -2800,7 +2800,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1913:
 
 - **Summary:** A failing host test run names the failing test and its assertion
-- **Status:** in progress
+- **Status:** implemented in [a1798a5e](https://github.com/idvorkin/context-grabber/commit/a1798a5e); verified on the host rung (`just test`, `scripts/native/test-host-test-summary.sh` on a real failing run: the old tail hid its assertion, the summary names the test and ends on the assertion)
 - **Issues:** bead `context-grabber-h0ma` (2026-11-30, the #1563 lane: the host rung kept only the last 20 lines of `swift test`, so a failing case's line was cut off and the run showed only exit 1)
 
 #### Use Case:
