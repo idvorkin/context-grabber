@@ -1,5 +1,5 @@
-//  Stories 1775, 1776 (spec 2026-12-02-watch-app-design.md, *Complications*): when the iPhone sends its newest count to
-//  the watch face.
+//  Stories 1775, 1776, 2049, 2053 (spec 2026-12-02-watch-app-design.md, *Complications*): when the iPhone sends its
+//  newest count to the watch face.
 
 import Foundation
 
