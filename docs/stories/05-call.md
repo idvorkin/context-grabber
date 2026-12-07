@@ -2013,7 +2013,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1815:
 
 - **Summary:** End and Mute on the iPhone's call screen end and mute the call
-- **Status:** implemented in [449e438d1](https://github.com/idvorkin/context-grabber/commit/449e438d1), [ee4b367ca](https://github.com/idvorkin/context-grabber/commit/ee4b367ca), [4f4ee83fb](https://github.com/idvorkin/context-grabber/commit/4f4ee83fb) and [b5e3412de](https://github.com/idvorkin/context-grabber/commit/b5e3412de); verified by the host tests (End, Mute and Hold act only on the current call) and the Mac build. Not yet on a phone: the iPhone's call screen, End and Mute from the lock screen, CarPlay and the watch, and a real phone call's hold
+- **Status:** implemented in [449e438d1](https://github.com/idvorkin/context-grabber/commit/449e438d1), [ee4b367ca](https://github.com/idvorkin/context-grabber/commit/ee4b367ca), [4f4ee83fb](https://github.com/idvorkin/context-grabber/commit/4f4ee83fb) and [b5e3412de](https://github.com/idvorkin/context-grabber/commit/b5e3412de), with [b33636587](https://github.com/idvorkin/context-grabber/commit/b33636587) (a refused Hang up still takes the iPhone's call down; the iPhone's audio hand-offs reach only its own started call); verified by the host tests (End, Mute and Hold act only on the current call) and the Mac build. Not yet on a phone: the iPhone's call screen, End and Mute from the lock screen, CarPlay and the watch, and a real phone call's hold
 - **Issues:** bead context-grabber-6rkw (carried from the React Native bead 82y; Larry for Igor, 2026-12-04: off by default until Igor tries it)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
 
