@@ -50,13 +50,6 @@
    "until": "2026-12-07T12:46:36Z"
   },
   {
-   "id": 1798,
-   "journey": "02-larry.md",
-   "branch": "native/chat-machine-chip-p5s4",
-   "at": 1796561377.910186,
-   "until": "2026-12-07T12:49:37Z"
-  },
-  {
    "id": 1799,
    "journey": "02-larry.md",
    "branch": "native/watch-habits-m6fn",
@@ -125,6 +118,13 @@
    "branch": "native/tile-heal-7un4",
    "at": 1796601442.074403,
    "until": "2026-12-07T23:57:22Z"
+  },
+  {
+   "id": 1913,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/host-test-summary-h0ma",
+   "at": 1796602927.952218,
+   "until": "2026-12-08T00:22:07Z"
   }
  ]
 }
