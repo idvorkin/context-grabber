@@ -6196,7 +6196,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2049:
 
 - **Summary:** An unchanged decision stays current on the card while the iPhone reads
-- **Status:** built in [2e814f381](https://github.com/idvorkin/context-grabber/commit/2e814f381) , [f81fe9a9](https://github.com/idvorkin/context-grabber/commit/f81fe9a9) and [4990403a](https://github.com/idvorkin/context-grabber/commit/4990403a); host-tested (WatchGlanceResendTests: the resend at 45 minutes, the card never old while the iPhone reads, nor on the face above the reserve, at most about 32 a day); not yet seen on a watch
+- **Status:** built in [62bf0edc2](https://github.com/idvorkin/context-grabber/commit/62bf0edc2) , [f81fe9a9](https://github.com/idvorkin/context-grabber/commit/f81fe9a9) and [4990403a](https://github.com/idvorkin/context-grabber/commit/4990403a); host-tested (WatchGlanceResendTests: the resend at 45 minutes, the card never old while the iPhone reads, nor on the face above the reserve, at most about 32 a day); not yet seen on a watch
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-1yhr
 
