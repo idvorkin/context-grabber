@@ -6193,6 +6193,26 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 
 ---
 
+### User Story 2049:
+
+- **Summary:** An unchanged decision stays current on the card while the iPhone reads
+- **Status:** built in SHA; host-tested (WatchGlanceResendTests: the resend at 45 minutes, the card never old while the iPhone reads, at most about 32 a day); not yet seen on a watch
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-1yhr
+
+#### Use Case:
+- **As** Igor, with the same decision waiting all afternoon
+- **I want** the *Top decision* card to keep showing it as current, with its recommended option
+- **so that** "As of" means my iPhone really is out of reach, not that nothing changed
+
+#### Acceptance Criteria:
+- **Scenario:** The same decision for over an hour
+- **Given:** the iPhone in reach and reading the decisions, and the same top decision for over an hour
+- **When:** I look at the card
+- **Then:** it shows the decision and its recommended option, never "As of", because the iPhone tells the watch again once what it last sent is 45 minutes old, at most one more message about every 45 minutes
+
+---
+
 ### User Story 2009:
 
 - **Summary:** The card says calmly when nothing waits

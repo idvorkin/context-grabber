@@ -180,7 +180,9 @@ lag on a busy day; it never claims to be newer than it is, as the wide spot says
 
 A slow read that began before a newer count never leaves the face wrong, and never stops the next current count from
 reaching it. The iPhone tells the watch when the count changes, and when the watch app, a complication or the
-connection to the watch becomes available. An older read never gives the watch its own count
+connection to the watch becomes available. While it keeps reading the same decisions, it tells the watch again once
+what it last sent is 45 minutes old, so an unchanged decision stays current on the *Top decision* card rather than
+turning "As of" after an hour; that is at most one more message about every 45 minutes. An older read never gives the watch its own count
 ([Chat](2026-10-25-native-chat-design.md), *How old a list is*). The unread chats follow the same rule, the
 watch's own Chats read included. The time on the face is when that count was last read whole: answering a decision or
 reading a chat changes the number, not that time.
