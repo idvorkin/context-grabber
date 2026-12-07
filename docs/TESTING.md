@@ -145,6 +145,9 @@ same tests pass on Linux, but only the Mac's run says the app is right. Left out
   `cards` and `cards-empty` the Smart Stack card at its 46 mm size (current and old; none waiting and never counted): the command line can't
   put one on a watch face, and `simctl openurl` fails on watchOS (error 115), so their links are host-tested only.
   `GRABBER_WATCH_SNOOZE=ask|choose|snoozed|away|unconfirmed` opens one state of a wrist snooze (stories 2041–2043).
+  `GRABBER_WATCH_HABITS=1|away` opens Chats scrolled to today's habit line from fixtures, in reach or greyed out of
+  reach (story 1799); its taps do nothing, as the watch simulator has no paired iPhone, so the phone's side of a read
+  or tap is smoked on the iPhone simulator through `GRABBER_WATCH_REQUEST=habits|habit:<item>`.
   Launch with `GRABBER_WATCH_SEEN_CHECK=1` to open a fixture thread of unread replies. Scroll quickly past a reply,
   then hold the end of a regular reply and the cut reply's "… more on phone" line on screen for at least 0.6 seconds
   each. Check the watch's `seen-check` log for the ends held on screen.
