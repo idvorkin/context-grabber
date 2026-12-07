@@ -12,17 +12,25 @@ here=$(cd "$(dirname "$0")/../.." && pwd)
 log=${1:-${HOST_TEST_LOG:-$here/native/Build/logs/host-tests.log}}
 mkdir -p "$(dirname "$log")"
 cat >"$log"
+plain=$(sed -E $'s/\x1b\\[[0-9;]*m//g' "$log")
 
 # Each test bundle's totals: its "All tests" line and the Executed line under it (a failing bundle among several
 # passing ones stays in view, which a tail of every suite's Executed line did not keep).
-grep -A1 -E "^Test Suite 'All tests' (passed|failed)" "$log" | grep -vE '^--$'
+printf '%s\n' "$plain" | grep -A1 -E "^Test Suite 'All tests' (passed|failed)" | grep -vE '^--$'
 
 # XCTest on the Mac: "<file>:<line>: error: -[Module.Class testName] : XCTAssert… failed …" for each assertion, and
 # "Test Case '-[Module.Class testName]' failed (…)" for each failing test. Swift Testing: "✘ Test name() …".
-# A compile error is "<file>:<line>:<col>: error: …". A crash is "Fatal error: …" or "fatal error: …".
-failures=$(grep -E ": error: |Test Case '.*' failed|^✘ |[Ff]atal error: " "$log" | awk '!seen[$0]++' | head -200)
-[ -n "$failures" ] || exit 0
-names=$(grep -oE "Test Case '-\[[^]]+\]' failed" "$log" | sed -E "s/^Test Case '-\[(.*)\]' failed$/\1/" | awk '!seen[$0]++')
+# A compile error is "<file>:<line>:<col>: error: …", SwiftPM's own (a crash, a link failure) "error: …", a crash in the
+# test "Fatal error: …"; swift test colours them even into a pipe, so they are matched with the colour stripped.
+failures=$(printf '%s\n' "$plain" | grep -E ": error: |^error: |Test Case '.*' failed|^✘ |[Ff]atal error: " | awk '!seen[$0]++' | head -200)
+if [ -z "$failures" ]; then
+  printf '%s\n' "$plain" | grep -qE "^Test Suite 'All tests' passed" && exit 0
+  echo
+  echo "── No test totals (the whole output: $log) ──"
+  printf '%s\n' "$plain" | tail -20
+  exit 0
+fi
+names=$(printf '%s\n' "$plain" | grep -oE "Test Case '-\[[^]]+\]' failed" | sed -E "s/^Test Case '-\[(.*)\]' failed$/\1/" | awk '!seen[$0]++')
 echo
 echo "── Failures (the whole output: $log) ──"
 if [ -n "$names" ]; then

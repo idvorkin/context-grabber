@@ -41,13 +41,31 @@ grep -vE ": error: |' failed|failed at" "$fixture" >"$tmp/passing.txt"
 if has "$tmp/out" "Executed 1193 tests, with 0 failures"; then ok "a passing run: prints the totals"; else bad "a passing run: prints the totals"; fi
 if has "$tmp/out" "Failures"; then bad "a passing run: no failures section"; else ok "a passing run: no failures section"; fi
 
-# A compile error: no suite ran, and the error line is what shows.
+# A compile error: no suite ran, and the error line is what shows. swift test colours it even into a pipe, as the
+# fixture's warnings are ("<file>:<line>:<col>: ESC[1;33mwarning: ESC[1;39m…"), and SwiftPM's own line follows.
+e=$'\033'
 printf '%s\n' "Building for debugging..." \
-  "/repo/native/ContextCore/Sources/ContextCore/Mirror/MirrorGrab.swift:74:5: error: cannot find 'fial' in scope" \
-  "error: fatalError" >"$tmp/compile.txt"
+  "/repo/native/ContextCore/Sources/ContextCore/Mirror/MirrorGrab.swift:74:5: ${e}[1;31merror: ${e}[1;39mcannot find 'fial' in scope${e}[0;0m" \
+  "${e}[1;31merror: ${e}[0mfatalError" >"$tmp/compile.txt"
 "$summary" "$tmp/compile.log" <"$tmp/compile.txt" >"$tmp/out"
 if has "$tmp/out" "MirrorGrab.swift:74:5: error: cannot find 'fial' in scope"; then ok "a compile error: prints it"
 else bad "a compile error: prints it"; fi
+if has "$tmp/out" "the whole output: $tmp/compile.log"; then ok "a compile error: says where the whole output is"
+else bad "a compile error: says where the whole output is"; fi
+
+# A test that crashes: SwiftPM's own "error: Exited with unexpected signal code 11", no assertion, no totals.
+printf '%s\n' "Test Suite 'All tests' started at 2026-12-06 10:00:00.000." \
+  "${e}[1;31merror: ${e}[0mExited with unexpected signal code 11" >"$tmp/crash.txt"
+"$summary" "$tmp/crash.log" <"$tmp/crash.txt" >"$tmp/out"
+if has "$tmp/out" "error: Exited with unexpected signal code 11"; then ok "a crash: prints SwiftPM's error"
+else bad "a crash: prints SwiftPM's error"; fi
+
+# Output with no totals and nothing recognised as a failure still names the kept output, never prints nothing.
+printf '%s\n' "Building for debugging..." "something unexpected" >"$tmp/odd.txt"
+"$summary" "$tmp/odd.log" <"$tmp/odd.txt" >"$tmp/out"
+if has "$tmp/out" "the whole output: $tmp/odd.log" && has "$tmp/out" "something unexpected"; then
+  ok "no totals: names the kept output and shows its end"
+else bad "no totals: names the kept output and shows its end"; fi
 
 # The log's place by default, from anywhere.
 (cd "$tmp" && HOST_TEST_LOG="$tmp/env.log" "$OLDPWD/$summary" <"$OLDPWD/$fixture" >/dev/null)
