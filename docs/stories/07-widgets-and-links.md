@@ -2425,7 +2425,7 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 ### User Story 721:
 
 - **Summary:** A link to a chat lands on that chat, never closing Chat or showing its list on the way
-- **Status:** in progress (context-grabber-km22)
+- **Status:** native app only: implemented in [ff33a346e](https://github.com/idvorkin/context-grabber/commit/ff33a346e); verified by `HomeStackTests` (host: Chat up on the chat, never closed, covers closed after, a sheet over home kept, the list alone unchanged) and `LinksDirectUITests.testAChatLinkWithChatInFrontLandsOnTheChatInPlace` (simulator, fake Cockpit: from Chat's list only the list and then the chat are seen, one launch)
 - **Issues:** context-grabber-km22
 - **Spec:** [Links into Grabber Native — A link lands directly on its destination](../superpowers/specs/2026-10-06-native-links-design.md)
 
