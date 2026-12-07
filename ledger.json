@@ -15,20 +15,6 @@
    "until": "2026-12-07T23:57:22Z"
   },
   {
-   "id": 2050,
-   "journey": "02-larry.md",
-   "branch": "native/chat-seen-upto-gwnt",
-   "at": 1796603072.537678,
-   "until": "2026-12-08T00:24:32Z"
-  },
-  {
-   "id": 2052,
-   "journey": "02-larry.md",
-   "branch": "native/archive-on-location-delivery",
-   "at": 1796603271.097601,
-   "until": "2026-12-08T00:27:51Z"
-  },
-  {
    "id": 1914,
    "journey": "11-building-and-testing.md",
    "branch": "native/smoke-wake-9qq0",
@@ -41,6 +27,13 @@
    "branch": "native/thread-link-direct-km22",
    "at": 1796605269.489262,
    "until": "2026-12-08T01:01:09Z"
+  },
+  {
+   "id": 737,
+   "journey": "07-widgets-and-links.md",
+   "branch": "native/thread-link-direct-km22",
+   "at": 1796608686.209365,
+   "until": "2026-12-08T01:58:06Z"
   }
  ]
 }
