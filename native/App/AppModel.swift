@@ -335,7 +335,7 @@ final class AppModel: ObservableObject {
     inbox.refresh(reason: "launch")  // after the hooks, so a fixture is there to read
     #if !targetEnvironment(macCatalyst)
       larryWidget = LarryWidgetFeed(chat: chat, log: log)
-      watchBridge = WatchBridge(chat: chat, log: log, database: database)
+      watchBridge = WatchBridge(chat: chat, strip: dailyStrip, log: log, database: database)
     #endif
   }
 

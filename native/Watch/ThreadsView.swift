@@ -15,6 +15,9 @@ struct ThreadsView: View {
   var newChat: WatchNewChat?
   var openNewChat: () -> Void = {}
   var retryNewChat: () async -> Void = {}
+  /// The phone's daily strip, the last line on Chats (stories 1799, 2039, 2040); nil hides it.
+  var habits: WatchHabitsState?
+  var tapHabit: (String) -> Void = { _ in }
   @State private var doneOpen = false
 
   var body: some View {
@@ -70,6 +73,9 @@ struct ThreadsView: View {
               NavigationLink(value: WatchScreen.thread(thread)) { ThreadRow(thread: thread) }
             }
           }
+        }
+        if let habits {
+          HabitLine(state: habits, tap: tapHabit).padding(.top, 6)
         }
       }
       .padding(.horizontal)

@@ -5967,6 +5967,154 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 - **When:** the wait runs out
 - **Then:** the watch says "Couldn't confirm your snooze", reads the ask again without resending, and shows it open with its options or no longer open
 
+### User Story 1799:
+
+- **Summary:** My daily habits at the bottom of the watch's Chats
+- **Status:** built in f5622a60 and 639c1595; host-tested (WatchHabitsTests: the phone's answer, its order and notes, the wire bodies), seen on the watchOS simulator from fixtures (GRABBER_WATCH_HABITS=1) and read from the iPhone simulator's strip through GRABBER_WATCH_REQUEST (habits → all five); the phone's real strip on the wrist needs Igor's watch (bead context-grabber-m6fn)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
+- **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
+
+#### Use Case:
+- **As** Igor, with my watch on and the phone in a bag
+- **I want to** see at a glance which of my daily habits today already counts and how long since the others
+- **so that** I know what's left today without taking out the phone
+
+#### Acceptance Criteria:
+- **Scenario:** Scrolling to the bottom of Chats
+- **Given:** the phone in reach, with Gym checked today, Journal last written three days ago and two balloons today
+- **When:** I open Grabber on the watch and scroll past *Done*
+- **Then:** the last line shows Gym, Meditation, Journal, Balloons and Magic in the phone's order and drawings: Gym
+  green with ✓, Journal grey with *3d*, Balloons with 2, and the others as the phone shows them
+
+### User Story 2044:
+
+- **Summary:** Before the phone has answered, the watch's habits say unknown
+- **Status:** built in f5622a60 and 639c1595; host-tested (WatchHabitsTests: only the watch's own today is today), seen on the watchOS simulator with no paired iPhone (GRABBER_WATCH_HABITS=0: real Chats, *?* before a first answer); on the wrist needs Igor's watch (bead context-grabber-m6fn)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
+- **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
+
+#### Use Case:
+- **As** Igor, opening Grabber on my watch first thing
+- **I want** the habit line never to invent values
+- **so that** I don't mistake yesterday's or made-up habits for today's
+
+#### Acceptance Criteria:
+- **Scenario:** Before the phone has answered today
+- **Given:** the watch has never read the strip, or last read it on an earlier day
+- **When:** I scroll to the habit line
+- **Then:** each habit shows its drawing with *?*, and VoiceOver says unknown, never yesterday's values as today's
+
+### User Story 2039:
+
+- **Summary:** A tap on the watch checks a habit on the phone
+- **Status:** built in f5622a60, 639c1595 and 2367798e; the wire bodies host-tested (WatchHabitsTests); the iPhone simulator smoke through GRABBER_WATCH_REQUEST (habits, habit:journal, habits again: journal 0 → 1, logged daily_strip via watch); a real tap from the wrist reaching the phone and the iPad needs Igor's watch (bead context-grabber-m6fn)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
+- **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
+
+#### Use Case:
+- **As** Igor, just back from my desk with only my watch to hand
+- **I want to** tap a habit on my wrist to mark it
+- **so that** recording it takes a second, and the phone and the iPad agree
+
+#### Acceptance Criteria:
+- **Scenario:** Checking a habit from the wrist
+- **Given:** the phone in reach and Journal not yet written today
+- **When:** I tap Journal on the watch's habit line
+- **Then:** Journal turns green on the watch, the phone's strip shows Journal done, and the iPad follows as it does for
+  a tap on the phone
+
+### User Story 2045:
+
+- **Summary:** A tap on the watch counts one more of a counter habit
+- **Status:** built in f5622a60 and 639c1595; the counter's value in the phone's answer and the tap's wire body host-tested (WatchHabitsTests); a counter tap not yet run on a simulator; a real tap from the wrist needs Igor's watch (bead context-grabber-m6fn)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
+- **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
+
+#### Use Case:
+- **As** Igor, having just blown a balloon
+- **I want to** add it from my wrist
+- **so that** the count on the phone is right without reaching for it
+
+#### Acceptance Criteria:
+- **Scenario:** Counting a balloon from the wrist
+- **Given:** the phone in reach and two balloons today
+- **When:** I tap Balloons on the watch's habit line
+- **Then:** the watch and the phone's strip both show three balloons
+
+### User Story 2046:
+
+- **Summary:** A second tap on the watch takes a check back
+- **Status:** built in f5622a60 and 639c1595; the phone takes it back with the strip's own tap; not yet run on a simulator; a real second tap from the wrist needs Igor's watch (bead context-grabber-m6fn)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
+- **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
+
+#### Use Case:
+- **As** Igor, who tapped Journal on my watch by mistake
+- **I want to** tap it again to undo it
+- **so that** a slip of the finger doesn't leave a false check
+
+#### Acceptance Criteria:
+- **Scenario:** Taking a check back from the wrist
+- **Given:** the phone in reach and Journal checked today by a tap
+- **When:** I tap Journal on the watch's habit line
+- **Then:** Journal is no longer checked on the watch or the phone's strip
+
+### User Story 2047:
+
+- **Summary:** A check the timer, breathing or Health supplied stays on a watch tap
+- **Status:** built in f5622a60 and 639c1595; the fixed check in the phone's answer host-tested (WatchHabitsTests); the wrist's failure tap needs Igor's watch (bead context-grabber-m6fn)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
+- **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
+
+#### Use Case:
+- **As** Igor, who finished a Gym Timer workout today
+- **I want** the watch not to let me undo what the timer recorded
+- **so that** the strip stays true to what I actually did
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping a check the Gym Timer supplied
+- **Given:** the phone in reach and Gym checked today by the Gym Timer
+- **When:** I tap Gym on the watch's habit line
+- **Then:** Gym stays checked on the watch and the phone, and the wrist gives a light failure tap
+
+### User Story 2040:
+
+- **Summary:** With the phone out of reach, the habit line says so and a tap changes nothing
+- **Status:** built in f5622a60 and 639c1595; the greyed line and 'Can't reach your iPhone' seen on the watchOS simulator (GRABBER_WATCH_HABITS=away); the real out-of-reach tap needs Igor's watch (bead context-grabber-m6fn)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
+- **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
+
+#### Use Case:
+- **As** Igor, on a run with the phone at home
+- **I want** the watch to be honest about what it can't record
+- **so that** I never think a habit counts when the phone never got it
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping a habit with no phone
+- **Given:** the phone out of the watch's reach
+- **When:** I scroll to the habit line and tap Gym
+- **Then:** the line shows what it last read, greyed, naming what it can't reach; the tap says it wasn't sent, Gym
+  doesn't turn green, and nothing is sent later by itself
+
+### User Story 2048:
+
+- **Summary:** A watch tap with no answer is checked, never sent twice
+- **Status:** built in f5622a60, 639c1595 and 2367798e; not host-tested (the watch's link to the phone has no host test) and not run on a simulator (the watch simulator has no paired iPhone, bead 16dt); a lost reply on the wrist needs Igor's watch (bead context-grabber-m6fn)
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md), "Today's habits"
+- **Issues:** bead context-grabber-m6fn (Igor via Larry, 2026-12-06)
+
+#### Use Case:
+- **As** Igor, tapping Balloons as the phone drops the answer
+- **I want to** know the watch can't tell whether my tap landed
+- **so that** a balloon is never counted twice or a check undone by a retry
+
+#### Acceptance Criteria:
+- **Scenario:** A tap that left with no answer
+- **Given:** the phone in reach as I tap Balloons, but its answer never comes back
+- **When:** the wait runs out
+- **Then:** the line says *Not confirmed — check the phone*, greyed, never sends the tap again, and reads the phone's
+  strip again shortly, or once the phone is back in reach
+
 ### User Story 2031:
 
 - **Summary:** A message I send never follows a redirect

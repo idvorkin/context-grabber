@@ -14,6 +14,8 @@
   @MainActor
   final class WatchBridge: NSObject {
     let chat: ChatModel
+    /// The daily strip the watch's habit line reads and taps (stories 1799, 2039; WatchBridge+Habits.swift).
+    let strip: DailyStripModel?
     private let log: SessionLog
     private let database: AppDatabase
     private var activationFailed = false
@@ -27,8 +29,9 @@
     private var watchInstalled = false
     private var complicationOnFace = false
 
-    init(chat: ChatModel, log: SessionLog, database: AppDatabase) {
+    init(chat: ChatModel, strip: DailyStripModel?, log: SessionLog, database: AppDatabase) {
       self.chat = chat
+      self.strip = strip
       self.log = log
       self.database = database
       super.init()
@@ -133,6 +136,10 @@
         return await answer(id, option: option, updatedAt: updatedAt, by: deadline)
       case .snooze(let id, let preset):
         return await snooze(id, preset: preset, by: deadline)
+      case .habits:
+        return Answer(reply: habitsReply(tap: nil))
+      case .habit(let item):
+        return Answer(reply: habitsReply(tap: item))
       }
     }
 
@@ -369,21 +376,42 @@
     }
 
     #if targetEnvironment(simulator)
-      /// Launch hook `GRABBER_WATCH_REQUEST=threads` (bead context-grabber-zzri): the watch's request for its chats, a
-      /// moment after launch, through the handler a paired watch's message reaches. Logs `watch` hook_reply with the
-      /// number of chats the watch would get, or `threads: -1` when it would get none.
+      /// Launch hook `GRABBER_WATCH_REQUEST=threads` (bead context-grabber-zzri), `habits` or `habit:<item>` (stories
+      /// 1799, 2039): the watch's request, a moment after launch, through the handler a paired watch's message
+      /// reaches. Logs `watch` hook_reply with the number of chats the watch would get (`threads: -1` when none), or
+      /// for the habits the reply's kind and its values (or its reason).
       private func askAsTheWatch(_ ask: String) {
-        guard ask == "threads", let message = try? WatchRelay.message(WatchRequest.threads) else {
+        let request: WatchRequest? =
+          switch ask {
+          case "threads": .threads
+          case "habits": .habits
+          case _ where ask.hasPrefix("habit:"): .habit(item: String(ask.dropFirst("habit:".count)))
+          default: nil
+          }
+        guard let request, let message = try? WatchRelay.message(request) else {
           return log.event("error", ["where": "watch_request_hook", "request": ask])
         }
         Task { @MainActor [weak self] in
           try? await Task.sleep(for: .seconds(3))
           guard let self else { return }
           self.session(WCSession.default, didReceiveMessage: message) { reply in
-            var threads = -1
-            if case .threads(let rows)? = try? WatchRelay.reply(from: reply) { threads = rows.count }
-            Task { @MainActor [weak self] in
-              self?.log.event("watch", ["action": "hook_reply", "request": ask, "threads": threads])
+            var threads: Int?
+            var said: [String: String] = [:]
+            switch try? WatchRelay.reply(from: reply) {
+            case .threads(let rows)?: threads = rows.count
+            case .habits(let strip)?:
+              said = [
+                "reply": "habits", "habits": strip.habits.map { "\($0.item)=\($0.value)" }.joined(separator: " "),
+              ]
+            case .failed(let reason)?: said = ["reply": "failed", "reason": reason]
+            default: if case .threads = request { threads = -1 } else { said = ["reply": "none"] }
+            }
+            Task { @MainActor [weak self, threads, said] in
+              var fields: [String: Any] = said
+              fields["action"] = "hook_reply"
+              fields["request"] = ask
+              if let threads { fields["threads"] = threads }
+              self?.log.event("watch", fields)
             }
           }
         }
@@ -425,7 +453,7 @@
     private func logReply(_ request: WatchRequest?, answer: Answer, encoded: Bool) {
       let reason: String?
       switch answer.reply {
-      case .threads, .messages, .delivery, .started, .asks, .ask, .answered, .seen:
+      case .threads, .messages, .delivery, .started, .asks, .ask, .answered, .seen, .habits:
         reason = encoded ? answer.failure : "encoding"
       case .failed: reason = answer.failure
       case .unavailable(let unavailable): reason = unavailable.rawValue

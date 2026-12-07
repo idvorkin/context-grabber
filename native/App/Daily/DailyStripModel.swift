@@ -44,10 +44,16 @@ final class DailyStripModel: ObservableObject {
   }
 
   func value(_ item: DailyItem) -> Int { values[item] ?? 0 }
+  /// A check today's Gym Timer, breathing or Health supplied: a tap can't take it back.
+  func isFixed(_ item: DailyItem) -> Bool {
+    (item == .gym && gymFromElsewhere) || (item == .meditation && meditationFrom != nil)
+  }
   var gymToday: Bool { daysSinceGym == 0 }
   var meditationToday: Bool { meditationFrom != nil || value(.meditation) > 0 }
 
-  func refresh() {
+  /// Whether today's strip was read: false when there is no store or a read failed.
+  @discardableResult
+  func refresh() -> Bool {
     today = AccessoryLog.dateKey(Date())
     do {
       for item in DailyItem.allCases { values[item] = try store?.value(item, day: today) ?? 0 }
@@ -92,17 +98,32 @@ final class DailyStripModel: ObservableObject {
             "journal": value(.journal) > 0, "balloons": value(.balloons), "magic": value(.magic),
           ])
       }
+      return store != nil
     } catch {
       log.event("error", ["where": "daily_strip", "message": "\(error)"])
+      return false
     }
   }
 
-  /// A check flips; a counter goes up or down by one, never below 0.
-  func change(_ item: DailyItem, by step: Int = 1) {
-    refresh()  // the day may have turned since the strip was drawn
-    if (item == .gym && gymFromElsewhere) || (item == .meditation && meditationFrom != nil) {
-      log.event("ui", ["action": "daily_strip", "item": item.rawValue, "value": 1, "from": "timer_or_health"])
-      return
+  /// What a tap did: written, left alone as a check the timer, breathing or Health supplied, or failed with why.
+  enum Change: Equatable {
+    case written
+    case fixed
+    case failed(String)
+  }
+
+  /// A check flips; a counter goes up or down by one, never below 0. `from`: "watch" for a tap on the watch's habit
+  /// line (story 2039), so the log tells it from the phone's own.
+  @discardableResult
+  func change(_ item: DailyItem, by step: Int = 1, from: String? = nil) -> Change {
+    // The day may have turned since the strip was drawn.
+    guard let store, refresh() else {
+      return refused(item, "Couldn't read the daily strip on the iPhone", operation: "read before a tap", from: from)
+    }
+    if isFixed(item) {
+      log.event(
+        "ui", via(from, ["action": "daily_strip", "item": item.rawValue, "value": 1, "from": "timer_or_health"]))
+      return .fixed
     }
     // #376: a count steps this device's own share; a check flips what every device shows.
     let next: Int
@@ -111,16 +132,38 @@ final class DailyStripModel: ObservableObject {
         next = try stepCounter(item, day: today, by: step)
       } else {
         next = value(item) > 0 ? 0 : 1
-        try store?.set(item, day: today, value: next)
+        try store.set(item, day: today, value: next)
       }
     } catch {
-      log.event("error", ["where": "daily_strip", "item": item.rawValue, "message": "\(error)"])
-      return
+      return refused(
+        item, "Couldn't save it on the iPhone: \(error.localizedDescription)", operation: "save a tap", from: from,
+        detail: "\(error)")
     }
-    log.event("ui", ["action": "daily_strip", "item": item.rawValue, "value": next, "day": today])
+    log.event("ui", via(from, ["action": "daily_strip", "item": item.rawValue, "value": next, "day": today]))
     problem = nil
     sync?.changed(day: today)
-    refresh()
+    guard refresh() else {
+      return refused(
+        item, "Saved on the iPhone, but couldn't read the strip back", operation: "read after a tap", from: from)
+    }
+    return .written
+  }
+
+  /// A tap that didn't land: logged, and shown under the strip as a copyable problem the watch's reply also carries.
+  private func refused(
+    _ item: DailyItem, _ message: String, operation: String, from: String?, detail: String? = nil
+  ) -> Change {
+    log.event("error", via(from, ["where": "daily_strip", "item": item.rawValue, "message": detail ?? message]))
+    var extra: [String: JSONValue] = ["item": .string(item.rawValue), "today": .string(today)]
+    if let from { extra["via"] = .string(from) }
+    problem = .grabber(message, context: "daily strip: \(operation)", extra: extra)
+    return .failed(message)
+  }
+
+  /// `via`: where a tap came from ("watch"), so the log tells it from the phone's own.
+  private func via(_ from: String?, _ fields: [String: Any]) -> [String: Any] {
+    guard let from else { return fields }
+    return fields.merging(["via": from]) { $1 }
   }
 
   /// #414, story 255: a frozen two-week snapshot, including the automatic checks the strip already knows.

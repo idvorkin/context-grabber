@@ -50,6 +50,8 @@ final class PhoneLink: NSObject {
   private var askingNewChat: String?
   /// The ask a tapped "New decision" alert names, opened on top of the chats (story 1722).
   var linkedAsk: String?
+  /// The habit line at the bottom of Chats (stories 1799, 2039, 2040; PhoneLink+Habits.swift).
+  var habits = PhoneLink.cachedHabits()
   private let log = Logger(subsystem: "com.idvorkin.grabbernative.watchkitapp", category: "route")
 
   override init() {
@@ -89,7 +91,7 @@ final class PhoneLink: NSObject {
       problem = reason
     case .unavailable:
       problem = routed.line
-    case .messages, .delivery, .started, .asks, .ask, .answered, .seen:
+    case .messages, .delivery, .started, .asks, .ask, .answered, .seen, .habits:
       problem = "The iPhone answered the wrong question"
     }
     return true
@@ -123,7 +125,7 @@ final class PhoneLink: NSObject {
       view.problem = reason
     case .unavailable:
       view.problem = routed.line
-    case .threads, .messages, .delivery, .started, .asks, .ask, .answered, .seen:
+    case .threads, .messages, .delivery, .started, .asks, .ask, .answered, .seen, .habits:
       view.problem = "The iPhone answered the wrong question"
     }
     view.loading = false
@@ -324,9 +326,10 @@ final class PhoneLink: NSObject {
     return (try? JSONDecoder().decode([String: WatchThreadView].self, from: data)) ?? [:]
   }
 
-  /// The iPhone is back: the list and the thread showing catch up by themselves (story 1735).
+  /// The iPhone is back: the list and the thread showing catch up by themselves (story 1735), and the habit line.
   private func catchUp() {
     Task { await refresh() }
+    Task { await loadHabits() }
     switch path.last {
     case .thread(let shown): Task { await open(shown.key) }
     case .decisions: Task { await loadAsks() }
@@ -347,7 +350,7 @@ final class PhoneLink: NSObject {
     let ok: Bool = {
       switch routed.reply {
       case .failed, .unavailable: false
-      case .threads, .messages, .delivery, .started, .asks, .ask, .answered, .seen: true
+      case .threads, .messages, .delivery, .started, .asks, .ask, .answered, .seen, .habits: true
       }
     }()
     // The way that last served a read is where an answer starts (plan: an answer's own rule).
@@ -378,7 +381,10 @@ extension PhoneLink: WCSessionDelegate {
   }
 
   nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
-    guard session.isReachable else { return }
+    guard session.isReachable else {
+      Task { @MainActor in self.habitsOutOfReach() }
+      return
+    }
     Task { @MainActor in self.catchUp() }
   }
 

@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# #304, #299: compiles the asset catalog with actool, as the build does, and reads the result with assetutil: every
-# home tile has its drawn art with no background of its own (so it blends into the tile, light or dark), the dark
-# objects carry a dark-mode variant, and the strip's poodle and quill are template images (so they take the item's colour).
+# #304, #299: compiles the asset catalogs (the app's, and the strip glyphs it shares with the watch) with actool, as
+# the build does, and reads the result with assetutil: every home tile has its drawn art with no background of its own
+# (so it blends into the tile, light or dark), the dark objects carry a dark-mode variant, and the strip's poodle and
+# quill are template images (so they take the item's colour).
 set -uo pipefail
 out=$(mktemp -d "${TMPDIR:-/tmp}/tile-art.XXXXXX")
 trap 'rm -rf "$out"' EXIT
 # An absolute path (#446): actool hands it to a shared ibtoold daemon, which resolves a relative one against the
 # directory whichever build started it ran in.
 root=$(cd "$(dirname "$0")/../.." && pwd)
-xcrun actool "$root/native/App/Assets.xcassets" --compile "$out" --platform iphoneos --minimum-deployment-target 17.0 \
+xcrun actool "$root/native/App/Assets.xcassets" "$root/native/Shared/StripGlyphs.xcassets" --compile "$out" --platform iphoneos --minimum-deployment-target 17.0 \
   --app-icon AppIcon --output-partial-info-plist "$out/p.plist" >/dev/null || { echo "FAIL tile-art: actool"; exit 1; }
 xcrun assetutil --info "$out/Assets.car" | python3 -c '
 import json, sys
