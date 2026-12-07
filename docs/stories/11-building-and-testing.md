@@ -2315,13 +2315,9 @@ Part of the [user stories](README.md); persona and format are described there.
 
 #### Acceptance Criteria:
 - **Scenario:** The branch was rebased after its Status was written
-- **Given:** a story links a commit the rebase replaced, and one commit on the branch carries the same change
+- **Given:** a story links a commit the rebase replaced, or a Status line names one in plain text ("in c91a83f55 (bead …)", which the rebase made 3f6e2e83b), and one commit on the branch carries the same change
 - **When:** the host checks run, then `just pre-merge` runs, even from a checkout still behind the rebased branch or on a detached HEAD at its pushed head
-- **Then:** the checks pass with a note naming the rebased commit, and pre-merge renames the link on the branch as pushed, pushes that docs-only commit to the branch without touching the checkout and goes on; a link no branch commit matches still fails as before
-- **Scenario:** A Status line names the replaced commit in plain text, not as a link (bead context-grabber-fhb9)
-- **Given:** a Status line says "in c91a83f55 (bead …)", and the pipeline's rebase replaced c91a83f55 with 3f6e2e83b, which carries the same change
-- **When:** the host checks run, then `just pre-merge` runs
-- **Then:** the checks pass with a note, and pre-merge renames the plain sha to 3f6e2e83b on the branch as pushed, the same as a link, and says so; a plain sha no branch commit matches is left as it is, since main already carries such shas from before this check
+- **Then:** the checks pass with a note naming the rebased commit, and pre-merge renames the link or the plain sha on the branch as pushed, pushes that docs-only commit to the branch without touching the checkout and goes on; a link no branch commit matches still fails as before, and a plain sha no branch commit matches is left as it is, since main already carries such shas from before this check
 
 ---
 
