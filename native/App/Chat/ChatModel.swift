@@ -828,7 +828,7 @@ final class ChatModel: ObservableObject {
       // A new reply on screen is read here and on the laptop.
       let reply = rows.last.map { $0.id != before && !$0.fromIgor && !$0.isSystem } ?? false
       if markSeen || (before != nil && reply) {
-        return await seen(key)
+        return await seen(key, shown: rows)
       }
       return true
     } catch  where ChatReadOrder.isCancellation(error) {
@@ -885,12 +885,19 @@ final class ChatModel: ObservableObject {
     threadFailed(key, problem, why: why, kind: .away)
   }
 
+  /// Story 2050: marks the thread read through the newest message `shown`, never one the phone hasn't shown.
   @discardableResult
-  private func seen(_ key: String) async -> Bool {
+  private func seen(_ key: String, shown: [ChatMessage]) async -> Bool {
     do {
-      let (_, response) = try await CockpitHTTP.data(for: try ChatWire.seenRequest(key, cockpit: cockpit))
-      guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-        log.event("chat", ["action": "seen_failed", "thread": key, "reason": "not 200"])
+      let (body, response) = try await CockpitHTTP.data(
+        for: try ChatSeen.request(key, shown: shown, cockpit: cockpit))
+      switch ChatSeen.answer(status: (response as? HTTPURLResponse)?.statusCode, body: body) {
+      case .marked: break
+      case .sameSecond:
+        log.event("chat", ["action": "seen_later", "thread": key, "reason": "same_second"])
+        return false
+      case .failed(let why):
+        log.event("chat", ["action": "seen_failed", "thread": key, "reason": why])
         return false
       }
       threads = listOrder.seen(key, in: threads)
