@@ -100,8 +100,12 @@ final class WhiteboardRewordUITests: XCTestCase {
     // just above the text.
     let landing = PaperScreen.Box(
       minX: before.minX - 0.03, minY: before.minY + 0.08, maxX: before.maxX + 0.03, maxY: before.maxY + 0.15)
+    // The text's whole width, the same on two frames: a settled read alone took a sliver 2 points wide, the same on two
+    // frames while PaperKit redrew the text after the take-back (context-grabber-p572).
+    let whole = { (screen: PaperScreen) in screen.ink(in: landing).flatMap { $0.width > before.width * 0.8 ? $0 : nil }
+    }
     let moved = try XCTUnwrap(
-      PaperScreen.settled(app, within: 10) { $0.ink(in: landing) },
+      PaperScreen.settled(app, within: 10, whole),
       "the text moved down from \(before): \(String(describing: PaperScreen(app).ink))")
     // The label reaches into the region on its right and above, so the text's left and bottom edges are what is read: a
     // stretch moved the left edge 0.04 to the left and left the bottom where it was.
