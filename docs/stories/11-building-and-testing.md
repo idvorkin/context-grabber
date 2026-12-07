@@ -2814,4 +2814,4 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** `just native-test-host` runs
 - **Then:** it fails as before, printing each test bundle's totals, then the failing test's name and its assertion line last, and where the whole output was kept (`native/Build/logs/host-tests.log`)
 
-- A passing run prints only the bundles' totals. A compile error shows its error line.
+- A passing run prints only the bundles' totals. A compile error, a crashing test or a link failure shows its error line, colour or not, with where the whole output was kept; a run with no test totals at all also shows its last lines.
