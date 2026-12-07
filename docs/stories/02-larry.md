@@ -5079,7 +5079,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 1751:
 
 - **Summary:** A new chat waits on the iPhone
-- **Status:** built with story 1749 (17262d14c); the state host-tested (WatchNewChatTests); the chat starting by itself needs a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Status:** built with story 1749 (17262d14c); the state host-tested (WatchNewChatTests); the chat starting by itself needs a paired check (bead context-grabber-16dt) and Igor's wrist; a read mark's reload asks after it too since [5b0e7ffdc](https://github.com/idvorkin/context-grabber/commit/5b0e7ffdc) (bead context-grabber-72yo; the watch build compiles, the race needs a paired check)
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006); bead context-grabber-72yo (a read mark's list reload skipped the ask)
 
