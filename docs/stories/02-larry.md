@@ -5081,7 +5081,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 - **Summary:** A new chat waits on the iPhone
 - **Status:** built with story 1749 (17262d14c); the state host-tested (WatchNewChatTests); the chat starting by itself needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
-- **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006)
+- **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006); bead context-grabber-72yo (a read mark's list reload skipped the ask)
 
 #### Use Case:
 - **As** Igor, starting a chat from my Apple Watch
@@ -5093,6 +5093,11 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 - **Given:** the iPhone is near but offline
 - **When:** I start a chat
 - **Then:** the watch says "Waiting on your iPhone", and the chat starts by itself once the iPhone is back online
+
+- **Scenario:** Reading a thread while a new chat waits
+- **Given:** a new chat waiting on the iPhone, and a refresh of Chats under way
+- **When:** reading a thread to its end reloads Chats before that refresh lands
+- **Then:** the reload asks the iPhone after the waiting chat, so it still opens once the Cockpit has it
 
 ### User Story 1752:
 
