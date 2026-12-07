@@ -97,7 +97,8 @@ chat, nothing moves and the new thread is in Chats (Igor confirmed this, 2026-12
 chat* is off, so its message is never lost. Once the iPhone has the message, *New chat* is on again.
 
 - *The iPhone has it but can't reach the Cockpit:* the watch says "Waiting on your iPhone"; the message goes by itself
-  when the iPhone can, as its own messages do, and the new chat shows in Chats once it has.
+  when the iPhone can, as its own messages do, and the new chat shows in Chats once it has. Every time Chats loads,
+  whatever loaded it (a refresh, or reading a thread to its end), the watch asks the iPhone where that chat is.
 - *It couldn't go:* the watch says why ("Can't reach your iPhone", or the Cockpit's reason) and offers *Retry*, which
   sends the same message again. However many times Igor retries, and whichever way it goes, at most one new chat is
   made.

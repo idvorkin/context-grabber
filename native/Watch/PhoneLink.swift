@@ -147,7 +147,8 @@ final class PhoneLink: NSObject {
       let routed = await send(.seen(thread: key, upToID: mark))
       if routed.reply == .seen(thread: key, upToID: mark) {
         reading[key]?.sent(mark, ok: true)
-        await readThreads()
+        // Through refresh: this read overtakes one in flight, so it asks after a waiting new chat too (bead 72yo).
+        await refresh()
         delays = Self.seenRetryDelays[...]
       } else {
         let reread = await readBeforeRetry(key, delays: &delays)
