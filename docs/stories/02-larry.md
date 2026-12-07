@@ -6196,7 +6196,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2049:
 
 - **Summary:** An unchanged decision stays current on the card while the iPhone reads
-- **Status:** built in [2e814f381](https://github.com/idvorkin/context-grabber/commit/2e814f381) and [f81fe9a9](https://github.com/idvorkin/context-grabber/commit/f81fe9a9); host-tested (WatchGlanceResendTests: the resend at 45 minutes, the card never old while the iPhone reads, at most about 32 a day); not yet seen on a watch
+- **Status:** built in [2e814f381](https://github.com/idvorkin/context-grabber/commit/2e814f381) , [f81fe9a9](https://github.com/idvorkin/context-grabber/commit/f81fe9a9) and [4990403a](https://github.com/idvorkin/context-grabber/commit/4990403a); host-tested (WatchGlanceResendTests: the resend at 45 minutes, the card never old while the iPhone reads, nor on the face above the reserve, at most about 32 a day); not yet seen on a watch
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-1yhr
 
@@ -6216,7 +6216,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2053:
 
 - **Summary:** A resend keeps 20 of the face's daily updates for real changes
-- **Status:** built in [f81fe9a9](https://github.com/idvorkin/context-grabber/commit/f81fe9a9) and the review fix after it; host-tested (WatchGlanceResendTests: a resend plain at 20 left or sooner than 55 minutes after the last complication update, on the complication when the face's reading is about to go stale, a real change still on it); not yet seen on a watch
+- **Status:** built in [f81fe9a9](https://github.com/idvorkin/context-grabber/commit/f81fe9a9) and [4990403a](https://github.com/idvorkin/context-grabber/commit/4990403a); host-tested (WatchGlanceResendTests: a resend plain at 20 left, on the complication above that, a real change still on it, and a whole day on the face never "As of" above the reserve); not yet seen on a watch
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-1yhr
 
@@ -6229,7 +6229,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 - **Scenario:** The same top decision told again
 - **Given:** a Grabber complication on the face, and the same top decision told again after 45 minutes
 - **When:** the iPhone sends it
-- **Then:** it wakes the face only while more than 20 of the day's complication updates remain and the face last got one at least 55 minutes ago; otherwise it goes as an ordinary message that refreshes the card when the watch app next runs
+- **Then:** it wakes the face while more than 20 of the day's complication updates remain, at most one about every 45 minutes (about 32 a day); otherwise it goes as an ordinary message that refreshes the card when the watch app next runs
 
 ---
 

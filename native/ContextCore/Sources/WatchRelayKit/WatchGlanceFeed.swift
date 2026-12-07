@@ -19,22 +19,15 @@ public struct WatchGlanceFeed: Equatable, Sendable {
 
   public init() {}
 
-  /// How long after the face last got the counts by a complication transfer a resend may wake it again (story 2049):
-  /// just before the card's hour runs out, so at most one such resend about every 55 minutes.
-  public static let complicationResendAfter: TimeInterval = 55 * 60
   /// How many of the day's complication transfers a resend always leaves for real changes (story 2049).
   public static let complicationReserve = 20
 
   /// Whether a push goes as complication data, which wakes the face from Apple's 50 a day, while a Grabber complication
-  /// is on the face. A real change does while some remain. A resend does only while more than `complicationReserve`
-  /// remain and the last complication transfer is `complicationResendAfter` old (nil: none yet); else it goes as an
-  /// ordinary message, read when the watch app next runs (story 2049).
-  public static func usesComplication(
-    resend: Bool, complicationOnFace: Bool, remaining: Int, sinceLastComplication: TimeInterval?
-  ) -> Bool {
-    guard complicationOnFace else { return false }
-    guard resend else { return remaining > 0 }
-    return remaining > complicationReserve && (sinceLastComplication.map { $0 >= complicationResendAfter } ?? true)
+  /// is on the face. A real change does while some remain. A resend, at most one every `resendAfter`, does only while
+  /// more than `complicationReserve` remain; else it goes as an ordinary message, read when the watch app next runs
+  /// (stories 2049, 2053).
+  public static func usesComplication(resend: Bool, complicationOnFace: Bool, remaining: Int) -> Bool {
+    complicationOnFace && remaining > (resend ? complicationReserve : 0)
   }
 
   /// A count just read; true when `current` goes to the watch: what it shows changed, or this older read differs from it

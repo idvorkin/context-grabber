@@ -183,8 +183,8 @@ reaching it. The iPhone tells the watch when the count changes, and when the wat
 connection to the watch becomes available. While it keeps reading the same decisions, it tells the watch again once
 what it last sent is 45 minutes old, so an unchanged decision stays current on the *Top decision* card rather than
 turning "As of" after an hour; that is at most one more message about every 45 minutes. With a Grabber complication on
-the face, a resend wakes the face only while more than 20 of the day's 50 complication updates remain, and at most about
-once every 55 minutes; otherwise it goes as an ordinary message and refreshes the card when the watch app next runs. So
+the face, every resend wakes the face while more than 20 of the day's 50 complication updates remain, at most one
+about every 45 minutes (about 32 a day); otherwise it goes as an ordinary message and refreshes the card when the watch app next runs. So
 20 of the day's complication updates always stay for real changes. An older read never gives the watch its own count
 ([Chat](2026-10-25-native-chat-design.md), *How old a list is*). The unread chats follow the same rule, the
 watch's own Chats read included. The time on the face is when that count was last read whole: answering a decision or

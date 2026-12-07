@@ -28,8 +28,6 @@
     private var feeds = WatchGlanceFeeds()
     private var watchInstalled = false
     private var complicationOnFace = false
-    /// When the counts last went as complication data, which a resend waits on (story 2049).
-    private var lastComplicationPush: Date?
 
     init(chat: ChatModel, strip: DailyStripModel?, log: SessionLog, database: AppDatabase) {
       self.chat = chat
@@ -68,7 +66,7 @@
     /// The count to the watch: as complication data while a Grabber complication is on the active face (Apple
     /// allows 50 a day, and it wakes the watch app), else as plain user info, delivered when the watch app next runs.
     /// `resend`: only the same decisions told again (story 2049), as complication data only while more than the
-    /// reserve remain and the last went 55 minutes ago; as plain user info it leaves a queued complication transfer.
+    /// reserve remain (story 2053); as plain user info it leaves a queued complication transfer.
     private func pushGlance(resend: Bool = false) {
       let session = WCSession.default
       let glances = feeds.current
@@ -77,8 +75,7 @@
       else { return }
       let complication = WatchGlanceFeed.usesComplication(
         resend: resend, complicationOnFace: session.isComplicationEnabled,
-        remaining: session.remainingComplicationUserInfoTransfers,
-        sinceLastComplication: lastComplicationPush.map { Date().timeIntervalSince($0) })
+        remaining: session.remainingComplicationUserInfoTransfers)
       // Only the newest count matters: a queued older one is dropped.
       for transfer in session.outstandingUserInfoTransfers
       where !WatchGlance.glances(from: transfer.userInfo).isEmpty
@@ -88,7 +85,6 @@
       }
       if complication {
         session.transferCurrentComplicationUserInfo(info)
-        lastComplicationPush = Date()
       } else {
         session.transferUserInfo(info)
       }

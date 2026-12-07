@@ -1,8 +1,8 @@
 // Story 2049 (bead context-grabber-1yhr): an unchanged decision stays current on the Top decision card. The oracle is
 // the spec's *Complications*: the iPhone, still reading the same decisions, tells the watch again once what it last
 // sent is 45 minutes old, and no more often; the card's hour then never runs out while the iPhone reads. A resend wakes
-// the face only while more than 20 of the day's 50 complication updates remain, at most about once every 55 minutes;
-// otherwise it goes as an ordinary message. A real change still wakes the face while any remain.
+// the face only while more than 20 of the day's 50 complication updates remain (story 2053); otherwise it goes as an
+// ordinary message, which the face doesn't see. A real change still wakes the face while any remain.
 
 import WatchRelayKit
 import XCTest
@@ -70,40 +70,42 @@ final class WatchGlanceResendTests: XCTestCase {
     XCTAssertFalse(feeds.resending, "a new top decision is a change")
   }
 
-  private func channel(resend: Bool, onFace: Bool = true, remaining: Int, since: TimeInterval?) -> Bool {
-    WatchGlanceFeed.usesComplication(
-      resend: resend, complicationOnFace: onFace, remaining: remaining, sinceLastComplication: since)
+  private func channel(resend: Bool, onFace: Bool = true, remaining: Int) -> Bool {
+    WatchGlanceFeed.usesComplication(resend: resend, complicationOnFace: onFace, remaining: remaining)
   }
 
   func testAResendKeepsTwentyComplicationUpdatesForRealChanges() {
-    XCTAssertFalse(channel(resend: true, remaining: 20, since: 3 * 60 * minute), "20 left: the reserve, plain")
-    XCTAssertFalse(channel(resend: true, remaining: 5, since: nil))
-    XCTAssertTrue(channel(resend: true, remaining: 21, since: 3 * 60 * minute), "above the reserve, it wakes the face")
-  }
-
-  func testAResendWakesTheFaceAtMostAbout55MinutesApart() {
-    XCTAssertFalse(channel(resend: true, remaining: 40, since: 45 * minute), "the face's reading still fresh: plain")
-    XCTAssertFalse(channel(resend: true, remaining: 40, since: 54 * minute))
-    XCTAssertTrue(channel(resend: true, remaining: 40, since: 55 * minute), "stale soon: on the complication")
-    XCTAssertTrue(channel(resend: true, remaining: 40, since: nil), "none sent on it yet")
-    XCTAssertFalse(channel(resend: true, onFace: false, remaining: 50, since: nil), "no complication on the face")
+    XCTAssertFalse(channel(resend: true, remaining: 20), "20 left: the reserve, plain")
+    XCTAssertFalse(channel(resend: true, remaining: 5))
+    XCTAssertTrue(channel(resend: true, remaining: 21), "above the reserve, it wakes the face")
+    XCTAssertFalse(channel(resend: true, onFace: false, remaining: 50), "no complication on the face")
   }
 
   func testARealChangeStillWakesTheFace() {
-    XCTAssertTrue(channel(resend: false, remaining: 1, since: 0), "a change spends one of the last, at once")
-    XCTAssertFalse(channel(resend: false, remaining: 0, since: nil), "none left")
-    XCTAssertFalse(channel(resend: false, onFace: false, remaining: 50, since: nil), "not on the face")
+    XCTAssertTrue(channel(resend: false, remaining: 1), "a change spends one of the last")
+    XCTAssertFalse(channel(resend: false, remaining: 0), "none left")
+    XCTAssertFalse(channel(resend: false, onFace: false, remaining: 50), "not on the face")
   }
 
-  func testAWholeDayOfResendsLeavesTheReserve() {
+  /// The face sees only what goes as complication data; the card is judged at the face's own reading every 5 minutes.
+  func testAWholeDayOnTheFaceNeverTurnsAsOfAboveTheReserve() {
+    var feeds = WatchGlanceFeeds()
     var remaining = 50
-    var last: TimeInterval?
-    for t in stride(from: 0, to: 24 * 60 * minute, by: 45 * minute)
-    where channel(resend: true, remaining: remaining, since: last.map { t - $0 }) {
-      remaining -= 1
-      last = t
+    var onFace: WatchGlance?
+    var stale: [Int] = []
+    for t in stride(from: 0, to: 24 * 60 * minute, by: 5 * minute) {
+      let read = reading(at: t)
+      if feeds.offer(read), channel(resend: feeds.resending, remaining: remaining) {
+        remaining -= 1
+        onFace = feeds.current(.decisions)
+      }
+      let card = WatchDecisionCard(onFace, at: Date(timeIntervalSince1970: t + 4 * minute))
+      if remaining > WatchGlanceFeed.complicationReserve, card != .waiting(count: 1, top: onFace?.top) {
+        stale.append(Int(t / minute))
+      }
     }
-    XCTAssertLessThanOrEqual(50 - remaining, 24, "at most about 24 a day on the complication")
+    XCTAssertEqual(stale, [], "never \"As of\" while above the reserve")
     XCTAssertGreaterThanOrEqual(remaining, 20, "20 always stay for real changes")
+    XCTAssertGreaterThanOrEqual(50 - remaining, 20, "about one every 45 minutes until the reserve")
   }
 }
