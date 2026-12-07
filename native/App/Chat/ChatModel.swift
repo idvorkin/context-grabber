@@ -154,6 +154,12 @@ final class ChatModel: ObservableObject {
   /// "Chats load slow" (2026-11-25, cockpit story 346): each thread's cursor, ETag and raw rows, so a poll asks only
   /// for what changed; the list's ETag and its last rows, so an unchanged list is a 304.
   private var threadPolls: [String: ChatThreadPoll] = [:]
+
+  /// Story 1798: the chips an open thread's header shows, the same as its row: what the thread's last read gave, else
+  /// what the list's row has (a thread not read yet this launch).
+  func headerChips(_ key: String) -> [ChatThreadChip] {
+    threadPolls[key]?.chips ?? threads.first { $0.key == key }?.chips ?? []
+  }
   private var listCache = ChatListCache()
   /// Polls answered "no change" since the thread opened, and the bytes all its reads brought: logged when it closes.
   private var quietPolls: [String: (count: Int, bytes: Int)] = [:]
