@@ -6196,7 +6196,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2049:
 
 - **Summary:** An unchanged decision stays current on the card while the iPhone reads
-- **Status:** built in [2e814f381](https://github.com/idvorkin/context-grabber/commit/2e814f381); host-tested (WatchGlanceResendTests: the resend at 45 minutes, the card never old while the iPhone reads, at most about 32 a day, a resend never a complication update); not yet seen on a watch
+- **Status:** built in [2e814f381](https://github.com/idvorkin/context-grabber/commit/2e814f381) and [f81fe9a9](https://github.com/idvorkin/context-grabber/commit/f81fe9a9); host-tested (WatchGlanceResendTests: the resend at 45 minutes, the card never old while the iPhone reads, at most about 32 a day); not yet seen on a watch
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-1yhr
 
@@ -6207,14 +6207,29 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 
 #### Acceptance Criteria:
 - **Scenario:** The same decision for over an hour
-- **Given:** the iPhone in reach and reading the decisions, and the same top decision for over an hour
-- **When:** I look at the card
+- **Given:** the iPhone in reach and reading the decisions, the same top decision for over an hour, and more than 20 of the day's complication updates left
+- **When:** I look at the card on the face
 - **Then:** it shows the decision and its recommended option, never "As of", because the iPhone tells the watch again once what it last sent is 45 minutes old, at most one more message about every 45 minutes
 
-- **Scenario:** A resend spares the face's daily updates
+---
+
+### User Story 2053:
+
+- **Summary:** A resend keeps 20 of the face's daily updates for real changes
+- **Status:** built in [f81fe9a9](https://github.com/idvorkin/context-grabber/commit/f81fe9a9) and the review fix after it; host-tested (WatchGlanceResendTests: a resend plain at 20 left or sooner than 55 minutes after the last complication update, on the complication when the face's reading is about to go stale, a real change still on it); not yet seen on a watch
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-1yhr
+
+#### Use Case:
+- **As** Igor, with a Grabber complication on the face and the same decision waiting all day
+- **I want** the iPhone's resends to spend only part of the face's 50 complication updates a day
+- **so that** a new decision or a new unread chat still wakes the face late in the day
+
+#### Acceptance Criteria:
+- **Scenario:** The same top decision told again
 - **Given:** a Grabber complication on the face, and the same top decision told again after 45 minutes
 - **When:** the iPhone sends it
-- **Then:** it goes as an ordinary message that refreshes the card when the watch app next runs, and it spends none of the face's 50 complication updates a day, which stay for a real change in the counts
+- **Then:** it wakes the face only while more than 20 of the day's complication updates remain and the face last got one at least 55 minutes ago; otherwise it goes as an ordinary message that refreshes the card when the watch app next runs
 
 ---
 

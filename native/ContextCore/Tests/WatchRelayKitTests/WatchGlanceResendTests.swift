@@ -1,7 +1,8 @@
 // Story 2049 (bead context-grabber-1yhr): an unchanged decision stays current on the Top decision card. The oracle is
 // the spec's *Complications*: the iPhone, still reading the same decisions, tells the watch again once what it last
-// sent is 45 minutes old, and no more often; the card's hour then never runs out while the iPhone reads. A resend goes as
-// an ordinary message and never spends the face's 50-a-day complication updates; a real change still does.
+// sent is 45 minutes old, and no more often; the card's hour then never runs out while the iPhone reads. A resend wakes
+// the face only while more than 20 of the day's 50 complication updates remain, at most about once every 55 minutes;
+// otherwise it goes as an ordinary message. A real change still wakes the face while any remain.
 
 import WatchRelayKit
 import XCTest
@@ -69,18 +70,40 @@ final class WatchGlanceResendTests: XCTestCase {
     XCTAssertFalse(feeds.resending, "a new top decision is a change")
   }
 
-  func testAResendNeverSpendsAComplicationUpdate() {
-    for onFace in [false, true] {
-      for remaining in [0, 1, 50] {
-        XCTAssertFalse(WatchGlanceFeed.usesComplication(resend: true, complicationOnFace: onFace, remaining: remaining))
-      }
-    }
+  private func channel(resend: Bool, onFace: Bool = true, remaining: Int, since: TimeInterval?) -> Bool {
+    WatchGlanceFeed.usesComplication(
+      resend: resend, complicationOnFace: onFace, remaining: remaining, sinceLastComplication: since)
+  }
+
+  func testAResendKeepsTwentyComplicationUpdatesForRealChanges() {
+    XCTAssertFalse(channel(resend: true, remaining: 20, since: 3 * 60 * minute), "20 left: the reserve, plain")
+    XCTAssertFalse(channel(resend: true, remaining: 5, since: nil))
+    XCTAssertTrue(channel(resend: true, remaining: 21, since: 3 * 60 * minute), "above the reserve, it wakes the face")
+  }
+
+  func testAResendWakesTheFaceAtMostAbout55MinutesApart() {
+    XCTAssertFalse(channel(resend: true, remaining: 40, since: 45 * minute), "the face's reading still fresh: plain")
+    XCTAssertFalse(channel(resend: true, remaining: 40, since: 54 * minute))
+    XCTAssertTrue(channel(resend: true, remaining: 40, since: 55 * minute), "stale soon: on the complication")
+    XCTAssertTrue(channel(resend: true, remaining: 40, since: nil), "none sent on it yet")
+    XCTAssertFalse(channel(resend: true, onFace: false, remaining: 50, since: nil), "no complication on the face")
   }
 
   func testARealChangeStillWakesTheFace() {
-    XCTAssertTrue(WatchGlanceFeed.usesComplication(resend: false, complicationOnFace: true, remaining: 1))
-    XCTAssertFalse(WatchGlanceFeed.usesComplication(resend: false, complicationOnFace: true, remaining: 0), "none left")
-    XCTAssertFalse(
-      WatchGlanceFeed.usesComplication(resend: false, complicationOnFace: false, remaining: 50), "not on the face")
+    XCTAssertTrue(channel(resend: false, remaining: 1, since: 0), "a change spends one of the last, at once")
+    XCTAssertFalse(channel(resend: false, remaining: 0, since: nil), "none left")
+    XCTAssertFalse(channel(resend: false, onFace: false, remaining: 50, since: nil), "not on the face")
+  }
+
+  func testAWholeDayOfResendsLeavesTheReserve() {
+    var remaining = 50
+    var last: TimeInterval?
+    for t in stride(from: 0, to: 24 * 60 * minute, by: 45 * minute)
+    where channel(resend: true, remaining: remaining, since: last.map { t - $0 }) {
+      remaining -= 1
+      last = t
+    }
+    XCTAssertLessThanOrEqual(50 - remaining, 24, "at most about 24 a day on the complication")
+    XCTAssertGreaterThanOrEqual(remaining, 20, "20 always stay for real changes")
   }
 }
