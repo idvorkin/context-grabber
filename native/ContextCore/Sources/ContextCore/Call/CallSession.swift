@@ -588,9 +588,17 @@ public final class CallSession {
           "action": "redial", "why": "connection lost after a network change",
           "since_change_ms": since(networkChangedAt), "handoff_redials": handoffRedialTimes.count,
         ])
-      finish(CallProtocol.connectionLost, badly: true, redialing: true)
+      // Bead context-grabber-a67i: a refusal's fresh call still dialing stays one: the redial keeps the refusal (the
+      // back tone and *Reconnected as a new call* at ready), a waiting mic's hold and the kept audio, until ready.
+      let refused = freshAfterRefusal
+      let kept = audioKeptAfterRefusal
+      if refused {
+        log("call_resume", ["action": "fresh_redial", "held": snapshot.held, "audio_kept": kept])
+      }
+      finish(
+        CallProtocol.connectionLost, badly: true, redialing: true, keepHold: refused && snapshot.held, keepAudio: kept)
       redialStart = true
-      start(backend, voice: voice, stt: stt)
+      start(backend, voice: voice, stt: stt, afterRefusal: refused, audioKept: kept)
       return
     }
     // #784: never live, and the Cockpit was never reached: say so, rather than a call that dropped.
