@@ -2304,9 +2304,9 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ### User Story 1638:
 
-- **Summary:** A story's link to a commit the pipeline's rebase replaced is renamed before the merge, not sent to review
-- **Status:** implemented in [88bec8be](https://github.com/idvorkin/context-grabber/commit/88bec8be), [612fb481](https://github.com/idvorkin/context-grabber/commit/612fb481); verified on the host rung by `scripts/native/test-story-commits.sh` in `just test`, on a throwaway repository with a bare origin: a branch rebased onto a moved main passes with a note; with the local branch behind the force-pushed one and a file staged, pre-merge renames the link, pushes a commit that changes only the story and leaves the checkout as it was; a detached HEAD at the pushed head renames and pushes to that one branch, which the later steps still judge; and a second run has nothing to rename
-- **Issues:** bead context-grabber-zisx
+- **Summary:** A story's link, or a Status line's plain sha, naming a commit the pipeline's rebase replaced is renamed before the merge, not sent to review
+- **Status:** implemented in [88bec8be](https://github.com/idvorkin/context-grabber/commit/88bec8be), [612fb481](https://github.com/idvorkin/context-grabber/commit/612fb481); verified on the host rung by `scripts/native/test-story-commits.sh` in `just test`, on a throwaway repository with a bare origin: a branch rebased onto a moved main passes with a note; with the local branch behind the force-pushed one and a file staged, pre-merge renames the link, pushes a commit that changes only the story and leaves the checkout as it was; a detached HEAD at the pushed head renames and pushes to that one branch, which the later steps still judge; and a second run has nothing to rename. A Status line's plain sha in [3bb1fa79](https://github.com/idvorkin/context-grabber/commit/3bb1fa79) (bead context-grabber-fhb9), verified on the host rung by the same test: a plain sha the rebase replaced passes with a note and pre-merge renames and pushes it, leaving ids and hex that match no branch commit alone; with #1679's commits in the clone, it renames c91a83f55 to 3f6e2e83b
+- **Issues:** bead context-grabber-zisx, bead context-grabber-fhb9 (a plain-text sha, #1679)
 
 #### Use Case:
 - **As Igor,** with agents that write a story's Status before the pipeline rebases their branch onto a moving main
@@ -2315,9 +2315,9 @@ Part of the [user stories](README.md); persona and format are described there.
 
 #### Acceptance Criteria:
 - **Scenario:** The branch was rebased after its Status was written
-- **Given:** a story links a commit the rebase replaced, and one commit on the branch carries the same change
+- **Given:** a story links a commit the rebase replaced, or a Status line names one in plain text ("in c91a83f55 (bead …)", which the rebase made 3f6e2e83b), and one commit on the branch carries the same change
 - **When:** the host checks run, then `just pre-merge` runs, even from a checkout still behind the rebased branch or on a detached HEAD at its pushed head
-- **Then:** the checks pass with a note naming the rebased commit, and pre-merge renames the link on the branch as pushed, pushes that docs-only commit to the branch without touching the checkout and goes on; a link no branch commit matches still fails as before
+- **Then:** the checks pass with a note naming the rebased commit, and pre-merge renames the link or the plain sha on the branch as pushed, pushes that docs-only commit to the branch without touching the checkout and goes on; a link no branch commit matches still fails as before, and a plain sha no branch commit matches is left as it is, since main already carries such shas from before this check
 
 ---
 
