@@ -71,26 +71,29 @@ the cutover registers `grabber` and every saved link keeps working.
   (work 10 s – 10 min, rest 0 – 5 min, 1 – 20 rounds), breath to 5 – 15 seconds, length to 2 – 15 minutes. A link's
   Custom workout or breathing session is for that run only and moves no slider; a chip a link names becomes the
   chosen chip, as a tap on it would.
-- **A link while something is on screen** closes what is in front and opens what the link names, so a timer
-  link during a breathing session ends the session and starts the workout. A call carries on behind any screen,
-  as it does when its own screen is closed. A link to the screen already in front with nothing to start leaves
-  it as it is.
+- **A link while something is on screen** can replace the screen in front. A timer link during a breathing session
+  ends the session and starts the workout. A call carries on behind any screen, as it does when its own screen is
+  closed. A link to the screen already in front with nothing to start leaves it as it is, including a plain
+  `grabbernative://chat` link when Chat is in front.
 - **A link lands directly on its destination: never a multi-hop** (Igor, 2026-12-01, #1578: "I never want
   multi-putt. I want a deep link directly into where I'm going"). Between the tap and the destination no other screen
   shows: not the home screen, not a list the destination sits in, not a push sliding over that list. A link whose
   screen is already in front opens its destination there, in place, instead of closing that screen and opening it
-  again: a new-chat link from Chat (its list or any thread) goes straight to the new chat, and a link to a chat
-  (`grabbernative://chat?thread=…`, from Chat's list, another chat or any screen over Chat) goes straight to that chat,
-  Chat never closing and reopening or showing its list on the way (context-grabber-km22). A chat link that arrives
-  while a problem report is being written leaves the report in front and opens the chat behind it, as a widget's
-  tap does (story 737). A new chat still being
-  written is kept; one already sent from is a thread now, and a fresh, empty new chat replaces it in place. A link that opens a screen
-  opens it already on the destination, so `grabbernative://chat?new=1` brings Chat up on the new chat with the
-  keyboard up, not on the list with the new chat pushed over it. This holds cold (the app not running) and warm.
-- **Who wins when links come close together** (#818). Closing a screen takes a moment before another can come up, so
-  a link that closed something waits until what it closed has finished going down, and its screen comes up then: as
-  soon as the last one is gone, never after a fixed pause, and never more than about 0.7 s even if a closing screen
-  never says it has gone (bead context-grabber-mzdf). A link that arrives in that moment replaces the waiting one: only the latest link's screen comes up, once, and the
+  again. A new-chat link from Chat (its list or any thread) goes straight to the new chat. A new chat still being
+  written is kept. One already sent from is a thread now, and a fresh, empty new chat replaces it in place.
+  `grabbernative://chat?new=1` brings Chat up on the new chat with the keyboard up. This holds with the app closed
+  or already running.
+- **A link to an existing chat** (`grabbernative://chat?thread=<key>`, story 721) opens Chat on that thread from a
+  cold launch, from the list or from another chat. Chat stays open if it is already up, and the list never flashes
+  between screens. In the home window, a screen covering Chat, such as the Gym Timer, closes after the named chat
+  opens. A sheet over home, such as Settings, What's new or the eulogy song, stays above Chat. If Chat has its own
+  window, the thread opens there.
+- **A chat link while a problem report is open** (story 737) keeps the report, its text and the screens beneath it
+  in place while the named chat opens, when the report is in the home window or Chat's own window. A separate Chat
+  window comes forward after the report closes. See the [Larry widget's iPad window rules](2026-12-03-larry-widget-design.md#what-igor-sees).
+- **Who wins when links come close together** (#818). A link that closes a screen first opens its destination as
+  soon as the last closed screen is gone. It waits at most about 0.7 s even if a closing screen never says it has
+  gone (bead context-grabber-mzdf). A link that arrives in that moment replaces the waiting one: only the latest link's screen comes up, once, and the
   earlier one never shows. The latest link still waits out the moment if it would come up in the home window; a
   link home, to a screen in a window of its own, or to the supermix cancels the waiting screen and shows at once.
   Choosing a home tile or a tile's popover choice in that moment counts as the latest ask too.

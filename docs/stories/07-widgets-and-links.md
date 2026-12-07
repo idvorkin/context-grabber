@@ -801,7 +801,7 @@ lapsed, and nothing said so or what to do (#1371).
 
 - **Scenario:** A link over another screen comes up as soon as that screen has gone
 - **Given:** the timer, or Chat, is on screen
-- **When:** a link to another screen arrives
+- **When:** a link to Places or the Cockpit arrives
 - **Then:** the timer or Chat goes, and the link's screen comes up as soon as it has finished going, not after a fixed pause; if a closing screen never says it has gone, the link's screen still comes up within about 0.7 s
 
 - **Scenario:** Shortcuts and the Links screen
@@ -2425,9 +2425,9 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 ### User Story 721:
 
 - **Summary:** A link to a chat lands on that chat, never closing Chat or showing its list on the way
-- **Status:** native app only: implemented in [ff33a346e](https://github.com/idvorkin/context-grabber/commit/ff33a346e); verified by `HomeStackTests` (host: Chat up on the chat, never closed, covers closed after, a sheet over home kept, the list alone unchanged) and `LinksDirectUITests.testAChatLinkWithChatInFrontLandsOnTheChatInPlace` (simulator, fake Cockpit: from Chat's list only the list and then the chat are seen, one launch)
+- **Status:** native app only: implemented in [281ca3e2](https://github.com/idvorkin/context-grabber/commit/281ca3e2); `HomeStackTests` (host rung 1) checks presentation order, the home-sheet exception and the plain Chat link. `LinksDirectUITests.testAChatLinkWithChatInFrontLandsOnTheChatInPlace` (simulator rung 2, fake Cockpit) verified the transition from the list to the named chat in one launch.
 - **Issues:** context-grabber-km22
-- **Spec:** [Links into Grabber Native — A link lands directly on its destination](../superpowers/specs/2026-10-06-native-links-design.md)
+- **Spec:** [Links into Grabber Native](../superpowers/specs/2026-10-06-native-links-design.md#the-links)
 
 #### Use Case:
 - **As** Igor tapping a link to one of my chats while Chat, or something over it, is on screen
@@ -2435,20 +2435,21 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 - **so that** I never watch Chat close, reopen and slide the chat in over its list
 
 #### Acceptance Criteria:
-- **Scenario:** A chat link with Chat in front
-- **Given:** Chat on screen, on its list or another chat, or another screen such as the Gym Timer over it
-- **When:** I open `grabbernative://chat?thread=<key>`
-- **Then:** Chat never closes and the list never shows: that chat is on screen, and whatever covered Chat is gone; a
-  link to Chat's list alone, with Chat in front, leaves it as it is
+- **Scenario:** A link to a named chat
+- **Given:** Grabber is closed, or open on its chat list, another chat, a screen such as the Gym Timer or a sheet over home
+- **When:** I open `grabbernative://chat?thread=<key>`, or the plain `grabbernative://chat` link with Chat in front
+- **Then:** the named chat opens directly and Chat stays open if it was already up. A screen like the Gym Timer in
+  the home window closes after the chat opens. A sheet over home stays above the chat. The plain link keeps the
+  current Chat view in place.
 
 ---
 
 ### User Story 737:
 
 - **Summary:** A chat link never loses a problem report being written
-- **Status:** native app only: implemented in [f242a50cf](https://github.com/idvorkin/context-grabber/commit/f242a50cf); verified by `HomeStackTests` (host: with a report open, a chat link closes nothing and presents the chat behind it)
+- **Status:** native app only: implemented in [281ca3e2](https://github.com/idvorkin/context-grabber/commit/281ca3e2); `HomeStackTests` (host rung 1) verifies that an open report causes the route to present the chat with no dismissal steps.
 - **Issues:** context-grabber-km22
-- **Spec:** [Links into Grabber Native — A link lands directly on its destination](../superpowers/specs/2026-10-06-native-links-design.md)
+- **Spec:** [Links into Grabber Native](../superpowers/specs/2026-10-06-native-links-design.md#the-links)
 
 #### Use Case:
 - **As** Igor writing a problem report when a link to one of my chats arrives (a notification, another app)
@@ -2457,11 +2458,12 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 
 #### Acceptance Criteria:
 - **Scenario:** A chat link while a report is open
-- **Given:** I am writing a problem report, with Chat or another screen under it
+- **Given:** I am writing a problem report in the home window or in Chat's own window
 - **When:** a `grabbernative://chat?thread=<key>` link arrives
 - **Then:** the report stays in front with its words, nothing under it closes, and the chat is open behind it when I
-  finish the report
+  finish the report. If Chat is in a separate window, it can come forward once the report closes.
 
+---
 
 ### User Story 576:
 

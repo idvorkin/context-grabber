@@ -408,7 +408,8 @@ final class AppModel: ObservableObject {
     screens.open(.chat)
   }
 
-  /// A widget tap updates Chat in its own window while the report keeps the foreground (story 2014).
+  /// Widget taps and named chat links update Chat in its own window while the report keeps the foreground
+  /// (stories 737, 2014).
   func bringChatForward(from source: String, fromWidget: Bool) -> Bool {
     if fromWidget, reporter.flow.isPresented || reporter.flow.reopenPending, windowHolding(.chat) {
       chatWindowWaitingForReport = true

@@ -129,12 +129,9 @@ public enum HomeStack {
   /// What a link, a Shortcut or a tile's choice does to show `route`, in order. `up`: every screen showing in the
   /// home window. `ownWindow`: the route's screen is in a window of its own.
   ///
-  /// Whatever is in front goes, then the route's screen comes up. The screen already in front stays when the link
-  /// starts nothing; the call screen stays either way (a live call is brought forward, not restarted), and so does
-  /// Chat for a new chat, which it opens in place (#1578). Home has
-  /// nothing to bring up, so a link home closes what is in front and waits for nothing (#818).
-  /// `reporting` (stories 2013–2014, bead context-grabber-lsu3): a problem report is being written, so a widget's tap
-  /// closes nothing and opens its destination behind the report; a chat it leaves keeps its unsent words.
+  /// Most routes dismiss other screens before presenting. A named chat or Larry widget route presents first so
+  /// Chat is ready when the cover goes away. A home route only dismisses screens, with no wait (#818).
+  /// `reporting` suppresses those dismissals for a named chat or Larry widget route (stories 737, 2013–2014).
   public static func go(to route: AppRoute, up: Set<Screen>, ownWindow: Bool, reporting: Bool = false) -> [Step] {
     // The supermix is another app: nothing here needs to move.
     guard let screen = Screen(route: route) else { return [.present(route)] }
