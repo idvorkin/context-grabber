@@ -134,10 +134,6 @@ public protocol BridgeSocket: AnyObject {
   func close()
 }
 
-extension BridgeSocket {
-  public func send(text: String) { send(text: text, completion: nil) }
-}
-
 public typealias CallMicBufferHandler = (_ samples: [Float], _ sampleRate: Double, _ capturedAt: UInt64?) -> Void
 
 /// The audio half: microphone in, speaker out. Completions and buffers arrive on the main thread.
@@ -346,6 +342,8 @@ public final class CallSession {
   private var location: CallLocation?
   private var sentLocation: CallLocation?
   private var pendingLocationWrite: LocationWrite?
+  /// Bead context-grabber-3zmt: a location write failed and no write has succeeded since; logged once per spell.
+  private var locationWriteFailing = false
   /// Story 217: today so far, set just before a call starts.
   private var today: CallToday?
 
@@ -482,16 +480,30 @@ public final class CallSession {
     sentLocation = nil
     let write = LocationWrite()
     pendingLocationWrite = write
+    let call = generation
     send(
       CallProtocol.locationFrame(location), frame: "location", ["location": location.description]
     ) { [weak self, weak write] error in
-      guard let self, let write, self.pendingLocationWrite === write else { return }
+      guard let self, call == self.generation else { return }
+      if let error {
+        // Bead context-grabber-3zmt: the phone's log shows a failed write, once per spell, never the coordinates.
+        self.noteLocationWriteFailed(error)
+      } else {
+        self.locationWriteFailing = false
+      }
+      guard let write, self.pendingLocationWrite === write else { return }
       if error == nil {
         write.writtenFix = location
       } else {
         self.pendingLocationWrite = nil
       }
     }
+  }
+
+  private func noteLocationWriteFailed(_ error: Error) {
+    guard !locationWriteFailing else { return }
+    locationWriteFailing = true
+    log("error", ["where": "call_location_write", "message": describe(error)])
   }
 
   /// Story 1073: iOS changed the audio route. Once the socket is open, while connecting or live, a microphone or
@@ -1388,6 +1400,7 @@ public final class CallSession {
     socketOpen = false
     sentRoute = nil
     sentLocation = nil
+    locationWriteFailing = false
     framesSent = 0
     micSound = MicSound()
     framesReceived = 0
