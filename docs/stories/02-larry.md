@@ -2068,7 +2068,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 - **Summary:** A live call keeps the microphone from the voice button
 - **Status:** native app only: implemented in [08e89d1](https://github.com/idvorkin/context-grabber/commit/08e89d1); verified by `ChatNewThreadUITests` against the fake bridge (simulator: a live call, the new chat opens with its mic idle, the line, the keyboard up); the line beside an older mic problem not run yet, and a real call's sound on the phone not yet
-- **Issues:** [#637](https://github.com/idvorkin/context-grabber/issues/637)
+- **Issues:** [#637](https://github.com/idvorkin/context-grabber/issues/637), bead context-grabber-suf2
 - **Spec:** [Chat with Larry in Grabber Native — A new chat by voice](../superpowers/specs/2026-10-25-native-chat-design.md)
 
 #### Use Case:
