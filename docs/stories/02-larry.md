@@ -3866,6 +3866,26 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ---
 
+### User Story 2052:
+
+- **Summary:** Background location points reach the archive within about 15 minutes, without a Health wake
+- **Status:** not implemented
+- **Issues:** Larry, 2026-12-06 (Igor in New York on trip mode): today's background points waited a median 23 min and up to 7.5 h for the archive; every background run was a Health wake
+- **Spec:** [Stats archive — Places as they come](../superpowers/specs/2026-10-19-native-stats-archive-design.md#places-as-they-come)
+
+#### Use Case:
+- **As** Igor, travelling with location tracking on
+- **I want to** have where I've been reach the Cockpit's archive soon after the phone records it
+- **so that** Larry sees today's places within minutes, even overnight or with the Watch off
+
+#### Acceptance Criteria:
+- **Scenario:** Points arrive while Grabber is in the background
+- **Given:** location tracking on and Grabber not on screen, locked or not
+- **When:** new points are stored and the last archive run began 15 minutes or more ago
+- **Then:** a short run sends them to the Cockpit's archive (nothing twice), and the session log says whether a run went, was too soon or rode along, with the battery's level and charging state
+
+---
+
 ### User Story 1705:
 
 - **Summary:** A page chat wears a chip in the thread list, as the Cockpit describes it

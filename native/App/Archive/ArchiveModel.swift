@@ -27,6 +27,8 @@ final class ArchiveModel: ObservableObject {
   private let deviceId: String
   private let health = HKHealthStore()
   private var running: Task<Void, Never>?
+  /// When the last run began, whatever started it (story 2052: points start one at most every 15 minutes).
+  private(set) var lastRunStarted: Date?
   private var cancelled = false
   /// Story 304: when the last run ended, so an open Settings re-reads its Archive lines.
   @Published private(set) var lastRunEnded: Date?
@@ -95,6 +97,7 @@ final class ArchiveModel: ObservableObject {
   func run(reason: String, maxPages: Int = ArchiveModel.refreshPages) -> Task<Void, Never> {
     if let running { return running }
     cancelled = false
+    lastRunStarted = Date()
     let task = Task { [weak self] in
       await self?.perform(reason: reason, maxPages: maxPages)
       self?.running = nil

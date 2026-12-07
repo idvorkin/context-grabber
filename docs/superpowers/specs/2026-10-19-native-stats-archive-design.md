@@ -117,6 +117,23 @@ every stream's delta, so nothing is sent twice.
   (bead context-grabber-w6po).
 - A simulator or a Mac build sends nothing, as for every other stream.
 
+### Places as they come
+
+Larry, 2026-12-06, with Igor in New York on trip mode: background location points sat on the phone for up to 7.5 hours
+before they reached the archive (median 23 min). Only a Health wake started a run in the background, a Watch off for
+the night started none, and iOS never ran the four-hourly background refresh.
+
+- **While the app isn't on screen, new location points start a run** when the last run began 15 minutes or more ago:
+  the same run as any other, every stream's delta, so nothing is sent twice. A run already going takes the new points
+  with it. Locked or not makes no difference: location and the strip are readable while locked; Health waits as above.
+- **It is short:** a few pages, under the background time it asks iOS for; if that runs out the run stops where its last
+  page left it.
+- **On screen it does nothing new:** the foreground and four-hourly runs stand as they are.
+- **Each decision is in the session log** (ran, too soon, or rode along), with the battery's level and whether it is
+  charging, so a day's drain can be read next to how often points went up.
+- Expect points to reach the archive within about 15 minutes of arriving whenever the phone is collecting them,
+  overnight included.
+
 ## In Settings
 
 From the 2026-10-26 review (proposal P-3, picked by Igor). Settings has an **Archive** section, so a Cockpit out of
