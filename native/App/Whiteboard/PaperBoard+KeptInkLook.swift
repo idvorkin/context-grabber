@@ -60,6 +60,12 @@ extension PaperBoardController {
           "attempt": attempt,
           "missing": part ?? (none ? "none" : ""),
         ].merging(whose) { $1 })
+      // EXPERIMENT (7un4, not for merge): no tile over the kept ink at the first look goes to the probe instead.
+      if attempt == 0, missing || none {
+        await self.probeTile(at: spot)
+        self.lookAtKeptInk(made, why: why, attempt: 2, before: darkBefore)
+        return
+      }
       let how = missing && self.touchesDown == 0 ? WhiteboardKeptInk.heal(afterLook: attempt) : nil
       self.showKeptInkForTests(inView ? (part ?? (none ? "none" : "whole")) : "out", healed: how != nil)
       guard let how else { return }
