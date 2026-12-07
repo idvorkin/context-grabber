@@ -5001,7 +5001,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2050:
 
 - **Summary:** Opening a chat marks it read only up to what the phone showed me
-- **Status:** in progress (context-grabber-gwnt)
+- **Status:** native app only: implemented in [181253ddf](https://github.com/idvorkin/context-grabber/commit/181253ddf); verified by `ChatSeenTests` (host, rows captured from the live Cockpit: the mark names the newest message shown, never a later one; nothing shown marks the thread as before; same_second and failures leave it unmarked) and the chat smoke (a reply's thread is read and marked seen)
 - **Issues:** context-grabber-gwnt
 - **Spec:** [Chat with Larry in Grabber Native](../superpowers/specs/2026-10-25-native-chat-design.md)
 
