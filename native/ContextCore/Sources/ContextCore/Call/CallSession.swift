@@ -480,16 +480,18 @@ public final class CallSession {
     sentLocation = nil
     let write = LocationWrite()
     pendingLocationWrite = write
+    let call = generation
     send(
       CallProtocol.locationFrame(location), frame: "location", ["location": location.description]
     ) { [weak self, weak write] error in
+      guard let self, call == self.generation else { return }
       if let error {
         // Bead context-grabber-3zmt: the phone's log shows a failed write, once per spell, never the coordinates.
-        self?.noteLocationWriteFailed(error)
+        self.noteLocationWriteFailed(error)
       } else {
-        self?.locationWriteFailing = false
+        self.locationWriteFailing = false
       }
-      guard let self, let write, self.pendingLocationWrite === write else { return }
+      guard let write, self.pendingLocationWrite === write else { return }
       if error == nil {
         write.writtenFix = location
       } else {
@@ -1398,6 +1400,7 @@ public final class CallSession {
     socketOpen = false
     sentRoute = nil
     sentLocation = nil
+    locationWriteFailing = false
     framesSent = 0
     micSound = MicSound()
     framesReceived = 0

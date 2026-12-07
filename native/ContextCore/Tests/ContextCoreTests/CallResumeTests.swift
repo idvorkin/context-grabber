@@ -424,6 +424,35 @@ final class CallResumeTests: XCTestCase {
     XCTAssertEqual(failures().count, 2, "a success ends the spell")
   }
 
+  func testANewCallStartsANewFailureSpellAndIgnoresTheLastCallsWrites() {
+    let t = CallHarness()
+    goLiveResumable(t)
+    t.socket.deferTextWriteCompletion = true
+    func failures() -> Int {
+      t.events.filter { $0.0 == "error" && $0.1["where"] as? String == "call_location_write" }.count
+    }
+    t.session.setLocation(home)
+    t.session.setLocation(school)
+    t.session.setLocation(park)
+    t.socket.completeTextWrite(error: Boom("write failed"))
+    XCTAssertEqual(failures(), 1)
+    t.session.stop()
+    let second = t.nextSocket()
+    t.session.start(.gemini, voice: .tony)
+    second.open()
+    second.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s2", "resume_token": "tok-3"])
+    second.deferTextWriteCompletion = true
+    t.socket.completeTextWrite(error: Boom("late failure"))
+    XCTAssertEqual(failures(), 1, "the last call's failure is not this call's")
+    t.session.setLocation(home)
+    second.completeTextWrite(error: Boom("write failed"))
+    XCTAssertEqual(failures(), 2, "a new call starts a new spell")
+    t.socket.completeTextWrite()
+    t.session.setLocation(school)
+    second.completeTextWrite(error: Boom("write failed again"))
+    XCTAssertEqual(failures(), 2, "the last call's success does not end this call's spell")
+  }
+
   func testTheNextResumeSkipsAResentFixConfirmedAfterItsWrite() {
     let t = CallHarness()
     goLiveResumable(t)
