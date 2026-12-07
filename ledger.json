@@ -15,32 +15,11 @@
    "until": "2026-12-07T23:57:22Z"
   },
   {
-   "id": 1913,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/host-test-summary-h0ma",
-   "at": 1796602927.952218,
-   "until": "2026-12-08T00:22:07Z"
-  },
-  {
-   "id": 2049,
-   "journey": "02-larry.md",
-   "branch": "native/watch-top-decision-fresh-1yhr",
-   "at": 1796603031.6514041,
-   "until": "2026-12-08T00:23:51Z"
-  },
-  {
    "id": 2050,
    "journey": "02-larry.md",
    "branch": "native/chat-seen-upto-gwnt",
    "at": 1796603072.537678,
    "until": "2026-12-08T00:24:32Z"
-  },
-  {
-   "id": 2051,
-   "journey": "02-larry.md",
-   "branch": "native/watch-newchat-reask-72yo",
-   "at": 1796603202.679286,
-   "until": "2026-12-08T00:26:42Z"
   },
   {
    "id": 2052,
@@ -57,11 +36,11 @@
    "until": "2026-12-08T00:31:19Z"
   },
   {
-   "id": 2053,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796603508.23956,
-   "until": "2026-12-08T00:31:48Z"
+   "id": 721,
+   "journey": "07-widgets-and-links.md",
+   "branch": "native/thread-link-direct-km22",
+   "at": 1796605269.489262,
+   "until": "2026-12-08T01:01:09Z"
   }
  ]
 }
