@@ -337,6 +337,7 @@ final class CallResumeTests: XCTestCase {
 
   private let home = CallLocation(lat: 47.6, lon: -122.3, accuracyM: 12, at: "2026-12-04T12:00:00Z", place: "Home")
   private let school = CallLocation(lat: 47.7, lon: -122.3, accuracyM: 9, at: "2026-12-04T12:05:00Z", place: nil)
+  private let park = CallLocation(lat: 47.8, lon: -122.4, accuracyM: 7, at: "2026-12-04T12:07:00Z", place: nil)
 
   func testAResumeDoesNotResendALocationTheStartFrameCarried() {
     let t = CallHarness()
@@ -391,11 +392,36 @@ final class CallResumeTests: XCTestCase {
     t.socket.drop()
     t.session.setLocation(school)  // the move lands with no socket at all
     second.open()
-    t.session.setLocation(school)  // and again on the resume socket before it is accepted
+    t.session.setLocation(park)  // and a later one on the resume socket before it is accepted
     XCTAssertEqual(second.types, ["resume"])
     resumed(second)
-    XCTAssertEqual(second.types.filter { $0 == "location" }.count, 1)
-    XCTAssertEqual(second.frames.first { $0["type"] as? String == "location" }?["lat"] as? Double, 47.7)
+    let locations = second.frames.filter { $0["type"] as? String == "location" }
+    XCTAssertEqual(locations.count, 1, "only the newest gap fix goes")
+    XCTAssertEqual(locations.first?["lat"] as? Double, 47.8)
+  }
+
+  // MARK: a failed location write leaves a trace (bead context-grabber-3zmt)
+
+  func testAFailedLocationWriteIsLoggedOncePerSpellWithoutCoordinates() {
+    let t = CallHarness()
+    goLiveResumable(t)
+    t.socket.deferTextWriteCompletion = true
+    func failures() -> [[String: Any]] {
+      t.events.filter { $0.0 == "error" && $0.1["where"] as? String == "call_location_write" }.map(\.1)
+    }
+    t.session.setLocation(home)
+    t.socket.completeTextWrite(error: Boom("write failed"))
+    XCTAssertEqual(failures().count, 1)
+    XCTAssertEqual(failures().first?["message"] as? String, describe(Boom("write failed")))
+    XCTAssertFalse("\(failures())".contains("47.6"), "no coordinates in the log")
+    t.session.setLocation(school)
+    t.socket.completeTextWrite(error: Boom("write failed"))
+    XCTAssertEqual(failures().count, 1, "once per failure spell")
+    t.session.setLocation(home)
+    t.socket.completeTextWrite()
+    t.session.setLocation(school)
+    t.socket.completeTextWrite(error: Boom("write failed again"))
+    XCTAssertEqual(failures().count, 2, "a success ends the spell")
   }
 
   func testTheNextResumeSkipsAResentFixConfirmedAfterItsWrite() {

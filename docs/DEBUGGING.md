@@ -164,6 +164,9 @@ Read `call_playback` and `call_out_level` against the bridge's `speaker.wav` for
   live; the redial is still the refusal's fresh call, and `audio_kept: true` says it kept the refusal's running audio
   rather than starting it again (bead context-grabber-a67i).
   The `call_sent` event for `resume` names the session. The token stays out of the log.
+- `error` with `where: call_location_write` records a `location` frame whose write failed (bead
+  context-grabber-3zmt): `message` is the socket's error, never the coordinates. It is logged once per failure
+  spell, again only after a later write succeeds. The fix stays unsent, so the next accepted resume sends it.
 - `call_socket` with `action: redirect_refused` records the HTTP status at the handshake. The redirect destination stays out of the log.
 - `call_caption` with `who: note` records the displayed *Larry was cut off* or *Reconnected as a new call* line.
 - `call_cue` names `reconnecting` or `back`. On the real engine, `ok: true` records scheduling, the cue duration
