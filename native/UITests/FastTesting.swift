@@ -98,6 +98,9 @@ extension XCUIApplication {
     // Story 1630 (bead context-grabber-8dnk): no Health refresh at launch, so HealthKit's own simulator crash
     // (bead context-grabber-2xyj) fails only the tests about Health. `GRABBER_MIRROR` still grabs its fixture week.
     app.launchEnvironment["GRABBER_HEALTH"] = "off"
+    // Bead context-grabber-suf2: the live heart-rate switch is a saved setting, so one test turning it on left every
+    // later call on this simulator opening Exercise Analyzer and bouncing back, mid-tap. Off unless a test turns it on.
+    app.launchEnvironment["GRABBER_LIVE_HR_CALLS"] = "0"
     // Story 1794: no test finds another's unsent words in a bar. `ChatDraftUITests` turns this back on.
     app.launchEnvironment["GRABBER_CHAT_DRAFTS"] = "off"
     return app
