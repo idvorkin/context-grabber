@@ -1993,7 +1993,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1814:
 
 - **Summary:** A call with Larry can be an iPhone call
-- **Status:** implemented in [449e438d1](https://github.com/idvorkin/context-grabber/commit/449e438d1), [ee4b367ca](https://github.com/idvorkin/context-grabber/commit/ee4b367ca), [4f4ee83fb](https://github.com/idvorkin/context-grabber/commit/4f4ee83fb) and [b5e3412de](https://github.com/idvorkin/context-grabber/commit/b5e3412de); verified by host tests (`CallKitStartTests`, `CallHoldForPhoneTests`), the Mac build and the simulator's call smoke (3e0e9bab9: the simulator has no CallKit, so the call went on as an ordinary call with its card). Not yet on a phone: the iPhone's call screen, End and Mute from the lock screen, CarPlay and the watch, and a real phone call's hold
+- **Status:** implemented in [d3e195b1c](https://github.com/idvorkin/context-grabber/commit/d3e195b1c), [f8edb2e4f](https://github.com/idvorkin/context-grabber/commit/f8edb2e4f), [33b277a10](https://github.com/idvorkin/context-grabber/commit/33b277a10) and [235550735](https://github.com/idvorkin/context-grabber/commit/235550735); verified by host tests (`CallKitStartTests`, `CallHoldForPhoneTests`), the Mac build and the simulator's call smoke (3e0e9bab9: the simulator has no CallKit, so the call went on as an ordinary call with its card). Not yet on a phone: the iPhone's call screen, End and Mute from the lock screen, CarPlay and the watch, and a real phone call's hold
 - **Issues:** bead context-grabber-6rkw (carried from the React Native bead 82y; Larry for Igor, 2026-12-04: off by default until Igor tries it)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
 
@@ -2013,7 +2013,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1815:
 
 - **Summary:** End and Mute on the iPhone's call screen end and mute the call
-- **Status:** implemented in [449e438d1](https://github.com/idvorkin/context-grabber/commit/449e438d1), [ee4b367ca](https://github.com/idvorkin/context-grabber/commit/ee4b367ca), [4f4ee83fb](https://github.com/idvorkin/context-grabber/commit/4f4ee83fb) and [b5e3412de](https://github.com/idvorkin/context-grabber/commit/b5e3412de), with [b33636587](https://github.com/idvorkin/context-grabber/commit/b33636587) (a refused Hang up still takes the iPhone's call down; the iPhone's audio hand-offs reach only its own started call); verified by the host tests (End, Mute and Hold act only on the current call) and the Mac build. Not yet on a phone: the iPhone's call screen, End and Mute from the lock screen, CarPlay and the watch, and a real phone call's hold
+- **Status:** implemented in [d3e195b1c](https://github.com/idvorkin/context-grabber/commit/d3e195b1c), [f8edb2e4f](https://github.com/idvorkin/context-grabber/commit/f8edb2e4f), [33b277a10](https://github.com/idvorkin/context-grabber/commit/33b277a10) and [235550735](https://github.com/idvorkin/context-grabber/commit/235550735), with [b33636587](https://github.com/idvorkin/context-grabber/commit/b33636587) (a refused Hang up still takes the iPhone's call down; the iPhone's audio hand-offs reach only its own started call); verified by the host tests (End, Mute and Hold act only on the current call) and the Mac build. Not yet on a phone: the iPhone's call screen, End and Mute from the lock screen, CarPlay and the watch, and a real phone call's hold
 - **Issues:** bead context-grabber-6rkw (carried from the React Native bead 82y; Larry for Igor, 2026-12-04: off by default until Igor tries it)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
 
@@ -2033,7 +2033,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1816:
 
 - **Summary:** A phone call puts Larry on hold, and he comes back after
-- **Status:** implemented in [449e438d1](https://github.com/idvorkin/context-grabber/commit/449e438d1), [ee4b367ca](https://github.com/idvorkin/context-grabber/commit/ee4b367ca), [4f4ee83fb](https://github.com/idvorkin/context-grabber/commit/4f4ee83fb) and [b5e3412de](https://github.com/idvorkin/context-grabber/commit/b5e3412de) and [24ed8c228](https://github.com/idvorkin/context-grabber/commit/24ed8c228) (the hold on the wire); verified by `CallHoldForPhoneTests` (muted with hold:true at the hold, at ready, at a resume and on an unmute during it; no mic watch, tone or app hold while held; back as Igor left it). A real phone call's hold is untested until a phone
+- **Status:** implemented in [d3e195b1c](https://github.com/idvorkin/context-grabber/commit/d3e195b1c), [f8edb2e4f](https://github.com/idvorkin/context-grabber/commit/f8edb2e4f), [33b277a10](https://github.com/idvorkin/context-grabber/commit/33b277a10) and [235550735](https://github.com/idvorkin/context-grabber/commit/235550735) and [cb1829f28](https://github.com/idvorkin/context-grabber/commit/cb1829f28) (the hold on the wire); verified by `CallHoldForPhoneTests` (muted with hold:true at the hold, at ready, at a resume and on an unmute during it; no mic watch, tone or app hold while held; back as Igor left it). A real phone call's hold is untested until a phone
 - **Issues:** bead context-grabber-6rkw (carried from the React Native bead 82y; Larry for Igor, 2026-12-04: off by default until Igor tries it)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
 
@@ -2053,7 +2053,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1817:
 
 - **Summary:** Calls with Larry stay out of Recents
-- **Status:** implemented in [449e438d1](https://github.com/idvorkin/context-grabber/commit/449e438d1); Recents is CallKit's own setting, checked only on a phone. Not yet on a phone: the iPhone's call screen, End and Mute from the lock screen, CarPlay and the watch, and a real phone call's hold
+- **Status:** implemented in [d3e195b1c](https://github.com/idvorkin/context-grabber/commit/d3e195b1c); Recents is CallKit's own setting, checked only on a phone. Not yet on a phone: the iPhone's call screen, End and Mute from the lock screen, CarPlay and the watch, and a real phone call's hold
 - **Issues:** bead context-grabber-6rkw (carried from the React Native bead 82y; Larry for Igor, 2026-12-04: off by default until Igor tries it)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
 
@@ -2073,7 +2073,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1818:
 
 - **Summary:** The switch is off by default and changes the next call
-- **Status:** implemented in [449e438d1](https://github.com/idvorkin/context-grabber/commit/449e438d1) and [b5e3412de](https://github.com/idvorkin/context-grabber/commit/b5e3412de) (the test switch lasts one launch); verified by the Mac build and the simulator smoke. Seeing the switch in Settings is checked only on a phone
+- **Status:** implemented in [d3e195b1c](https://github.com/idvorkin/context-grabber/commit/d3e195b1c) and [235550735](https://github.com/idvorkin/context-grabber/commit/235550735) (the test switch lasts one launch); verified by the Mac build and the simulator smoke. Seeing the switch in Settings is checked only on a phone
 - **Issues:** bead context-grabber-6rkw (carried from the React Native bead 82y; Larry for Igor, 2026-12-04: off by default until Igor tries it)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
 
@@ -2093,7 +2093,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1819:
 
 - **Summary:** A hold of more than 15 minutes ends the call with Larry
-- **Status:** implemented in [7c49fd762](https://github.com/idvorkin/context-grabber/commit/7c49fd762), [4f4ee83fb](https://github.com/idvorkin/context-grabber/commit/4f4ee83fb) (checked on the elapsed clock when the hold lifts or the app comes forward) and [24ed8c228](https://github.com/idvorkin/context-grabber/commit/24ed8c228) (the bridge's own hold_cap reads the same); verified by `CallHoldForPhoneTests`. With iOS suspending Grabber, the call ends when it next runs; the bridge's cap is cockpit-166i
+- **Status:** implemented in [4ad9eb9ff](https://github.com/idvorkin/context-grabber/commit/4ad9eb9ff), [33b277a10](https://github.com/idvorkin/context-grabber/commit/33b277a10) (checked on the elapsed clock when the hold lifts or the app comes forward) and [cb1829f28](https://github.com/idvorkin/context-grabber/commit/cb1829f28) (the bridge's own hold_cap reads the same); verified by `CallHoldForPhoneTests`. With iOS suspending Grabber, the call ends when it next runs; the bridge's cap is cockpit-166i
 - **Issues:** bead context-grabber-6rkw (Larry for Igor, 2026-12-04: the vendor bills while the call is held, and a phone call that long means I've moved on)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
 
@@ -2133,7 +2133,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1821:
 
 - **Summary:** A call the iPhone can't take goes on as an ordinary call
-- **Status:** implemented in [ee4b367ca](https://github.com/idvorkin/context-grabber/commit/ee4b367ca) and [4f4ee83fb](https://github.com/idvorkin/context-grabber/commit/4f4ee83fb) (`CallKitStart`); verified by `CallKitStartTests` and the simulator smoke (3e0e9bab9: no CallKit there, the call went on as an ordinary call with its card)
+- **Status:** implemented in [f8edb2e4f](https://github.com/idvorkin/context-grabber/commit/f8edb2e4f) and [33b277a10](https://github.com/idvorkin/context-grabber/commit/33b277a10) (`CallKitStart`); verified by `CallKitStartTests` and the simulator smoke (3e0e9bab9: no CallKit there, the call went on as an ordinary call with its card)
 - **Issues:** bead context-grabber-6rkw (2026-12-04: on the simulator the iPhone's call screen never answered and the call never started; Larry: a call never waits on it)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
 
