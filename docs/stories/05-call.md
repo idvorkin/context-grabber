@@ -1990,6 +1990,126 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+### User Story 1814:
+
+- **Summary:** A call with Larry can be an iPhone call
+- **Status:** implemented in [d3e195b1c](https://github.com/idvorkin/context-grabber/commit/d3e195b1c), [f8edb2e4f](https://github.com/idvorkin/context-grabber/commit/f8edb2e4f), [33b277a10](https://github.com/idvorkin/context-grabber/commit/33b277a10) and [235550735](https://github.com/idvorkin/context-grabber/commit/235550735); verified by host tests (`CallKitStartTests`, `CallHoldForPhoneTests`), the Mac build and the simulator's call smoke (3e0e9bab9: the simulator has no CallKit, so the call went on as an ordinary call with its card). Not yet on a phone: the iPhone's call screen, End and Mute from the lock screen, CarPlay and the watch, and a real phone call's hold
+- **Issues:** bead context-grabber-6rkw (carried from the React Native bead 82y; Larry for Igor, 2026-12-04: off by default until Igor tries it)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
+
+#### Use Case:
+- **As Igor,** calling Larry from my iPhone
+- **I want** to choose to have calls with Larry look and act like phone calls
+- **so that** I can see and end them where I end any call, on the lock screen, in the car and on my watch
+
+#### Acceptance Criteria:
+- **Scenario:** The switch is on
+- **Given:** *Use the iPhone's call screen* is on in Settings
+- **When:** I call Larry and lock the phone
+- **Then:** the green call bar shows while the call runs, the lock screen shows the iPhone's call screen with *Larry*, and no call card of the app's appears
+
+---
+
+### User Story 1815:
+
+- **Summary:** End and Mute on the iPhone's call screen end and mute the call
+- **Status:** implemented in [d3e195b1c](https://github.com/idvorkin/context-grabber/commit/d3e195b1c), [f8edb2e4f](https://github.com/idvorkin/context-grabber/commit/f8edb2e4f), [33b277a10](https://github.com/idvorkin/context-grabber/commit/33b277a10) and [235550735](https://github.com/idvorkin/context-grabber/commit/235550735), with [b33636587](https://github.com/idvorkin/context-grabber/commit/b33636587) (a refused Hang up still takes the iPhone's call down; the iPhone's audio hand-offs reach only its own started call); verified by the host tests (End, Mute and Hold act only on the current call) and the Mac build. Not yet on a phone: the iPhone's call screen, End and Mute from the lock screen, CarPlay and the watch, and a real phone call's hold
+- **Issues:** bead context-grabber-6rkw (carried from the React Native bead 82y; Larry for Igor, 2026-12-04: off by default until Igor tries it)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
+
+#### Use Case:
+- **As Igor,** calling Larry from my iPhone
+- **I want** the iPhone's End and Mute to work on a call with Larry
+- **so that** I don't have to open the app to hang up or mute
+
+#### Acceptance Criteria:
+- **Scenario:** Ending from the iPhone's call screen
+- **Given:** a call with Larry is running with the switch on
+- **When:** I tap End (or Mute) on the lock screen, in the car or on my watch
+- **Then:** the call ends (or mutes) as the call screen's Hang up (or mute) would
+
+---
+
+### User Story 1816:
+
+- **Summary:** A phone call puts Larry on hold, and he comes back after
+- **Status:** implemented in [d3e195b1c](https://github.com/idvorkin/context-grabber/commit/d3e195b1c), [f8edb2e4f](https://github.com/idvorkin/context-grabber/commit/f8edb2e4f), [33b277a10](https://github.com/idvorkin/context-grabber/commit/33b277a10) and [235550735](https://github.com/idvorkin/context-grabber/commit/235550735) and [cb1829f28](https://github.com/idvorkin/context-grabber/commit/cb1829f28) (the hold on the wire); verified by `CallHoldForPhoneTests` (muted with hold:true at the hold, at ready, at a resume and on an unmute during it; no mic watch, tone or app hold while held; back as Igor left it). A real phone call's hold is untested until a phone
+- **Issues:** bead context-grabber-6rkw (carried from the React Native bead 82y; Larry for Igor, 2026-12-04: off by default until Igor tries it)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
+
+#### Use Case:
+- **As Igor,** calling Larry from my iPhone
+- **I want** a phone call to take over cleanly, and Larry to wait
+- **so that** I never miss a real call, and Larry is still there when I'm done
+
+#### Acceptance Criteria:
+- **Scenario:** Answering a phone call
+- **Given:** a call with Larry is running with the switch on
+- **When:** a phone call arrives, I answer it, and later hang it up
+- **Then:** Larry is on hold while I'm on the phone call (nothing sent, nothing played, *On hold* on the call screen), and the call with Larry carries on when the phone call ends
+
+---
+
+### User Story 1817:
+
+- **Summary:** Calls with Larry stay out of Recents
+- **Status:** implemented in [d3e195b1c](https://github.com/idvorkin/context-grabber/commit/d3e195b1c); Recents is CallKit's own setting, checked only on a phone. Not yet on a phone: the iPhone's call screen, End and Mute from the lock screen, CarPlay and the watch, and a real phone call's hold
+- **Issues:** bead context-grabber-6rkw (carried from the React Native bead 82y; Larry for Igor, 2026-12-04: off by default until Igor tries it)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
+
+#### Use Case:
+- **As Igor,** calling Larry from my iPhone
+- **I want** calls with Larry to stay out of the Phone app's Recents
+- **so that** my call history stays about people
+
+#### Acceptance Criteria:
+- **Scenario:** Looking at Recents
+- **Given:** I've called Larry with the switch on
+- **When:** I open Recents in the Phone app
+- **Then:** no call with Larry is listed
+
+---
+
+### User Story 1818:
+
+- **Summary:** The switch is off by default and changes the next call
+- **Status:** implemented in [d3e195b1c](https://github.com/idvorkin/context-grabber/commit/d3e195b1c) and [235550735](https://github.com/idvorkin/context-grabber/commit/235550735) (the test switch lasts one launch); verified by the Mac build and the simulator smoke. Seeing the switch in Settings is checked only on a phone
+- **Issues:** bead context-grabber-6rkw (carried from the React Native bead 82y; Larry for Igor, 2026-12-04: off by default until Igor tries it)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
+
+#### Use Case:
+- **As Igor,** calling Larry from my iPhone
+- **I want** calls to stay as they are until I turn this on, and a change to apply from the next call
+- **so that** nothing changes under me mid-call
+
+#### Acceptance Criteria:
+- **Scenario:** Switching it
+- **Given:** the switch is off, as it is at first
+- **When:** I turn it on during a call, then end that call and call again
+- **Then:** the running call keeps the way it started, and the next call is an iPhone call
+
+---
+
+### User Story 1819:
+
+- **Summary:** A hold of more than 15 minutes ends the call with Larry
+- **Status:** implemented in [4ad9eb9ff](https://github.com/idvorkin/context-grabber/commit/4ad9eb9ff), [33b277a10](https://github.com/idvorkin/context-grabber/commit/33b277a10) (checked on the elapsed clock when the hold lifts or the app comes forward) and [cb1829f28](https://github.com/idvorkin/context-grabber/commit/cb1829f28) (the bridge's own hold_cap reads the same); verified by `CallHoldForPhoneTests`. With iOS suspending Grabber, the call ends when it next runs; the bridge's cap is cockpit-166i
+- **Issues:** bead context-grabber-6rkw (Larry for Igor, 2026-12-04: the vendor bills while the call is held, and a phone call that long means I've moved on)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
+
+#### Use Case:
+- **As Igor,** taking a long phone call while Larry is on hold
+- **I want** the call with Larry to end on its own once the hold has gone on a long time
+- **so that** it doesn't run up a bill for a conversation I've left
+
+#### Acceptance Criteria:
+- **Scenario:** A long phone call
+- **Given:** a call with Larry is on hold for a phone call, with the iPhone's call screen on
+- **When:** the hold passes 15 minutes
+- **Then:** the call with Larry ends, the call screen says *on hold 15 min*, and a hold shorter than that ends nothing (the bridge waits while the mic is muted); if iOS has put Grabber to sleep, it ends when the hold lifts or Grabber next opens
+
+---
+
 ### User Story 1820:
 
 - **Summary:** Setting the phone's clock never moves the reconnect deadline
@@ -2007,3 +2127,24 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a live call whose connection dropped
 - **When:** the phone's clock is set forward or back before the 90 seconds are up
 - **Then:** the call ends *connection lost* 90 real seconds after the drop unless a valid answer resumes it first
+
+---
+
+### User Story 1821:
+
+- **Summary:** A call the iPhone can't take goes on as an ordinary call
+- **Status:** implemented in [f8edb2e4f](https://github.com/idvorkin/context-grabber/commit/f8edb2e4f) and [33b277a10](https://github.com/idvorkin/context-grabber/commit/33b277a10) (`CallKitStart`); verified by `CallKitStartTests` and the simulator smoke (3e0e9bab9: no CallKit there, the call went on as an ordinary call with its card)
+- **Issues:** bead context-grabber-6rkw (2026-12-04: on the simulator the iPhone's call screen never answered and the call never started; Larry: a call never waits on it)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The iPhone's call screen*
+
+#### Use Case:
+- **As Igor,** calling Larry with the iPhone's call screen on
+- **I want** the call to go through even when the iPhone's call screen can't take it
+- **so that** a setting never stops me reaching Larry
+
+#### Acceptance Criteria:
+- **Scenario:** The iPhone's call screen doesn't take the call
+- **Given:** *Use the iPhone's call screen* is on
+- **When:** the iPhone refuses the call, resets, or doesn't answer or hand over the audio within 3 seconds
+- **Then:** the call goes on as an ordinary call with the app's own card, and the iPhone shows no call
+

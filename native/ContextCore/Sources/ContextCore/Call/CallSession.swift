@@ -71,6 +71,9 @@ public struct CallSnapshot: Equatable, Sendable {
   public var redialing = false
   /// Bead context-grabber-udt4: the connection dropped and the phone is taking up the same conversation again.
   public var reconnecting = false
+  /// Story 1816 (bead context-grabber-6rkw): a phone call answered over this one, with the iPhone's call screen on:
+  /// nothing is sent and nothing played until it ends.
+  public var onHold = false
   public var captions: [CaptionRow] = []
   public var muted = false
   /// Each problem that did not end the call, in its own slot.
@@ -248,6 +251,16 @@ public final class CallSession {
   private var socket: BridgeSocket?
   /// Bumped by every start: a completion from an earlier call must not act on this one.
   private var generation = 0
+  /// Story 1819: the end of a hold that has gone on too long.
+  private var holdCap: CallTimer?
+  /// Story 1819: when the phone hold began, on the elapsed clock. Kept through automatic redials, so a redial
+  /// never restarts the 15 minutes.
+  private var holdStartedAt: Double?
+  /// Story 1816: the mic (and playback) were due to open while on hold; they open when the hold lifts.
+  private var micWaitsForHold = false
+
+  /// What the bridge is told about the mic: muted by Igor, or on hold for a phone call.
+  private var bridgeMuted: Bool { snapshot.muted || snapshot.onHold }
   private var audioPrepared = false
   private var micCaptureAfter: UInt64?
   /// Bead context-grabber-udt4: the bridge's word for this conversation and its token (never logged), from `ready`.
@@ -436,15 +449,18 @@ public final class CallSession {
   }
 
   /// Hang up. The bridge is told first — the dump, `stt_stop` (flushes Deepgram's tail), then `stop`.
-  public func stop() {
+  public func stop() { stop(reason: CallProtocol.stopped) }
+
+  /// A hang-up with its reason: Igor's own (`stopped`), or a hold gone on too long (story 1819).
+  private func stop(reason: String) {
     guard snapshot.isActive else { return }
-    log("call_hangup", [:])
+    log("call_hangup", reason == CallProtocol.stopped ? [:] : ["reason": reason])
     if socket != nil {
       sendDiagnostics(why: "hang up")
       send(CallProtocol.sttStopFrame(), frame: "stt_stop")
       send(CallProtocol.stopFrame(), frame: "stop")
     }
-    finish(CallProtocol.stopped, badly: false)
+    finish(reason, badly: false)
   }
 
   /// Restart (#93): hang up and dial again on the same backend in the same voice, one tap. The ended call's
@@ -509,11 +525,81 @@ public final class CallSession {
   /// Story 217: what the day has held, for the next start frame (a Direct call's only); nil sends none.
   public func setToday(_ today: CallToday?) { self.today = today }
 
+  /// Story 1816: the iPhone put this call on hold for a phone call (or took it off). On hold nothing Igor says is sent
+  /// and Larry's audio stops; the bridge is told the mic is off, and on coming back how Igor left it.
+  /// Story 1819 (Larry for Igor, 2026-12-04): a hold longer than this ends the call: the vendor bills while it's held,
+  /// and a phone call that long means Igor has moved on. The bridge pauses its idle clock while the mic is muted, so
+  /// nothing ends it sooner.
+  public static let holdCapMs = 15 * 60_000.0
+
+  public func setOnHold(_ held: Bool) {
+    guard snapshot.isActive, snapshot.onHold != held else { return }
+    if !held, holdExpired() { return }  // the hold outlasted its 15 minutes: the call ends instead of coming back
+    log("call_hold", ["action": held ? "on_hold" : "back", "muted": snapshot.muted])
+    update { $0.onHold = held }
+    if held {
+      if holdStartedAt == nil { holdStartedAt = deps.scheduler.elapsed }
+      deps.audio.flush()
+      // Nothing the phone call does to the mic is a broken mic: the mic's watches wait for the hold to lift.
+      firstFrameTimer?.cancel()
+      firstFrameTimer = nil
+      probeTimer?.cancel()
+      probeTimer = nil
+      armHoldCap()
+    } else {
+      holdCap?.cancel()
+      holdCap = nil
+      holdStartedAt = nil
+      if micWaitsForHold, snapshot.state == .live {
+        micWaitsForHold = false
+        if deps.audio.stats() == nil { deps.audio.openPlayback(outRate: outRate) }
+        openMic()
+      }
+    }
+    if snapshot.state == .live, reconnect == nil {
+      sendMic()
+    }
+  }
+
+  /// The mic as the bridge should know it: muted by Igor or on hold, and whether it's a hold (stories 1816, 1819).
+  private func sendMic() {
+    send(
+      CallProtocol.micFrame(muted: bridgeMuted, hold: snapshot.onHold), frame: "mic",
+      ["muted": bridgeMuted, "hold": snapshot.onHold])
+  }
+
+  /// Story 1819: the cap's timer, for what's left of the 15 minutes from when the hold began.
+  private func armHoldCap() {
+    holdCap?.cancel()
+    guard let since = holdStartedAt else { return }
+    let left = max(0, Self.holdCapMs - (deps.scheduler.elapsed - since))
+    let call = generation
+    holdCap = deps.scheduler.after(left) { [weak self] in
+      guard let self, call == self.generation, self.snapshot.onHold else { return }
+      _ = self.holdExpired()
+    }
+  }
+
+  /// Story 1819: past 15 minutes on hold, the call ends "on hold 15 min". Checked by the cap's timer, when the hold
+  /// lifts and when the app comes forward: a suspended app ends the call only when it next runs.
+  @discardableResult
+  public func holdExpired() -> Bool {
+    guard snapshot.isActive, snapshot.onHold, let since = holdStartedAt,
+      deps.scheduler.elapsed - since >= Self.holdCapMs
+    else { return false }
+    log("call_hold", ["action": "capped", "minutes": Int(Self.holdCapMs / 60_000)])
+    stop(reason: CallProtocol.heldTooLong)
+    return true
+  }
+
   public func setMuted(_ muted: Bool) {
     guard snapshot.muted != muted else { return }
     log("call_mic", ["action": muted ? "muted" : "unmuted"])
     update { $0.muted = muted }
-    if snapshot.state == .live { send(CallProtocol.micFrame(muted: muted), frame: "mic", ["muted": muted]) }
+    // On hold the bridge stays muted whatever Igor's own mute says (story 1816).
+    if snapshot.state == .live, reconnect == nil {
+      sendMic()
+    }
   }
 
   // MARK: - socket
@@ -537,7 +623,7 @@ public final class CallSession {
 
   private func onBinary(_ data: Data) {
     noteSocketReceive()
-    guard snapshot.state == .live, reconnect == nil else { return }
+    guard snapshot.state == .live, reconnect == nil, !snapshot.onHold else { return }
     deps.audio.play(data)
     framesReceived += 1
     bytesReceived += data.count
@@ -741,16 +827,22 @@ public final class CallSession {
       $0.state = .live
       $0.startedAt = deps.scheduler.now
     }
-    if !snapshot.held { deps.audio.openPlayback(outRate: outRate) }
+    if !snapshot.held, !snapshot.onHold { deps.audio.openPlayback(outRate: outRate) }
     scheduleStats()
     send(CallProtocol.sttStartFrame(), frame: "stt_start")
-    if snapshot.held {
+    // A hold answered before Larry did is told at once, so the bridge's idle clock waits (story 1816). A mute carried
+    // from the last call is not announced, as before: the phone simply sends nothing.
+    if snapshot.onHold { sendMic() }
+    if snapshot.onHold {
+      // Story 1816: answered a phone call before Larry did: the mic opens when the hold lifts.
+      micWaitsForHold = true
+    } else if snapshot.held {
       if !CallHold.holds(appState: deps.appState()) { appBecameActive() }
     } else {
       openMic()
     }
     if afterRefusal, snapshot.state == .live {
-      deps.audio.playCue(.back)
+      if !snapshot.onHold { deps.audio.playCue(.back) }
       addResumeNote("Reconnected as a new call")
     }
   }
@@ -769,6 +861,10 @@ public final class CallSession {
         // #582, story 829: refused with the app not in front is iOS's rule, not a broken mic: wait for the app.
         let appState = self.deps.appState()
         if CallHold.holds(appState: appState) {
+          if self.snapshot.onHold {
+            self.micWaitsForHold = true  // story 1816: the phone call has the mic; it opens when the hold lifts
+            return
+          }
           self.hold(appState: appState, message: describe(error))
           return
         }
@@ -808,7 +904,7 @@ public final class CallSession {
   }
 
   private func armFirstFrameWatch() {
-    guard snapshot.state == .live, reconnect == nil, micBuffers == 0 else { return }
+    guard snapshot.state == .live, reconnect == nil, !snapshot.onHold, micBuffers == 0 else { return }
     firstFrameTimer?.cancel()
     micOpenedAt = deps.scheduler.now
     firstFrameDeadline = deps.audio.micStartupDeadline()
@@ -844,7 +940,7 @@ public final class CallSession {
 
   private func onNoFirstFrame() {
     firstFrameTimer = nil
-    guard snapshot.state == .live, reconnect == nil, micBuffers == 0 else { return }
+    guard snapshot.state == .live, reconnect == nil, !snapshot.onHold, micBuffers == 0 else { return }
     let current = firstFrameDeadline.extended(by: deps.audio.micStartupDeadline())
     if current.ms > firstFrameDeadline.ms {
       firstFrameDeadline = current
@@ -922,7 +1018,7 @@ public final class CallSession {
     watchForZeros(samples)
     // This buffer is the old graph's: the one that made the zero watch restart the mic sends no probe.
     let restartedNow = !restartWasSpent && micRestarted
-    if snapshot.muted { return }
+    if snapshot.muted || snapshot.onHold { return }
     socket.send(data: PCM.encodeMicFrame(samples, sampleRate: sampleRate))
     lastTxAt = deps.scheduler.now
     framesSent += 1
@@ -1018,7 +1114,7 @@ public final class CallSession {
 
   private func onProbeMissed() {
     probeTimer = nil
-    guard snapshot.state == .live, reconnect == nil else { return }
+    guard snapshot.state == .live, reconnect == nil, !snapshot.onHold else { return }
     log(
       "call_heal",
       [
@@ -1078,7 +1174,9 @@ public final class CallSession {
 
   /// The app is in front: a held call starts its mic the way `ready` does, or ends if the ceiling passed meanwhile.
   public func appBecameActive() {
-    guard snapshot.state == .live, let since = snapshot.heldSince else { return }
+    if holdExpired() { return }
+    // On a phone hold the mic waits for the hold to lift, not for the app.
+    guard snapshot.state == .live, !snapshot.onHold, let since = snapshot.heldSince else { return }
     switch CallHold.comeback(heldAt: since, now: deps.scheduler.now) {
     case .timedOut:
       onHoldCeiling()
@@ -1266,10 +1364,18 @@ public final class CallSession {
     // A voice-model call does not record a leftover Direct pick (#556).
     next.stt = CallSTT.hasPick(backend) ? stt : .default
     next.muted = snapshot.muted
+    // Story 1816: an automatic redial is the same call to Igor: a phone hold and its 15 minutes carry on.
+    if redial {
+      next.onHold = snapshot.onHold
+    } else {
+      holdStartedAt = nil
+    }
+    micWaitsForHold = false
     next.heldSince = snapshot.heldSince
     // Story 1078: a handoff redial is the same call to Igor, so it keeps the call's thread.
     if redial { next.thread = snapshot.thread }
     snapshot = next
+    if snapshot.onHold { armHoldCap() }
     igorFinal = ""
     igorPartial = ""
     igorRowId = nil
@@ -1328,7 +1434,7 @@ public final class CallSession {
     restateWindow = false
     toolRowId = nil
     deps.audio.flush()  // Larry's audio from before the drop stops
-    deps.audio.playCue(.reconnecting)
+    if !snapshot.onHold { deps.audio.playCue(.reconnecting) }
     update { $0.reconnecting = true }
     tryResume()
   }
@@ -1397,15 +1503,15 @@ public final class CallSession {
     }
     log("call_resume", fields)
     update { $0.reconnecting = false }
-    deps.audio.playCue(.back)
+    if !snapshot.onHold { deps.audio.playCue(.back) }
     send(CallProtocol.sttStartFrame(), frame: "stt_start")
-    send(CallProtocol.micFrame(muted: snapshot.muted), frame: "mic", ["muted": snapshot.muted])
+    sendMic()
     if let location, location != sentLocation { setLocation(location) }
     if let meta = deps.meta() {
       routeChanged(meta.route, audio: meta.audio, reason: "resume")
       if let network = meta.network { networkPathChanged(network) }
     }
-    if !snapshot.held { armFirstFrameWatch() }
+    if !snapshot.held, !snapshot.onHold { armFirstFrameWatch() }
     if lastReplyComplete == false { addResumeNote("Larry was cut off") }
   }
 
@@ -1466,6 +1572,8 @@ public final class CallSession {
     _ reason: String, badly: Bool, redialing: Bool = false, keepHold: Bool = false, keepAudio: Bool = false
   ) {
     guard snapshot.isActive else { return }
+    holdCap?.cancel()
+    holdCap = nil
     reconnect?.timer?.cancel()
     closeLarryRow()
     promoteIgor()

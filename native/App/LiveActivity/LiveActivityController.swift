@@ -231,6 +231,17 @@ final class LiveActivityController {
 
   // MARK: - The call (stories 1801–1807)
 
+  /// Story 1814: a call that commits to the iPhone's call screen takes down any call card left from the last call at
+  /// once, so the two never show together. A timer's or breathing's card stays as it is.
+  func dismissCall() {
+    callExpiry?.cancel()
+    callTracker = LiveActivityCallTracker()
+    guard call != nil || finishedKind == .call else { return }
+    call = nil
+    if finishedKind == .call { dismissFinished(reason: "iphone_call_screen") }
+    applyWithCall()
+  }
+
   /// The call changed: calling, live, muted, ended, failed or cancelled. An ending shows for a few seconds, then the
   /// card goes back to whatever is still running, or goes.
   func syncCall(_ tracker: LiveActivityCallTracker) {

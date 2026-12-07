@@ -24,7 +24,32 @@ export SMOKE_POLL=${SMOKE_POLL:-1}
 source "$BUG_KIT/scripts/smoke-lib.sh"
 smoke_init "$SMOKE_UDID" "$BUNDLE"
 DOCS=$SMOKE_DOCS
-relaunch() { launch "$@"; }  # CG's call sites pass their hooks as SIMCTL_CHILD_* assignments in front
+# CG's call sites pass their hooks as SIMCTL_CHILD_* assignments in front. Bead context-grabber-9qq0, 2026-12-06: a
+# kill while a Live Activity is up makes iOS's liveactivitiesd start the app again, suspended, before smoke-lib's
+# launch; the launch then only brings that copy forward, without the hooks, and no new session starts. Launched again,
+# up to twice, and said so.
+relaunch() {
+  local tries=0 waited
+  while :; do
+    # The wake comes about half a second after a kill with a card up, and once (the kill takes the card down): kill
+    # first, give it time, and let smoke-lib's launch kill whatever it woke before starting the app afresh.
+    $SMOKE_SIMCTL terminate "$SIM" "$BUNDLE" >/dev/null 2>&1 || true
+    sleep 1.5
+    launch "$@"
+    # A new session's log can take a few seconds to appear: wait up to 5 s for it before calling the launch a miss.
+    waited=0
+    while [ -z "$(this_log)" ] && [ "$waited" -lt 25 ]; do
+      sleep 0.2
+      waited=$((waited + 1))
+    done
+    if [ -z "$(this_log)" ] && [ "$tries" -lt 2 ]; then
+      tries=$((tries + 1))
+      echo "      (no new session: iOS had already started the app in the background; launching again)"
+      continue
+    fi
+    return 0
+  done
+}
 bad() { not_ok "$@"; }
 listening() {  # listening <port>: waits up to 5 s for a fake server to take connections, a tenth of a second at a time; the caller judges
   local tries=0
@@ -551,6 +576,32 @@ resume_check() {  # $1: resume or refuse, $2: port
   wait "$RESUME_BRIDGE" 2>/dev/null || true
   RESUME_BRIDGE=
 }
+# Stories 1814, 1817, 1818 (bead context-grabber-6rkw): with *Use the iPhone's call screen* on, the call is reported to
+# CallKit (or, refused, goes on as an ordinary call), connects and hangs up as before, and puts up no call card of the
+# app's. How the iPhone draws it, End and Mute there, and a phone call's hold are the phone's (TESTING.md).
+SIMCTL_CHILD_GRABBER_CALL="ws://localhost:$PORT" SIMCTL_CHILD_GRABBER_CALL_AUDIO=synthetic \
+  SIMCTL_CHILD_GRABBER_CALL_IPHONE_SCREEN=1 relaunch
+stopped=yes
+wait_js 'any(.[]; .type=="call_ended" and .reason=="stopped")' 60 || stopped=no
+sleep 2
+f=$(this_log)
+# `.ok | tostring`, not `.ok // ""`: jq's `//` reads false as missing (2026-12-06: the fallback read as "start:").
+iphone=$(jq -sr '[.[] | select(.type=="call_iphone") | "\(.action):\(.ok | tostring)"] | join(",")' "$f")
+why=$(jq -sr '[.[] | select(.type=="call_iphone" and .ok == false) | .message][0] // ""' "$f")
+cards=$(jq -sr '[.[] | select(.type=="live_activity" and .kind=="call")] | length' "$f")
+card_start=$(jq -sr '[.[] | select(.type=="live_activity" and .kind=="call" and .action=="start" and .ok==true)] | length' "$f")
+live=$(jq -sr '[.[] | select(.type=="call_ready")] | length' "$f")
+# Both ways the call must connect and be hung up; a call left live passes neither.
+if [[ "$iphone" == *start:true* ]] && [ "$cards" = "0" ] && [ "$live" -ge 1 ] && [ "$stopped" = yes ]; then
+  ok "iPhone call screen: the call went through CallKit ($iphone), connected, hung up, no call card of the app's"
+elif [[ "$iphone" == start:false* ]] && [ -n "$why" ] && [ "$card_start" -ge 1 ] && [ "$live" -ge 1 ] \
+  && [ "$stopped" = yes ]; then
+  # The simulator's CallKit may refuse or never answer: the call goes on as an ordinary one, with its own card.
+  ok "iPhone call screen: CallKit didn't take the call here ($why), and it went on as an ordinary call with its card"
+else
+  bad "iPhone call screen: call_iphone '$iphone' why '$why', call cards $cards (started $card_start), ready $live, hung up $stopped"
+fi
+
 resume_check resume $((PORT + 2))
 resume_check refuse $((PORT + 3))
 

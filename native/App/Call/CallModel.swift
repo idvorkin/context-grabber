@@ -20,6 +20,16 @@ final class CallModel: ObservableObject {
   private(set) var card = LiveActivityCallTracker()
   /// The card changed: the app hands it to its Live Activity.
   var cardChanged: ((LiveActivityCallTracker) -> Void)?
+  #if !targetEnvironment(macCatalyst)
+    /// Stories 1814–1818: *Use the iPhone's call screen*.
+    let phoneScreen: PhoneCallScreen
+  #endif
+  /// This call is the iPhone's (the switch was on when it started): no card of the app's, the iPhone's End and Mute.
+  private var onPhoneScreen = false
+  /// Story 1814: a call card left from the last call goes at once when a call commits to the iPhone's call screen.
+  var callCardCleared: (() -> Void)?
+  /// The call's audio, for CallKit's hand-over (story 1814) and its phone holds (story 1816).
+  private var audioActivation: CallAudioActivation?
   @Published private(set) var level = 0.0
   @Published private(set) var route = ""
   /// #107: the last fix this call sent, so only a significant move sends another.
@@ -90,6 +100,9 @@ final class CallModel: ObservableObject {
     self.log = log
     self.database = database
     liveHeartRate = LiveHeartRateOnCalls(log: log, database: database, environment: environment)
+    #if !targetEnvironment(macCatalyst)
+      phoneScreen = PhoneCallScreen(log: log, database: database, environment: environment)
+    #endif
     archiveURL = ArchiveModel.destination(environment)
     bridgeURL = CallProtocol.bridgeURL(environment: environment, cockpit: Self.cockpitURL) ?? ""
     backend = database.setting(Self.backendKey).flatMap(CallBackend.init(rawValue:)) ?? .default
@@ -107,6 +120,7 @@ final class CallModel: ObservableObject {
         DispatchQueue.main.async { self?.event(type, fields) }
       }
     }
+    audioActivation = audio as? CallAudioActivation
     var deps = CallSessionDeps(
       connect: { url in
         guard let u = URL(string: url) else { throw CallAudioError("not a bridge address: \(url)") }
@@ -137,6 +151,17 @@ final class CallModel: ObservableObject {
     session = CallSession(deps: deps, url: bridgeURL)
     session.onChange = { [weak self] snap in self?.onChange(snap) }
     session.onLevel = { [weak self] level in self?.level = level }
+    #if !targetEnvironment(macCatalyst)
+      // Story 1815, 1816: the iPhone's End, Mute and Hold act on the call.
+      phoneScreen.onEnd = { [weak self] in
+        self?.log.event("ui", ["action": "hang_up", "from": "iphone_call_screen"])
+        self?.session.stop()
+      }
+      phoneScreen.onMute = { [weak self] muted in self?.session.setMuted(muted) }
+      phoneScreen.onHold = { [weak self] held in self?.session.setOnHold(held) }
+      phoneScreen.onAudio = { [weak self] active in self?.audioActivation?.systemAudio(active: active) }
+      phoneScreen.startsMuted = { [weak self] in self?.session.snapshot.muted ?? false }
+    #endif
     refreshCallSettings()
     route = CallAudioEngine.describeRoute()
     // #582: a call held for the app starts its mic once the app is in front; a hop, so the audio engine's own
@@ -215,6 +240,10 @@ final class CallModel: ObservableObject {
   var today: (() -> CallToday?)?
 
   func start(from source: String) {
+    place(backend, voice: voice, stt: stt, from: source)
+  }
+
+  private func place(_ backend: CallBackend, voice: CallVoice, stt: CallSTT, from source: String) {
     sentLocation = nil
     session.clearLocation()
     session.setToday(backend == .direct ? today?() : nil)
@@ -226,20 +255,66 @@ final class CallModel: ObservableObject {
         "action": "call", "from": source, "backend": backend.rawValue, "voice": voice.rawValue,
         "stt": stt.frameField(for: backend),
       ])
+    #if !targetEnvironment(macCatalyst)
+      if phoneScreen.enabled, PhoneCallScreen.offered, !snapshot.isActive {
+        let asked = phoneScreen.startCall(
+          callKit: { [weak self] in
+            guard let self else { return }
+            self.audioActivation?.systemActivates = true  // the iPhone has activated the audio
+            self.session.start(backend, voice: voice, stt: stt)
+          },
+          ordinary: { [weak self] in
+            guard let self else { return }
+            // An ordinary call after all: the app's own card and audio again.
+            self.onPhoneScreen = false
+            self.audioActivation?.systemActivates = false
+            self.session.start(backend, voice: voice, stt: stt)
+          })
+        guard asked else { return }  // a start is already pending: a second tap does nothing
+        onPhoneScreen = true
+        callCardCleared?()
+        return
+      }
+    #endif
+    onPhoneScreen = false
+    audioActivation?.systemActivates = false
     session.start(backend, voice: voice, stt: stt)
   }
 
   func hangUp(from source: String) {
     log.event("ui", ["action": "hang_up", "from": source])
+    #if !targetEnvironment(macCatalyst)
+      if onPhoneScreen {
+        phoneScreen.requestEnd { [weak self] in self?.session.stop() }
+        return
+      }
+    #endif
     session.stop()
   }
 
+  /// Restart is a call Igor places: through the same start as any call, so the switch decides how it shows.
   func restart() {
     log.event("ui", ["action": "restart_call"])
-    session.restart()
+    guard snapshot.isActive else { return }
+    let (running, voice, stt) = (snapshot.backend ?? backend, snapshot.voice, snapshot.stt)
+    session.stop()
+    #if !targetEnvironment(macCatalyst)
+      // The old iPhone call ends now, before the new one is asked for: the iPhone holds one call at a time.
+      if onPhoneScreen, let id = phoneScreen.callID { phoneScreen.ended(id, failed: false) }
+    #endif
+    place(running, voice: voice, stt: stt, from: "restart")
   }
 
-  func toggleMute() { session.setMuted(!snapshot.muted) }
+  func toggleMute() {
+    let muted = !snapshot.muted
+    #if !targetEnvironment(macCatalyst)
+      if onPhoneScreen {
+        phoneScreen.requestMute(muted)  // the iPhone's Mute action sets the call's mute: both always agree
+        return
+      }
+    #endif
+    session.setMuted(muted)
+  }
 
   /// Story 1802: Hang up on the call's card, for the call `id` the card was made for. Only that call, only while it
   /// is calling or live; a stale card's tap does nothing. Never the timer or breathing.
@@ -261,7 +336,7 @@ final class CallModel: ObservableObject {
     case .live:
       let s = max(0, Int((now.timeIntervalSince1970 * 1000 - (snapshot.startedAt ?? 0)) / 1000))
       // Story 1810: the connection dropped and the same conversation is being taken up again; the timer goes on.
-      let state = snapshot.reconnecting ? "Reconnecting…" : "live"
+      let state = snapshot.reconnecting ? "Reconnecting…" : snapshot.onHold ? "On hold" : "live"
       return "\(state) · \(s / 60):\(String(format: "%02d", s % 60)) · \(label)"
     case .ended: return "ended — \(CallProtocol.endingText(snapshot.endedReason))"
     case .idle: return ""
@@ -273,7 +348,21 @@ final class CallModel: ObservableObject {
     snapshot = snap
     let cardWas = card.call
     card.update(snap, now: Date().timeIntervalSince1970) { UUID().uuidString.lowercased() }
-    if card.call != cardWas { cardChanged?(card) }
+    // Stories 1814: with the iPhone's call screen, the iPhone shows the call; no card of the app's.
+    if card.call != cardWas, !onPhoneScreen { cardChanged?(card) }
+    #if !targetEnvironment(macCatalyst)
+      if onPhoneScreen {
+        if snap.state == .live, was != .live { phoneScreen.connected() }
+        if snap.state == .ended, was != .ended, !snap.redialing, let id = phoneScreen.callID {
+          // An automatic redial (a mic that never delivered) starts again at once: still the same iPhone call.
+          let failed = snap.endedBadly
+          DispatchQueue.main.async { [weak self] in
+            guard let self, !self.session.snapshot.isActive, self.phoneScreen.callID == id else { return }
+            self.phoneScreen.ended(id, failed: failed)
+          }
+        }
+      }
+    #endif
     route = CallAudioEngine.describeRoute()
     if snap.isActive { refreshDevices() }
     if snap.state == .connecting, was != .connecting { watchNetwork() }
@@ -603,3 +692,12 @@ final class CallModel: ObservableObject {
     log.event("ui", ["action": "copy_diagnostics", "events": events.events.count])
   }
 }
+
+/// Story 1814: the call's audio as CallKit drives it: whether the iPhone activates the session, and its hand-backs.
+protocol CallAudioActivation: AnyObject {
+  var systemActivates: Bool { get set }
+  func systemAudio(active: Bool)
+}
+
+extension CallAudioEngine: CallAudioActivation {}
+extension SyntheticCallAudio: CallAudioActivation {}

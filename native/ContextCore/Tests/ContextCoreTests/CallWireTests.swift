@@ -156,7 +156,8 @@ final class CallProtocolTests: XCTestCase {
     XCTAssertEqual(object(CallProtocol.sttStartFrame()), ["type": "stt_start", "rate": 16000])
     XCTAssertEqual(object(CallProtocol.sttStopFrame()), ["type": "stt_stop"])
     XCTAssertEqual(object(CallProtocol.stopFrame()), ["type": "stop"])
-    XCTAssertEqual(object(CallProtocol.micFrame(muted: true)), ["type": "mic", "muted": true])
+    XCTAssertEqual(
+      object(CallProtocol.micFrame(muted: true, hold: false)), ["type": "mic", "muted": true, "hold": false])
     XCTAssertEqual(object(CallProtocol.micProbeFrame(token: 3)), ["type": "mic_probe", "token": 3])
     XCTAssertEqual(
       object(CallProtocol.diagnosticsFrame(build: "abc (main)", text: "+0.0s start")),

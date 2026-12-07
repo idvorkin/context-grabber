@@ -229,8 +229,20 @@ final class AppModel: ObservableObject {
     BugStore().pruneLogs(logger: bugLogger)
     places.prune(reason: "launch")
     liveActivity.endLeftovers()
+    // Bead context-grabber-9qq0: why this launch happened. A scene app is "background" at launch however it starts, so
+    // the state a second in says which it was: still background is iOS starting the app on its own (a Live Activity's
+    // service after a kill, a location update), not someone opening it.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [log] in
+      MainActor.assumeIsolated {
+        var fields = GrabberAppDelegate.launch ?? ["options": [String]()]
+        fields["action"] = "launch"
+        fields["state"] = GrabberAppDelegate.stateName(UIApplication.shared.applicationState)
+        log.event("app", fields)
+      }
+    }
     // Stories 1801–1807: the call on the Live Activity, and its Hang up.
     call.cardChanged = { [weak self] card in self?.liveActivity.syncCall(card) }
+    call.callCardCleared = { [weak self] in self?.liveActivity.dismissCall() }
     #if !targetEnvironment(macCatalyst)
       CallCardHangUp.handler = { [weak self] id in self?.call.hangUpFromCard(id) }
     #endif

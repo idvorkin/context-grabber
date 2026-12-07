@@ -236,7 +236,11 @@ public enum CallProtocol {
   public static func stopFrame() -> String { json(["type": "stop"]) }
 
   /// A notice, not a control: the client already stopped sending audio.
-  public static func micFrame(muted: Bool) -> String { json(["type": "mic", "muted": muted]) }
+  /// Stories 1816, 1819: `hold` tells the bridge a phone call has Larry on hold, so it can tell that from Igor muting
+  /// and cap a long hold (Larry, 2026-12-06, cockpit-166i).
+  public static func micFrame(muted: Bool, hold: Bool) -> String {
+    json(["type": "mic", "muted": muted, "hold": hold])
+  }
   public static func micProbeFrame(token: Int) -> String { json(["type": "mic_probe", "token": token]) }
 
   /// The app's diagnostics, for the bridge to file beside the call (#92).
@@ -282,7 +286,12 @@ public enum CallProtocol {
     case "call_thread": return .callThread(key: str("thread"))
     case "warning": return .warning(message: str("message"))
     case "error":
-      return str("code") == "resume_failed" ? .resumeFailed : .error(message: str("message"))
+      switch str("code") {
+      case "resume_failed": return .resumeFailed
+      // Story 1819: the bridge ended a hold past 15 minutes: an ending, never a dropped line to reconnect.
+      case "hold_cap": return .closed(reason: "hold_cap")
+      default: return .error(message: str("message"))
+      }
     case "vendor_closed": return .vendorClosed(kind: str("kind"), message: str("message"))
     case "closed": return .closed(reason: str("reason"))
     default: return nil
@@ -304,12 +313,16 @@ public enum CallProtocol {
   }
   /// The bridge's reason for a tap on Hang up.
   public static let stopped = "stopped"
+  /// Story 1819: a phone call held Larry longer than `CallSession.holdCapMs`.
+  public static let heldTooLong = "on hold 15 min"
 
   /// The bridge's reason → what the screen says. An unrecognised reason is printed verbatim, because giving a
   /// failure a cause it did not state is worse than an unfamiliar sentence.
   public static func endingText(_ reason: String?) -> String {
     switch reason {
     case "idle timeout": return "idle 2 min"
+    // Story 1819: the bridge's own end to a hold past 15 minutes (cockpit-166i), worded as the app's.
+    case "hold_cap": return heldTooLong
     case "hangup intent": return "hang-up intent"
     case nil, "": return "session ended"
     case .some(let other): return other
