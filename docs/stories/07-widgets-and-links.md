@@ -2441,6 +2441,27 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 - **Then:** Chat never closes and the list never shows: that chat is on screen, and whatever covered Chat is gone; a
   link to Chat's list alone, with Chat in front, leaves it as it is
 
+---
+
+### User Story 737:
+
+- **Summary:** A chat link never loses a problem report being written
+- **Status:** native app only: implemented in [f242a50cf](https://github.com/idvorkin/context-grabber/commit/f242a50cf); verified by `HomeStackTests` (host: with a report open, a chat link closes nothing and presents the chat behind it)
+- **Issues:** context-grabber-km22
+- **Spec:** [Links into Grabber Native — A link lands directly on its destination](../superpowers/specs/2026-10-06-native-links-design.md)
+
+#### Use Case:
+- **As** Igor writing a problem report when a link to one of my chats arrives (a notification, another app)
+- **I want** the report and its words to stay in front
+- **so that** a link never throws away a note I am writing
+
+#### Acceptance Criteria:
+- **Scenario:** A chat link while a report is open
+- **Given:** I am writing a problem report, with Chat or another screen under it
+- **When:** a `grabbernative://chat?thread=<key>` link arrives
+- **Then:** the report stays in front with its words, nothing under it closes, and the chat is open behind it when I
+  finish the report
+
 
 ### User Story 576:
 

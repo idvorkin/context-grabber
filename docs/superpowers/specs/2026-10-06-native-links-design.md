@@ -81,7 +81,9 @@ the cutover registers `grabber` and every saved link keeps working.
   screen is already in front opens its destination there, in place, instead of closing that screen and opening it
   again: a new-chat link from Chat (its list or any thread) goes straight to the new chat, and a link to a chat
   (`grabbernative://chat?thread=…`, from Chat's list, another chat or any screen over Chat) goes straight to that chat,
-  Chat never closing and reopening or showing its list on the way (context-grabber-km22). A new chat still being
+  Chat never closing and reopening or showing its list on the way (context-grabber-km22). A chat link that arrives
+  while a problem report is being written leaves the report in front and opens the chat behind it, as a widget's
+  tap does (story 737). A new chat still being
   written is kept; one already sent from is a thread now, and a fresh, empty new chat replaces it in place. A link that opens a screen
   opens it already on the destination, so `grabbernative://chat?new=1` brings Chat up on the new chat with the
   keyboard up, not on the list with the new chat pushed over it. This holds cold (the app not running) and warm.
