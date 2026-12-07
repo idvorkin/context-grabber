@@ -408,7 +408,8 @@ final class AppModel: ObservableObject {
     screens.open(.chat)
   }
 
-  /// A widget tap updates Chat in its own window while the report keeps the foreground (story 2014).
+  /// Widget taps and named chat links update Chat in its own window while the report keeps the foreground
+  /// (stories 737, 2014).
   func bringChatForward(from source: String, fromWidget: Bool) -> Bool {
     if fromWidget, reporter.flow.isPresented || reporter.flow.reopenPending, windowHolding(.chat) {
       chatWindowWaitingForReport = true
@@ -586,6 +587,8 @@ final class AppModel: ObservableObject {
     case .callCard: openCallFromCard(from: source)
     case .card(let think): openCard(think: think, from: source)
     case .supermix: openWorkoutSupermix(from: source)
+    // context-grabber-km22: a link to one chat opens it the widget's way, in place when Chat is up (no multi-hop).
+    case .chat(let thread?) where !thread.isEmpty: openLarryWidget(.chat(thread: thread), from: source)
     case .chat(let thread): openInbox(from: source, thread: thread)
     case .newChat: newChat(from: source)
     case .ask(let id): openAsk(id, from: source)

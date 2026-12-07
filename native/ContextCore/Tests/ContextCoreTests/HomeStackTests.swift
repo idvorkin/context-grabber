@@ -166,9 +166,22 @@ final class HomeStackTests: XCTestCase {
     let start = AppRoute.timer(TimerLink(start: true))
     XCTAssertEqual(
       go(start, up: [.timer]), [.showHomeWindow, .close(.timer), .wait(milliseconds: 700), .present(start)])
+  }
+
+  // context-grabber-km22: a link to one chat never closes and reopens Chat: Chat comes up on that chat, and whatever
+  // covers it goes after, as a widget's tap does.
+  func testALinkToAChatOpensItInPlaceNeverClosingChat() {
     let thread = AppRoute.chat(thread: "t")
+    XCTAssertEqual(go(thread, up: [.chat]), [.showHomeWindow, .present(thread)])
+    XCTAssertEqual(go(thread, up: []), [.showHomeWindow, .present(thread)])
+    XCTAssertEqual(go(thread, up: [.timer, .chat]), [.showHomeWindow, .present(thread), .close(.timer)])
+    XCTAssertEqual(go(thread, up: [.whatsNew]), [.showHomeWindow, .present(thread)], "a sheet over home stays (2012)")
     XCTAssertEqual(
-      go(thread, up: [.chat]), [.showHomeWindow, .close(.chat), .wait(milliseconds: 700), .present(thread)])
+      HomeStack.go(to: thread, up: [.timer, .chat], ownWindow: false, reporting: true),
+      [.showHomeWindow, .present(thread)])
+    XCTAssertEqual(go(thread, up: [.chat], ownWindow: true), [.present(thread)])
+    // The list alone, with no chat named, is unchanged: in front it stays, else it comes up as before.
+    XCTAssertEqual(go(.chat(thread: nil), up: [.chat]), [.showHomeWindow])
   }
 
   // Stories 1782–1785: a widget's tap never closes Chat or waits, whatever is in front.

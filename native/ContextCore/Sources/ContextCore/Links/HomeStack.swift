@@ -129,12 +129,9 @@ public enum HomeStack {
   /// What a link, a Shortcut or a tile's choice does to show `route`, in order. `up`: every screen showing in the
   /// home window. `ownWindow`: the route's screen is in a window of its own.
   ///
-  /// Whatever is in front goes, then the route's screen comes up. The screen already in front stays when the link
-  /// starts nothing; the call screen stays either way (a live call is brought forward, not restarted), and so does
-  /// Chat for a new chat, which it opens in place (#1578). Home has
-  /// nothing to bring up, so a link home closes what is in front and waits for nothing (#818).
-  /// `reporting` (stories 2013–2014, bead context-grabber-lsu3): a problem report is being written, so a widget's tap
-  /// closes nothing and opens its destination behind the report; a chat it leaves keeps its unsent words.
+  /// Most routes dismiss other screens before presenting. A named chat or Larry widget route presents first so
+  /// Chat is ready when the cover goes away. A home route only dismisses screens, with no wait (#818).
+  /// `reporting` suppresses those dismissals for a named chat or Larry widget route (stories 737, 2013–2014).
   public static func go(to route: AppRoute, up: Set<Screen>, ownWindow: Bool, reporting: Bool = false) -> [Step] {
     // The supermix is another app: nothing here needs to move.
     guard let screen = Screen(route: route) else { return [.present(route)] }
@@ -142,9 +139,12 @@ public enum HomeStack {
     if ownWindow { return [.present(route)] }
     // Stories 1782–1785, 2012: a widget's tap puts Chat up under what is in front, then takes that away, so home
     // never shows.
-    if case .larryWidget = route {
-      let over = reporting ? [] : order.filter { up.contains($0) && $0 != .chat }
-      return [.showHomeWindow, .present(route)] + over.map(Step.close)
+    if case .larryWidget = route { return widgetSteps(route, up: up, reporting: reporting) }
+    // context-grabber-km22: a link to one chat goes the same way: Chat up on that chat, never closed and reopened, and
+    // whatever covered it taken away after.
+    // A link, unlike a widget's tap, leaves a sheet over home up (story 2012).
+    if case .chat(let thread?) = route, !thread.isEmpty {
+      return widgetSteps(route, up: up.filter { $0.routeName != nil }, reporting: reporting)
     }
     if front(of: up) == screen {
       if screen == .call { return [.showHomeWindow, .present(route)] }
@@ -159,5 +159,12 @@ public enum HomeStack {
     guard !closing.isEmpty else { return [.showHomeWindow, .present(route)] }
     if screen == .home { return [.showHomeWindow] + closing.map(Step.close) }
     return [.showHomeWindow] + closing.map(Step.close) + [.wait(milliseconds: coverSettles), .present(route)]
+  }
+
+  /// Stories 1782–1785, 2012: Chat comes up under what is in front, then that is taken away, so home never shows and
+  /// Chat never closes; `reporting` closes nothing.
+  static func widgetSteps(_ route: AppRoute, up: Set<Screen>, reporting: Bool) -> [Step] {
+    let over = reporting ? [] : order.filter { up.contains($0) && $0 != .chat }
+    return [.showHomeWindow, .present(route)] + over.map(Step.close)
   }
 }

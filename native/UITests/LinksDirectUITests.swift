@@ -91,6 +91,30 @@ final class LinksDirectUITests: XCTestCase {
     XCTAssertEqual(app.state, .runningForeground, "one launch throughout")
   }
 
+  /// Story 721 (context-grabber-km22): a link to one chat with Chat's list in front goes straight to that chat: Chat
+  /// never closes (nothing else seen between the list and the chat) and the app is launched once.
+  func testAChatLinkWithChatInFrontLandsOnTheChatInPlace() throws {
+    let app = launch(cockpit: try cockpit())
+    openWarm("grabbernative://chat")
+    XCTAssertTrue(app.navigationBars["Chat"].appears(within: 15), app.debugDescription)
+    openWarm("grabbernative://chat?thread=igor2-88g.900")
+    let title = "Should the phone chat poll?"
+    var seen: [String] = []
+    let deadline = Date().addingTimeInterval(10)
+    while Date() < deadline {
+      if app.navigationBars[title].exists {
+        seen.append("the chat")
+        break
+      }
+      let now = app.navigationBars["Chat"].exists ? "chat list" : "neither (the home screen or a screen going)"
+      if seen.last != now { seen.append(now) }
+    }
+    shot(app, "chat-link-from-chat")
+    XCTAssertEqual(seen.last, "the chat", "the chat came up: \(seen)")
+    XCTAssertEqual(seen.filter { $0 != "chat list" }, ["the chat"], "one hop, Chat never closed: \(seen)")
+    XCTAssertEqual(app.state, .runningForeground, "one launch throughout")
+  }
+
   func testStartAChatFromHomeNeverShowsTheList() throws {
     let app = XCUIApplication.forTests()
     app.launch()

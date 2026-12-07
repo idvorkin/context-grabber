@@ -63,9 +63,8 @@ closes, the tapped chat is in that window. With no report up, links go to the ho
 context-grabber-vmyc): with the report in another screen's own window, such as Places, and Chat not in a window of
 its own, the home window still comes forward over the report.
 
-Only the widget's own chat rows open this way; a chat link from anywhere else, a notification included, opens as before.
 Tapping the chat already on screen leaves it as it is, unsent words included. Opening another chat leaves this one,
-and its unsent words wait in it for its next visit.
+and its unsent words wait in it for its next visit. For links to a named chat, see the [native links spec](2026-10-06-native-links-design.md#the-links).
 
 **How fresh it is.** Grabber writes what it reads, and the widget redraws when that changed: when Chat or Decisions is
 read or changes, when Grabber comes to the front, and when a "New decision" alert arrives while Grabber is open. **While
