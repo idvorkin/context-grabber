@@ -2422,6 +2422,26 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 
 ---
 
+### User Story 721:
+
+- **Summary:** A link to a chat lands on that chat, never closing Chat or showing its list on the way
+- **Status:** in progress (context-grabber-km22)
+- **Issues:** context-grabber-km22
+- **Spec:** [Links into Grabber Native — A link lands directly on its destination](../superpowers/specs/2026-10-06-native-links-design.md)
+
+#### Use Case:
+- **As** Igor tapping a link to one of my chats while Chat, or something over it, is on screen
+- **I want** to land on that chat at once
+- **so that** I never watch Chat close, reopen and slide the chat in over its list
+
+#### Acceptance Criteria:
+- **Scenario:** A chat link with Chat in front
+- **Given:** Chat on screen, on its list or another chat, or another screen such as the Gym Timer over it
+- **When:** I open `grabbernative://chat?thread=<key>`
+- **Then:** Chat never closes and the list never shows: that chat is on screen, and whatever covered Chat is gone; a
+  link to Chat's list alone, with Chat in front, leaves it as it is
+
+
 ### User Story 576:
 
 - **Summary:** A link opens a new Larry chat

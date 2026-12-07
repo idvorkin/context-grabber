@@ -142,9 +142,12 @@ public enum HomeStack {
     if ownWindow { return [.present(route)] }
     // Stories 1782–1785, 2012: a widget's tap puts Chat up under what is in front, then takes that away, so home
     // never shows.
-    if case .larryWidget = route {
-      let over = reporting ? [] : order.filter { up.contains($0) && $0 != .chat }
-      return [.showHomeWindow, .present(route)] + over.map(Step.close)
+    if case .larryWidget = route { return widgetSteps(route, up: up, reporting: reporting) }
+    // context-grabber-km22: a link to one chat goes the same way: Chat up on that chat, never closed and reopened, and
+    // whatever covered it taken away after.
+    // A link, unlike a widget's tap, leaves a sheet over home up (story 2012).
+    if case .chat(let thread?) = route, !thread.isEmpty {
+      return widgetSteps(route, up: up.filter { $0.routeName != nil }, reporting: reporting)
     }
     if front(of: up) == screen {
       if screen == .call { return [.showHomeWindow, .present(route)] }
@@ -159,5 +162,12 @@ public enum HomeStack {
     guard !closing.isEmpty else { return [.showHomeWindow, .present(route)] }
     if screen == .home { return [.showHomeWindow] + closing.map(Step.close) }
     return [.showHomeWindow] + closing.map(Step.close) + [.wait(milliseconds: coverSettles), .present(route)]
+  }
+
+  /// Stories 1782–1785, 2012: Chat comes up under what is in front, then that is taken away, so home never shows and
+  /// Chat never closes; `reporting` closes nothing.
+  static func widgetSteps(_ route: AppRoute, up: Set<Screen>, reporting: Bool) -> [Step] {
+    let over = reporting ? [] : order.filter { up.contains($0) && $0 != .chat }
+    return [.showHomeWindow, .present(route)] + over.map(Step.close)
   }
 }

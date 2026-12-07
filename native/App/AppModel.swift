@@ -586,6 +586,8 @@ final class AppModel: ObservableObject {
     case .callCard: openCallFromCard(from: source)
     case .card(let think): openCard(think: think, from: source)
     case .supermix: openWorkoutSupermix(from: source)
+    // context-grabber-km22: a link to one chat opens it the widget's way, in place when Chat is up (no multi-hop).
+    case .chat(let thread?) where !thread.isEmpty: openLarryWidget(.chat(thread: thread), from: source)
     case .chat(let thread): openInbox(from: source, thread: thread)
     case .newChat: newChat(from: source)
     case .ask(let id): openAsk(id, from: source)

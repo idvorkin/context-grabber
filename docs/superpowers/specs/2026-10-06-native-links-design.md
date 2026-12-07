@@ -79,7 +79,9 @@ the cutover registers `grabber` and every saved link keeps working.
   multi-putt. I want a deep link directly into where I'm going"). Between the tap and the destination no other screen
   shows: not the home screen, not a list the destination sits in, not a push sliding over that list. A link whose
   screen is already in front opens its destination there, in place, instead of closing that screen and opening it
-  again: a new-chat link from Chat (its list or any thread) goes straight to the new chat. A new chat still being
+  again: a new-chat link from Chat (its list or any thread) goes straight to the new chat, and a link to a chat
+  (`grabbernative://chat?thread=…`, from Chat's list, another chat or any screen over Chat) goes straight to that chat,
+  Chat never closing and reopening or showing its list on the way (context-grabber-km22). A new chat still being
   written is kept; one already sent from is a thread now, and a fresh, empty new chat replaces it in place. A link that opens a screen
   opens it already on the destination, so `grabbernative://chat?new=1` brings Chat up on the new chat with the
   keyboard up, not on the list with the new chat pushed over it. This holds cold (the app not running) and warm.
