@@ -10,8 +10,8 @@ public struct LocationArchiveTrigger: Equatable, Sendable {
     case run
     /// On screen: the foreground and four-hourly runs cover it.
     case onScreen = "on_screen"
-    /// A run is going: it takes the new points with it.
-    case rideAlong = "ride_along"
+    /// A run was going; points stored after it sent the location stream wait for the next run.
+    case duringRun = "during_run"
     /// A run began less than the gap ago.
     case tooSoon = "too_soon"
   }
@@ -19,7 +19,7 @@ public struct LocationArchiveTrigger: Equatable, Sendable {
   /// The least time between the start of the last run, whatever started it, and one started by points.
   public static let minimumGapMs: Int64 = 15 * 60_000
 
-  /// The points stored since the last run or ride-along that sent nothing new: `too_soon` decisions, counted so the
+  /// The points stored since the last logged decision that sent nothing new: `too_soon` decisions, counted so the
   /// session log says how many there were without a line for each delivery.
   public private(set) var skipped = 0
 
@@ -29,7 +29,7 @@ public struct LocationArchiveTrigger: Equatable, Sendable {
   /// this launch.
   public mutating func points(nowMs: Int64, onScreen: Bool, running: Bool, lastRunStartedMs: Int64?) -> Decision {
     if onScreen { return .onScreen }
-    if running { return .rideAlong }
+    if running { return .duringRun }
     if let last = lastRunStartedMs, nowMs - last < Self.minimumGapMs {
       skipped += 1
       return .tooSoon

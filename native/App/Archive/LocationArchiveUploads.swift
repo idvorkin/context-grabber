@@ -1,7 +1,7 @@
 //  Story 2052: location points stored while Grabber isn't on screen start an archive run, at most one per 15 minutes
 //  (`LocationArchiveTrigger`), so places reach the Cockpit without waiting for a Health wake or the four-hourly run,
 //  which iOS may never give. The run is the archive's ordinary one, short, under a background assertion. Each run or
-//  ride-along logs `location_archive` with the deliveries skipped since and the battery, to read a day's drain beside it.
+//  delivery during a run logs `location_archive` with the deliveries skipped since and the battery, to read a day's drain beside it.
 //  Spec: the stats archive design, "Places as they come".
 
 import ContextCore
@@ -31,7 +31,7 @@ final class LocationArchiveUploads {
       lastRunStartedMs: archive.lastRunStarted.map { Int64($0.timeIntervalSince1970 * 1000) })
     switch decision {
     case .onScreen, .tooSoon: return
-    case .rideAlong: log.event("location_archive", fields(decision))
+    case .duringRun: log.event("location_archive", fields(decision))
     case .run:
       log.event("location_archive", fields(decision))
       send()

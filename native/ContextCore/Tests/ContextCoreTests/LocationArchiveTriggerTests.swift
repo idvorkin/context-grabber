@@ -17,9 +17,9 @@ final class LocationArchiveTriggerTests: XCTestCase {
     XCTAssertEqual(trigger.points(nowMs: 0, onScreen: true, running: false, lastRunStartedMs: nil), .onScreen)
   }
 
-  func testARunGoingTakesThePoints() {
+  func testARunGoingIsLoggedAsDuringRun() {
     var trigger = LocationArchiveTrigger()
-    XCTAssertEqual(trigger.points(nowMs: 0, onScreen: false, running: true, lastRunStartedMs: 0), .rideAlong)
+    XCTAssertEqual(trigger.points(nowMs: 0, onScreen: false, running: true, lastRunStartedMs: 0), .duringRun)
   }
 
   func testOneRunPerFifteenMinutesWhateverStartedTheLast() {

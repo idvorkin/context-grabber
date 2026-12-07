@@ -124,15 +124,16 @@ before they reached the archive (median 23 min). Only a Health wake started a ru
 the night started none, and iOS never ran the four-hourly background refresh.
 
 - **While the app isn't on screen, new location points start a run** when the last run began 15 minutes or more ago:
-  the same run as any other, every stream's delta, so nothing is sent twice. A run already going takes the new points
-  with it. Locked or not makes no difference: location and the strip are readable while locked; Health waits as above.
+  the same run as any other, every stream's delta, so nothing is sent twice. Points stored while a run is going wait
+  for the next run if it has already sent the location stream. Locked or not makes no difference: location and the strip are readable while locked; Health waits as above.
 - **It is short:** a few pages, under the background time it asks iOS for; if that runs out the run stops where its last
   page left it.
 - **On screen it does nothing new:** the foreground and four-hourly runs stand as they are.
-- **Each decision is in the session log** (ran, too soon, or rode along), with the battery's level and whether it is
+- **Each decision is in the session log** (ran, too soon, or during a run), with the battery's level and whether it is
   charging, so a day's drain can be read next to how often points went up.
-- Expect points to reach the archive within about 15 minutes of arriving whenever the phone is collecting them,
-  overnight included.
+- Expect points to reach the archive within about 15 minutes of arriving while points keep arriving, overnight
+  included. The last points before the phone stops moving go up with the next delivery, Health wake or opening of
+  Grabber (a follow-up for them is bead context-grabber-0439).
 
 ## In Settings
 
