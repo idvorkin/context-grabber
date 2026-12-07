@@ -5079,9 +5079,9 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 1751:
 
 - **Summary:** A new chat waits on the iPhone
-- **Status:** built with story 1749 (17262d14c); the state host-tested (WatchNewChatTests); the chat starting by itself needs a paired check (bead context-grabber-16dt) and Igor's wrist; a read mark's reload asks after it too since [5b0e7ffdc](https://github.com/idvorkin/context-grabber/commit/5b0e7ffdc) (bead context-grabber-72yo; the watch build compiles, the race needs a paired check)
+- **Status:** built with story 1749 (17262d14c); the state host-tested (WatchNewChatTests); the chat starting by itself needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
-- **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006); bead context-grabber-72yo (a read mark's list reload skipped the ask)
+- **Issues:** bead context-grabber-m2ov (Igor, 2026-12-02, through Larry on igor2-88g.2006)
 
 #### Use Case:
 - **As** Igor, starting a chat from my Apple Watch
@@ -5094,6 +5094,19 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 - **When:** I start a chat
 - **Then:** the watch says "Waiting on your iPhone", and the chat starts by itself once the iPhone is back online
 
+### User Story 2051:
+
+- **Summary:** Reading a thread doesn't lose a waiting new chat
+- **Status:** built in [8cad76bf2](https://github.com/idvorkin/context-grabber/commit/8cad76bf2); the watch build compiles; the race needs a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
+- **Issues:** bead context-grabber-72yo (a read mark's list reload skipped the ask)
+
+#### Use Case:
+- **As** Igor, starting a chat from my Apple Watch
+- **I want to** read a thread while a new chat waits on my iPhone
+- **so that** the new chat still opens by itself once the iPhone has it
+
+#### Acceptance Criteria:
 - **Scenario:** Reading a thread while a new chat waits
 - **Given:** a new chat waiting on the iPhone, and a refresh of Chats under way
 - **When:** reading a thread to its end reloads Chats before that refresh lands
