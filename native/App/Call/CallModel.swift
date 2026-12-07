@@ -240,6 +240,10 @@ final class CallModel: ObservableObject {
   var today: (() -> CallToday?)?
 
   func start(from source: String) {
+    place(backend, voice: voice, stt: stt, from: source)
+  }
+
+  private func place(_ backend: CallBackend, voice: CallVoice, stt: CallSTT, from source: String) {
     sentLocation = nil
     session.clearLocation()
     session.setToday(backend == .direct ? today?() : nil)
@@ -251,7 +255,6 @@ final class CallModel: ObservableObject {
         "action": "call", "from": source, "backend": backend.rawValue, "voice": voice.rawValue,
         "stt": stt.frameField(for: backend),
       ])
-    let (backend, voice, stt) = (backend, voice, stt)
     #if !targetEnvironment(macCatalyst)
       if phoneScreen.enabled, PhoneCallScreen.offered, !snapshot.isActive {
         let asked = phoneScreen.startCall(
@@ -293,11 +296,13 @@ final class CallModel: ObservableObject {
   func restart() {
     log.event("ui", ["action": "restart_call"])
     guard snapshot.isActive else { return }
-    if let b = snapshot.backend { backend = b }
-    voice = snapshot.voice
-    stt = snapshot.stt
+    let (running, voice, stt) = (snapshot.backend ?? backend, snapshot.voice, snapshot.stt)
     session.stop()
-    start(from: "restart")
+    #if !targetEnvironment(macCatalyst)
+      // The old iPhone call ends now, before the new one is asked for: the iPhone holds one call at a time.
+      if onPhoneScreen, let id = phoneScreen.callID { phoneScreen.ended(id, failed: false) }
+    #endif
+    place(running, voice: voice, stt: stt, from: "restart")
   }
 
   func toggleMute() {
@@ -352,7 +357,7 @@ final class CallModel: ObservableObject {
           // An automatic redial (a mic that never delivered) starts again at once: still the same iPhone call.
           let failed = snap.endedBadly
           DispatchQueue.main.async { [weak self] in
-            guard let self, !self.session.snapshot.isActive else { return }
+            guard let self, !self.session.snapshot.isActive, self.phoneScreen.callID == id else { return }
             self.phoneScreen.ended(id, failed: failed)
           }
         }

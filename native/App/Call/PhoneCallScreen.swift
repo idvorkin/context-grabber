@@ -36,6 +36,11 @@
     /// The call the iPhone holds now (pending or started); nil with none.
     var callID: UUID? { start.id }
 
+    private var callStarted: Bool {
+      if case .started = start.step { return true }
+      return false
+    }
+
     private var start = CallKitStart()
     private var beginCall: (() -> Void)?
     private var goOrdinary: (() -> Void)?
@@ -151,6 +156,7 @@
           guard let self else { return }
           self.log.event("error", ["where": "call_iphone_end", "message": describe(error)])
           guard self.start.id == id else { return }
+          self.provider?.reportCall(with: id, endedAt: Date(), reason: .failed)
           self.start.clear()
           orElse()
         }
@@ -211,7 +217,7 @@
         let step = start.activated(id)
         if step == .startCall {
           apply(step, id: id)
-        } else {
+        } else if callStarted {
           onAudio?(true)  // given back after a phone call
         }
       }
@@ -220,6 +226,7 @@
     nonisolated func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
       MainActor.assumeIsolated {
         log.event("call_iphone", ["action": "audio", "active": false])
+        guard callStarted else { return }
         onAudio?(false)
       }
     }
@@ -231,7 +238,7 @@
           return
         }
         action.fulfill()
-        let started = { if case .started = self.start.step { return true } else { return false } }()
+        let started = callStarted
         start.clear()
         log.event("call_iphone", ["action": "end"])
         if started {
