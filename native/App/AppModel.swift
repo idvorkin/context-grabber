@@ -36,6 +36,7 @@ final class AppModel: ObservableObject {
   let archive: ArchiveModel
   /// context-grabber-jimz: heart rate to the archive as Health delivers it.
   let heartRate: HeartRateUploads
+  let locationUploads: LocationArchiveUploads
   /// Stories 1611-1613: the day, summed up, to Larry after each grab (the iPhone only).
   let dailyPush: DailyPushModel
   /// Shake (hard or gentle), ⌘I or the Settings button opens BugKit's report dialog (stories 142, 146). Set at the
@@ -213,6 +214,7 @@ final class AppModel: ObservableObject {
     dailyPush = DailyPushModel(log: log, database: database, environment: LaunchHooks.environment)
     archive.registerBackgroundTasks()  // before the launch finishes, or iOS refuses the handlers
     heartRate = HeartRateUploads(log: log, database: database, archive: archive)
+    locationUploads = LocationArchiveUploads(log: log, archive: archive)
     heartRate.start(sends: archiveSends)  // at launch, so a background wake finds its observer
     call = CallModel(log: log, database: database, environment: LaunchHooks.environment)
     chatVoice = ChatVoiceModel(log: log, callLive: call.$snapshot.map(\.isActive).eraseToAnyPublisher())
@@ -275,7 +277,10 @@ final class AppModel: ObservableObject {
     AskPushRegistrar.shared.cockpit = chat.cockpit
     AskPushRegistrar.shared.log = log
     AskPushRegistrar.shared.start()
-    tracker.onPoints = { [weak self] points in self?.liveContext.observe(points) }
+    tracker.onPoints = { [weak self] points in
+      self?.liveContext.observe(points)
+      self?.locationUploads.pointsStored()
+    }
     tracker.onStart = { [weak self] reason in if reason != "launch" { self?.liveContext.restart(reason: reason) } }
     inbox.didSend = { [weak self] in Task { await self?.chat.refreshList(reason: "sent") } }
     // context-grabber-e3vb: a board's thread started (or lost) by the outbox goes up on its iCloud record now.
