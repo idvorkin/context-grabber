@@ -23,6 +23,7 @@ line of its own here and in the recipe; `scripts/native/test-testing-lists.sh` f
 - `scripts/native/test-signing-guard.sh`: the device build's signing path with fakes (BugKit's screen-lock guard and "No Accounts", bug-kit#53)
 - `scripts/native/test-breath-clips.py`: the breathing clips, each ending in silence, not on a click (#279)
 - `scripts/native/test-tile-art.sh`: the asset catalog compiled with actool with every home tile's art present and square (#304, #299)
+- `scripts/native/test-host-test-summary.sh`: the host tests' summary on a real failing run: each bundle's totals, then every failing test's name and its assertion lines last, and where the whole output was kept (`native/Build/logs/host-tests.log`); a passing run prints only the totals, and a compile error or a crash shows its line, coloured as swift test writes it (story 1913, context-grabber-h0ma)
 - `scripts/native/test-ladder-map.sh`: the ladder's own map, which rungs and UI test classes a change gets, from the real script's dry run (story 683)
 - `scripts/native/test-nightly-ladder.sh`: the daily full ladder waits outside its hours, on battery, on a busy CPU or a held build lane, runs once a day, and leaves a failed run's failures (story 1626)
 - `scripts/native/test-build-lane.sh`: the build lanes, their locks and simulators, sim-boot and the xcodebuild wait per lane (story 785, #954)

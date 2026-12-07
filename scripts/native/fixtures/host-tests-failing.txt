@@ -1,0 +1,1244 @@
+[Computing dependencies]
+[Pre-planning 1 / 414]
+[Planning deferred tasks]
+[17 / 82]
+[18 / 83] ChatWireKit
+[20 / 84] ChatWireKit
+[24 / 91] WatchRelayKit
+[30 / 97] WatchRelayKit
+[31 / 98] WatchRelayKit
+[39 / 98] WatchRelayKit
+[44 / 98] WatchRelayKitTests-product
+[59 / 113] WatchRelayKitTests-product
+[63 / 112] WatchRelayKitTests-product
+[65 / 112] BoardCore
+[74 / 118] WatchRelayKitTests-product
+[76 / 116] BoardCore
+[79 / 116] BoardWasm-product
+[84 / 119] BoardWasm
+[86 / 122] BoardWasm-product
+[90 / 122] BoardCoreTests-product
+[100 / 132] ContextCore
+[102 / 132] ContextCore
+[102 / 132] BoardWasmTests-product
+[105 / 134] BoardWasmTests-product
+[105 / 134] BoardCoreTests-product
+[110 / 138] ContextCore
+[114 / 142] ContextCore
+[116 / 142] BoardCoreTests-product
+[116 / 142] ContextCore
+/repo/native/ContextCore/Sources/ContextCore/Inbox/InboxSend.swift:137:60: [1;33mwarning: [1;39mconverting non-Sendable function value to '@Sendable () -> Date' may introduce data races[0;0m
+[0;36m135 |[0;0m   /// `log` gets one line per item: the event's fields, never the content. Chat (spec 2026-10-25): an item is a
+[0;36m136 |[0;0m   /// chat message — its image or file uploaded first, then posted to its thread or as a new one.
+[0;36m137 |[0;0m   public func sendWaiting(now: @Sendable () -> Date = Date.init, log: (String, [String: Any]) -> Void) async
+    [0;36m|[0;0m                                                            `- [1;33mwarning: [1;39mconverting non-Sendable function value to '@Sendable () -> Date' may introduce data races[0;0m
+[0;36m138 |[0;0m     -> Report
+[0;36m139 |[0;0m   {
+
+/repo/native/ContextCore/Sources/ContextCore/Mirror/DailyPush.swift:374:78: [1;33mwarning: [1;39mconverting non-Sendable function value to '@Sendable () -> Date' may introduce data races[0;0m
+[0;36m372 |[0;0m 
+[0;36m373 |[0;0m   public func send(
+[0;36m374 |[0;0m     _ start: DailyPushState, today: String, now: @Sendable () -> Date = Date.init,
+    [0;36m|[0;0m                                                                              `- [1;33mwarning: [1;39mconverting non-Sendable function value to '@Sendable () -> Date' may introduce data races[0;0m
+[0;36m375 |[0;0m     log: (String, [String: Any]) -> Void
+[0;36m376 |[0;0m   ) async -> (state: DailyPushState, ended: Ended) {
+
+/repo/native/ContextCore/Sources/ContextCore/Places/LiveContextSend.swift:167:75: [1;33mwarning: [1;39mconverting non-Sendable function value to '@Sendable () -> Date' may introduce data races[0;0m
+[0;36m165 |[0;0m   }
+[0;36m166 |[0;0m 
+[0;36m167 |[0;0m   public func send(_ start: LiveContext, now: @Sendable () -> Date = Date.init, log: (String, [String: Any]) -> Void)
+    [0;36m|[0;0m                                                                           `- [1;33mwarning: [1;39mconverting non-Sendable function value to '@Sendable () -> Date' may introduce data races[0;0m
+[0;36m168 |[0;0m     async -> LiveContext
+[0;36m169 |[0;0m   {
+[124 / 142] ContextCore
+[125 / 142] ContextCore
+[128 / 143] touch-replay-product
+[135 / 150] touch-replay-product
+[137 / 151] touch-replay-product
+[139 / 151] board-ops-harness-product
+[141 / 151] touch-replay-product
+[141 / 151] board-ops-harness-product
+[160 / 170] ContextCoreTests-product
+[160 / 170]
+[163 / 172] touch-replay-product
+[164 / 175] ContextCoreTests-product
+/repo/native/ContextCore/Tests/ContextCoreTests/ArchiveTests.swift:590:9: [1;33mwarning: [1;39mvariable 'rig' was never mutated; consider changing to 'let' constant[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/variable-never-mutated\VariableNeverMutated]8;;\]
+[0;36m588 |[0;0m   @MainActor
+[0;36m589 |[0;0m   func testACancelKeepsCursors() async throws {
+[0;36m590 |[0;0m     var rig = try Rig()
+    [0;36m|[0;0m         `- [1;33mwarning: [1;39mvariable 'rig' was never mutated; consider changing to 'let' constant[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/variable-never-mutated\VariableNeverMutated]8;;\]
+[0;36m591 |[0;0m     var taken = 0
+[0;36m592 |[0;0m     let counting = ArchiveUploader(cursors: rig.cursors, cockpit: "https://cockpit.test", deviceId: "dev") { request in
+
+/repo/native/ContextCore/Tests/ContextCoreTests/ArchiveTests.swift:617:9: [1;33mwarning: [1;39mvariable 'rig' was never mutated; consider changing to 'let' constant[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/variable-never-mutated\VariableNeverMutated]8;;\]
+[0;36m615 |[0;0m   @MainActor
+[0;36m616 |[0;0m   func testAnUnreachableCockpitFailsTheTrailsFirstPageAndStopsTheRun() async throws {
+[0;36m617 |[0;0m     var rig = try Rig()
+    [0;36m|[0;0m         `- [1;33mwarning: [1;39mvariable 'rig' was never mutated; consider changing to 'let' constant[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/variable-never-mutated\VariableNeverMutated]8;;\]
+[0;36m618 |[0;0m     let locations = try LocationStore(db: rig.db)
+[0;36m619 |[0;0m     try locations.insert((0..<3).map { LocationPoint(latitude: 47, longitude: -122, timestamp: Double(1_000 + $0)) })
+
+/repo/native/ContextCore/Tests/ContextCoreTests/AudioFloorTests.swift:94:21: [1;33mwarning: [1;39mmutation of captured var 'changes' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+ [0;36m92 |[0;0m     let gate = AudioFloorGate()
+ [0;36m93 |[0;0m     var changes: [Bool] = []
+ [0;36m94 |[0;0m     gate.onChange { changes.append($0.contains(.call)) }
+    [0;36m|[0;0m                     `- [1;33mwarning: [1;39mmutation of captured var 'changes' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+ [0;36m95 |[0;0m     XCTAssertNil(gate.refusal(.timerStarts))
+ [0;36m96 |[0;0m     gate.set(.call, holding: true)
+
+[#SendableClosureCaptures]: <https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures>
+[#VariableNeverMutated]: <https://docs.swift.org/compiler/documentation/diagnostics/variable-never-mutated>
+[169 / 175] ContextCoreTests-product
+/repo/native/ContextCore/Tests/ContextCoreTests/CockpitBridgeTests.swift:189:12: [1;33mwarning: [1;39mresult of call to 'eval' is unused[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/no-usage\NoUsage]8;;\]
+[0;36m187 |[0;0m       let page = FakePage()
+[0;36m188 |[0;0m       page.run(AudioBridge.installScript())
+[0;36m189 |[0;0m       page.eval(
+    [0;36m|[0;0m            `- [1;33mwarning: [1;39mresult of call to 'eval' is unused[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/no-usage\NoUsage]8;;\]
+[0;36m190 |[0;0m         """
+[0;36m191 |[0;0m         var b = win.CockpitAudioBridge;
+
+/repo/native/ContextCore/Tests/ContextCoreTests/CockpitBridgeTests.swift:209:12: [1;33mwarning: [1;39mresult of call to 'eval' is unused[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/no-usage\NoUsage]8;;\]
+[0;36m207 |[0;0m       let page = FakePage(webkit: true, reactNative: true)
+[0;36m208 |[0;0m       page.run(AudioBridge.installScript())
+[0;36m209 |[0;0m       page.eval("win.CockpitAudioBridge.listDevices('x')")
+    [0;36m|[0;0m            `- [1;33mwarning: [1;39mresult of call to 'eval' is unused[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/no-usage\NoUsage]8;;\]
+[0;36m210 |[0;0m       XCTAssertEqual(page.sent.count, 1)
+[0;36m211 |[0;0m       XCTAssertTrue(page.sent[0].hasPrefix("rn:"))
+
+/repo/native/ContextCore/Tests/ContextCoreTests/CockpitBridgeTests.swift:217:12: [1;33mwarning: [1;39mresult of call to 'eval' is unused[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/no-usage\NoUsage]8;;\]
+[0;36m215 |[0;0m       let page = FakePage(webkit: false)
+[0;36m216 |[0;0m       page.run(AudioBridge.installScript())
+[0;36m217 |[0;0m       page.eval("win.CockpitAudioBridge.listDevices()")
+    [0;36m|[0;0m            `- [1;33mwarning: [1;39mresult of call to 'eval' is unused[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/no-usage\NoUsage]8;;\]
+[0;36m218 |[0;0m       XCTAssertNil(page.exception)
+[0;36m219 |[0;0m       XCTAssertEqual(page.sent, [])
+
+/repo/native/ContextCore/Tests/ContextCoreTests/CockpitBridgeTests.swift:225:12: [1;33mwarning: [1;39mresult of call to 'eval' is unused[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/no-usage\NoUsage]8;;\]
+[0;36m223 |[0;0m       let page = FakePage()
+[0;36m224 |[0;0m       page.run(AudioBridge.installScript())
+[0;36m225 |[0;0m       page.eval("var first = win.CockpitAudioBridge; first.last = { marker: true };")
+    [0;36m|[0;0m            `- [1;33mwarning: [1;39mresult of call to 'eval' is unused[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/no-usage\NoUsage]8;;\]
+[0;36m226 |[0;0m       page.run(AudioBridge.installScript())
+[0;36m227 |[0;0m       XCTAssertTrue(page.eval("win.CockpitAudioBridge === first && win.CockpitAudioBridge.last.marker").toBool())
+
+/repo/native/ContextCore/Tests/ContextCoreTests/CockpitBridgeTests.swift:270:12: [1;33mwarning: [1;39mresult of call to 'eval' is unused[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/no-usage\NoUsage]8;;\]
+[0;36m268 |[0;0m       XCTAssertNil(page.exception)
+[0;36m269 |[0;0m       XCTAssertEqual(page.eval("events[0].detail.type").toString(), "audio.ready")
+[0;36m270 |[0;0m       page.eval("delete win.dispatchEvent")
+    [0;36m|[0;0m            `- [1;33mwarning: [1;39mresult of call to 'eval' is unused[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/no-usage\NoUsage]8;;\]
+[0;36m271 |[0;0m       page.run(AudioBridge.emitScript(AudioBridge.readyPayload(available: true)))
+[0;36m272 |[0;0m       XCTAssertNil(page.exception)
+
+[#NoUsage]: <https://docs.swift.org/compiler/documentation/diagnostics/no-usage>
+[171 / 175] ContextCoreTests-product
+[173 / 175] ContextCoreTests-product
+Test Suite 'All tests' started at 2026-12-06 19:23:00.216.
+Test Suite 'WatchRelayKitTests.xctest' started at 2026-12-06 19:23:00.218.
+Test Suite 'WatchAskBookTests' started at 2026-12-06 19:23:00.218.
+Test Suite 'WatchAskBookTests' passed at 2026-12-06 19:23:00.222.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.003 (0.005) seconds
+Test Suite 'WatchDecisionCardTests' started at 2026-12-06 19:23:00.222.
+Test Suite 'WatchDecisionCardTests' passed at 2026-12-06 19:23:00.235.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.012 (0.013) seconds
+Test Suite 'WatchDecisionsTests' started at 2026-12-06 19:23:00.235.
+Test Suite 'WatchDecisionsTests' passed at 2026-12-06 19:23:00.241.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.005 (0.006) seconds
+Test Suite 'WatchGlanceFeedTests' started at 2026-12-06 19:23:00.241.
+Test Suite 'WatchGlanceFeedTests' passed at 2026-12-06 19:23:00.250.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.008 (0.009) seconds
+Test Suite 'WatchGlanceTests' started at 2026-12-06 19:23:00.250.
+Test Suite 'WatchGlanceTests' passed at 2026-12-06 19:23:00.260.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.009 (0.010) seconds
+Test Suite 'WatchMessagesTests' started at 2026-12-06 19:23:00.260.
+Test Suite 'WatchMessagesTests' passed at 2026-12-06 19:23:00.270.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.009 (0.010) seconds
+Test Suite 'WatchNewChatTests' started at 2026-12-06 19:23:00.270.
+Test Suite 'WatchNewChatTests' passed at 2026-12-06 19:23:00.273.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'WatchOutboxTests' started at 2026-12-06 19:23:00.273.
+Test Suite 'WatchOutboxTests' passed at 2026-12-06 19:23:00.277.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.002 (0.004) seconds
+Test Suite 'WatchRelayTests' started at 2026-12-06 19:23:00.277.
+Test Suite 'WatchRelayTests' passed at 2026-12-06 19:23:00.288.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.011 (0.012) seconds
+Test Suite 'WatchRouteTests' started at 2026-12-06 19:23:00.288.
+Test Suite 'WatchRouteTests' passed at 2026-12-06 19:23:00.292.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'WatchSeenTests' started at 2026-12-06 19:23:00.292.
+Test Suite 'WatchSeenTests' passed at 2026-12-06 19:23:00.342.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.048 (0.049) seconds
+Test Suite 'WatchSnoozeTests' started at 2026-12-06 19:23:00.342.
+Test Suite 'WatchSnoozeTests' passed at 2026-12-06 19:23:00.347.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'WatchTapGuardTests' started at 2026-12-06 19:23:00.347.
+Test Suite 'WatchTapGuardTests' passed at 2026-12-06 19:23:00.348.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'WatchRelayKitTests.xctest' passed at 2026-12-06 19:23:00.348.
+	 Executed 128 tests, with 0 failures (0 unexpected) in 0.117 (0.131) seconds
+Test Suite 'All tests' passed at 2026-12-06 19:23:00.348.
+	 Executed 128 tests, with 0 failures (0 unexpected) in 0.117 (0.132) seconds
+Test Suite 'All tests' started at 2026-12-06 19:23:00.740.
+Test Suite 'ContextCoreTests.xctest' started at 2026-12-06 19:23:00.740.
+Test Suite 'AccessoryLogTests' started at 2026-12-06 19:23:00.740.
+Test Suite 'AccessoryLogTests' passed at 2026-12-06 19:23:00.744.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'ActivityLogTests' started at 2026-12-06 19:23:00.744.
+Test Suite 'ActivityLogTests' passed at 2026-12-06 19:23:00.745.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'AppBuildTests' started at 2026-12-06 19:23:00.745.
+Test Suite 'AppBuildTests' passed at 2026-12-06 19:23:00.748.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+Test Suite 'AppLinkTests' started at 2026-12-06 19:23:00.748.
+Test Suite 'AppLinkTests' passed at 2026-12-06 19:23:00.753.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'ArchiveStatusTests' started at 2026-12-06 19:23:00.753.
+Test Suite 'ArchiveStatusTests' passed at 2026-12-06 19:23:00.755.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'ArchiveTests' started at 2026-12-06 19:23:00.755.
+Test Suite 'ArchiveTests' passed at 2026-12-06 19:23:00.780.
+	 Executed 32 tests, with 0 failures (0 unexpected) in 0.022 (0.024) seconds
+Test Suite 'AskPushTests' started at 2026-12-06 19:23:00.780.
+Test Suite 'AskPushTests' passed at 2026-12-06 19:23:00.784.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'AudioFloorTests' started at 2026-12-06 19:23:00.784.
+Test Suite 'AudioFloorTests' passed at 2026-12-06 19:23:00.789.
+	 Executed 27 tests, with 0 failures (0 unexpected) in 0.004 (0.006) seconds
+Test Suite 'AudioRoutingTests' started at 2026-12-06 19:23:00.789.
+Test Suite 'AudioRoutingTests' passed at 2026-12-06 19:23:00.791.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BlogLinksTests' started at 2026-12-06 19:23:00.791.
+Test Suite 'BlogLinksTests' passed at 2026-12-06 19:23:00.792.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BoardChatJumpTests' started at 2026-12-06 19:23:00.792.
+Test Suite 'BoardChatJumpTests' passed at 2026-12-06 19:23:00.793.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BoardDebugTimingTests' started at 2026-12-06 19:23:00.793.
+Test Suite 'BoardDebugTimingTests' passed at 2026-12-06 19:23:00.796.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'BoardHandOffSendTests' started at 2026-12-06 19:23:00.796.
+Test Suite 'BoardHandOffSendTests' passed at 2026-12-06 19:23:00.799.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+Test Suite 'BoardOpsTests' started at 2026-12-06 19:23:00.799.
+Test Suite 'BoardOpsTests' passed at 2026-12-06 19:23:00.933.
+	 Executed 55 tests, with 0 failures (0 unexpected) in 0.131 (0.134) seconds
+Test Suite 'BoardReviewDiskTests' started at 2026-12-06 19:23:00.933.
+Test Suite 'BoardReviewDiskTests' passed at 2026-12-06 19:23:00.942.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.009 (0.009) seconds
+Test Suite 'BoardTouchReplayTests' started at 2026-12-06 19:23:00.942.
+Test Suite 'BoardTouchReplayTests' passed at 2026-12-06 19:23:01.062.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.119 (0.120) seconds
+Test Suite 'BreathPlanTests' started at 2026-12-06 19:23:01.062.
+Test Suite 'BreathPlanTests' passed at 2026-12-06 19:23:01.066.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'BreathRunTests' started at 2026-12-06 19:23:01.066.
+Test Suite 'BreathRunTests' passed at 2026-12-06 19:23:01.071.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.004 (0.004) seconds
+Test Suite 'BreathSessionTests' started at 2026-12-06 19:23:01.071.
+Test Suite 'BreathSessionTests' passed at 2026-12-06 19:23:01.081.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.009 (0.010) seconds
+Test Suite 'BreathStyleTests' started at 2026-12-06 19:23:01.081.
+Test Suite 'BreathStyleTests' passed at 2026-12-06 19:23:01.082.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BreathToneTests' started at 2026-12-06 19:23:01.082.
+Test Suite 'BreathToneTests' passed at 2026-12-06 19:23:01.132.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.048 (0.050) seconds
+Test Suite 'BreatheActivityContentTests' started at 2026-12-06 19:23:01.132.
+Test Suite 'BreatheActivityContentTests' passed at 2026-12-06 19:23:01.133.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BridgeParseTests' started at 2026-12-06 19:23:01.133.
+Test Suite 'BridgeParseTests' passed at 2026-12-06 19:23:01.135.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'BridgePayloadTests' started at 2026-12-06 19:23:01.135.
+Test Suite 'BridgePayloadTests' passed at 2026-12-06 19:23:01.137.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'BridgeScriptTests' started at 2026-12-06 19:23:01.137.
+Test Suite 'BridgeScriptTests' passed at 2026-12-06 19:23:01.148.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.011 (0.012) seconds
+Test Suite 'CallCardLinkTests' started at 2026-12-06 19:23:01.148.
+Test Suite 'CallCardLinkTests' passed at 2026-12-06 19:23:01.149.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'CallDevicesTests' started at 2026-12-06 19:23:01.149.
+Test Suite 'CallDevicesTests' passed at 2026-12-06 19:23:01.150.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'CallEventLogTests' started at 2026-12-06 19:23:01.150.
+Test Suite 'CallEventLogTests' passed at 2026-12-06 19:23:01.150.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'CallHoldTests' started at 2026-12-06 19:23:01.150.
+Test Suite 'CallHoldTests' passed at 2026-12-06 19:23:01.151.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'CallLocationTests' started at 2026-12-06 19:23:01.151.
+Test Suite 'CallLocationTests' passed at 2026-12-06 19:23:01.153.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'CallLogArchiveTests' started at 2026-12-06 19:23:01.153.
+Test Suite 'CallLogArchiveTests' passed at 2026-12-06 19:23:01.161.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.007 (0.008) seconds
+Test Suite 'CallMetaTests' started at 2026-12-06 19:23:01.161.
+Test Suite 'CallMetaTests' passed at 2026-12-06 19:23:01.162.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'CallNetworkTests' started at 2026-12-06 19:23:01.162.
+Test Suite 'CallNetworkTests' passed at 2026-12-06 19:23:01.163.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'CallProtocolTests' started at 2026-12-06 19:23:01.163.
+Test Suite 'CallProtocolTests' passed at 2026-12-06 19:23:01.167.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'CallResumeTests' started at 2026-12-06 19:23:01.167.
+Test Suite 'CallResumeTests' passed at 2026-12-06 19:23:01.191.
+	 Executed 49 tests, with 0 failures (0 unexpected) in 0.021 (0.024) seconds
+Test Suite 'CallSTTTests' started at 2026-12-06 19:23:01.191.
+Test Suite 'CallSTTTests' passed at 2026-12-06 19:23:01.192.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'CallSessionConnectingTests' started at 2026-12-06 19:23:01.192.
+Test Suite 'CallSessionConnectingTests' passed at 2026-12-06 19:23:01.195.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'CallSessionControlsTests' started at 2026-12-06 19:23:01.195.
+Test Suite 'CallSessionControlsTests' passed at 2026-12-06 19:23:01.196.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'CallSessionCountersTests' started at 2026-12-06 19:23:01.196.
+Test Suite 'CallSessionCountersTests' passed at 2026-12-06 19:23:01.242.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.046 (0.046) seconds
+Test Suite 'CallSessionEndingTests' started at 2026-12-06 19:23:01.242.
+Test Suite 'CallSessionEndingTests' passed at 2026-12-06 19:23:01.245.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'CallSessionHandoffTests' started at 2026-12-06 19:23:01.245.
+Test Suite 'CallSessionHandoffTests' passed at 2026-12-06 19:23:01.251.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.005 (0.006) seconds
+Test Suite 'CallSessionHoldTests' started at 2026-12-06 19:23:01.251.
+Test Suite 'CallSessionHoldTests' passed at 2026-12-06 19:23:01.255.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'CallSessionLocationTests' started at 2026-12-06 19:23:01.255.
+Test Suite 'CallSessionLocationTests' passed at 2026-12-06 19:23:01.256.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'CallSessionMetaTests' started at 2026-12-06 19:23:01.256.
+Test Suite 'CallSessionMetaTests' passed at 2026-12-06 19:23:01.259.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'CallSessionMicTests' started at 2026-12-06 19:23:01.259.
+Test Suite 'CallSessionMicTests' passed at 2026-12-06 19:23:01.267.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.007 (0.008) seconds
+Test Suite 'CallSessionNoFirstFrameTests' started at 2026-12-06 19:23:01.267.
+Test Suite 'CallSessionNoFirstFrameTests' passed at 2026-12-06 19:23:01.268.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'CallSessionPlaybackAndCaptionTests' started at 2026-12-06 19:23:01.268.
+Test Suite 'CallSessionPlaybackAndCaptionTests' passed at 2026-12-06 19:23:01.275.
+	 Executed 26 tests, with 0 failures (0 unexpected) in 0.005 (0.007) seconds
+Test Suite 'CallSessionProblemLineTests' started at 2026-12-06 19:23:01.275.
+Test Suite 'CallSessionProblemLineTests' passed at 2026-12-06 19:23:01.287.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.011 (0.011) seconds
+Test Suite 'CallSessionThreadTests' started at 2026-12-06 19:23:01.287.
+Test Suite 'CallSessionThreadTests' passed at 2026-12-06 19:23:01.287.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'CallSessionVoiceTests' started at 2026-12-06 19:23:01.287.
+Test Suite 'CallSessionVoiceTests' passed at 2026-12-06 19:23:01.289.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'CallSessionZerosTests' started at 2026-12-06 19:23:01.289.
+Test Suite 'CallSessionZerosTests' passed at 2026-12-06 19:23:01.319.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.028 (0.030) seconds
+Test Suite 'CallSettingsTests' started at 2026-12-06 19:23:01.319.
+Test Suite 'CallSettingsTests' passed at 2026-12-06 19:23:01.320.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'CallSilentMixerTests' started at 2026-12-06 19:23:01.320.
+Test Suite 'CallSilentMixerTests' passed at 2026-12-06 19:23:01.321.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'CallTileBadgeTests' started at 2026-12-06 19:23:01.321.
+Test Suite 'CallTileBadgeTests' passed at 2026-12-06 19:23:01.322.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'CallTodayTests' started at 2026-12-06 19:23:01.322.
+Test Suite 'CallTodayTests' passed at 2026-12-06 19:23:01.323.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'CallVoiceTests' started at 2026-12-06 19:23:01.323.
+Test Suite 'CallVoiceTests' passed at 2026-12-06 19:23:01.324.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'CallWatchdogTests' started at 2026-12-06 19:23:01.324.
+Test Suite 'CallWatchdogTests' passed at 2026-12-06 19:23:01.325.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'CardDealSubsetTests' started at 2026-12-06 19:23:01.325.
+Test Suite 'CardDealSubsetTests' passed at 2026-12-06 19:23:01.348.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.023 (0.023) seconds
+Test Suite 'CardDealTests' started at 2026-12-06 19:23:01.348.
+Test Suite 'CardDealTests' passed at 2026-12-06 19:23:03.818.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 2.469 (2.470) seconds
+Test Suite 'ChatActionQueueTests' started at 2026-12-06 19:23:03.818.
+Test Suite 'ChatActionQueueTests' passed at 2026-12-06 19:23:03.844.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.023 (0.026) seconds
+Test Suite 'ChatArchiverTests' started at 2026-12-06 19:23:03.844.
+Test Suite 'ChatArchiverTests' passed at 2026-12-06 19:23:03.963.
+	 Executed 34 tests, with 0 failures (0 unexpected) in 0.115 (0.119) seconds
+Test Suite 'ChatAskSearchTests' started at 2026-12-06 19:23:03.963.
+Test Suite 'ChatAskSearchTests' passed at 2026-12-06 19:23:03.966.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'ChatBubbleLinksTests' started at 2026-12-06 19:23:03.966.
+Test Suite 'ChatBubbleLinksTests' passed at 2026-12-06 19:23:04.005.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.038 (0.040) seconds
+Test Suite 'ChatCockpitLinkTests' started at 2026-12-06 19:23:04.005.
+Test Suite 'ChatCockpitLinkTests' passed at 2026-12-06 19:23:04.014.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.008 (0.009) seconds
+Test Suite 'ChatCockpitTests' started at 2026-12-06 19:23:04.014.
+Test Suite 'ChatCockpitTests' passed at 2026-12-06 19:23:04.040.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.024 (0.026) seconds
+Test Suite 'ChatDecisionCapTests' started at 2026-12-06 19:23:04.040.
+Test Suite 'ChatDecisionCapTests' passed at 2026-12-06 19:23:04.041.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'ChatDecisionDraftsTests' started at 2026-12-06 19:23:04.041.
+Test Suite 'ChatDecisionDraftsTests' passed at 2026-12-06 19:23:04.045.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'ChatDecisionFoldsTests' started at 2026-12-06 19:23:04.046.
+Test Suite 'ChatDecisionFoldsTests' passed at 2026-12-06 19:23:04.046.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'ChatDecisionTapGuardTests' started at 2026-12-06 19:23:04.046.
+Test Suite 'ChatDecisionTapGuardTests' passed at 2026-12-06 19:23:04.047.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'ChatDecisionsTests' started at 2026-12-06 19:23:04.047.
+Test Suite 'ChatDecisionsTests' passed at 2026-12-06 19:23:04.078.
+	 Executed 33 tests, with 0 failures (0 unexpected) in 0.028 (0.031) seconds
+Test Suite 'ChatDraftFileTests' started at 2026-12-06 19:23:04.078.
+Test Suite 'ChatDraftFileTests' passed at 2026-12-06 19:23:04.092.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.014 (0.014) seconds
+Test Suite 'ChatDraftsTests' started at 2026-12-06 19:23:04.092.
+Test Suite 'ChatDraftsTests' passed at 2026-12-06 19:23:04.096.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'ChatEnterTests' started at 2026-12-06 19:23:04.096.
+Test Suite 'ChatEnterTests' passed at 2026-12-06 19:23:04.101.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'ChatFileTests' started at 2026-12-06 19:23:04.101.
+Test Suite 'ChatFileTests' passed at 2026-12-06 19:23:04.273.
+	 Executed 27 tests, with 0 failures (0 unexpected) in 0.169 (0.172) seconds
+Test Suite 'ChatImageCloseTests' started at 2026-12-06 19:23:04.273.
+Test Suite 'ChatImageCloseTests' passed at 2026-12-06 19:23:04.273.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'ChatImageZoomTests' started at 2026-12-06 19:23:04.273.
+Test Suite 'ChatImageZoomTests' passed at 2026-12-06 19:23:04.275.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'ChatLinksTests' started at 2026-12-06 19:23:04.275.
+Test Suite 'ChatLinksTests' passed at 2026-12-06 19:23:04.325.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 0.048 (0.050) seconds
+Test Suite 'ChatListCacheTests' started at 2026-12-06 19:23:04.325.
+Test Suite 'ChatListCacheTests' passed at 2026-12-06 19:23:04.333.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.007 (0.008) seconds
+Test Suite 'ChatListTimeTests' started at 2026-12-06 19:23:04.333.
+Test Suite 'ChatListTimeTests' passed at 2026-12-06 19:23:04.335.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'ChatLooksDoneDeclinedTests' started at 2026-12-06 19:23:04.336.
+Test Suite 'ChatLooksDoneDeclinedTests' passed at 2026-12-06 19:23:04.337.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'ChatMoveTests' started at 2026-12-06 19:23:04.337.
+Test Suite 'ChatMoveTests' passed at 2026-12-06 19:23:04.343.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 0.004 (0.006) seconds
+Test Suite 'ChatNewChatVoiceTests' started at 2026-12-06 19:23:04.343.
+Test Suite 'ChatNewChatVoiceTests' passed at 2026-12-06 19:23:04.344.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'ChatNewThreadScreenTests' started at 2026-12-06 19:23:04.344.
+Test Suite 'ChatNewThreadScreenTests' passed at 2026-12-06 19:23:04.347.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'ChatNewThreadTests' started at 2026-12-06 19:23:04.347.
+Test Suite 'ChatNewThreadTests' passed at 2026-12-06 19:23:04.349.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'ChatNotifyQuietTests' started at 2026-12-06 19:23:04.349.
+Test Suite 'ChatNotifyQuietTests' passed at 2026-12-06 19:23:04.359.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.010 (0.011) seconds
+Test Suite 'ChatOutboxLookTests' started at 2026-12-06 19:23:04.360.
+Test Suite 'ChatOutboxLookTests' passed at 2026-12-06 19:23:04.364.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'ChatPRStatesTests' started at 2026-12-06 19:23:04.364.
+Test Suite 'ChatPRStatesTests' passed at 2026-12-06 19:23:04.390.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.025 (0.026) seconds
+Test Suite 'ChatReactionTests' started at 2026-12-06 19:23:04.390.
+Test Suite 'ChatReactionTests' passed at 2026-12-06 19:23:04.395.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'ChatReadClockTests' started at 2026-12-06 19:23:04.395.
+Test Suite 'ChatReadClockTests' passed at 2026-12-06 19:23:04.399.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'ChatReadOrderTests' started at 2026-12-06 19:23:04.399.
+Test Suite 'ChatReadOrderTests' passed at 2026-12-06 19:23:04.400.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'ChatReviewBatchTests' started at 2026-12-06 19:23:04.400.
+Test Suite 'ChatReviewBatchTests' passed at 2026-12-06 19:23:04.419.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.018 (0.019) seconds
+Test Suite 'ChatSiteNamesTests' started at 2026-12-06 19:23:04.420.
+Test Suite 'ChatSiteNamesTests' passed at 2026-12-06 19:23:04.437.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.016 (0.017) seconds
+Test Suite 'ChatSpeakerTests' started at 2026-12-06 19:23:04.437.
+Test Suite 'ChatSpeakerTests' passed at 2026-12-06 19:23:04.440.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.002 (0.004) seconds
+Test Suite 'ChatTablesTests' started at 2026-12-06 19:23:04.440.
+Test Suite 'ChatTablesTests' passed at 2026-12-06 19:23:04.444.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'ChatTests' started at 2026-12-06 19:23:04.444.
+Test Suite 'ChatTests' passed at 2026-12-06 19:23:04.632.
+	 Executed 46 tests, with 0 failures (0 unexpected) in 0.182 (0.187) seconds
+Test Suite 'ChatTextSizeTests' started at 2026-12-06 19:23:04.632.
+Test Suite 'ChatTextSizeTests' passed at 2026-12-06 19:23:04.632.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'ChatThreadBoardTests' started at 2026-12-06 19:23:04.632.
+Test Suite 'ChatThreadBoardTests' passed at 2026-12-06 19:23:04.675.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.043 (0.043) seconds
+Test Suite 'ChatThreadChipTests' started at 2026-12-06 19:23:04.675.
+Test Suite 'ChatThreadChipTests' passed at 2026-12-06 19:23:04.683.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.006 (0.007) seconds
+Test Suite 'ChatThreadHeaderChipsTests' started at 2026-12-06 19:23:04.683.
+Test Suite 'ChatThreadHeaderChipsTests' passed at 2026-12-06 19:23:04.686.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'ChatThreadLoadingTests' started at 2026-12-06 19:23:04.686.
+Test Suite 'ChatThreadLoadingTests' passed at 2026-12-06 19:23:04.687.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'ChatThreadPiecesTests' started at 2026-12-06 19:23:04.687.
+Test Suite 'ChatThreadPiecesTests' passed at 2026-12-06 19:23:04.690.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'ChatThreadPollTests' started at 2026-12-06 19:23:04.690.
+Test Suite 'ChatThreadPollTests' passed at 2026-12-06 19:23:04.695.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.003 (0.005) seconds
+Test Suite 'ChatThreadSearchTests' started at 2026-12-06 19:23:04.695.
+Test Suite 'ChatThreadSearchTests' passed at 2026-12-06 19:23:04.696.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'ChatVoiceAwakeTests' started at 2026-12-06 19:23:04.696.
+Test Suite 'ChatVoiceAwakeTests' passed at 2026-12-06 19:23:04.696.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'ChatVoiceClockTests' started at 2026-12-06 19:23:04.696.
+Test Suite 'ChatVoiceClockTests' passed at 2026-12-06 19:23:04.697.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'ChatVoiceTests' started at 2026-12-06 19:23:04.697.
+Test Suite 'ChatVoiceTests' passed at 2026-12-06 19:23:04.698.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'ChatVoiceWordsTests' started at 2026-12-06 19:23:04.698.
+Test Suite 'ChatVoiceWordsTests' passed at 2026-12-06 19:23:04.698.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'CheckFortnightTests' started at 2026-12-06 19:23:04.698.
+Test Suite 'CheckFortnightTests' passed at 2026-12-06 19:23:04.725.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.026 (0.027) seconds
+Test Suite 'CockpitBoardEditTests' started at 2026-12-06 19:23:04.725.
+Test Suite 'CockpitBoardEditTests' passed at 2026-12-06 19:23:04.731.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.005 (0.006) seconds
+Test Suite 'CockpitBoardMeaningTests' started at 2026-12-06 19:23:04.731.
+Test Suite 'CockpitBoardMeaningTests' passed at 2026-12-06 19:23:04.737.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.005 (0.005) seconds
+Test Suite 'CockpitBoardMirrorTests' started at 2026-12-06 19:23:04.737.
+Test Suite 'CockpitBoardMirrorTests' passed at 2026-12-06 19:23:06.428.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 1.690 (1.692) seconds
+Test Suite 'CockpitBoardStoreTests' started at 2026-12-06 19:23:06.428.
+Test Suite 'CockpitBoardStoreTests' passed at 2026-12-06 19:23:09.791.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 3.361 (3.363) seconds
+Test Suite 'CockpitDownTests' started at 2026-12-06 19:23:09.791.
+Test Suite 'CockpitDownTests' passed at 2026-12-06 19:23:09.795.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'CockpitFetchTests' started at 2026-12-06 19:23:09.795.
+Test Suite 'CockpitFetchTests' passed at 2026-12-06 19:23:10.151.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.338 (0.356) seconds
+Test Suite 'CockpitOutageTests' started at 2026-12-06 19:23:10.151.
+Test Suite 'CockpitOutageTests' passed at 2026-12-06 19:23:10.154.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'CockpitPageStateTests' started at 2026-12-06 19:23:10.154.
+Test Suite 'CockpitPageStateTests' passed at 2026-12-06 19:23:10.156.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'CockpitPageTests' started at 2026-12-06 19:23:10.156.
+Test Suite 'CockpitPageTests' passed at 2026-12-06 19:23:10.157.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'CockpitUsageTests' started at 2026-12-06 19:23:10.157.
+Test Suite 'CockpitUsageTests' passed at 2026-12-06 19:23:10.161.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.004 (0.004) seconds
+Test Suite 'ContextExportTests' started at 2026-12-06 19:23:10.161.
+Test Suite 'ContextExportTests' passed at 2026-12-06 19:23:10.164.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+Test Suite 'CountVoiceTests' started at 2026-12-06 19:23:10.164.
+Test Suite 'CountVoiceTests' passed at 2026-12-06 19:23:10.165.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'CounterWeekTests' started at 2026-12-06 19:23:10.165.
+Test Suite 'CounterWeekTests' passed at 2026-12-06 19:23:10.205.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.039 (0.040) seconds
+Test Suite 'CustomPresetTests' started at 2026-12-06 19:23:10.205.
+Test Suite 'CustomPresetTests' passed at 2026-12-06 19:23:10.207.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'DailyPushTests' started at 2026-12-06 19:23:10.207.
+Test Suite 'DailyPushTests' passed at 2026-12-06 19:23:10.373.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.164 (0.166) seconds
+Test Suite 'DailyStripFortnightWorkoutsTests' started at 2026-12-06 19:23:10.373.
+Test Suite 'DailyStripFortnightWorkoutsTests' passed at 2026-12-06 19:23:10.374.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'DailyStripTests' started at 2026-12-06 19:23:10.374.
+Test Suite 'DailyStripTests' passed at 2026-12-06 19:23:10.379.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'DeriveTimerStateTests' started at 2026-12-06 19:23:10.380.
+Test Suite 'DeriveTimerStateTests' passed at 2026-12-06 19:23:10.381.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'DeviceTurnTests' started at 2026-12-06 19:23:10.381.
+Test Suite 'DeviceTurnTests' passed at 2026-12-06 19:23:10.382.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'DrillPairingHintTests' started at 2026-12-06 19:23:10.382.
+Test Suite 'DrillPairingHintTests' passed at 2026-12-06 19:23:10.383.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'DuckWindowTests' started at 2026-12-06 19:23:10.383.
+Test Suite 'DuckWindowTests' passed at 2026-12-06 19:23:10.384.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'ErrorDetailTests' started at 2026-12-06 19:23:10.384.
+Test Suite 'ErrorDetailTests' passed at 2026-12-06 19:23:10.384.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'EulogyRolesTests' started at 2026-12-06 19:23:10.384.
+Test Suite 'EulogyRolesTests' passed at 2026-12-06 19:23:10.390.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.005 (0.005) seconds
+Test Suite 'FoundationLiteTests' started at 2026-12-06 19:23:10.390.
+Test Suite 'FoundationLiteTests' passed at 2026-12-06 19:23:10.461.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.070 (0.071) seconds
+Test Suite 'GeoTests' started at 2026-12-06 19:23:10.461.
+Test Suite 'GeoTests' passed at 2026-12-06 19:23:10.462.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'GymDayMarksTests' started at 2026-12-06 19:23:10.462.
+Test Suite 'GymDayMarksTests' passed at 2026-12-06 19:23:10.465.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+Test Suite 'GymTimerActivityContentTests' started at 2026-12-06 19:23:10.465.
+Test Suite 'GymTimerActivityContentTests' passed at 2026-12-06 19:23:10.466.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'HealthCacheTests' started at 2026-12-06 19:23:10.466.
+Test Suite 'HealthCacheTests' passed at 2026-12-06 19:23:10.473.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.006 (0.006) seconds
+Test Suite 'HealthFixtureTests' started at 2026-12-06 19:23:10.473.
+Test Suite 'HealthFixtureTests' passed at 2026-12-06 19:23:10.715.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.242 (0.243) seconds
+Test Suite 'HealthMathTests' started at 2026-12-06 19:23:10.715.
+Test Suite 'HealthMathTests' passed at 2026-12-06 19:23:10.718.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'HealthSeriesTests' started at 2026-12-06 19:23:10.718.
+Test Suite 'HealthSeriesTests' passed at 2026-12-06 19:23:10.810.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.091 (0.092) seconds
+Test Suite 'HeartRateWakeTests' started at 2026-12-06 19:23:10.810.
+Test Suite 'HeartRateWakeTests' passed at 2026-12-06 19:23:10.812.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'HoldChoicesTests' started at 2026-12-06 19:23:10.812.
+Test Suite 'HoldChoicesTests' passed at 2026-12-06 19:23:10.814.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'HomeLayoutTests' started at 2026-12-06 19:23:10.814.
+Test Suite 'HomeLayoutTests' passed at 2026-12-06 19:23:10.816.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'HomeStackTests' started at 2026-12-06 19:23:10.816.
+Test Suite 'HomeStackTests' passed at 2026-12-06 19:23:10.976.
+	 Executed 44 tests, with 0 failures (0 unexpected) in 0.153 (0.160) seconds
+Test Suite 'InboxDraftTests' started at 2026-12-06 19:23:10.976.
+Test Suite 'InboxDraftTests' passed at 2026-12-06 19:23:10.992.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.014 (0.016) seconds
+Test Suite 'InboxOutboxTests' started at 2026-12-06 19:23:10.992.
+Test Suite 'InboxOutboxTests' passed at 2026-12-06 19:23:11.223.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 0.227 (0.232) seconds
+Test Suite 'InboxSendPolicyTests' started at 2026-12-06 19:23:11.223.
+Test Suite 'InboxSendPolicyTests' passed at 2026-12-06 19:23:11.230.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.005 (0.006) seconds
+Test Suite 'InboxTests' started at 2026-12-06 19:23:11.230.
+Test Suite 'InboxTests' passed at 2026-12-06 19:23:12.499.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 1.267 (1.269) seconds
+Test Suite 'InboxUploadKeyTests' started at 2026-12-06 19:23:12.499.
+Test Suite 'InboxUploadKeyTests' passed at 2026-12-06 19:23:12.562.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.062 (0.063) seconds
+Test Suite 'InboxUploadLiveTests' started at 2026-12-06 19:23:12.562.
+Test Suite 'InboxUploadLiveTests' passed at 2026-12-06 19:23:13.050.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.487 (0.487) seconds
+Test Suite 'InkLatencyTests' started at 2026-12-06 19:23:13.050.
+Test Suite 'InkLatencyTests' passed at 2026-12-06 19:23:13.055.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.003 (0.005) seconds
+Test Suite 'InkStrokeLagTests' started at 2026-12-06 19:23:13.055.
+Test Suite 'InkStrokeLagTests' passed at 2026-12-06 19:23:13.062.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.007 (0.008) seconds
+Test Suite 'JSTimeTests' started at 2026-12-06 19:23:13.062.
+Test Suite 'JSTimeTests' passed at 2026-12-06 19:23:13.063.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'JSValueTests' started at 2026-12-06 19:23:13.063.
+Test Suite 'JSValueTests' passed at 2026-12-06 19:23:13.064.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'KnownPlacesTests' started at 2026-12-06 19:23:13.064.
+Test Suite 'KnownPlacesTests' passed at 2026-12-06 19:23:13.065.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'LarryWidgetSnapshotTests' started at 2026-12-06 19:23:13.065.
+Test Suite 'LarryWidgetSnapshotTests' passed at 2026-12-06 19:23:13.079.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.013 (0.014) seconds
+Test Suite 'LaunchHooksTests' started at 2026-12-06 19:23:13.079.
+Test Suite 'LaunchHooksTests' passed at 2026-12-06 19:23:13.090.
+	 Executed 27 tests, with 0 failures (0 unexpected) in 0.008 (0.011) seconds
+Test Suite 'LiveActivityCallTests' started at 2026-12-06 19:23:13.090.
+Test Suite 'LiveActivityCallTests' passed at 2026-12-06 19:23:13.117.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.026 (0.027) seconds
+Test Suite 'LiveContextDetectorTests' started at 2026-12-06 19:23:13.117.
+Test Suite 'LiveContextDetectorTests' passed at 2026-12-06 19:23:13.232.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.114 (0.115) seconds
+Test Suite 'LiveContextSendTests' started at 2026-12-06 19:23:13.232.
+Test Suite 'LiveContextSendTests' passed at 2026-12-06 19:23:13.334.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.081 (0.102) seconds
+Test Suite 'LiveContextStatusTests' started at 2026-12-06 19:23:13.334.
+Test Suite 'LiveContextStatusTests' passed at 2026-12-06 19:23:13.336.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'LiveHeartRateLinkTests' started at 2026-12-06 19:23:13.336.
+Test Suite 'LiveHeartRateLinkTests' passed at 2026-12-06 19:23:13.339.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'LocationStoreTests' started at 2026-12-06 19:23:13.339.
+Test Suite 'LocationStoreTests' passed at 2026-12-06 19:23:13.424.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.084 (0.085) seconds
+Test Suite 'MacGoMenuTests' started at 2026-12-06 19:23:13.424.
+Test Suite 'MacGoMenuTests' passed at 2026-12-06 19:23:13.425.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'MainStallMeterTests' started at 2026-12-06 19:23:13.425.
+Test Suite 'MainStallMeterTests' passed at 2026-12-06 19:23:13.428.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'MicSoundTests' started at 2026-12-06 19:23:13.428.
+Test Suite 'MicSoundTests' passed at 2026-12-06 19:23:13.648.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 0.217 (0.220) seconds
+Test Suite 'MicStartupDeadlineTests' started at 2026-12-06 19:23:13.648.
+Test Suite 'MicStartupDeadlineTests' passed at 2026-12-06 19:23:13.721.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.072 (0.073) seconds
+Test Suite 'MicTapFormatTests' started at 2026-12-06 19:23:13.721.
+Test Suite 'MicTapFormatTests' passed at 2026-12-06 19:23:13.721.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'MirrorFixtureTests' started at 2026-12-06 19:23:13.721.
+/repo/native/ContextCore/Tests/ContextCoreTests/MirrorFixtureTests.swift:58: -[ContextCoreTests.MirrorFixtureTests testSimulatorExportsMatchTheFixturePathOverTheirOwnFixture] : Test skipped - MIRROR_COMPARE_DIR names a simulator run's exports; sim-smoke.sh sets it
+Test Case '-[ContextCoreTests.MirrorFixtureTests testSimulatorExportsMatchTheFixturePathOverTheirOwnFixture]' skipped (0.019 seconds).
+Test Suite 'MirrorFixtureTests' passed at 2026-12-06 19:23:14.267.
+	 Executed 4 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.545 (0.546) seconds
+Test Suite 'MirrorLockedTests' started at 2026-12-06 19:23:14.267.
+/repo/native/ContextCore/Tests/ContextCoreTests/MirrorLockedTests.swift:36: error: -[ContextCoreTests.MirrorLockedTests testMixedErrorsReportOnlyTheOthers] : XCTAssertEqual failed: ("11") is not equal to ("99")
+Test Case '-[ContextCoreTests.MirrorLockedTests testMixedErrorsReportOnlyTheOthers]' failed (5.899 seconds).
+Test Suite 'MirrorLockedTests' failed at 2026-12-06 19:23:20.173.
+	 Executed 5 tests, with 1 failure (0 unexpected) in 5.903 (5.905) seconds
+Test Suite 'MirrorTextTests' started at 2026-12-06 19:23:20.173.
+Test Suite 'MirrorTextTests' passed at 2026-12-06 19:23:20.174.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'PCM16StreamTests' started at 2026-12-06 19:23:20.174.
+Test Suite 'PCM16StreamTests' passed at 2026-12-06 19:23:20.176.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'PCMTests' started at 2026-12-06 19:23:20.176.
+Test Suite 'PCMTests' passed at 2026-12-06 19:23:20.184.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.007 (0.008) seconds
+Test Suite 'PenLatencyTests' started at 2026-12-06 19:23:20.184.
+Test Suite 'PenLatencyTests' passed at 2026-12-06 19:23:20.185.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'PhaseEndsAtTests' started at 2026-12-06 19:23:20.185.
+Test Suite 'PhaseEndsAtTests' passed at 2026-12-06 19:23:20.186.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'PlaceIconsTests' started at 2026-12-06 19:23:20.186.
+Test Suite 'PlaceIconsTests' passed at 2026-12-06 19:23:20.298.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.111 (0.112) seconds
+Test Suite 'PlaceStyleTests' started at 2026-12-06 19:23:20.298.
+Test Suite 'PlaceStyleTests' passed at 2026-12-06 19:23:20.298.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'PlacesDailyTests' started at 2026-12-06 19:23:20.298.
+Test Suite 'PlacesDailyTests' passed at 2026-12-06 19:23:20.309.
+	 Executed 19 tests, with 0 failures (0 unexpected) in 0.008 (0.010) seconds
+Test Suite 'PlacesFixtureTests' started at 2026-12-06 19:23:20.309.
+Test Suite 'PlacesFixtureTests' passed at 2026-12-06 19:23:23.138.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 2.826 (2.829) seconds
+Test Suite 'PlacesScreenTests' started at 2026-12-06 19:23:23.138.
+Test Suite 'PlacesScreenTests' passed at 2026-12-06 19:23:26.536.
+	 Executed 27 tests, with 0 failures (0 unexpected) in 3.393 (3.398) seconds
+Test Suite 'PlacesSummaryTextTests' started at 2026-12-06 19:23:26.536.
+Test Suite 'PlacesSummaryTextTests' passed at 2026-12-06 19:23:26.545.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.003 (0.009) seconds
+Test Suite 'PlaybackLimiterTests' started at 2026-12-06 19:23:26.545.
+Test Suite 'PlaybackLimiterTests' passed at 2026-12-06 19:23:26.651.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.103 (0.106) seconds
+Test Suite 'PlaybackTailTests' started at 2026-12-06 19:23:26.651.
+Test Suite 'PlaybackTailTests' passed at 2026-12-06 19:23:26.653.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'PlaybackWindowTests' started at 2026-12-06 19:23:26.653.
+Test Suite 'PlaybackWindowTests' passed at 2026-12-06 19:23:26.653.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'SQLiteConnectionTests' started at 2026-12-06 19:23:26.653.
+Test Suite 'SQLiteConnectionTests' passed at 2026-12-06 19:23:27.436.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.782 (0.783) seconds
+Test Suite 'SQLiteStoreTests' started at 2026-12-06 19:23:27.436.
+Test Suite 'SQLiteStoreTests' passed at 2026-12-06 19:23:27.439.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'ScreenOwnerTests' started at 2026-12-06 19:23:27.439.
+Test Suite 'ScreenOwnerTests' passed at 2026-12-06 19:23:27.439.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'SessionLogLineTests' started at 2026-12-06 19:23:27.439.
+Test Suite 'SessionLogLineTests' passed at 2026-12-06 19:23:27.441.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'SevenSegmentTests' started at 2026-12-06 19:23:27.441.
+Test Suite 'SevenSegmentTests' passed at 2026-12-06 19:23:27.442.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'ShareCardStateTests' started at 2026-12-06 19:23:27.442.
+Test Suite 'ShareCardStateTests' passed at 2026-12-06 19:23:27.443.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'ShareLinkTests' started at 2026-12-06 19:23:27.443.
+Test Suite 'ShareLinkTests' passed at 2026-12-06 19:23:27.538.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.093 (0.095) seconds
+Test Suite 'ShareReportsTests' started at 2026-12-06 19:23:27.538.
+Test Suite 'ShareReportsTests' passed at 2026-12-06 19:23:27.539.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'ShareSameLinkTests' started at 2026-12-06 19:23:27.539.
+Test Suite 'ShareSameLinkTests' passed at 2026-12-06 19:23:27.577.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 0.035 (0.038) seconds
+Test Suite 'ShareThreadsTests' started at 2026-12-06 19:23:27.577.
+Test Suite 'ShareThreadsTests' passed at 2026-12-06 19:23:27.622.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.042 (0.044) seconds
+Test Suite 'SleepTests' started at 2026-12-06 19:23:27.622.
+Test Suite 'SleepTests' passed at 2026-12-06 19:23:27.628.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.005 (0.007) seconds
+Test Suite 'SocketCloseDrainTests' started at 2026-12-06 19:23:27.628.
+Test Suite 'SocketCloseDrainTests' passed at 2026-12-06 19:23:27.629.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'SongPlaybackTests' started at 2026-12-06 19:23:27.629.
+Test Suite 'SongPlaybackTests' passed at 2026-12-06 19:23:27.636.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 0.005 (0.006) seconds
+Test Suite 'StatsTests' started at 2026-12-06 19:23:27.636.
+Test Suite 'StatsTests' passed at 2026-12-06 19:23:27.636.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'StayClusteringTests' started at 2026-12-06 19:23:27.636.
+Test Suite 'StayClusteringTests' passed at 2026-12-06 19:23:27.641.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.003 (0.005) seconds
+Test Suite 'StepLapsTests' started at 2026-12-06 19:23:27.641.
+Test Suite 'StepLapsTests' passed at 2026-12-06 19:23:27.644.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'StopwatchTests' started at 2026-12-06 19:23:27.644.
+Test Suite 'StopwatchTests' passed at 2026-12-06 19:23:27.645.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'StripFirstSyncWaitTests' started at 2026-12-06 19:23:27.645.
+Test Suite 'StripFirstSyncWaitTests' passed at 2026-12-06 19:23:27.646.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'StripSendForSilentTests' started at 2026-12-06 19:23:27.646.
+Test Suite 'StripSendForSilentTests' passed at 2026-12-06 19:23:27.649.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'StripSyncArrivalTests' started at 2026-12-06 19:23:27.649.
+Test Suite 'StripSyncArrivalTests' passed at 2026-12-06 19:23:27.657.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.007 (0.007) seconds
+Test Suite 'StripSyncTests' started at 2026-12-06 19:23:27.657.
+Test Suite 'StripSyncTests' passed at 2026-12-06 19:23:27.709.
+	 Executed 22 tests, with 0 failures (0 unexpected) in 0.051 (0.053) seconds
+Test Suite 'StripSyncWriteFailureTests' started at 2026-12-06 19:23:27.709.
+Test Suite 'StripSyncWriteFailureTests' passed at 2026-12-06 19:23:27.713.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+Test Suite 'SummaryTextTests' started at 2026-12-06 19:23:27.713.
+Test Suite 'SummaryTextTests' passed at 2026-12-06 19:23:27.718.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.003 (0.005) seconds
+Test Suite 'TimerAndBreathingTests' started at 2026-12-06 19:23:27.718.
+Test Suite 'TimerAndBreathingTests' passed at 2026-12-06 19:23:27.720.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'TimerDialsTests' started at 2026-12-06 19:23:27.720.
+Test Suite 'TimerDialsTests' passed at 2026-12-06 19:23:27.723.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'TimerEngineTests' started at 2026-12-06 19:23:27.723.
+Test Suite 'TimerEngineTests' passed at 2026-12-06 19:23:27.728.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'TimerSessionTests' started at 2026-12-06 19:23:27.728.
+Test Suite 'TimerSessionTests' passed at 2026-12-06 19:23:27.739.
+	 Executed 19 tests, with 0 failures (0 unexpected) in 0.009 (0.010) seconds
+Test Suite 'TodayGlanceTests' started at 2026-12-06 19:23:27.739.
+Test Suite 'TodayGlanceTests' passed at 2026-12-06 19:23:27.745.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.005 (0.006) seconds
+Test Suite 'TodaysRouteTests' started at 2026-12-06 19:23:27.745.
+Test Suite 'TodaysRouteTests' passed at 2026-12-06 19:23:27.747.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'TraceSettingTests' started at 2026-12-06 19:23:27.747.
+Test Suite 'TraceSettingTests' passed at 2026-12-06 19:23:27.750.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'UnnamedPlacesTests' started at 2026-12-06 19:23:27.750.
+Test Suite 'UnnamedPlacesTests' passed at 2026-12-06 19:23:27.914.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.163 (0.164) seconds
+Test Suite 'UsageSnapshotTests' started at 2026-12-06 19:23:27.914.
+Test Suite 'UsageSnapshotTests' passed at 2026-12-06 19:23:27.918.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'WebInkBoardTests' started at 2026-12-06 19:23:27.918.
+Test Suite 'WebInkBoardTests' passed at 2026-12-06 19:23:27.920.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'WeeklyTests' started at 2026-12-06 19:23:27.920.
+Test Suite 'WeeklyTests' passed at 2026-12-06 19:23:27.922.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'WhiteboardLogArchiveTests' started at 2026-12-06 19:23:27.922.
+Test Suite 'WhiteboardLogArchiveTests' passed at 2026-12-06 19:23:27.927.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.005 (0.005) seconds
+Test Suite 'WhiteboardMarksTests' started at 2026-12-06 19:23:27.927.
+Test Suite 'WhiteboardMarksTests' passed at 2026-12-06 19:23:28.064.
+	 Executed 30 tests, with 0 failures (0 unexpected) in 0.132 (0.138) seconds
+Test Suite 'WhiteboardRequestsTests' started at 2026-12-06 19:23:28.065.
+Test Suite 'WhiteboardRequestsTests' passed at 2026-12-06 19:23:28.073.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.007 (0.008) seconds
+Test Suite 'WhiteboardStrokesTests' started at 2026-12-06 19:23:28.073.
+Test Suite 'WhiteboardStrokesTests' passed at 2026-12-06 19:23:28.178.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.104 (0.106) seconds
+Test Suite 'WindowLedgerTests' started at 2026-12-06 19:23:28.179.
+Test Suite 'WindowLedgerTests' passed at 2026-12-06 19:23:28.183.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 0.003 (0.005) seconds
+Test Suite 'WindowOfferTests' started at 2026-12-06 19:23:28.183.
+Test Suite 'WindowOfferTests' passed at 2026-12-06 19:23:28.184.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'WindowTitleTests' started at 2026-12-06 19:23:28.184.
+Test Suite 'WindowTitleTests' passed at 2026-12-06 19:23:28.188.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'WorkoutSupermixTests' started at 2026-12-06 19:23:28.188.
+Test Suite 'WorkoutSupermixTests' passed at 2026-12-06 19:23:28.190.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'ContextCoreTests.xctest' failed at 2026-12-06 19:23:28.190.
+	 Executed 2081 tests, with 1 test skipped and 1 failure (0 unexpected) in 27.184 (27.449) seconds
+Test Suite 'All tests' failed at 2026-12-06 19:23:28.190.
+	 Executed 2081 tests, with 1 test skipped and 1 failure (0 unexpected) in 27.184 (27.450) seconds
+mirror prepare, 1000 strokes: first send 812 ms, one-stroke save 587 ms, copy encode 154 ms (1035 KB)
+Test Suite 'All tests' started at 2026-12-06 19:23:28.515.
+Test Suite 'BoardWasmTests.xctest' started at 2026-12-06 19:23:28.518.
+Test Suite 'StoreClashGoldenTests' started at 2026-12-06 19:23:28.518.
+Test Suite 'StoreClashGoldenTests' passed at 2026-12-06 19:23:28.539.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.020 (0.021) seconds
+Test Suite 'WebApplierTests' started at 2026-12-06 19:23:28.539.
+Test Suite 'WebApplierTests' passed at 2026-12-06 19:23:28.855.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.314 (0.315) seconds
+Test Suite 'WebByHandTests' started at 2026-12-06 19:23:28.855.
+Test Suite 'WebByHandTests' passed at 2026-12-06 19:23:29.648.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.793 (0.794) seconds
+Test Suite 'WebCandidatesTests' started at 2026-12-06 19:23:29.648.
+Test Suite 'WebCandidatesTests' passed at 2026-12-06 19:23:30.667.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 1.018 (1.019) seconds
+Test Suite 'WebFoldEraseTests' started at 2026-12-06 19:23:30.667.
+Test Suite 'WebFoldEraseTests' passed at 2026-12-06 19:23:31.904.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.237 (1.237) seconds
+Test Suite 'WebHoldMenuTests' started at 2026-12-06 19:23:31.904.
+Test Suite 'WebHoldMenuTests' passed at 2026-12-06 19:23:31.906.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'WebKeepingTests' started at 2026-12-06 19:23:31.906.
+Test Suite 'WebKeepingTests' passed at 2026-12-06 19:23:34.619.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 2.712 (2.713) seconds
+Test Suite 'WebMarksTests' started at 2026-12-06 19:23:34.619.
+Test Suite 'WebMarksTests' passed at 2026-12-06 19:23:37.049.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 2.429 (2.430) seconds
+Test Suite 'WebMineGroupsTests' started at 2026-12-06 19:23:37.049.
+Test Suite 'WebMineGroupsTests' passed at 2026-12-06 19:23:37.050.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'WebOpeningTests' started at 2026-12-06 19:23:37.050.
+Test Suite 'WebOpeningTests' passed at 2026-12-06 19:23:37.947.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.897 (0.897) seconds
+Test Suite 'WebRowsTests' started at 2026-12-06 19:23:37.947.
+Test Suite 'WebRowsTests' passed at 2026-12-06 19:23:38.685.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.737 (0.737) seconds
+Test Suite 'WebScratchTests' started at 2026-12-06 19:23:38.685.
+Test Suite 'WebScratchTests' passed at 2026-12-06 19:23:40.108.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 1.423 (1.423) seconds
+Test Suite 'WebStoreClashTests' started at 2026-12-06 19:23:40.108.
+Test Suite 'WebStoreClashTests' passed at 2026-12-06 19:23:40.110.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'BoardWasmTests.xctest' passed at 2026-12-06 19:23:40.110.
+	 Executed 37 tests, with 0 failures (0 unexpected) in 11.584 (11.592) seconds
+Test Suite 'All tests' passed at 2026-12-06 19:23:40.110.
+	 Executed 37 tests, with 0 failures (0 unexpected) in 11.584 (11.595) seconds
+Test Suite 'All tests' started at 2026-12-06 19:23:40.435.
+Test Suite 'BoardCoreTests.xctest' started at 2026-12-06 19:23:40.442.
+Test Suite 'BoardBlockedEditTests' started at 2026-12-06 19:23:40.442.
+Test Suite 'BoardBlockedEditTests' passed at 2026-12-06 19:23:40.445.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.002 (0.004) seconds
+Test Suite 'BoardCanvasOutcomeTests' started at 2026-12-06 19:23:40.445.
+Test Suite 'BoardCanvasOutcomeTests' passed at 2026-12-06 19:23:40.448.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'BoardConnectorsTests' started at 2026-12-06 19:23:40.448.
+Test Suite 'BoardConnectorsTests' passed at 2026-12-06 19:23:40.475.
+	 Executed 30 tests, with 0 failures (0 unexpected) in 0.024 (0.027) seconds
+Test Suite 'BoardDissolveTests' started at 2026-12-06 19:23:40.475.
+Test Suite 'BoardDissolveTests' passed at 2026-12-06 19:23:40.476.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BoardEventsCapTests' started at 2026-12-06 19:23:40.476.
+Test Suite 'BoardEventsCapTests' passed at 2026-12-06 19:23:40.481.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.005 (0.005) seconds
+Test Suite 'BoardFindTests' started at 2026-12-06 19:23:40.481.
+Test Suite 'BoardFindTests' passed at 2026-12-06 19:23:40.787.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.305 (0.305) seconds
+Test Suite 'BoardFoldEraseTests' started at 2026-12-06 19:23:40.787.
+Test Suite 'BoardFoldEraseTests' passed at 2026-12-06 19:23:40.793.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.006 (0.007) seconds
+Test Suite 'BoardFoldMarkerTests' started at 2026-12-06 19:23:40.793.
+Test Suite 'BoardFoldMarkerTests' passed at 2026-12-06 19:23:40.795.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'BoardFoldPictureTests' started at 2026-12-06 19:23:40.795.
+Test Suite 'BoardFoldPictureTests' passed at 2026-12-06 19:23:40.804.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.008 (0.009) seconds
+Test Suite 'BoardFoldWrittenUnderTests' started at 2026-12-06 19:23:40.804.
+Test Suite 'BoardFoldWrittenUnderTests' passed at 2026-12-06 19:23:40.810.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.005 (0.006) seconds
+Test Suite 'BoardHeaderMarksTests' started at 2026-12-06 19:23:40.810.
+Test Suite 'BoardHeaderMarksTests' passed at 2026-12-06 19:23:40.811.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BoardHoldMenuTests' started at 2026-12-06 19:23:40.811.
+Test Suite 'BoardHoldMenuTests' passed at 2026-12-06 19:23:40.814.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'BoardIndexTests' started at 2026-12-06 19:23:40.814.
+Test Suite 'BoardIndexTests' passed at 2026-12-06 19:23:40.835.
+	 Executed 52 tests, with 0 failures (0 unexpected) in 0.017 (0.021) seconds
+Test Suite 'BoardInkHeadersTests' started at 2026-12-06 19:23:40.835.
+Test Suite 'BoardInkHeadersTests' passed at 2026-12-06 19:23:40.932.
+	 Executed 32 tests, with 0 failures (0 unexpected) in 0.094 (0.097) seconds
+Test Suite 'BoardKeepingTests' started at 2026-12-06 19:23:40.932.
+Test Suite 'BoardKeepingTests' passed at 2026-12-06 19:23:40.990.
+	 Executed 22 tests, with 0 failures (0 unexpected) in 0.055 (0.058) seconds
+Test Suite 'BoardLabelOneLineTests' started at 2026-12-06 19:23:40.990.
+Test Suite 'BoardLabelOneLineTests' passed at 2026-12-06 19:23:41.011.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.021 (0.021) seconds
+Test Suite 'BoardLabelWrapTests' started at 2026-12-06 19:23:41.011.
+Test Suite 'BoardLabelWrapTests' passed at 2026-12-06 19:23:41.016.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.003 (0.005) seconds
+Test Suite 'BoardLetteringTests' started at 2026-12-06 19:23:41.016.
+Test Suite 'BoardLetteringTests' passed at 2026-12-06 19:23:41.037.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.021 (0.021) seconds
+Test Suite 'BoardLinesTests' started at 2026-12-06 19:23:41.037.
+Test Suite 'BoardLinesTests' passed at 2026-12-06 19:23:41.059.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.020 (0.021) seconds
+Test Suite 'BoardMarginHoldTests' started at 2026-12-06 19:23:41.059.
+Test Suite 'BoardMarginHoldTests' passed at 2026-12-06 19:23:41.061.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'BoardMarkHoldsTests' started at 2026-12-06 19:23:41.061.
+Test Suite 'BoardMarkHoldsTests' passed at 2026-12-06 19:23:41.070.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.008 (0.008) seconds
+Test Suite 'BoardMarksReplayTests' started at 2026-12-06 19:23:41.070.
+Test Suite 'BoardMarksReplayTests' passed at 2026-12-06 19:23:46.329.
+	 Executed 19 tests, with 0 failures (0 unexpected) in 5.252 (5.259) seconds
+Test Suite 'BoardMarkupCensusTests' started at 2026-12-06 19:23:46.329.
+Test Suite 'BoardMarkupCensusTests' passed at 2026-12-06 19:23:46.330.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BoardMeaningTests' started at 2026-12-06 19:23:46.330.
+Test Suite 'BoardMeaningTests' passed at 2026-12-06 19:23:46.914.
+	 Executed 33 tests, with 0 failures (0 unexpected) in 0.572 (0.584) seconds
+Test Suite 'BoardMicMenuTests' started at 2026-12-06 19:23:46.914.
+Test Suite 'BoardMicMenuTests' passed at 2026-12-06 19:23:46.916.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'BoardMomentTests' started at 2026-12-06 19:23:46.916.
+Test Suite 'BoardMomentTests' passed at 2026-12-06 19:23:46.923.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.006 (0.007) seconds
+Test Suite 'BoardOpsControlsTests' started at 2026-12-06 19:23:46.923.
+Test Suite 'BoardOpsControlsTests' passed at 2026-12-06 19:23:46.935.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.011 (0.012) seconds
+Test Suite 'BoardOpsInkTests' started at 2026-12-06 19:23:46.935.
+Test Suite 'BoardOpsInkTests' passed at 2026-12-06 19:23:46.941.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'BoardOutlineHeaderLineTests' started at 2026-12-06 19:23:46.941.
+Test Suite 'BoardOutlineHeaderLineTests' passed at 2026-12-06 19:23:46.942.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'BoardOutlineIgorGroupsTests' started at 2026-12-06 19:23:46.942.
+Test Suite 'BoardOutlineIgorGroupsTests' passed at 2026-12-06 19:23:46.944.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BoardOutlineTests' started at 2026-12-06 19:23:46.944.
+Test Suite 'BoardOutlineTests' passed at 2026-12-06 19:23:46.979.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 0.032 (0.035) seconds
+Test Suite 'BoardPagesTests' started at 2026-12-06 19:23:46.979.
+Test Suite 'BoardPagesTests' passed at 2026-12-06 19:23:46.983.
+	 Executed 25 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'BoardPaperTests' started at 2026-12-06 19:23:46.983.
+Test Suite 'BoardPaperTests' passed at 2026-12-06 19:23:46.984.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'BoardPicturePagesTests' started at 2026-12-06 19:23:46.984.
+Test Suite 'BoardPicturePagesTests' passed at 2026-12-06 19:23:46.986.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'BoardPlaybackOffScreenTests' started at 2026-12-06 19:23:46.986.
+Test Suite 'BoardPlaybackOffScreenTests' passed at 2026-12-06 19:23:46.987.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BoardPlaybackTests' started at 2026-12-06 19:23:46.987.
+Test Suite 'BoardPlaybackTests' passed at 2026-12-06 19:23:47.023.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 0.035 (0.037) seconds
+Test Suite 'BoardRealFontTests' started at 2026-12-06 19:23:47.023.
+Test Suite 'BoardRealFontTests' passed at 2026-12-06 19:23:47.098.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.068 (0.074) seconds
+Test Suite 'BoardRectOverlapTests' started at 2026-12-06 19:23:47.098.
+Test Suite 'BoardRectOverlapTests' passed at 2026-12-06 19:23:47.099.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BoardReplayTests' started at 2026-12-06 19:23:47.099.
+Test Suite 'BoardReplayTests' passed at 2026-12-06 19:23:47.233.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.133 (0.134) seconds
+Test Suite 'BoardReviewRecorderTests' started at 2026-12-06 19:23:47.236.
+Test Suite 'BoardReviewRecorderTests' passed at 2026-12-06 19:23:47.281.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.044 (0.045) seconds
+Test Suite 'BoardReviewTests' started at 2026-12-06 19:23:47.281.
+Test Suite 'BoardReviewTests' passed at 2026-12-06 19:23:47.408.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.125 (0.127) seconds
+Test Suite 'BoardRewordTests' started at 2026-12-06 19:23:47.408.
+Test Suite 'BoardRewordTests' passed at 2026-12-06 19:23:47.422.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.012 (0.014) seconds
+Test Suite 'BoardRoomBandTests' started at 2026-12-06 19:23:47.422.
+Test Suite 'BoardRoomBandTests' passed at 2026-12-06 19:23:47.423.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BoardRoomDropTests' started at 2026-12-06 19:23:47.423.
+Test Suite 'BoardRoomDropTests' passed at 2026-12-06 19:23:47.425.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BoardRoomLateTests' started at 2026-12-06 19:23:47.425.
+Test Suite 'BoardRoomLateTests' passed at 2026-12-06 19:23:47.795.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.369 (0.371) seconds
+Test Suite 'BoardRoomTests' started at 2026-12-06 19:23:47.795.
+Test Suite 'BoardRoomTests' passed at 2026-12-06 19:23:47.804.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.004 (0.009) seconds
+Test Suite 'BoardSaveTimingTests' started at 2026-12-06 19:23:47.804.
+Test Suite 'BoardSaveTimingTests' passed at 2026-12-06 19:23:47.805.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BoardSelectionLabelTests' started at 2026-12-06 19:23:47.805.
+Test Suite 'BoardSelectionLabelTests' passed at 2026-12-06 19:23:47.809.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'BoardSessionReplayTests' started at 2026-12-06 19:23:47.809.
+Test Suite 'BoardSessionReplayTests' passed at 2026-12-06 19:23:49.806.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 1.996 (1.997) seconds
+Test Suite 'BoardShapeSnapTests' started at 2026-12-06 19:23:49.806.
+Test Suite 'BoardShapeSnapTests' passed at 2026-12-06 19:23:49.826.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.017 (0.020) seconds
+Test Suite 'BoardStoreCacheTests' started at 2026-12-06 19:23:49.826.
+Test Suite 'BoardStoreCacheTests' passed at 2026-12-06 19:23:49.832.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.004 (0.006) seconds
+Test Suite 'BoardStoreClashTests' started at 2026-12-06 19:23:49.832.
+Test Suite 'BoardStoreClashTests' passed at 2026-12-06 19:23:49.837.
+	 Executed 22 tests, with 0 failures (0 unexpected) in 0.003 (0.005) seconds
+Test Suite 'BoardSyncFailureTests' started at 2026-12-06 19:23:49.837.
+Test Suite 'BoardSyncFailureTests' passed at 2026-12-06 19:23:49.845.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.007 (0.008) seconds
+Test Suite 'BoardSyncRetryTests' started at 2026-12-06 19:23:49.845.
+Test Suite 'BoardSyncRetryTests' passed at 2026-12-06 19:23:49.846.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BoardThreadFindTests' started at 2026-12-06 19:23:49.846.
+Test Suite 'BoardThreadFindTests' passed at 2026-12-06 19:23:49.901.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.055 (0.055) seconds
+Test Suite 'BoardThreadRefusalTests' started at 2026-12-06 19:23:49.901.
+Test Suite 'BoardThreadRefusalTests' passed at 2026-12-06 19:23:49.903.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'BoardToTextTests' started at 2026-12-06 19:23:49.903.
+Test Suite 'BoardToTextTests' passed at 2026-12-06 19:23:49.904.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BoardUndoButtonsTests' started at 2026-12-06 19:23:49.904.
+Test Suite 'BoardUndoButtonsTests' passed at 2026-12-06 19:23:49.906.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BoardUndoProbeTests' started at 2026-12-06 19:23:49.906.
+Test Suite 'BoardUndoProbeTests' passed at 2026-12-06 19:23:49.908.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'BoardUndoRedrawTests' started at 2026-12-06 19:23:49.908.
+Test Suite 'BoardUndoRedrawTests' passed at 2026-12-06 19:23:49.911.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'PaperProbeGroupCarryTests' started at 2026-12-06 19:23:49.911.
+Test Suite 'PaperProbeGroupCarryTests' passed at 2026-12-06 19:23:49.912.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'PaperProbeHandwritingOfferTests' started at 2026-12-06 19:23:49.912.
+Test Suite 'PaperProbeHandwritingOfferTests' passed at 2026-12-06 19:23:49.913.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'PaperProbeMoveAuditTests' started at 2026-12-06 19:23:49.913.
+Test Suite 'PaperProbeMoveAuditTests' passed at 2026-12-06 19:23:49.915.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'PaperProbeOwnersApartTests' started at 2026-12-06 19:23:49.915.
+Test Suite 'PaperProbeOwnersApartTests' passed at 2026-12-06 19:23:49.927.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.012 (0.012) seconds
+Test Suite 'PaperProbePickupTests' started at 2026-12-06 19:23:49.927.
+Test Suite 'PaperProbePickupTests' passed at 2026-12-06 19:23:49.929.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'PaperProbeReflowTests' started at 2026-12-06 19:23:49.929.
+Test Suite 'PaperProbeReflowTests' passed at 2026-12-06 19:23:49.930.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'PaperProbeTests' started at 2026-12-06 19:23:49.930.
+Test Suite 'PaperProbeTests' passed at 2026-12-06 19:23:49.932.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'PaperTouchTallyTests' started at 2026-12-06 19:23:49.932.
+Test Suite 'PaperTouchTallyTests' passed at 2026-12-06 19:23:49.932.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'PaperZoomNudgeTests' started at 2026-12-06 19:23:49.932.
+Test Suite 'PaperZoomNudgeTests' passed at 2026-12-06 19:23:49.934.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'WhiteboardAnswerCardsTests' started at 2026-12-06 19:23:49.934.
+Test Suite 'WhiteboardAnswerCardsTests' passed at 2026-12-06 19:23:49.936.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'WhiteboardDiagramTests' started at 2026-12-06 19:23:49.936.
+Test Suite 'WhiteboardDiagramTests' passed at 2026-12-06 19:23:49.938.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'WhiteboardFingerTests' started at 2026-12-06 19:23:49.938.
+Test Suite 'WhiteboardFingerTests' passed at 2026-12-06 19:23:49.940.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'WhiteboardFrameTests' started at 2026-12-06 19:23:49.940.
+Test Suite 'WhiteboardFrameTests' passed at 2026-12-06 19:23:49.943.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'WhiteboardGhostTurnsTests' started at 2026-12-06 19:23:49.943.
+Test Suite 'WhiteboardGhostTurnsTests' passed at 2026-12-06 19:23:49.951.
+	 Executed 40 tests, with 0 failures (0 unexpected) in 0.006 (0.009) seconds
+Test Suite 'WhiteboardInkTests' started at 2026-12-06 19:23:49.951.
+Test Suite 'WhiteboardInkTests' passed at 2026-12-06 19:23:49.978.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.026 (0.026) seconds
+Test Suite 'WhiteboardKeepAllTests' started at 2026-12-06 19:23:49.978.
+Test Suite 'WhiteboardKeepAllTests' passed at 2026-12-06 19:23:49.981.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'WhiteboardKeepReplyTests' started at 2026-12-06 19:23:49.982.
+Test Suite 'WhiteboardKeepReplyTests' passed at 2026-12-06 19:23:49.983.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'WhiteboardKeptInkTests' started at 2026-12-06 19:23:49.983.
+Test Suite 'WhiteboardKeptInkTests' passed at 2026-12-06 19:23:49.985.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'WhiteboardLarryClockTests' started at 2026-12-06 19:23:49.985.
+Test Suite 'WhiteboardLarryClockTests' passed at 2026-12-06 19:23:49.988.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'WhiteboardLarryListeningTests' started at 2026-12-06 19:23:49.988.
+Test Suite 'WhiteboardLarryListeningTests' passed at 2026-12-06 19:23:49.990.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'WhiteboardLarryTurnTests' started at 2026-12-06 19:23:49.990.
+Test Suite 'WhiteboardLarryTurnTests' passed at 2026-12-06 19:23:50.005.
+	 Executed 33 tests, with 0 failures (0 unexpected) in 0.005 (0.015) seconds
+Test Suite 'WhiteboardLarryWaitTests' started at 2026-12-06 19:23:50.005.
+Test Suite 'WhiteboardLarryWaitTests' passed at 2026-12-06 19:23:50.052.
+	 Executed 26 tests, with 0 failures (0 unexpected) in 0.019 (0.047) seconds
+Test Suite 'WhiteboardLostConnectionTests' started at 2026-12-06 19:23:50.052.
+Test Suite 'WhiteboardLostConnectionTests' passed at 2026-12-06 19:23:50.055.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'WhiteboardMarkActionsTests' started at 2026-12-06 19:23:50.055.
+Test Suite 'WhiteboardMarkActionsTests' passed at 2026-12-06 19:23:50.060.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'WhiteboardMarkChoiceTests' started at 2026-12-06 19:23:50.060.
+Test Suite 'WhiteboardMarkChoiceTests' passed at 2026-12-06 19:23:50.064.
+	 Executed 19 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'WhiteboardNoteTests' started at 2026-12-06 19:23:50.064.
+Test Suite 'WhiteboardNoteTests' passed at 2026-12-06 19:23:50.086.
+	 Executed 28 tests, with 0 failures (0 unexpected) in 0.020 (0.022) seconds
+Test Suite 'WhiteboardOneSendTests' started at 2026-12-06 19:23:50.086.
+Test Suite 'WhiteboardOneSendTests' passed at 2026-12-06 19:23:50.089.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'WhiteboardPacerTests' started at 2026-12-06 19:23:50.089.
+Test Suite 'WhiteboardPacerTests' passed at 2026-12-06 19:23:50.091.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'WhiteboardPanelLookTests' started at 2026-12-06 19:23:50.091.
+Test Suite 'WhiteboardPanelLookTests' passed at 2026-12-06 19:23:50.092.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'WhiteboardPanelPlaceTests' started at 2026-12-06 19:23:50.092.
+Test Suite 'WhiteboardPanelPlaceTests' passed at 2026-12-06 19:23:50.093.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'WhiteboardPasteTests' started at 2026-12-06 19:23:50.093.
+Test Suite 'WhiteboardPasteTests' passed at 2026-12-06 19:23:50.459.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 0.361 (0.367) seconds
+Test Suite 'WhiteboardPictureFoldsTests' started at 2026-12-06 19:23:50.459.
+Test Suite 'WhiteboardPictureFoldsTests' passed at 2026-12-06 19:23:50.492.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.033 (0.033) seconds
+Test Suite 'WhiteboardQuestionsArchiveTests' started at 2026-12-06 19:23:50.492.
+Test Suite 'WhiteboardQuestionsArchiveTests' passed at 2026-12-06 19:23:50.495.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'WhiteboardQuestionsLooksTests' started at 2026-12-06 19:23:50.495.
+Test Suite 'WhiteboardQuestionsLooksTests' passed at 2026-12-06 19:23:50.496.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'WhiteboardQuestionsTests' started at 2026-12-06 19:23:50.497.
+Test Suite 'WhiteboardQuestionsTests' passed at 2026-12-06 19:23:50.500.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'WhiteboardResponderTests' started at 2026-12-06 19:23:50.500.
+Test Suite 'WhiteboardResponderTests' passed at 2026-12-06 19:23:50.505.
+	 Executed 24 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'WhiteboardScratchOutTests' started at 2026-12-06 19:23:50.505.
+Test Suite 'WhiteboardScratchOutTests' passed at 2026-12-06 19:23:50.679.
+	 Executed 25 tests, with 0 failures (0 unexpected) in 0.172 (0.175) seconds
+Test Suite 'WhiteboardSpeechTests' started at 2026-12-06 19:23:50.679.
+Test Suite 'WhiteboardSpeechTests' passed at 2026-12-06 19:23:50.681.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'WhiteboardStreamTests' started at 2026-12-06 19:23:50.681.
+Test Suite 'WhiteboardStreamTests' passed at 2026-12-06 19:23:50.692.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 0.008 (0.012) seconds
+Test Suite 'WhiteboardStrokesFileTests' started at 2026-12-06 19:23:50.692.
+Test Suite 'WhiteboardStrokesFileTests' passed at 2026-12-06 19:23:50.707.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.013 (0.014) seconds
+Test Suite 'WhiteboardTapPickTests' started at 2026-12-06 19:23:50.707.
+Test Suite 'WhiteboardTapPickTests' passed at 2026-12-06 19:23:50.709.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'WhiteboardTidyGroupTests' started at 2026-12-06 19:23:50.709.
+Test Suite 'WhiteboardTidyGroupTests' passed at 2026-12-06 19:23:50.712.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'WhiteboardTidyTests' started at 2026-12-06 19:23:50.712.
+Test Suite 'WhiteboardTidyTests' passed at 2026-12-06 19:23:50.721.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.008 (0.009) seconds
+Test Suite 'WhiteboardTurnTests' started at 2026-12-06 19:23:50.721.
+Test Suite 'WhiteboardTurnTests' passed at 2026-12-06 19:23:50.753.
+	 Executed 24 tests, with 0 failures (0 unexpected) in 0.029 (0.032) seconds
+Test Suite 'WhiteboardWordsOnlyTests' started at 2026-12-06 19:23:50.753.
+Test Suite 'WhiteboardWordsOnlyTests' passed at 2026-12-06 19:23:50.760.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.006 (0.006) seconds
+Test Suite 'WhiteboardWritingVadTests' started at 2026-12-06 19:23:50.760.
+Test Suite 'WhiteboardWritingVadTests' passed at 2026-12-06 19:23:50.815.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.053 (0.055) seconds
+Test Suite 'BoardCoreTests.xctest' passed at 2026-12-06 19:23:50.815.
+	 Executed 1193 tests, with 0 failures (0 unexpected) in 10.197 (10.373) seconds
+Test Suite 'All tests' passed at 2026-12-06 19:23:50.815.
+	 Executed 1193 tests, with 0 failures (0 unexpected) in 10.197 (10.380) seconds
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64e-apple-macos14.0
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64e-apple-macos14.0
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64e-apple-macos14.0
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64e-apple-macos14.0
+Note: Some test targets reported failures:
+  - ContextCoreTests (XCTest)

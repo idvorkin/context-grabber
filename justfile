@@ -121,7 +121,9 @@ native-test-host:
     # check, not only the last (the ladder's map check failed unseen from story 746 until 2026-11-10).
     set -euo pipefail
     # Stories 795, 797, 798: in one of the host slots, whose waiting line stays outside the filtered pipe.
-    scripts/native/host-lane.sh run bash -c "set -o pipefail; cd native/ContextCore && swift test 2>&1 | grep -E \"Test Suite 'All tests'|Executed|failed|error\" | tail -20" || exit 1
+    # Story 1913 (context-grabber-h0ma): each bundle's totals, then every failing test's name and assertion lines last,
+    # and where the whole output was kept (native/Build/logs/host-tests.log); a tail cut the failure off.
+    scripts/native/host-lane.sh run bash -c "set -o pipefail; cd native/ContextCore && swift test 2>&1 | ../../scripts/native/host-test-summary.sh" || exit 1
     # ContextCore's tests compiled for the iOS simulator, not run: an API iOS lacks (Process, 2026-12-04) fails here, not
     # first on the Linux rung's iOS cross-builds. Its own build folder, so it never waits on swift test's.
     scripts/native/test-ios-cross-build.sh
@@ -131,6 +133,8 @@ native-test-host:
     scripts/native/test-breath-clips.py
     # #304, #299: every home tile has its drawn art; the strip's poodle and quill are template images.
     scripts/native/test-tile-art.sh
+    # Story 1913: the host tests' summary names each failing test and its assertion, on a real failing run.
+    scripts/native/test-host-test-summary.sh
     # Story 683: which rungs and UI test classes a change gets, from the real script's dry run.
     scripts/native/test-ladder-map.sh
     # Story 1626 (bead context-grabber-3rk): the daily full ladder starts only on an idle Mac, once a day.
