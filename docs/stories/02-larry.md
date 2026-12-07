@@ -4998,6 +4998,27 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 
 ---
 
+### User Story 2050:
+
+- **Summary:** Opening a chat marks it read only up to what the phone showed me
+- **Status:** in progress (context-grabber-gwnt)
+- **Issues:** context-grabber-gwnt
+- **Spec:** [Chat with Larry in Grabber Native](../superpowers/specs/2026-10-25-native-chat-design.md)
+
+#### Use Case:
+- **As** Igor reading a chat while Larry is still answering
+- **I want** a reply that arrives just after the phone read the chat to stay unread
+- **so that** I never miss a reply the phone never showed me
+
+#### Acceptance Criteria:
+- **Scenario:** A reply lands between the read and the mark
+- **Given:** a chat I open, whose newest message on the phone is Larry's reply A
+- **When:** reply B reaches the Cockpit after the phone read the chat but before it marks it read
+- **Then:** the chat is marked read through A only, B still counts as unread here and on the laptop, and the next read
+  shows B and marks it
+
+---
+
 ### User Story 1747:
 
 - **Summary:** A file too big for the Cockpit is refused on the share card

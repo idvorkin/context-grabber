@@ -240,7 +240,7 @@ simulator, and never gave its problem within 20). A board that was deleted (on a
 after asking iCloud, or whose latest drawing didn't come down, says so in a copyable problem and the picture stays open. A picture from anywhere else has no button. Links are tappable. Under each of Igor's messages, its state: **Not sent yet**,
 sent, 👀 when the Cockpit has received it, 🫡 when it is with Larry, 🏆 when the thing is done (with Larry's note),
 the same ladder as the Cockpit's web page (Igor, 2026-11-03, #630: *"Look at how we do Telegram. Copy that for
-everyone."*). A state this build doesn't know reads as 👀. Opening a thread marks it read here and on the laptop. The thread updates by itself every few seconds while it is open, and the list on each return to
+everyone."*). A state this build doesn't know reads as 👀. Opening a thread marks it read here and on the laptop, up to the newest message the phone showed (story 2050): a reply that lands on the Cockpit between the phone's read and its mark stays unread, so it still counts and notifies. If the Cockpit can't tell two replies in the same second apart, the mark waits for the next read rather than cover one not shown. The thread updates by itself every few seconds while it is open, and the list on each return to
 it.
 
 **Chats open at once and stay fresh without the wait** (Igor, 2026-11-25: *"Chats load slow."*; the Cockpit's side
