@@ -2245,6 +2245,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a live call on the AirPods with the USB mic connected
 - **When:** I ask Larry to use the USB mic and he asks the phone
 - **Then:** the call moves to the USB mic as if I had picked it in the devices menu, the call screen says *Larry switched the mic to S70-RX-C* among the captions, and Larry gets the list back saying the switch worked, with the USB mic live on the next list once iOS moves the route; a microphone that isn't connected is refused with the reason and the call stays where it was
+
 ---
 
 ### User Story 1826:
