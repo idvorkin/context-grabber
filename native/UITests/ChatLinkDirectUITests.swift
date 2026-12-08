@@ -154,7 +154,7 @@ final class ChatLinkDirectUITests: XCTestCase {
     XCTAssertTrue(done.exists, "the board stays up: \(app.debugDescription)")
     done.tap()
     XCTAssertTrue(app.navigationBars["Home screen"].appears(within: 10), "Settings stays: \(app.debugDescription)")
-    app.swipeDown(velocity: .fast)
+    app.buttons["home-settings-done"].tap()
     XCTAssertTrue(app.navigationBars[title].appears(within: 10), "the chat is behind it: \(app.debugDescription)")
   }
 

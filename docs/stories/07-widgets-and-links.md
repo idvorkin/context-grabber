@@ -2496,7 +2496,7 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 #### Use Case:
 - **As** Igor listening to the eulogy song, or drawing on the PaperKit trial board from Settings, when a link to one of my chats arrives
 - **I want** what I'm in to stay up, with the chat waiting behind it
-- **so that** the song keeps playing and my ink is never thrown away: the trial board saves nothing
+- **so that** the song keeps playing and a chat link never throws away my ink: the trial board saves nothing (whether a widget's tap and other links spare it too is context-grabber-urvl)
 
 #### Acceptance Criteria:
 - **Scenario:** A chat link over a sheet holding something
