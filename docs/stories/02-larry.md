@@ -3869,7 +3869,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2054:
 
 - **Summary:** Points or heart rate that arrive while an archive run goes aren't left behind when it ends
-- **Status:** not implemented
+- **Status:** implemented in [98326569](https://github.com/idvorkin/context-grabber/commit/98326569); host-verified by `just test` (`ArchiveFollowUpTests`: nothing skipped nothing follows, a skip during a run followed up once with each trigger once, a skip with no run going not kept, a follow-up never followed up) and the Mac build (rung 1.5). Background runs happen only on the phone: read `archive` follow_up lines after the next install
 - **Issues:** bead context-grabber-0439 (review of story 2052: a delivery during a run that had already sent the location stream waited for the next delivery, Health wake or opening; the lead, 2026-12-08: one rule for location and heart-rate wakes, after the watch lane found a heart-rate gap)
 - **Spec:** [Stats archive — Places as they come](../superpowers/specs/2026-10-19-native-stats-archive-design.md#places-as-they-come)
 
