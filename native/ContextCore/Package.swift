@@ -28,6 +28,7 @@ let boardTests = [
   "BoardMarkHoldsTests.swift",
   "BoardMarksReplayTests.swift", "BoardMomentTests.swift",
   "BoardMeaningTests.swift", "BoardMicMenuTests.swift", "BoardOpsControlsTests.swift", "BoardOpsInkTests.swift",
+  "BoardDebugTimingTests.swift", "BoardOpsTests.swift",
   "BoardOutlineHeaderLineTests.swift", "BoardOutlineIgorGroupsTests.swift", "BoardOutlineTests.swift",
   "WhiteboardMarkActionsTests.swift",
   "BoardPagesTests.swift", "BoardPaperTests.swift",
@@ -73,7 +74,8 @@ let boardTests = [
 let boardTestsInContextCore = [
   "BoardHandOffSendTests.swift",
   "BoardReviewDiskTests.swift",
-  "BoardChatJumpTests.swift", "BoardDebugTimingTests.swift", "BoardOpsTests.swift", "BoardTouchReplayTests.swift",
+  "BoardChatJumpTests.swift", "BoardDebugTimingInboxTests.swift", "BoardOpsInboxTests.swift",
+  "BoardTouchReplayTests.swift",
   "WhiteboardLogArchiveTests.swift", "WhiteboardMarksTests.swift", "WhiteboardRequestsTests.swift",
   "WhiteboardStrokesTests.swift",
 ]
