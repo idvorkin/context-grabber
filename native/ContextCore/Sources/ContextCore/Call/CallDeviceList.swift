@@ -113,7 +113,8 @@ extension CallProtocol {
 
 extension CallSession {
   /// Story 1808: once the socket is open, devices different from the last ones the bridge was told go as a
-  /// `devices` frame; the same devices send nothing.
+  /// `devices` frame; the same devices send nothing. While reconnecting nothing goes: the resume sends the list
+  /// again, so a change made meanwhile reaches the bridge once.
   public func devicesChanged(_ devices: CallDeviceList, reason: String) {
     guard snapshot.isActive, socketOpen, callSocket != nil, devices != sentDevices else { return }
     sentDevices = devices

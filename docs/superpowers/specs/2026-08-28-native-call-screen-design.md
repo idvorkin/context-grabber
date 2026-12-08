@@ -862,9 +862,9 @@ The microphone comes first; the outputs follow later.
   devices menu offers; which microphone and output are actually carrying the call (never what was asked for); and
   whether a microphone was picked or iOS is choosing (*Automatic*). The list is sent again whenever it or the live
   route changes (AirPods put in, the USB receiver unplugged, a pick in the devices menu), and never when nothing
-  changed. Each device has an id the bridge can send back. The ids are opaque: a stable hash of the phone's own name
-  for the port, the same for the same device on every call, never a hardware address (a Bluetooth headset's own name
-  carries one). *Automatic* and *Speaker* keep their plain names.
+  changed; a change while the call is reconnecting goes once it is back. Each device has an id the bridge can send
+  back. The ids are opaque: a stable hash of the phone's own name for the port, the same for the same device on every
+  call, never a hardware address (a Bluetooth headset's own name carries one). *Automatic* and *Speaker* keep their plain names.
 - **Switching the microphone.** The bridge can ask the phone to use one of the listed microphones, or to hand the
   choice back to iOS. It is exactly a tap on that microphone in the devices menu: the pick lasts the call, is put
   back if iOS moves the route, and the devices line shows it. The phone answers with the list as it now is, saying
