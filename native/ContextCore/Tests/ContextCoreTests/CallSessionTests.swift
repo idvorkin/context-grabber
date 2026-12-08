@@ -191,6 +191,8 @@ final class CallHarness {
   var notices: [CallHoldNotice] = []
   /// Story 1073: what the call says about itself, read when the socket opens; nil sends no meta.
   var meta: CallMeta?
+  /// Story 1808: the microphones and outputs, read when the socket opens; nil sends no devices frame.
+  var devices: CallDeviceList?
   var session: CallSession!
 
   init(build: String = "", diagnostics: Bool = false) {
@@ -213,6 +215,7 @@ final class CallHarness {
     deps.appState = { [unowned self] in self.appState }
     deps.holdNotice = { [unowned self] in self.notices.append($0) }
     deps.meta = { [unowned self] in self.meta }
+    deps.devices = { [unowned self] in self.devices }
     let s = CallSession(deps: deps, url: "wss://h/bridge")
     s.onChange = { [unowned self] in self.states.append($0) }
     s.onLevel = { [unowned self] in self.levels.append($0) }

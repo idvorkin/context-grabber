@@ -202,6 +202,8 @@ public struct CallSessionDeps {
   /// Story 1073: what the call says about itself (device, route, audio, network), read when the socket opens, for
   /// the start frame; nil sends none.
   public var meta: () -> CallMeta? = { nil }
+  /// Story 1808: the microphones and outputs, for the `devices` frame when the socket opens; nil sends none.
+  public var devices: () -> CallDeviceList? = { nil }
 
   public init(
     connect: @escaping (String) throws -> BridgeSocket, audio: CallAudio, scheduler: CallScheduler,
@@ -245,8 +247,10 @@ public final class CallSession {
   /// 0…1 per mic buffer while the mic is open — muted included; 0 once when the call ends. Its own channel: ten
   /// updates a second must not redraw the captions.
   public var onLevel: ((Double) -> Void)?
+  /// #1699, story 1822: the bridge asked for a microphone (nil: Automatic), with its request id.
+  public var onSetInput: ((String?, String?) -> Void)?
 
-  private let deps: CallSessionDeps
+  let deps: CallSessionDeps
   private let url: String
   private var socket: BridgeSocket?
   /// Bumped by every start: a completion from an earlier call must not act on this one.
@@ -337,10 +341,12 @@ public final class CallSession {
   private var probeToken = 0
   private var probeSent = false
   private var probeTimer: CallTimer?
-  private var socketOpen = false
-  private var callSocket: BridgeSocket? { reconnect == nil ? socket : nil }
+  var socketOpen = false
+  var callSocket: BridgeSocket? { reconnect == nil ? socket : nil }
   /// Story 1073: the route the bridge was last told of (the start frame's, then each `route` frame's).
   private var sentRoute: CallRoute?
+  /// Story 1808: the devices the bridge was last told.
+  var sentDevices: CallDeviceList?
   private final class LocationWrite {
     var writtenFix: CallLocation?
   }
@@ -446,6 +452,7 @@ public final class CallSession {
           backend: backend, build: self.deps.build, voice: fields.voice, model: fields.model, location: self.location,
           today: today, stt: fields.stt, meta: meta),
         frame: "start", logged)
+      if let devices = self.deps.devices() { self.devicesChanged(devices, reason: "start") }  // story 1808
     }
     socket.onText = { [weak self] text in self?.onText(text) }
     socket.onBinary = { [weak self] data in self?.onBinary(data) }
@@ -711,7 +718,7 @@ public final class CallSession {
     finish(unreached ? CallProtocol.cockpitUnreachable : CallProtocol.connectionLost, badly: true)
   }
 
-  private func send(
+  func send(
     _ text: String, frame: String, _ fields: [String: Any] = [:], completion: ((Error?) -> Void)? = nil
   ) {
     guard let socket = frame == "resume" ? socket : callSocket else { return }
@@ -811,6 +818,9 @@ public final class CallSession {
       log("call_bridge", ["kind": "tool_result", "ok": ok, "answer": answer])
       setTool(ok ? (answer.isEmpty ? "answered" : answer) : "no answer")
       toolRowId = nil
+    case .setInput(let id, let requestId):  // #1699, story 1822
+      log("call_bridge", ["kind": "set_input", "id": id ?? "automatic", "request_id": requestId ?? ""])
+      onSetInput?(id, requestId)
     case .callThread(let key):
       log("call_bridge", ["kind": "call_thread", "thread": key])
       if !key.isEmpty { update { $0.thread = key } }
@@ -1271,7 +1281,7 @@ public final class CallSession {
 
   // MARK: - captions
 
-  private func addRow(_ who: CaptionWho, _ text: String, pending: Bool = false) -> Int {
+  func addRow(_ who: CaptionWho, _ text: String, pending: Bool = false) -> Int {
     let id = nextRowId
     nextRowId += 1
     update { $0.captions.append(CaptionRow(id: id, who: who, text: text, pending: pending)) }
@@ -1371,7 +1381,7 @@ public final class CallSession {
   }
 
   /// Larry's row is finished: the next fragment starts a new one. The finished row goes in the log once.
-  private func closeLarryRow() {
+  func closeLarryRow() {
     if let row = row(larryRowId) {
       log("call_caption", ["who": "larry", "text": row.text])
       lastLarryRow = row.text
@@ -1423,6 +1433,7 @@ public final class CallSession {
     probeTimer = nil
     socketOpen = false
     sentRoute = nil
+    sentDevices = nil
     sentLocation = nil
     locationWriteFailing = false
     framesSent = 0
@@ -1549,6 +1560,7 @@ public final class CallSession {
       routeChanged(meta.route, audio: meta.audio, reason: "resume")
       if let network = meta.network { networkPathChanged(network) }
     }
+    if let devices = deps.devices() { devicesChanged(devices, reason: "route_change") }
     if !snapshot.held, !snapshot.onHold { armFirstFrameWatch() }
     if lastReplyComplete == false { addResumeNote("Larry was cut off") }
   }

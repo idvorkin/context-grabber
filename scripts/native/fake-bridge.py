@@ -113,6 +113,17 @@ async def handle(ws, report_path: str, mode: str) -> None:
                 }))
                 await ws.send(json.dumps({"type": "transcript", "who": "larry", "text": "Still here after the drop."}))
                 spoke = True  # the resumed connection doesn't play the opening again
+            elif kind == "devices":
+                # #1699, story 1808: the phone's microphones and outputs; the first one is kept for the smoke.
+                summary.setdefault("devices", m)
+                if m.get("reason") == "start" and not drop and mode not in ("resume", "refuse"):
+                    # Story 1822: ask for a microphone that isn't there (refused), then the first listed one.
+                    first = (m.get("inputs") or [{}])[0].get("id")
+                    await ws.send(json.dumps({"type": "set_input", "id": "no-such-mic", "request_id": "smoke-0"}))
+                    await ws.send(json.dumps({"type": "set_input", "id": first, "request_id": "smoke-1"}))
+                elif m.get("reason") == "set_input":
+                    summary.setdefault("set_input", []).append(
+                        {"request_id": m.get("request_id"), "ok": m.get("ok"), "error": m.get("error")})
             elif kind == "mic_probe":
                 await ws.send(json.dumps({"type": "mic_ack", "token": m.get("token")}))
             elif kind == "diagnostics":
