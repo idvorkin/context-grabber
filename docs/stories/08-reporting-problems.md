@@ -615,7 +615,9 @@ Part of the [user stories](README.md); persona and format are described there.
 
 #### Acceptance Criteria:
 - **Scenario:** An error on the share card
-- **Given:** the share card shows an error with Copy error (the first was its mic's *Voice input could not start*, #1135)
+- **Given:** the share card shows an error with Copy error: what was shared could not be read, or the Inbox could not
+  be written (bead context-grabber-0d7g; the first was its mic's *Voice input could not start*, #1135, before the mic
+  was taken off the card)
 - **When:** I close the card, and later open Grabber Native or bring it to the front
 - **Then:** the share card saved the report, with its own session log, in the space it shares with the app; the app
   takes it into its own reports, logs `bug_report_adopted` and queues it for iCloud; the Mac files it under Grabber
