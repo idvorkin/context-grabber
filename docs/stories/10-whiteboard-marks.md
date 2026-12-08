@@ -1053,7 +1053,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **Summary:** Ink Larry saw never makes room for his reply
 - **Status:** implemented on branch `native/board-make-room-894`, merged in #987 ([900852be](https://github.com/idvorkin/context-grabber/commit/900852be)); verified by host tests (`BoardRoomLateTests`, `BoardMarksReplayTests` on the family board with a line written after the picture; `just test`) and the Mac build (`just native-build-mac`); the simulator check (`WhiteboardPaperGhostsUITests.testKeepAllPushesWhatIgorWroteSinceThePictureUnderTheReply`) and the iPad not yet run
 - **Spec:** [Claude and Larry draw back](../superpowers/specs/2026-11-01-whiteboard-shapes-design.md), *A reply of Larry's makes room for what Igor wrote after Larry looked*; [the object-layer design](https://github.com/idvorkin/context-grabber/pull/912), *A late reply*
-- **Issues:** [#894](https://github.com/idvorkin/context-grabber/issues/894): Igor, 2026-11-14, "push what he wrote since the picture down the page to make room for Larry's reply"; board 302d5345, 2026-11-19, "group pushes purple text out of the way"
+- **Issues:** [#894](https://github.com/idvorkin/context-grabber/issues/894): Igor, 2026-11-14, "push what he wrote since the picture down the page to make room for Larry's reply"; board 302d5345, 2026-11-19, "group pushes purple text out of the way"; bead context-grabber-n35d (the replay took his lettered texts for Igor's)
 
 #### Use Case:
 - **As someone** who sometimes wants Larry to draw over what I wrote
@@ -1062,8 +1062,8 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 
 #### Acceptance Criteria:
 - **Scenario:** His reply on ink that was in his picture
-- **Given:** a mark of Larry's drawn over writing that was in the picture he answered, or over marks of his or Claude's kept since, and nothing newer of mine under it
-- **When:** I keep it, alone or as a group
+- **Given:** a mark of Larry's drawn over writing that was in the picture he answered, or over marks of his or Claude's kept since (a text of his that a change of his lettered onto the board among them), and nothing newer of mine under it
+- **When:** I keep it, alone or as a group, on the iPad or in Larry's replay of it on a copy of the board
 - **Then:** nothing of mine moves
 
 ---
