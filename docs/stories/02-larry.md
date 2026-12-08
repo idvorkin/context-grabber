@@ -5993,7 +5993,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2042:
 
 - **Summary:** A wrist snooze with the iPhone out of reach says not sent
-- **Status:** built in [611b97adb](https://github.com/idvorkin/context-grabber/commit/611b97adb); "— not sent" and the ask kept host-tested (WatchSnoozeTests) and seen in the watch simulator; for real needs Igor's wrist (bead context-grabber-utv3); one outcome mapper and one landing shared with an answer in [7c593e776](https://github.com/idvorkin/context-grabber/commit/7c593e776) (bead context-grabber-85wi), host-tested (WatchTapTests: both taps say and land the same but for a taken tap's line), the phone and watch apps built for the simulator
+- **Status:** built in [611b97adb](https://github.com/idvorkin/context-grabber/commit/611b97adb); "— not sent" and the ask kept host-tested (WatchSnoozeTests) and seen in the watch simulator; for real needs Igor's wrist (bead context-grabber-utv3); one outcome mapper and one landing shared with an answer in [95512b20d](https://github.com/idvorkin/context-grabber/commit/95512b20d) (bead context-grabber-85wi), host-tested (WatchTapTests: both taps say and land the same but for a taken tap's line), the phone and watch apps built for the simulator
 - **Spec:** [Grabber on the Apple Watch — Snoozing a decision](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-utv3
 
@@ -6011,7 +6011,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2043:
 
 - **Summary:** A wrist snooze that may have gone is checked, not sent twice
-- **Status:** built in [611b97adb](https://github.com/idvorkin/context-grabber/commit/611b97adb); host-tested (WatchSnoozeTests: read again, never resent, never "not sent"); for real needs Igor's wrist (bead context-grabber-utv3); one outcome mapper and one landing shared with an answer in [7c593e776](https://github.com/idvorkin/context-grabber/commit/7c593e776) (bead context-grabber-85wi), host-tested (WatchTapTests: both taps say and land the same but for a taken tap's line), the phone and watch apps built for the simulator
+- **Status:** built in [611b97adb](https://github.com/idvorkin/context-grabber/commit/611b97adb); host-tested (WatchSnoozeTests: read again, never resent, never "not sent"); for real needs Igor's wrist (bead context-grabber-utv3); one outcome mapper and one landing shared with an answer in [95512b20d](https://github.com/idvorkin/context-grabber/commit/95512b20d) (bead context-grabber-85wi), host-tested (WatchTapTests: both taps say and land the same but for a taken tap's line), the phone and watch apps built for the simulator
 - **Spec:** [Grabber on the Apple Watch — Snoozing a decision](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-utv3
 
