@@ -24,14 +24,7 @@
       }
       let post = WatchAnswerPost(deadline: deadline)
       let outcome = await decisions.run(.snooze(preset), on: ask, from: "watch", transport: { try await post.send($0) })
-      let sent: WatchSnooze.Post =
-        switch post.state {
-        case .unused: .unused
-        case .notSent: .notSent
-        case .unsettled: .unsettled
-        case .settled: .settled
-        }
-      return Answer(reply: WatchSnooze.reply(ask: id, preset: preset, outcome: outcome, post: sent))
+      return Answer(reply: WatchSnooze.reply(ask: id, preset: preset, outcome: outcome, post: post.state))
     }
   }
 
