@@ -39,8 +39,11 @@ he sees, he does not have time to report, so they are never fixed.
   When the phone is already locked at the start, the app asks Health nothing and logs zero questions. The grab runs
   again when the phone unlocks or the app next comes to the front, without showing Health's access sheet. If the
   phone is already unlocked when the blocked grab ends, the app tries again immediately once. If that attempt is
-  blocked too, the app waits for an unlock or another foreground refresh. Any other Health error in the same grab
-  still shows and files as before, counting only those questions.
+  blocked too, the app waits for an unlock or another foreground refresh. While it waits, Today's 30-minute grab stays
+  quiet. If the grab after the unlock can't run without Health's access sheet (Health would ask, or can't say whether
+  it would), or Health turns it away for a reason other than the lock, the wait ends there and the 30-minute grab goes
+  on as usual, so Today never stays stale until a manual grab. Any other Health error in the same grab still shows and
+  files as before, counting only those questions.
 - **The Cockpit away for a moment files nothing; away for minutes files once.** A read of the chat list or a thread
   that fails because the Cockpit can't be reached (it answered a server error, any 5xx, most often 502, 503 or 504 from
   the proxy in front of it; or the request timed out, could not connect, or lost its connection midway) shows the

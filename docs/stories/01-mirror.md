@@ -508,7 +508,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 446:
 
 - **Summary:** Locking the phone during a grab keeps Today's numbers and files no report
-- **Issues:** [#1671](https://github.com/idvorkin/context-grabber/issues/1671), bead context-grabber-w2l3
+- **Issues:** [#1671](https://github.com/idvorkin/context-grabber/issues/1671), bead context-grabber-w2l3, bead context-grabber-7mh6
 - **Status:** implemented in [9d0018b7](https://github.com/idvorkin/context-grabber/commit/9d0018b7); the lock's classification (all locked files nothing, mixed reports only the others, none reports nothing) verified on the host (`MirrorLockedTests`), the app on the Mac build; the phone is not yet verified (lock it during a grab: no report, the last numbers stay, fresh ones after unlock; a simulator cannot lock)
 - **Spec:** [An error on screen files a report by itself](../superpowers/specs/2026-11-19-errors-file-themselves-design.md)
 
@@ -524,4 +524,6 @@ Part of the [user stories](README.md); persona and format are described there.
   data is inaccessible*, and I later unlock it
 - **Then:** Today keeps its earlier numbers until a fresh grab succeeds after unlock, without showing Health's access
   sheet. The blocked grab shows no error, files no automatic report, leaves the saved grab, usage tile and Larry's
-  context as they were, and logs one `health_locked` with the number of questions Health turned away.
+  context as they were, and logs one `health_locked` with the number of questions Health turned away. While it
+  waits for the unlock, the 30-minute grab stays quiet; if the grab after the unlock is skipped because it would need
+  Health's access sheet or Health can't say, the wait ends and the 30-minute grab carries on (bead context-grabber-7mh6).
