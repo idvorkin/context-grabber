@@ -2008,7 +2008,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** A Mac or simulator rung gets its time limit from this repo, so a Mac without mac-driver still has one
 - **Status:** implemented in e701ccf2; verified on the host rung (`just test`): `scripts/native/test-time-limit.sh` (the repo's own time limit, needing no `~/gits/mac-driver`: a hang stopped with exit 124, a finished command's status kept, bad calls refused, the lane count unchanged past it)
-- **Issues:** bead `context-grabber-xmwp` (2026-11-21: every Mac and simulator rung printed "no …/mac-driver/bin/time-limit: rung N runs with no time limit, and a hang holds the build lock", because `~/gits/mac-driver` wasn't checked out)
+- **Issues:** bead `context-grabber-xmwp` (2026-11-21: every Mac and simulator rung printed "no …/mac-driver/bin/time-limit: rung N runs with no time limit, and a hang holds the build lock", because `~/gits/mac-driver` wasn't checked out); bead `context-grabber-qwrk` (2026-12-08: the self-test timed the hang's stop against 20 s and it took 49 s under load; it now asks that the limit, not an outer guard, stopped it)
 
 #### Use Case:
 - **As Igor,** with agents running the ladder on any Mac, mac-driver checked out or not
