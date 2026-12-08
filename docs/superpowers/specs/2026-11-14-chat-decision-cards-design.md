@@ -175,6 +175,30 @@ ones.
 The box is on *Decisions*, so it is there while any ask is open; with none open there is no row to reach it by (a
 follow-up may give the search a way in of its own).
 
+**Proposal: a way in when no ask is open** (draft, context-grabber-8o9y, for Igor's call; nothing built). Today, with
+no ask open, *Decisions* has no row, so an answered ask can't be searched from the phone: the web Inbox's *0 open · 3
+answered* case. Two ways in:
+
+- **A. *Decisions* always has a row.** With asks open it reads *Decisions (N)* as now. With none open it reads
+  *Decisions* with no count, quieter, in the same place under Larry's pinned thread. Opening it shows *No open asks*
+  where the cards would be, and the search box at the top as always, with **Answered too** ticked by default while
+  nothing is open, so the first words typed find answered asks without a second tap.
+- **B. The Chat list's search finds asks too.** No new row. The search box above the list, which already finds chats,
+  also finds asks, open or answered, by the same words. They show as an *Asks* group under the chats that match, each
+  row as on *Decisions*' search, and a tap opens the ask the same way. *Decisions* keeps its own search for when it is
+  open.
+
+| | A. An always-present *Decisions* row | B. Asks in the Chat list's search |
+|---|---|---|
+| Finding an answered ask with none open | Two taps (the row, then type) | One: type in the box already on the list |
+| What the list looks like day to day | One more line, always there | No change |
+| One place to search asks | Yes: *Decisions* only | Two: *Decisions* and the list |
+| Each chat search | As now | Also asks the Cockpit's ask search, so a little slower to finish, and its failure needs its own line |
+| Size | Small: the row's rule, an empty state, the tick's default | Medium: a second search on the list, its group, its errors |
+
+Recommendation: **A**, because it keeps one home for asks, changes nothing about how the list's search behaves, and is
+the smaller change; B is better if Igor already reaches for the list's search box first.
+
 **When the asks are read.** When the Chat list opens or is pulled, when a thread opens, when *Decisions* opens, and after
 each answer, snooze, close or abandon. Not on the open thread's four-second poll. Offline, or with no Cockpit address,
 nothing is read and no card, mark or row shows. A failed read leaves the cards and marks as they were, shows nothing on
