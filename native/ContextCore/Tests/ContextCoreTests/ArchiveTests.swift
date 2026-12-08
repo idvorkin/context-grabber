@@ -549,7 +549,8 @@ final class ArchiveTests: XCTestCase {
       sources: [Named(stream: "location.points", pages: [["p"]]), Named(stream: "strip.magic", pages: [["m"]])],
       healthSources: {
         [
-          RecentNamed(stream: hr, pages: [["r"]]), Named(stream: "health.HKQuantityTypeIdentifierStepCount", pages: [["s"]]),
+          RecentNamed(stream: hr, pages: [["r"]]),
+          Named(stream: "health.HKQuantityTypeIdentifierStepCount", pages: [["s"]]),
           Named(stream: hr, pages: [["h"]]),
         ]
       }, isUnlocked: { true }, now: { Self.runStart }, ledger: rig.ledger,

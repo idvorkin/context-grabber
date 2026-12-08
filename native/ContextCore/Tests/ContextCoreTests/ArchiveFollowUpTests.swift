@@ -66,6 +66,7 @@ final class ArchiveFollowUpTests: XCTestCase {
   func testTheFollowUpReadsOnlyTheKeptTriggersStreams() {
     XCTAssertEqual(ArchiveFollowUp.streams(for: ["location"]), [points])
     XCTAssertEqual(ArchiveFollowUp.streams(for: ["hr_wake"]), [heartRate, resting, hrv])
-    XCTAssertEqual(ArchiveFollowUp.streams(for: ["hr_wake", "location", "hr_wake"]), [heartRate, resting, hrv, points])
+    XCTAssertEqual(
+      ArchiveFollowUp.streams(for: ["hr_wake", "location", "hr_wake"]), [heartRate, resting, hrv, points])
   }
 }
