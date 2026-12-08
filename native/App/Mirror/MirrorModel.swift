@@ -33,7 +33,7 @@ final class MirrorModel: ObservableObject {
   private var fixtureCache: HealthCache?
   private var grabTask: Task<Void, Never>?
   /// Story 446: a grab was turned away by the locked phone, so the unlock (or the next foreground) grabs again.
-  private var waitingForUnlock = false
+  private var unlockWait = MirrorUnlockWait()
   private var unlockObserver: NSObjectProtocol?
 
   static let lastSnapshotKey = "last_snapshot"
@@ -65,10 +65,10 @@ final class MirrorModel: ObservableObject {
   /// Story 446: the grab a locked phone turned away, once Health can answer. Through `refresh`, so it never puts up
   /// Health's sheet, and after any grab still running.
   private func grabAfterUnlock(reason: String) {
-    guard waitingForUnlock else { return }
+    guard unlockWait.waiting else { return }
     Task { [weak self] in
       await self?.grabTask?.value
-      guard let self, waitingForUnlock else { return }
+      guard let self, unlockWait.waiting else { return }
       refresh(reason: reason)
     }
   }
@@ -110,7 +110,7 @@ final class MirrorModel: ObservableObject {
 
   /// Today's 30-minute grab. Story 446: quiet while a locked grab waits for the unlock or the next foreground.
   func timerGrab() {
-    guard !waitingForUnlock else { return }
+    guard unlockWait.timerMayGrab else { return }
     grab(reason: "timer")
   }
 
@@ -142,20 +142,23 @@ final class MirrorModel: ObservableObject {
       }
       let started = Date()
       guard canReadHealth(reason: reason, started: started) else { return }
-      let status: String
+      let asked: MirrorUnlockWait.Asked
       do {
         let answer = try await hk.requestStatus(share: Self.grabShareTypes)
         guard grabTask == nil, canReadHealth(reason: reason, started: started) else { return }
-        if answer == .unnecessary {
-          startGrab(reason: reason, requestAuthorization: false)
-          return
-        }
-        status = answer == .shouldRequest ? "should_request" : "unknown"
+        asked = answer == .unnecessary ? .noSheet : answer == .shouldRequest ? .wouldAsk : .cannotSay
       } catch {
         guard grabTask == nil, canReadHealth(reason: reason, started: started, error: error) else { return }
-        status = "\(error)"
+        asked = .failed("\(error)")
       }
-      log.event("mirror_refresh_skipped", ["reason": reason, "health_request_status": status])
+      // Bead context-grabber-7mh6: a skip ends any wait for the unlock, so the 30-minute grab goes on.
+      let waited = unlockWait.waiting
+      switch unlockWait.refresh(asked) {
+      case .grab: startGrab(reason: reason, requestAuthorization: false)
+      case .skip(let status):
+        log.event(
+          "mirror_refresh_skipped", ["reason": reason, "health_request_status": status, "ended_unlock_wait": waited])
+      }
     }
   }
 
@@ -274,7 +277,7 @@ final class MirrorModel: ObservableObject {
     if failures.isLocked {
       healthLocked(questions: failures.locked, reason: reason, started: started, phase: phase)
     } else {
-      waitingForUnlock = false  // Health answered: nothing waits for the unlock any more
+      unlockWait.answered()
     }
     if !failures.reported.isEmpty {
       let reported = failures.reported
@@ -297,7 +300,7 @@ final class MirrorModel: ObservableObject {
         "questions": questions, "reason": reason, "phase": phase, "protected_data": available,
         "ms": Int(Date().timeIntervalSince(started) * 1000),
       ])
-    waitingForUnlock = true
+    unlockWait.lockedOut()
     if available && reason != "unlock_retry" { grabAfterUnlock(reason: "unlock_retry") }
   }
 
