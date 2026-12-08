@@ -5138,7 +5138,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2051:
 
 - **Summary:** Reading a thread doesn't lose a waiting new chat
-- **Status:** built in [8cad76bf2](https://github.com/idvorkin/context-grabber/commit/8cad76bf2); the watch build compiles; the race needs a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Status:** built in [8cad76bf2](https://github.com/idvorkin/context-grabber/commit/8cad76bf2). The rule is [host-tested](../TESTING.md#apple-watch-verification) since [c2dac811f](https://github.com/idvorkin/context-grabber/commit/c2dac811f) (bead context-grabber-3hcl). The watch build compiles. The paired check is tracked in bead context-grabber-16dt.
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-72yo (a read mark's list reload skipped the ask)
 
@@ -5150,8 +5150,8 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 #### Acceptance Criteria:
 - **Scenario:** Reading a thread while a new chat waits
 - **Given:** a new chat waiting on the iPhone, and a refresh of Chats under way
-- **When:** reading a thread to its end reloads Chats before that refresh lands
-- **Then:** the reload asks the iPhone after the waiting chat, so it still opens once the Cockpit has it
+- **When:** reading a thread to its end starts a reload before that refresh finishes
+- **Then:** only the reload can update Chats and ask the iPhone about the waiting chat, whichever response arrives first. The new chat opens once the Cockpit has it if I'm on Chats.
 
 ### User Story 1752:
 

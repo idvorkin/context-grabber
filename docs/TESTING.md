@@ -138,7 +138,9 @@ same tests pass on Linux, but only the Mac's run says the app is right. Left out
   last messages (which show, who wrote them, where long ones are cut), a reply's states and
   its id on *Retry*, a new chat's states, its id on *Retry* and when it holds *New chat* off, an ask's option order and marks, which ask read, answer or snooze lands (the phone's presets, its reply, "not sent" against unconfirmed), an alert's ask id, the moment an ask screen ignores taps after a different decision appears (story 1766), the complications' counts
   (the newest of each wins, a dash before any), their links, ordered read marks, and routing with scripted transports.
-  `ChatReadClockTests` cover the rows returned after overlapping Chats reads, including a newer failure.
+  On the iPhone side, `ChatReadClockTests` cover the rows returned after overlapping Chats reads, including a newer
+  failure. On the watch side, `WatchChatsReadsTests` check which read can apply its response and ask about a waiting
+  new chat when a read-mark reload overlaps a refresh, in both response orders.
   The package's Linux rung also runs those tests.
 - **Simulator.** On the Mac, check the Chats, thread, reply, new chat and Decisions layouts in their fixture previews and launch `GrabberWatch` on a watchOS
   simulator in a build lane to check the screen and its no-iPhone state. A Debug `GrabberWatch` launched with

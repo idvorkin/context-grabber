@@ -88,8 +88,9 @@ protocol WatchTransport: Sendable {
   copy the same way; only a thread's latest read changes it. Slice 3 adds `ReplySheet` and `WatchOutbox` (WatchRelayKit,
   host-tested), the in-memory replies and their states. Slice 4 adds `AsksView`/`AskView` and `WatchAskBook`
   (WatchRelayKit, host-tested), the asks and ask screens, where only the latest read lands.
-  Slice 6 adds `WatchNewChat` (WatchRelayKit, host-tested), the one new chat under way, in memory. Refreshing Chats
-  asks again about a waiting one, under its same id.
+  Slice 6 adds `WatchNewChat` (WatchRelayKit, host-tested), the one new chat under way, in memory. Each follow-up
+  uses the same chat id. `PhoneLink` uses `WatchChatsReads` (WatchRelayKit) to sequence regular refreshes, reloads
+  after a read mark, and reloads after a new chat arrives.
 - **Build number** matches the phone's because the stamp-build-number phase covers the watch target
   (an embedded watch app with a different CFBundleVersion fails to install).
 - **OTA** uses the archive that embeds the watch app. The keyed development export needs a key that can provision its
