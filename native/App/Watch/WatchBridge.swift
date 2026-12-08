@@ -193,17 +193,8 @@
       else {
         return answered(.refused("an answer to this ask is already on its way"))
       }
-      switch outcome {
-      case .done: return answered(.done)
-      case .alreadyAnswered: return answered(.alreadyAnswered)
-      case .changed(let fresh): return answered(.changed(fresh.map(WatchAsk.init)))
-      case .refused(let why):
-        switch post.state {
-        case .unsettled: return answered(.unconfirmed)
-        case .notSent: return .offCockpit
-        case .unused, .settled: return answered(.refused(why))
-        }
-      }
+      // What it came to is said as a snooze's is (bead context-grabber-85wi).
+      return Answer(reply: WatchTap.reply(ask: id, outcome: outcome, post: post.state) { _ in .done })
     }
 
     /// How long a reply waits for the phone's sender before it answers "waiting" (story 1726).
@@ -545,9 +536,7 @@
   /// One answer's POST inside what is left of the watch's wait, and whether the Cockpit settled it.
   @MainActor
   final class WatchAnswerPost {
-    enum State { case unused, notSent, unsettled, settled }
-
-    private(set) var state = State.unused
+    private(set) var state = WatchTapPost.unused
     private let deadline: ContinuousClock.Instant
 
     init(deadline: ContinuousClock.Instant) { self.deadline = deadline }

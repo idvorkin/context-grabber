@@ -33,12 +33,12 @@ public struct WatchAskScreen: Equatable, Sendable {
 
 public struct WatchAskBook: Sendable {
   /// The open asks, kept when a read fails, and why it did (story 1729).
-  public internal(set) var asks: [WatchAsk] = []
+  public private(set) var asks: [WatchAsk] = []
   public private(set) var problem: String?
   public private(set) var loaded = false
-  var screens: [String: WatchAskScreen] = [:]
-  var listRead = 0
-  var reads: [String: Int] = [:]
+  private var screens: [String: WatchAskScreen] = [:]
+  private var listRead = 0
+  private var reads: [String: Int] = [:]
 
   public init() {}
 
@@ -131,16 +131,32 @@ public struct WatchAskBook: Sendable {
 
   /// True when the ask has to be read again: an unconfirmed answer, or a changed ask that came back without itself.
   public mutating func landAnswer(_ id: String, with option: WatchOption, _ routed: WatchRouted) -> Bool {
+    landTap(id, routed, unconfirmed: WatchAnswer.unconfirmedLine) { answer, screen in
+      guard case .done = answer else { return false }
+      screen.recorded = option.label
+      return true
+    }
+  }
+
+  /// What one tap (an answer or a snooze, bead context-grabber-85wi) came to; `taken` shows a taken one on the screen
+  /// and says whether the reply was one. True when the ask has to be read again: nothing certain came back, or a
+  /// changed ask came back without itself.
+  mutating func landTap(
+    _ id: String, _ routed: WatchRouted, unconfirmed: String,
+    taken: (WatchAnswer, inout WatchAskScreen) -> Bool
+  ) -> Bool {
     reads[id, default: 0] += 1
     listRead += 1
     var screen = screen(id)
     screen.sending = false
     screen.loading = false
     var again = false
-    switch routed.reply {
-    case .answered(_, .done):
-      screen.recorded = option.label
+    if case .answered(_, let answer) = routed.reply, taken(answer, &screen) {
       finish(id, &screen)
+      screens[id] = screen
+      return false
+    }
+    switch routed.reply {
     case .answered(_, .alreadyAnswered):
       screen.note = WatchAnswer.alreadyAnsweredLine
       finish(id, &screen)
@@ -153,21 +169,20 @@ public struct WatchAskBook: Sendable {
       } else {
         again = true
       }
-    case .answered(_, .refused(let why)): screen.problem = why
-    case .answered(_, .unconfirmed):
-      screen.note = WatchAnswer.unconfirmedLine
+    case .answered(_, .refused(let why)), .failed(let why): screen.problem = why
+    case .unavailable(.noReply):
+      screen.note = unconfirmed
       again = true
-    case .failed(let why): screen.problem = why
     case .unavailable: screen.problem = (routed.line ?? "Can't reach your iPhone") + " — not sent"
     default:
-      screen.note = WatchAnswer.unconfirmedLine
+      screen.note = unconfirmed
       again = true
     }
     screens[id] = screen
     return again
   }
 
-  mutating func finish(_ id: String, _ screen: inout WatchAskScreen) {
+  private mutating func finish(_ id: String, _ screen: inout WatchAskScreen) {
     screen.finished = true
     listRead += 1
     asks.removeAll { $0.id == id }

@@ -23,33 +23,18 @@ public enum WatchSnooze {
 
   public static let unconfirmedLine = "Couldn't confirm your snooze"
 
-  /// How the phone's post to the Cockpit went: never started, never left, left with nothing certain back, settled.
-  public enum Post: Sendable {
-    case unused, notSent, unsettled, settled
-  }
+  /// How the phone's post to the Cockpit went, as for an answer.
+  public typealias Post = WatchTapPost
 
-  /// The phone's answer to a wrist snooze, from what its own decision rules came to (`outcome` nil: a change to this
-  /// ask was already on its way). A refusal after a post that may have landed is unconfirmed; one that never left is
-  /// the phone off the Cockpit, which the watch says as not sent.
+  /// The phone's answer to a wrist snooze (`outcome` nil: a change to this ask was already on its way); the rest is an
+  /// answer's (`WatchTap.reply`), with "Snoozed until …" for a taken one.
   public static func reply(
     ask id: String, preset: ChatDecisions.Snooze, outcome: ChatDecisions.Outcome?, post: Post,
     timeZone: TimeZone = .current
   ) -> WatchReply {
     guard let outcome else { return .answered(ask: id, .refused("a change to this ask is already on its way")) }
-    switch outcome {
-    case .done(let until, _):
-      return .answered(
-        ask: id, .snoozed(ChatDecisions.doneLine(.snooze(preset), snoozedUntil: until, timeZone: timeZone)))
-    case .alreadyAnswered:
-      return .answered(ask: id, .alreadyAnswered)
-    case .changed(let fresh):
-      return .answered(ask: id, .changed(fresh.map(WatchAsk.init)))
-    case .refused(let why):
-      switch post {
-      case .unsettled: return .answered(ask: id, .unconfirmed)
-      case .notSent: return .unavailable(.phoneOffCockpit)
-      case .unused, .settled: return .answered(ask: id, .refused(why))
-      }
+    return WatchTap.reply(ask: id, outcome: outcome, post: post) { until in
+      .snoozed(ChatDecisions.doneLine(.snooze(preset), snoozedUntil: until, timeZone: timeZone))
     }
   }
 }
@@ -69,40 +54,10 @@ extension WatchAskBook {
   /// What a snooze came to, on the ask's screen and the list; true when the ask has to be read again (a snooze that
   /// may have gone, or a changed ask that came back without itself). Begin it with `startAnswer`: one tap at a time.
   public mutating func landSnooze(_ id: String, _ routed: WatchRouted) -> Bool {
-    reads[id, default: 0] += 1
-    listRead += 1
-    var screen = screen(id)
-    screen.sending = false
-    screen.loading = false
-    var again = false
-    switch routed.reply {
-    case .answered(_, .snoozed(let line)):
+    landTap(id, routed, unconfirmed: WatchSnooze.unconfirmedLine) { answer, screen in
+      guard case .snoozed(let line) = answer else { return false }
       screen.snoozed = line
-      finish(id, &screen)
-    case .answered(_, .alreadyAnswered):
-      screen.note = WatchAnswer.alreadyAnsweredLine
-      finish(id, &screen)
-    case .answered(_, .changed(let fresh)):
-      screen.note = WatchAnswer.changedLine
-      if let fresh {
-        screen.ask = fresh
-        screen.finished = false
-        if let at = asks.firstIndex(where: { $0.id == id }) { asks[at] = fresh }
-      } else {
-        again = true
-      }
-    case .answered(_, .refused(let why)), .failed(let why):
-      screen.problem = why
-    case .unavailable(.noReply):
-      screen.note = WatchSnooze.unconfirmedLine
-      again = true
-    case .unavailable:
-      screen.problem = (routed.line ?? "Can't reach your iPhone") + " — not sent"
-    default:
-      screen.note = WatchSnooze.unconfirmedLine
-      again = true
+      return true
     }
-    screens[id] = screen
-    return again
   }
 }

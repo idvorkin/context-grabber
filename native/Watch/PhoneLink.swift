@@ -40,7 +40,7 @@ final class PhoneLink: NSObject {
   /// The way that last served a read; nil until one has.
   private var lastRead: WatchPath?
   /// The open asks and each ask screen opened (stories 1720, 1722, 1729–1734, 1741).
-  var decisions = WatchAskBook()
+  private(set) var decisions = WatchAskBook()
   /// Story 1766: which decision the ask screen shows and since when, so a tap aimed at the one before it answers nothing.
   /// Not observed: no view draws from it.
   @ObservationIgnored private var taps = WatchTapGuard()
@@ -253,9 +253,17 @@ final class PhoneLink: NSObject {
 
   /// One tap answers; nothing waits to be sent later (spec *Decisions*).
   func answer(_ ask: WatchAsk, with option: WatchOption) async {
-    guard decisions.startAnswer(ask.id) else { return }
-    let routed = await send(.answer(ask: ask.id, option: option.key, updatedAt: ask.updatedAt))
-    if decisions.landAnswer(ask.id, with: option, routed) { await loadAsk(ask.id) }
+    await tap(ask.id, .answer(ask: ask.id, option: option.key, updatedAt: ask.updatedAt)) {
+      $0.landAnswer(ask.id, with: option, $1)
+    }
+  }
+
+  /// One tap on an ask, an answer or a snooze (bead context-grabber-85wi): sent once, never queued; what may have gone
+  /// is read again, never resent, and the list is read after.
+  func tap(_ id: String, _ request: WatchRequest, land: (inout WatchAskBook, WatchRouted) -> Bool) async {
+    guard decisions.startAnswer(id) else { return }
+    let routed = await send(request)
+    if land(&decisions, routed) { await loadAsk(id) }
     await loadAsks()
   }
 

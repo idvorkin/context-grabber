@@ -42,10 +42,7 @@ extension PhoneLink {
   /// One snooze, as one tap answers: through the phone's own snooze, never queued (stories 2041–2043). A snooze that
   /// may have gone is read again, never resent.
   func snooze(_ ask: WatchAsk, until choice: WatchSnoozeChoice) async {
-    guard decisions.startAnswer(ask.id) else { return }
-    let routed = await send(.snooze(ask: ask.id, preset: choice.key))
-    if decisions.landSnooze(ask.id, routed) { await loadAsk(ask.id) }
-    await loadAsks()
+    await tap(ask.id, .snooze(ask: ask.id, preset: choice.key)) { $0.landSnooze(ask.id, $1) }
   }
 }
 
