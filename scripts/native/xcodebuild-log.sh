@@ -18,6 +18,11 @@
 set -uo pipefail
 name=$1 done=$2
 shift 2
+# Bead context-grabber-dbmd: with XCODEBUILD_LOG_TRACE=<file>, one line per phase (seconds since this process began,
+# its pid, the phase), so a run that took far longer than it should says where it waited. Off unless named.
+trace() { [ -z "${XCODEBUILD_LOG_TRACE:-}" ] || echo "${SECONDS}s $$ $*" >>"$XCODEBUILD_LOG_TRACE" 2>/dev/null; return 0; }
+trace "start $name: $*"
+trap 'trace "exit $?"' EXIT
 # Story 1517: a test run on a simulator only from the build lane that owns that simulator; refused with exit 64 when
 # this run holds no lane or another one, so a run started by hand can't drive another job's simulator.
 sim_dest= prev=
@@ -35,6 +40,7 @@ fi
 # Stories 1927-1929: with BEAD set and a collector, each build or test run is a span "xcodebuild <name>" in the bead's
 # trace, naming its simulator; the run itself is unchanged (span.py passes the output and exit code through).
 if [ -n "${BEAD:-}" ] && [ "${SPAN_XCODEBUILD_LOG:-}" != "$name" ] && [ -x "$(dirname "$0")/span.py" ]; then
+  trace "through span.py for bead $BEAD"
   SPAN_XCODEBUILD_LOG=$name exec "$(dirname "$0")/span.py" "$BEAD" "xcodebuild $name" ${sim_dest:+"simulator=$sim_dest"} -- "$0" "$name" "$done" "$@"
 fi
 log=${NATIVE_LOG_DIR:-native/Build/logs}/$name.log  # tests keep theirs apart
@@ -114,7 +120,7 @@ fi
 # Bead context-grabber-7un4: the session logs the app wrote during a run with a failed try, kept beside the log, as the
 # next run's install clears the app's container (a flake's evidence was gone by the time it was looked at).
 run_started=$(mktemp "${TMPDIR:-/tmp}/xcodebuild-started.XXXXXX")
-trap 'rm -f "$run_started"' EXIT
+trap 'code=$?; trace "exit $code"; rm -f "$run_started"' EXIT
 keep_session_logs() {
   [ "$sim_test" -eq 1 ] && [ -n "$sim_udid" ] || return 0
   grep -qE "^Test Case '.+' failed" "$log" || return 0
@@ -164,7 +170,10 @@ if [ "$sim_test" -eq 1 ]; then
     for f in ${skip[@]+"${skip[@]}"}; do covers "$f" "$id" && taken=0; done
     [ "$taken" -eq 1 ] && mics+=("$id")
   done < <(sed 's/#.*//' "$mic_list" 2>/dev/null)
-  if mac_locked; then
+  locked=0
+  mac_locked && locked=1
+  trace "lock check: $([ "$locked" -eq 1 ] && echo locked || echo unlocked), ${#mics[@]} test(s) that open the mic"
+  if [ "$locked" -eq 1 ]; then
     if [ ${#mics[@]} -eq 0 ]; then
       echo "the Mac's screen is locked; no test in the simulator test run $name opens the mic ($mic_list), so it runs" >&2
     else
@@ -243,6 +252,7 @@ if [ "$watch_start" -eq 1 ] && [ "$start_limit" -gt 0 ]; then
       if [ "$waited" -ge "$start_limit" ]; then
         pgrep -P $$ -f '/xcodebuild ' >/dev/null || exit  # it ended by itself: its own status says how
         touch "$unstarted"
+        trace "no test started within $start_limit s: stopping xcodebuild"
         stop_xcodebuild
         exit
       fi
@@ -271,6 +281,7 @@ fi
   kill -0 $$ 2>/dev/null || exit
   bundle_written || touch "$unfinished"
   touch "$stopped"
+  trace "suite closed, then $quiet s quiet and $waited s for the bundle: stopping xcodebuild"
   stop_xcodebuild
 ) >/dev/null 2>&1 &
 watchdog=$!
@@ -287,6 +298,7 @@ if [ "$is_test" -eq 1 ]; then
           if tests_running && [ -n "$left" ]; then
             echo "$(date "+%H:%M:%S") $(grep -cE "^Test Case '.+' failed" "$log")" >"$locked_at"
             echo "$left" >"$lock_stopped"
+            trace "locked with mic tests left ($left): stopping the run"
             stop_for_lock
             exit
           fi
@@ -302,9 +314,11 @@ if [ "$is_test" -eq 1 ]; then
   lock_watch=$!
 fi
 # Xcode's account tokens never reach the log or the screen.
+trace "running"
 "$@" 2>&1 | sed -u -E 's/(X-Apple-GS-Token|DSESSIONID)([:=] *)[^ ;]+/\1\2<filtered>/g' | tee "$log" | "${show[@]}"
 # A wrapper may fail a build that printed its done line: BugKit's signing guard exits 78 on "No Accounts".
 status=${PIPESTATUS[0]}
+trace "xcodebuild ended: $status"
 # Bead context-grabber-tne1: only those still ours. One that ended by itself (the start watchdog, once the first suite
 # started) left a number that may since belong to another process.
 for w in "$watchdog" ${start_watchdog:+"$start_watchdog"} ${lock_watch:+"$lock_watch"}; do
@@ -322,7 +336,7 @@ fi
 # Where a test run's time went, per case, on screen and as JSON lines to compare runs (ui-timings.py), and the cases that
 # passed only on their retry and aren't quarantined (story 1017).
 flaky=$(mktemp "${TMPDIR:-/tmp}/ui-flaky.XXXXXX")
-trap 'rm -f "$flaky" "$locked_at" "$lock_seen" "$lock_stopped" "$unstarted" "$stopped" "$unfinished" "$run_started"' EXIT
+trap 'code=$?; trace "exit $code"; rm -f "$flaky" "$locked_at" "$lock_seen" "$lock_stopped" "$unstarted" "$stopped" "$unfinished" "$run_started"' EXIT
 keep_session_logs
 flakes_checked=
 if grep -q "^Test Case '" "$log"; then
