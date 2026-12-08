@@ -132,7 +132,10 @@ public enum HomeStack {
   /// Most routes dismiss other screens before presenting. A named chat or Larry widget route presents first so
   /// Chat is ready when the cover goes away. A home route only dismisses screens, with no wait (#818).
   /// `reporting` suppresses those dismissals for a named chat or Larry widget route (stories 737, 2013–2014).
-  public static func go(to route: AppRoute, up: Set<Screen>, ownWindow: Bool, reporting: Bool = false) -> [Step] {
+  /// `holdingInk`: Settings has its PaperKit board open, so a chat link leaves Settings up (story 739).
+  public static func go(
+    to route: AppRoute, up: Set<Screen>, ownWindow: Bool, reporting: Bool = false, holdingInk: Bool = false
+  ) -> [Step] {
     // The supermix is another app: nothing here needs to move.
     guard let screen = Screen(route: route) else { return [.present(route)] }
     // #634: its own window comes forward, and whatever the home window shows stays.
@@ -142,9 +145,11 @@ public enum HomeStack {
     if case .larryWidget = route { return widgetSteps(route, up: up, reporting: reporting) }
     // context-grabber-km22: a link to one chat goes the same way: Chat up on that chat, never closed and reopened, and
     // whatever covered it taken away after.
-    // A link, unlike a widget's tap, leaves a sheet over home up (story 2012).
+    // Story 738: it closes Settings too, which saves as it goes. Story 739: unlike a widget's tap (story 2012), it
+    // leaves the song's sheet up, and Settings while its PaperKit board holds ink.
     if case .chat(let thread?) = route, !thread.isEmpty {
-      return widgetSteps(route, up: up.filter { $0.routeName != nil }, reporting: reporting)
+      let closing = up.filter { $0.routeName != nil || ($0 == .homeSettings && !holdingInk) }
+      return widgetSteps(route, up: closing, reporting: reporting)
     }
     if front(of: up) == screen {
       if screen == .call { return [.showHomeWindow, .present(route)] }

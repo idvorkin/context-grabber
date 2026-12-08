@@ -489,7 +489,10 @@ final class AppModel: ObservableObject {
       return
     }
     let ownWindow = WindowScreen(route: route).map { windowHolding($0) } ?? false
-    apply(screens.open(route, from: source, ownWindow: ownWindow, reporting: reporter.flow.isPresented))
+    apply(
+      screens.open(
+        route, from: source, ownWindow: ownWindow, reporting: reporter.flow.isPresented,
+        holdingInk: settingsHoldsInk))
   }
 
   /// The effects of a change to `screens`, and nothing else.
@@ -569,7 +572,8 @@ final class AppModel: ObservableObject {
     case .cockpit: log.event("ui", ["action": "close_cockpit"])
     case .whiteboard: log.event("ui", ["action": "close_whiteboard"])
     case .call: log.event("ui", ["action": "close_call", "state": call.snapshot.state.rawValue])
-    case .home, .today, .chat, .eulogySong, .whatsNew, .homeSettings, .drill, .metric: break
+    case .homeSettings: settingsHoldsInk = false
+    case .home, .today, .chat, .eulogySong, .whatsNew, .drill, .metric: break
     }
   }
 
@@ -642,6 +646,9 @@ final class AppModel: ObservableObject {
   }
 
   func closeHomeSettings() { close(.homeSettings) }
+
+  /// Story 739: Settings has its PaperKit board open, so a chat link leaves Settings up and the ink with it.
+  var settingsHoldsInk = false
 
   /// Story 1209's launch hook: Settings opens with Ink side by side pushed on it, once.
   var inkSideBySideOnOpen = false

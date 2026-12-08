@@ -85,19 +85,21 @@ extension HomeStack {
     }
 
     /// A link, a Shortcut or a tile's choice to `route` (`HomeStack.go` says the steps). `ownWindow`: the route's
-    /// screen is in a window of its own.
+    /// screen is in a window of its own. `holdingInk`: Settings has its PaperKit board open (`HomeStack.go`).
     ///
     /// Who wins: the newest link. One that arrives while an earlier one waits replaces it, so the earlier screen
     /// never comes up. It keeps the wait already running when it has nothing new to close; a link home, to a
     /// window of its own or to the supermix shows at once and the waiting screen is dropped.
     public mutating func open(
-      _ route: AppRoute, from source: String, ownWindow: Bool, reporting: Bool = false
+      _ route: AppRoute, from source: String, ownWindow: Bool, reporting: Bool = false, holdingInk: Bool = false
     ) -> [Effect] {
       let waiting = pending
       pending = nil
       var effects: [Effect] = []
       var closed = waiting?.going ?? []
-      for step in HomeStack.go(to: route, up: Set(stack), ownWindow: ownWindow, reporting: reporting) {
+      for step in HomeStack.go(
+        to: route, up: Set(stack), ownWindow: ownWindow, reporting: reporting, holdingInk: holdingInk)
+      {
         switch step {
         case .showHomeWindow: effects.append(.showHomeWindow)
         case .close(let screen):

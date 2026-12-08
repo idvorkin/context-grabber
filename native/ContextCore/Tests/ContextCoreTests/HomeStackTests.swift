@@ -201,8 +201,33 @@ final class HomeStackTests: XCTestCase {
     for sheet in [Screen.eulogySong, .whatsNew, .homeSettings] {
       XCTAssertEqual(go(route, up: [sheet]), [.showHomeWindow, .present(route), .close(sheet)])
       XCTAssertEqual(go(route, up: [sheet, .chat]), [.showHomeWindow, .present(route), .close(sheet)])
-      XCTAssertEqual(go(.chat(thread: "t"), up: [sheet]), [.showHomeWindow, .present(.chat(thread: "t"))])
     }
+  }
+
+  // Story 738: a chat link closes Settings, which saves as it goes, once the chat is up.
+  // Story 739: the song's sheet stays, and so does Settings while its PaperKit board holds ink.
+  func testAChatLinkClosesSettingsButNeverASheetHoldingSomething() {
+    let route = AppRoute.chat(thread: "t")
+    XCTAssertEqual(go(route, up: [.homeSettings]), [.showHomeWindow, .present(route), .close(.homeSettings)])
+    XCTAssertEqual(
+      go(route, up: [.homeSettings, .timer]),
+      [.showHomeWindow, .present(route), .close(.timer), .close(.homeSettings)])
+    XCTAssertEqual(
+      HomeStack.go(to: route, up: [.homeSettings], ownWindow: false, holdingInk: true),
+      [.showHomeWindow, .present(route)], "the board's ink is kept")
+    XCTAssertEqual(go(route, up: [.eulogySong]), [.showHomeWindow, .present(route)])
+    XCTAssertEqual(
+      HomeStack.go(to: .larryWidget(.decisions), up: [.homeSettings], ownWindow: false, holdingInk: true),
+      go(.larryWidget(.decisions), up: [.homeSettings]), "a widget's tap is as before")
+
+    var state = State([.homeSettings])
+    XCTAssertEqual(
+      state.open(route, from: "link", ownWindow: false, holdingInk: true), [.showHomeWindow, .present(route, from: "link")])
+    XCTAssertTrue(state.isUp(.homeSettings))
+    XCTAssertEqual(
+      state.open(route, from: "link", ownWindow: false),
+      [.showHomeWindow, .present(route, from: "link"), .dismissed(.homeSettings)])
+    XCTAssertFalse(state.isUp(.homeSettings))
   }
 
   // Story 2013: Igor's typed words in a report are never lost: Chat comes up behind, and the report and what is under
