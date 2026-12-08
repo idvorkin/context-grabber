@@ -16,6 +16,8 @@ public struct InboxDraft: Equatable, Sendable {
   public var whiteboard: WhiteboardPicture?
   /// With `whiteboard`: the board's strokes as `WhiteboardStrokes.wire` JSON, sent before the picture (story 424).
   public var strokes: Data?
+  /// With `whiteboard`: the iPad's half of the send so far, finished when the outbox sends it (story 1112).
+  public var post: BoardPostTiming?
 
   /// A picked document (#633). The bar keeps one attachment: this or `image`.
   public var file: ChatFile?
@@ -44,10 +46,11 @@ public struct InboxDraft: Equatable, Sendable {
       return saved
     }
     let picture = image?.isEmpty == false ? image : nil
-    let item = InboxItem(
+    var item = InboxItem(
       id: id, kind: picture != nil ? .image : .text, sharedAt: sharedAt,
       text: picture != nil ? nil : trimmedText, note: picture != nil ? trimmedText : nil, thread: thread,
       whiteboard: whiteboard)
+    if whiteboard != nil { item.post = post }
     let saved = try store.add(
       item, image: picture, imageExtension: picture.map(Self.fileExtension(of:)) ?? "jpg",
       strokes: whiteboard != nil ? strokes : nil)

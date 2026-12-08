@@ -45,6 +45,10 @@ extension WhiteboardModel {
     draft.whiteboard = out.picture
     // Story 424: the strokes wait beside the picture, the folded sections with them (story 857).
     draft.strokes = try? WhiteboardStrokes.file(strokes: out.strokes, folds: out.folds)
+    // Story 1112 (bead context-grabber-tadl): the send's own half as the picture was taken; the outbox finishes it.
+    draft.post = BoardPostTiming(
+      t: 0, build: Self.buildLine, from: "button", renderMs: out.renderMs, encodeMs: out.encodeMs,
+      bytes: out.jpeg.count)
     do {
       // Story 1115: the message is the picture's id, so what names one finds the other's strokes.
       try inbox.add(&draft, id: out.picture.pictureID, thread: thread)
