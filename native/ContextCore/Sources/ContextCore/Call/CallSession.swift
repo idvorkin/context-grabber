@@ -247,6 +247,8 @@ public final class CallSession {
   /// 0…1 per mic buffer while the mic is open — muted included; 0 once when the call ends. Its own channel: ten
   /// updates a second must not redraw the captions.
   public var onLevel: ((Double) -> Void)?
+  /// #1699, story 1822: the bridge asked for a microphone (nil: Automatic), with its request id.
+  public var onSetInput: ((String?, String?) -> Void)?
 
   let deps: CallSessionDeps
   private let url: String
@@ -816,6 +818,9 @@ public final class CallSession {
       log("call_bridge", ["kind": "tool_result", "ok": ok, "answer": answer])
       setTool(ok ? (answer.isEmpty ? "answered" : answer) : "no answer")
       toolRowId = nil
+    case .setInput(let id, let requestId):  // #1699, story 1822
+      log("call_bridge", ["kind": "set_input", "id": id ?? "automatic", "request_id": requestId ?? ""])
+      onSetInput?(id, requestId)
     case .callThread(let key):
       log("call_bridge", ["kind": "call_thread", "thread": key])
       if !key.isEmpty { update { $0.thread = key } }
@@ -1276,7 +1281,7 @@ public final class CallSession {
 
   // MARK: - captions
 
-  private func addRow(_ who: CaptionWho, _ text: String, pending: Bool = false) -> Int {
+  func addRow(_ who: CaptionWho, _ text: String, pending: Bool = false) -> Int {
     let id = nextRowId
     nextRowId += 1
     update { $0.captions.append(CaptionRow(id: id, who: who, text: text, pending: pending)) }
@@ -1376,7 +1381,7 @@ public final class CallSession {
   }
 
   /// Larry's row is finished: the next fragment starts a new one. The finished row goes in the log once.
-  private func closeLarryRow() {
+  func closeLarryRow() {
     if let row = row(larryRowId) {
       log("call_caption", ["who": "larry", "text": row.text])
       lastLarryRow = row.text

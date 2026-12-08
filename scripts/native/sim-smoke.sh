@@ -448,6 +448,14 @@ call_check() {  # $1: label, $2: audio (synthetic or empty)
   if [[ "$devices" == devices:start:array:true:* ]]; then
     ok "call ($label): the bridge got the devices list right after the start (${devices##*:} microphones)"
   else bad "call ($label): the devices frame after the start: '$devices'"; fi
+  # Story 1822: the bridge's set_input for a microphone not listed was refused, the listed one switched, and the
+  # call screen's captions said who switched it.
+  local answers note
+  answers=$(jq -sr '.[-1].set_input // [] | map("\(.request_id)=\(.ok)") | join(",")' <<<"$lines")
+  note=$(jq -sr '[.[] | select(.type=="call_caption" and .who=="note" and (.text|startswith("Larry switched the mic to")))] | length' "$f")
+  if [ "$answers" = "smoke-0=false,smoke-1=true" ] && [ "$note" -ge 1 ]; then
+    ok "call ($label): set_input refused an unlisted mic, switched to the listed one, and said so"
+  else bad "call ($label): set_input answers '$answers', switch lines $note"; fi
   # Stories 1801, 1806 (bead context-grabber-pdf5): the call's Live Activity, asked for at the tap and accepted by
   # iOS, moved to live, and ended with the call (Calling first, then live, then ended).
   local card

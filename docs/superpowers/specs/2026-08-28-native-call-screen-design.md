@@ -868,8 +868,8 @@ The microphone comes first; the outputs follow later.
   choice back to iOS. It is exactly a tap on that microphone in the devices menu: the pick lasts the call, is put
   back if iOS moves the route, and the devices line shows it. The phone answers with the list as it now is, saying
   whether the switch worked; a microphone that is not in the list, or a request with no call live, is refused with
-  the reason and leaves the route as it was. The call screen says so in one line for a few seconds (*Larry switched
-  the mic to S70-RX-C*), so a change Igor didn't make by hand is never a mystery.
+  the reason and leaves the route as it was. The call screen says so in a line among the captions (*Larry
+  switched the mic to S70-RX-C*), so a change Igor didn't make by hand is never a mystery.
 - **Outputs, later.** Switching the output from the bridge comes in a second step; until then the list says the
   phone can switch only the microphone.
 
@@ -1394,7 +1394,7 @@ delivers is separate and unchanged: once per dead burst.
     list of microphones with the live one marked. Take the AirPods out: one more list, without them. A
     route change that leaves the same list: nothing is sent.
 52. **Larry switches the microphone** (#1699). On a call on the AirPods, ask Larry to use the USB mic: the call moves
-    to it, the devices line names it, the call screen says *Larry switched the mic to S70-RX-C*, and the list he
+    to it, the devices line names it, the captions say *Larry switched the mic to S70-RX-C*, and the list he
     gets back marks it live. Ask for a microphone that isn't connected: he is told it isn't there and the call stays
     where it was.
 

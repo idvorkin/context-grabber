@@ -158,6 +158,8 @@ public enum BridgeMessage: Equatable, Sendable {
   case injected(text: String)
   /// Story 1078: the Cockpit made this call's own chat thread (Cockpit story 321), keyed like any chat thread.
   case callThread(key: String)
+  /// #1699, story 1822: the bridge asks for this microphone (nil: hand it back to iOS); `requestId` rides the reply.
+  case setInput(id: String?, requestId: String?)
   case warning(message: String)
   case error(message: String)
   case vendorClosed(kind: String, message: String)
@@ -284,6 +286,7 @@ public enum CallProtocol {
     case "consult_progress": return .consultProgress(stage: str("stage"), text: str("text"))
     case "injected": return .injected(text: str("text"))
     case "call_thread": return .callThread(key: str("thread"))
+    case "set_input": return setInput(m)  // #1699, story 1822
     case "warning": return .warning(message: str("message"))
     case "error":
       switch str("code") {
