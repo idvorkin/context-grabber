@@ -2425,7 +2425,7 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 ### User Story 721:
 
 - **Summary:** A link to a chat lands on that chat, never closing Chat or showing its list on the way
-- **Status:** native app only: implemented in [281ca3e2](https://github.com/idvorkin/context-grabber/commit/281ca3e2); `HomeStackTests` (host rung 1) checks presentation order, the home-sheet exception and the plain Chat link. `LinksDirectUITests.testAChatLinkWithChatInFrontLandsOnTheChatInPlace` (simulator rung 2, fake Cockpit) verified the transition from the list to the named chat in one launch.
+- **Status:** native app only: implemented in [281ca3e2](https://github.com/idvorkin/context-grabber/commit/281ca3e2); `HomeStackTests` (host rung 1) checks presentation order, the home-sheet exception and the plain Chat link. `LinksDirectUITests.testAChatLinkWithChatInFrontLandsOnTheChatInPlace` (simulator rung 2, fake Cockpit) verified the transition from the list to the named chat in one launch; on the simulator in [abd68cfb](https://github.com/idvorkin/context-grabber/commit/abd68cfb) by `ChatLinkDirectUITests` (simulator, fake Cockpit, links through iOS: cold, another chat open, the Gym Timer over Chat)
 - **Issues:** context-grabber-km22
 - **Spec:** [Links into Grabber Native](../superpowers/specs/2026-10-06-native-links-design.md#the-links)
 
@@ -2447,7 +2447,7 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 ### User Story 737:
 
 - **Summary:** A chat link never loses a problem report being written
-- **Status:** native app only: implemented in [281ca3e2](https://github.com/idvorkin/context-grabber/commit/281ca3e2); `HomeStackTests` (host rung 1) verifies that an open report causes the route to present the chat with no dismissal steps.
+- **Status:** native app only: implemented in [281ca3e2](https://github.com/idvorkin/context-grabber/commit/281ca3e2); `HomeStackTests` (host rung 1) verifies that an open report causes the route to present the chat with no dismissal steps; on the simulator in [abd68cfb](https://github.com/idvorkin/context-grabber/commit/abd68cfb) and [e58834b0](https://github.com/idvorkin/context-grabber/commit/e58834b0) by `ChatLinkDirectUITests.testAReportBeingWrittenKeepsItsWordsWhenALinkComes` (simulator: the report and its typed words stay in front); in [30329fce](https://github.com/idvorkin/context-grabber/commit/30329fce) the same test also cancels the report and finds the link's chat in front (simulator rung 2, iPhone 17, build lane 1, fake Cockpit, passed 2026-12-08)
 - **Issues:** context-grabber-km22
 - **Spec:** [Links into Grabber Native](../superpowers/specs/2026-10-06-native-links-design.md#the-links)
 
