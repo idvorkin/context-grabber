@@ -62,8 +62,8 @@ final class PhoneLink: NSObject {
     WCSession.default.activate()
   }
 
-  /// Chats read again; whichever read lands last asks after a new chat waiting on the iPhone, so the same id adds
-  /// nothing twice (stories 1751, 1752, 2051).
+  /// Read Chats again. Only the most recently started read can land and ask after a new chat waiting on the iPhone
+  /// (stories 1751, 1752, 2051).
   func refresh() async {
     loading = true
     let countedAt = Date()
@@ -148,7 +148,7 @@ final class PhoneLink: NSObject {
       let routed = await send(.seen(thread: key, upToID: mark))
       if routed.reply == .seen(thread: key, upToID: mark) {
         reading[key]?.sent(mark, ok: true)
-        // Through refresh: whichever Chats read lands last asks after a waiting new chat (stories 2051, bead 3hcl).
+        // Through refresh: the reload can overtake a refresh and ask after a waiting new chat (story 2051, bead 3hcl).
         await refresh()
         delays = Self.seenRetryDelays[...]
       } else {
