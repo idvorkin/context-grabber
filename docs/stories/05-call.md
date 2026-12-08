@@ -2148,3 +2148,63 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** the iPhone refuses the call, resets, or doesn't answer or hand over the audio within 3 seconds
 - **Then:** the call goes on as an ordinary call with the app's own card, and the iPhone shows no call
 
+---
+
+### User Story 1823:
+
+- **Summary:** A call's first seconds say, second by second, whether the mic carries sound
+- **Status:** implemented in [41c41f83](https://github.com/idvorkin/context-grabber/commit/41c41f83); verified by `MicLevelWatchTests` (host) and the Mac build. A real silent call is seen only on the phone
+- **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (2026-12-08: four calls sent Larry exact silence; the input flapped between the USB mic and AirPods; mute then unmute seemed to bring the audio back, though mute never touches the audio)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *How the mic sounds*
+
+#### Use Case:
+- **As Larry,** reading the log of a call where Igor wasn't heard
+- **I want** each of the call's first seconds to say how loud the mic was and how much of it was exact silence
+- **so that** a silent call says from its first second that the mic was quiet, and nobody has to guess
+
+#### Acceptance Criteria:
+- **Scenario:** A call starts with a silent mic
+- **Given:** a call goes live
+- **When:** the mic delivers buffers for the first 10 seconds
+- **Then:** the call's log has one line per second with the RMS level, the peak and the share of exact zeros, and why the 10 seconds started
+
+---
+
+### User Story 1824:
+
+- **Summary:** A route change starts another 10 seconds of the mic's level, with what could gate it
+- **Status:** implemented in [41c41f83](https://github.com/idvorkin/context-grabber/commit/41c41f83); verified by `MicLevelWatchTests` (host) and the Mac build. A real route change is seen only on the phone
+- **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (the input flapped between the USB mic and AirPods)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *How the mic sounds*
+
+#### Use Case:
+- **As Larry,** reading the log of a call where Igor wasn't heard
+- **I want** each second after a route change, a rebuild of the audio or a re-arm of the mic to say how loud the mic was, and the change itself to say what could be holding the mic silent
+- **so that** a silent call says what changed when the mic went quiet or came back
+
+#### Acceptance Criteria:
+- **Scenario:** The route changes during a call
+- **Given:** a live call
+- **When:** iOS changes the audio route
+- **Then:** the log says whether the app was in front, which mic the app had asked for and whether echo cancelling was on and holding the mic muted, and another 10 seconds of per-second lines start, naming the route change (a rebuild or a re-arm starts them the same way, naming itself)
+
+---
+
+### User Story 1825:
+
+- **Summary:** Mute and Unmute log what could be holding the mic silent
+- **Status:** implemented in [41c41f83](https://github.com/idvorkin/context-grabber/commit/41c41f83); verified by the Mac build. The line on a real tap is seen only on the phone
+- **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (mute then unmute seemed to bring the audio back, though mute never touches the audio)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *How the mic sounds*
+
+#### Use Case:
+- **As Larry,** reading the log of a call where mute then unmute seemed to bring Igor's voice back
+- **I want** each Mute and Unmute tap to log the app's state, the chosen mic and echo cancelling at that moment
+- **so that** the log shows what the mic's gate was when the voice came back, without the tap changing it
+
+#### Acceptance Criteria:
+- **Scenario:** Igor taps Mute or Unmute
+- **Given:** a live call
+- **When:** he taps the mute button
+- **Then:** the log says the app state, chosen mic and echo-cancelling state at that moment, and the audio and the route are untouched
+

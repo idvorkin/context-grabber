@@ -918,6 +918,27 @@ other three scaled up to 100, and the line says *no speech*. A call with no spee
 out a stretch shorter than half of five seconds, such as the last moment before hanging up, unless the call has
 nothing longer.
 
+**The first seconds, second by second** (#1698). The five-second lines are too coarse to show a mic that starts
+silent, and on 2026-12-08 four calls in a row sent Larry frames of exact silence while nothing on the phone said why.
+So for the first 10 seconds of each call, the call's log also gives one line per second with:
+
+- **RMS level** and **peak**, in dBFS (−200 when the second was exact silence);
+- **the share of exact zeros**: how much of that second the mic delivered as digital silence, from 0 to 1;
+- **why** the 10 seconds started.
+
+The same 10 seconds of lines start again whenever the call's audio is rebuilt, the mic is re-armed after a silence,
+or the route changes (a device added, removed or chosen), so the log shows whether the mic came back after each one.
+Muted seconds are measured too. A second in which the mic delivered nothing at all has no line.
+
+When the route changes, when the audio is rebuilt, and when Igor mutes or unmutes, the log also says:
+
+- whether the app was in front, inactive or in the background;
+- which microphone the app had asked iOS for, if any;
+- whether echo cancelling was on, and whether iOS or the echo canceller was holding the mic muted.
+
+Like the rest, these lines travel with the call's log to the Cockpit's archive, and measuring never changes the
+audio or the route.
+
 ### The iPhone's call screen
 
 Settings has a switch, **Use the iPhone's call screen**, off by default and only on the iPhone (bead

@@ -158,6 +158,9 @@ final class FakeAudio: CallAudio {
   /// Story 1813: the reconnect tones played, in order.
   var cues: [CallCue] = []
   func playCue(_ cue: CallCue) { cues.append(cue) }
+  /// Story 1823: what the audio says could be gating the mic.
+  var gate: [String: Any] = [:]
+  func micGate() -> [String: Any] { gate }
 
   /// The engine delivering one buffer.
   func mic(_ samples: Int = 480, rate: Double = 48000, value: Float = 0) {

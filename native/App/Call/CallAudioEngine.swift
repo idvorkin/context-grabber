@@ -103,6 +103,8 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   private var publishedMicDeadline = MicStartupDeadline()
   /// Story 1073: the engine's echo cancellation, published for the main thread; nil with no engine.
   private var publishedVoiceProcessing: Bool?
+  /// Story 1823: the echo canceller's input mute at the last mic arm, for the main thread's level lines.
+  private var publishedVPInputMuted: Bool?
   /// Bead context-grabber-el3k: the tap's liveness, published for the main thread. The tap's last buffer is on an
   /// elapsed clock (bead context-grabber-4016), and the engine counts as running from what the tap last saw.
   private let elapsedClock = CallElapsedClock()
@@ -428,6 +430,20 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     lock.withLock { publishedVoiceProcessing }
   }
 
+  /// Story 1823: on the main thread, from what the audio queue published.
+  func micGate() -> [String: Any] {
+    let (state, vpMuted, vp) = lock.withLock { (appState, publishedVPInputMuted, publishedVoiceProcessing) }
+    var fields = Self.micGateFields(session: session, input: nil, appState: state, publishedVPMuted: vpMuted)
+    if let vp { fields["vp"] = vp }
+    return fields
+  }
+
+  /// Story 1823: on the audio queue, read off the engine itself.
+  private func queueMicGate() -> [String: Any] {
+    Self.micGateFields(
+      session: session, input: engine?.inputNode, appState: lock.withLock { appState }, publishedVPMuted: nil)
+  }
+
   /// Bead context-grabber-el3k: read on main when the bridge refuses a resume, without waiting on the audio queue.
   func micLiveness() -> CallMicLiveness {
     let now = elapsedClock.ms
@@ -631,6 +647,8 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       self.queue.async { self.onTapBuffer(samples, rate: rate, capturedAt: capturedAt) }
     }
     tapFormat = MicTapFormat(rate: rate, channels: Int(format.channelCount))
+    let vpMuted = input.isVoiceProcessingInputMuted
+    lock.withLock { publishedVPInputMuted = vpMuted }
     armedAt = nowMs
     lastBufferAt = 0
     // #146: with voice processing on, the engine started for playback is stopped again by the time the mic arms
@@ -703,6 +721,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       clockPrev = 0
       clockAdvancedAt = nowMs
     }
+    log("call_audio", ["action": "rebuilt", "why": why].merging(queueMicGate()) { mine, _ in mine })
     if wasListening {
       try armTap()
       // #433, story 334: the session's first-frame window starts again from this reopen. Its own heal (`restart`)
@@ -912,6 +931,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     fields["action"] = "route_change"
     fields["reason"] = reason
     fields["route"] = Self.describeRoute(route)
+    fields.merge(queueMicGate()) { mine, _ in mine }
     if let outgoingTap {
       if outgoingTap.ports != current.ports {
         self.outgoingTap = nil
