@@ -152,6 +152,7 @@ final class CallModel: ObservableObject {
     session = CallSession(deps: deps, url: bridgeURL)
     session.onChange = { [weak self] snap in self?.onChange(snap) }
     session.onLevel = { [weak self] level in self?.level = level }
+    session.onSetInput = { [weak self] id, requestId in self?.remoteSetInput(id, requestId: requestId) }  // story 1822
     #if !targetEnvironment(macCatalyst)
       // Story 1815, 1816: the iPhone's End, Mute and Hold act on the call.
       phoneScreen.onEnd = { [weak self] in
@@ -544,8 +545,10 @@ final class CallModel: ObservableObject {
     devices = router.snapshot()
   }
 
-  /// nil hands the microphone back to iOS (Automatic).
-  func chooseInput(_ id: String?) {
+  /// nil hands the microphone back to iOS (Automatic). Returns iOS's refusal, nil when it took the pick.
+  @discardableResult
+  func chooseInput(_ id: String?) -> String? {
+    var refusal: String?
     if id == nil { router.forget(output: false) } else { router.observeRouteChanges() }
     do {
       try router.setInput(id, remember: id != nil)
@@ -553,10 +556,12 @@ final class CallModel: ObservableObject {
       event("call_devices", ["action": "input", "ok": true, "chosen": id ?? "automatic"])
     } catch {
       event("call_devices", ["action": "input", "ok": false, "chosen": id ?? "automatic", "message": "\(error)"])
+      refusal = "\(error)"
     }
     route = CallAudioEngine.describeRoute()
     refreshDevices()
     sendDevices(reason: "pick")  // story 1808
+    return refusal
   }
 
   func chooseOutput(_ id: String) {
@@ -673,7 +678,7 @@ final class CallModel: ObservableObject {
 
   // MARK: - the log
 
-  private func event(_ type: String, _ fields: [String: Any]) {
+  func event(_ type: String, _ fields: [String: Any]) {
     log.event(type, fields)
     events.add(type, t: Int(Date().timeIntervalSince(log.startedAt) * 1000), fields: fields)
     logVersion += 1
