@@ -2753,7 +2753,25 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** The collector is down or slow
 - **Given:** a bead is named and the collector refuses or never answers
 - **When:** a step runs and exits with any code
-- **Then:** its output and exit code are the step's own, and it ends within about 2 seconds of the step. A step stopped as it starts, before its command is running, still stops its command and exits as the command did
+- **Then:** its output and exit code are the step's own, and it ends within about 2 seconds of the step
+
+### User Story 1914:
+
+- **Summary:** A traced step stopped as it starts still stops its command
+- **Status:** implemented in [a5ffbe325](https://github.com/idvorkin/context-grabber/commit/a5ffbe325) (bead context-grabber-qzxq: the wrapper sets its signal handlers before it starts the command); host: `scripts/native/test-span.py`'s stop check, which stops the wrapper once its command is running (exit 143); the moment before the command is running has no deterministic host check (split from story 1928, bead context-grabber-u74d)
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** bead context-grabber-qzxq; bead context-grabber-u74d
+
+#### Use Case:
+- **As an agent** running a build lane
+- **I want** a traced step stopped at any moment to stop its command and exit as the command did
+- **so that** stopping a build or a test never leaves its command running or reports the wrong exit
+
+#### Acceptance Criteria:
+- **Scenario:** The step is stopped as it starts
+- **Given:** a bead is named, so the step runs traced
+- **When:** the step is stopped as it starts, before its command is running
+- **Then:** the command is stopped too, and the wrapper exits as the command did
 
 ### User Story 1929:
 

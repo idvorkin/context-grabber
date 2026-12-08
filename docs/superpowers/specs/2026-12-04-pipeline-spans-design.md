@@ -1,6 +1,6 @@
 # Pipeline spans: watch a feature go from request to the phone
 
-From Igor via Larry (2026-12-04, 07:04). The design is Larry's. Bead context-grabber-30h7. Stories 1927–1929.
+From Igor via Larry (2026-12-04, 07:04). The design is Larry's. Bead context-grabber-30h7. Stories 1927–1929 and 1914 (split from 1928, bead context-grabber-u74d).
 
 ## Goals
 - Igor opens one trace per bead in the trace viewer and sees that feature's steps as timed spans: the worker's start
