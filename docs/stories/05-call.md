@@ -2251,7 +2251,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1826:
 
 - **Summary:** A device change at the start of a call reopens the audio at most once
-- **Status:** implemented in [7f2a931b0](https://github.com/idvorkin/context-grabber/commit/7f2a931b0) (`CallReopenRules.onConfigurationChange`); verified by `CallReopenRulesTests` (host, the 05:28 sequence replayed: no rebuilds), the Mac build and the simulator call smoke with synthetic audio; the simulator's real-audio call check was skipped (the Mac's screen was locked); verification is a real call on the phone with AirPods and the USB mic, read off the call's new mic-level lines (stories 1823-1825)
+- **Status:** implemented in [7f2a931b0](https://github.com/idvorkin/context-grabber/commit/7f2a931b0) (`CallReopenRules.onConfigurationChange`); verified by `CallReopenRulesTests` (host, the 05:28 sequence replayed with its rechecks and the mic wait: no rebuilds), the Mac build and the simulator call smoke with synthetic audio; the simulator's real-audio call check was skipped (the Mac's screen was locked); verification is a real call on the phone with AirPods and the USB mic, read off the call's new mic-level lines (stories 1823-1825)
 - **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (2026-12-08, 05:28: the call reopened its audio four times in six seconds, each failing for want of a microphone, and after the USB mic was chosen a reopen put the call back on AirPods; nothing of Igor's was heard)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Audio that stops — either direction*, *A device change settles once*
 

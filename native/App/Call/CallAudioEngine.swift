@@ -229,7 +229,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     queue.async { [self] in
       log("call_audio", ["action": "restart", "why": "heal"])
       do {
-        try rebuild(why: "restart")
+        try rebuild(why: "restart", micWait: false)
         main { done(nil) }
       } catch {
         log("call_audio", ["action": "restart", "ok": false, "message": describe(error)])
@@ -736,7 +736,9 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       if micWait, let input = engine?.inputNode.outputFormat(forBus: 0),
         input.sampleRate == 0 || input.channelCount == 0
       {
-        waitForMic(why: why, ticket: healGate.begin(), waitedMs: 0)
+        let ticket = healGate.begin()
+        micWaitTicket = ticket
+        waitForMic(why: why, ticket: ticket, waitedMs: 0)
         return
       }
       try armTap()
@@ -755,10 +757,11 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       inputRate: format.sampleRate, channels: Int(format.channelCount), waitedMs: waitedMs)
     {
     case .arm:
+      micWaitTicket = nil
       log("call_audio", ["action": "mic_ready", "why": why, "waited_ms": waitedMs.rounded()])
       do {
         try armTap()
-        if why != "restart" { main { [weak self] in self?.onMicReopened?(why) } }
+        main { [weak self] in self?.onMicReopened?(why) }
       } catch {
         log("call_audio", ["action": "mic_arm", "ok": false, "message": describe(error)])
         healingRebuild(why: "mic not ready", micWait: false)
@@ -771,6 +774,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
         self?.waitForMic(why: why, ticket: ticket, waitedMs: waitedMs + ms)
       }
     case .giveUp:
+      micWaitTicket = nil
       log("call_audio", ["action": "mic_wait", "ok": false, "why": why, "waited_ms": waitedMs.rounded()])
       healingRebuild(why: "mic not ready", micWait: false)
     }
@@ -1056,6 +1060,9 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   private var ownStartAt: Double?
   /// Story 1826: a recheck scheduled for a configuration change inside the own-change window, for this engine only.
   private var recheckPending = false
+  /// Story 1827: the heal ticket of the reopen waiting for its microphone; stale once another heal or a stop began.
+  private var micWaitTicket: Int?
+  private var micWaiting: Bool { micWaitTicket.map { healGate.isCurrent($0) } == true && micListener != nil }
 
   private func onReset(why: String) {
     guard let engine else { return }
@@ -1063,10 +1070,13 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     // we did not just make needs rebuilding.
     if why == "engine configuration change" {
       let decision = CallReopenRules.onConfigurationChange(
-        engineRunning: engine.isRunning, msSinceBuild: nowMs - builtAt, msSinceOwnStart: ownStartAt.map { nowMs - $0 })
+        engineRunning: engine.isRunning, micWaiting: micWaiting, msSinceBuild: nowMs - builtAt,
+        msSinceOwnStart: ownStartAt.map { nowMs - $0 })
       switch decision {
       case .ignore:
-        log("call_audio", ["action": "configuration_change", "running": true, "rebuilt": false])
+        log(
+          "call_audio",
+          ["action": "configuration_change", "running": engine.isRunning, "mic_waiting": micWaiting, "rebuilt": false])
         return
       case .recheck(let afterMs):
         // Story 1826 (#1698): the audio's own start raised it. Look again once the window is over, once, in case a

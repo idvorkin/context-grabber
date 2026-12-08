@@ -30,25 +30,65 @@ final class CallReopenRulesTests: XCTestCase {
     XCTAssertEqual(R.onConfigurationChange(engineRunning: false, msSinceBuild: 9_000, msSinceOwnStart: 7_500), .rebuild)
   }
 
-  /// The 05:28 sequence, replayed: a rebuild every time the start's own change arrives would loop; with the rule, each
-  /// own change is a recheck and only a stop found after the window rebuilds.
+  /// The 05:28 sequence, replayed from the log: the reopen's engine start lands 1.3 s after its build, voice processing
+  /// being slow, and the configuration change it raises stops the engine (AVAudioEngine stops before posting it). The
+  /// microphone reads 0 Hz until 1.7 s into the reopen's wait for it; nothing starts the engine again until the wait
+  /// arms the microphone. Every change is looked at again when it asks for a recheck, with the engine as it is then.
+  /// Before stories 1826-1827 this rebuilt four times in six seconds; a recheck that rebuilds the stopped engine
+  /// while the microphone is still being waited for would loop every 2.8 s.
   func testTheSelfSustainingLoopOfThe0528CallStops() {
-    var rebuilds = 0
+    let micReadyAt = 3_000.0
     var builtAt = 0.0
-    var startedAt: Double? = nil
-    var now = 0.0
-    for _ in 0..<4 {
-      // Voice processing comes up slowly: the start lands 1.3 s after the build, and its change 0.1 s after that.
-      startedAt = builtAt + 1_300
-      now = startedAt! + 100
-      if R.onConfigurationChange(engineRunning: false, msSinceBuild: now - builtAt, msSinceOwnStart: now - startedAt!)
-        == .rebuild
-      {
-        rebuilds += 1
-        builtAt = now
-      }
+    var startedAt: Double? = 1_300
+    var engineRunning = false
+    var micWaitStartedAt: Double? = 1_300
+    var rebuilds = 0
+    var armedAt: Double? = nil
+
+    func rebuild(at now: Double) {
+      rebuilds += 1
+      builtAt = now
+      startedAt = now + 1_300
+      engineRunning = false
+      micWaitStartedAt = now + 1_300
     }
-    XCTAssertEqual(rebuilds, 0, "the engine's own starts never rebuild it")
+
+    func micWaiting(at now: Double) -> Bool {
+      guard let since = micWaitStartedAt, armedAt == nil else { return false }
+      return R.micReady(inputRate: now >= micReadyAt ? 48_000 : 0, channels: 1, waitedMs: now - since) != .arm
+        && now - since < R.micWaitMs
+    }
+
+    func decide(at now: Double) -> R.ConfigurationChange {
+      R.onConfigurationChange(
+        engineRunning: engineRunning, micWaiting: micWaiting(at: now), msSinceBuild: now - builtAt,
+        msSinceOwnStart: startedAt.map { now - $0 })
+    }
+
+    // The engine's start at 1.3 s raises its change 0.1 s later, which has stopped it.
+    var changeAt = 1_400.0
+    for _ in 0..<4 {
+      switch decide(at: changeAt) {
+      case .ignore: break
+      case .rebuild: rebuild(at: changeAt)
+      case .recheck(let afterMs):
+        if decide(at: changeAt + afterMs) == .rebuild { rebuild(at: changeAt + afterMs) }
+      }
+      changeAt = (startedAt ?? 0) + 100
+    }
+    var now = micWaitStartedAt ?? 0
+    while micWaiting(at: now) { now += R.micPollMs }
+    engineRunning = now >= micReadyAt
+    if engineRunning { armedAt = now }
+
+    XCTAssertEqual(rebuilds, 0, "the reopen's own start never reopens it again, and the mic wait is left to finish")
+    XCTAssertNotNil(armedAt, "the microphone is armed once it reads input")
+  }
+
+  func testAChangeWhileTheMicIsAwaitedIsLeftToTheWait() {
+    XCTAssertEqual(
+      R.onConfigurationChange(engineRunning: false, micWaiting: true, msSinceBuild: 2_800, msSinceOwnStart: 1_500),
+      .ignore, "the wait's arm starts the engine, and its giving up hands over to the heal")
   }
 
   // MARK: story 1827 — a microphone still switching over is waited for
@@ -103,16 +143,9 @@ final class CallReopenRulesTests: XCTestCase {
   private let usb = "AppleUSBAudioEngine:S70-RX-C:3"
   private let airPods = "AirPods-uid"
 
-  /// Igor's pick in the devices line and Larry's set_input both end as the session's preferred input, which is what
-  /// the reopen reads: the same rule keeps either.
-  func testAMicIgorChoseInTheDevicesLineIsAskedForAgainWhenTheReopenLeftIt() {
-    let chosenInDevicesLine = usb
-    XCTAssertEqual(R.inputToRestore(chosen: chosenInDevicesLine, live: airPods), usb)
-  }
-
-  func testAMicLarryChoseWithSetInputIsAskedForAgainWhenTheReopenLeftIt() {
-    let chosenBySetInput = usb
-    XCTAssertEqual(R.inputToRestore(chosen: chosenBySetInput, live: airPods), usb)
+  /// The rule reads the session's preferred input, which a pick in the devices line and Larry's set_input both set.
+  func testAChosenMicIsAskedForAgainWhenTheReopenLeftIt() {
+    XCTAssertEqual(R.inputToRestore(chosen: usb, live: airPods), usb)
   }
 
   func testNothingIsAskedForWhenTheChosenMicIsLiveOrNothingWasChosen() {

@@ -11,7 +11,8 @@ public enum CallReopenRules {
   public static let ownChangeMs = 1_500.0
 
   public enum ConfigurationChange: Equatable {
-    /// The engine still runs: nothing to do.
+    /// The engine still runs, or a reopened microphone is being waited for (its arm starts the engine, its giving up
+    /// hands over to the heal): nothing to do.
     case ignore
     /// The audio's own build or start raised it; look again once the window is over, in case the engine stopped for
     /// a real change inside it.
@@ -19,11 +20,12 @@ public enum CallReopenRules {
     case rebuild
   }
 
-  /// What a configuration change asks of the call's audio. `msSinceOwnStart` is nil before the engine's first start.
+  /// What a configuration change asks of the call's audio. `msSinceOwnStart` is nil before the engine's first start;
+  /// `micWaiting`: a reopen is still waiting for its microphone (story 1827).
   public static func onConfigurationChange(
-    engineRunning: Bool, msSinceBuild: Double, msSinceOwnStart: Double?
+    engineRunning: Bool, micWaiting: Bool = false, msSinceBuild: Double, msSinceOwnStart: Double?
   ) -> ConfigurationChange {
-    if engineRunning { return .ignore }
+    if engineRunning || micWaiting { return .ignore }
     let sinceOwn = min(msSinceBuild, msSinceOwnStart ?? .infinity)
     if sinceOwn < ownChangeMs { return .recheck(afterMs: ownChangeMs - sinceOwn) }
     return .rebuild
