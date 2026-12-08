@@ -63,7 +63,7 @@ final class InboxPostTimingTests: XCTestCase {
   func testTheOutboxsMessageEndsItsEventsWithTheSendsOwnPost() async throws {
     _ = try queueSend()
     let (sender, seen) = sender(status: 200)
-    let report = await sender.sendWaiting(now: { Date(timeIntervalSince1970: 7) }) { _, _ in }
+    let report = await sender.sendWaiting(now: { Date(timeIntervalSince1970: 7) }, log: { _, _ in })
     XCTAssertEqual(report.sent, ["p1"])
     let requests = await seen.all
     let body = try XCTUnwrap(try messages(requests).first)
@@ -84,12 +84,12 @@ final class InboxPostTimingTests: XCTestCase {
   func testATryAgainSaysItsOwnSendOnce() async throws {
     _ = try queueSend()
     let first = sender(status: 503)
-    _ = await first.0.sendWaiting(now: { Date(timeIntervalSince1970: 7) }) { _, _ in }
+    _ = await first.0.sendWaiting(now: { Date(timeIntervalSince1970: 7) }, log: { _, _ in })
     let kept = try XCTUnwrap(store.item("p1"))
     XCTAssertEqual(kept.whiteboard?.report?.events.count, 1, "the queued picture never keeps a try's post")
     XCTAssertEqual(kept.post?.t, 0)
     let again = sender(status: 200)
-    _ = await again.0.sendWaiting(now: { Date(timeIntervalSince1970: 9) }) { _, _ in }
+    _ = await again.0.sendWaiting(now: { Date(timeIntervalSince1970: 9) }, log: { _, _ in })
     let requests = await again.1.all
     let body = try XCTUnwrap(try messages(requests).first)
     let posts = try XCTUnwrap(body["events"] as? [[String: Any]]).filter { $0["type"] as? String == "post" }
