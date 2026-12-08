@@ -31,11 +31,6 @@ public struct CallDeviceList: Equatable, Sendable {
     return out
   }
 
-  /// Every port uid the list holds, for scrubbing a message bound for the bridge.
-  var uids: [String] {
-    let all = snapshot.inputs + snapshot.outputs + [snapshot.currentInput, snapshot.currentOutput].compactMap { $0 }
-    return all.map(\.id) + [chosenInput].compactMap { $0 }
-  }
 }
 
 /// Story 1822: what a `set_input` came to, carried on the `devices` frame that answers it.
@@ -49,6 +44,13 @@ public struct CallDeviceReply: Equatable, Sendable {
     self.requestId = requestId
     self.ok = ok
     self.error = error
+  }
+
+  /// The answer to a switch the phone tried. iOS's refusal names the port by its uid, so the bridge hears only that
+  /// the microphone wasn't there (story 1073: never a hardware identifier on the bridge).
+  public static func switched(requestId: String?, iosRefusal: String?) -> CallDeviceReply {
+    CallDeviceReply(
+      requestId: requestId, ok: iosRefusal == nil, error: iosRefusal.map { _ in CallSetInput.unavailable })
   }
 
   var fields: [String: Any] {
@@ -69,6 +71,7 @@ public enum CallSetInput {
 
   public static let notLive = "no call is live"
   public static let notListed = "no microphone with that id"
+  public static let unavailable = "that microphone is no longer available"
 
   /// `id` is the bridge's alias; it goes as the port uid it names. A microphone the list doesn't hold, or a call that
   /// isn't live, is refused; nil (Automatic) always goes.
@@ -94,10 +97,7 @@ extension CallProtocol {
     _ devices: CallDeviceList, reason: String, at: String, reply: CallDeviceReply? = nil
   ) -> String {
     var frame = devices.fields.merging(["type": "devices", "reason": reason, "at": at]) { _, new in new }
-    if var reply {
-      reply.error = reply.error.map { CallDeviceAlias.scrub($0, uids: devices.uids) }
-      frame.merge(reply.fields) { _, new in new }
-    }
+    if let reply { frame.merge(reply.fields) { _, new in new } }
     return json(frame)
   }
 

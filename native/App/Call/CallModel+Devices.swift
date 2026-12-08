@@ -30,7 +30,7 @@ extension CallModel {
         "call_devices",
         ["action": "remote_input", "ok": refusal == nil, "chosen": id ?? "automatic"]
           .merging(refusal.map { ["message": $0] } ?? [:]) { kept, _ in kept })
-      session.devicesReply(after, reply: CallDeviceReply(requestId: requestId, ok: refusal == nil, error: refusal))
+      session.devicesReply(after, reply: .switched(requestId: requestId, iosRefusal: refusal))
       if refusal == nil { session.deviceNote(CallSetInput.note(after)) }
     }
   }

@@ -869,8 +869,9 @@ The microphone comes first; the outputs follow later.
   choice back to iOS. It is exactly a tap on that microphone in the devices menu: the pick lasts the call, is put
   back if iOS moves the route, and the devices line shows it. The phone answers with the list as it now is, saying
   whether the switch worked. That answer is the switch's verdict: the live microphone in it may still be the old
-  one until iOS moves the route, and the list sent when it does confirms it. An error in the answer never names a
-  device by anything but its id. A microphone that is not in the list, or a request with no call live, is refused with
+  one until iOS moves the route, and the list sent when it does confirms it. When iOS refuses the switch, the answer
+  says only that the microphone is no longer available, never iOS's own words, which name the port. A microphone
+  that is not in the list, or a request with no call live, is refused with
   the reason and leaves the route as it was. The call screen says so in a line among the captions (*Larry
   switched the mic to S70-RX-C*), so a change Igor didn't make by hand is never a mystery.
 - **Outputs, later.** Switching the output from the bridge comes in a second step; until then the list says the

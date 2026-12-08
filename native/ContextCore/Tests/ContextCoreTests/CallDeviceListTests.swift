@@ -73,11 +73,15 @@ final class CallDeviceAliasTests: XCTestCase {
   func testNoHardwareAddressReachesTheBridgeInAFrameAReplyOrThePick() throws {
     let devices = CallDeviceListTests.devices(
       [CallDeviceListTests.usb, Self.bluetooth], live: Self.bluetooth, chosen: Self.bluetooth.id)
+    // iOS dropped the headset between the verdict and the switch: the list no longer holds the port its error names.
+    let dropped = CallDeviceListTests.devices([CallDeviceListTests.usb], live: CallDeviceListTests.usb)
+    let refusal = #"AudioRouteError(message: "Input not available: AA:BB:CC:DD:EE:FF-tsco")"#
     let frames = [
       CallProtocol.devicesFrame(devices, reason: "route_change", at: "t"),
       CallProtocol.devicesFrame(
-        devices, reason: "set_input", at: "t",
-        reply: CallDeviceReply(requestId: "r1", ok: false, error: "Input not available: AA:BB:CC:DD:EE:FF-tsco")),
+        devices, reason: "set_input", at: "t", reply: .switched(requestId: "r1", iosRefusal: nil)),
+      CallProtocol.devicesFrame(
+        dropped, reason: "set_input", at: "t", reply: .switched(requestId: "r2", iosRefusal: refusal)),
     ]
     let address = try NSRegularExpression(pattern: "[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}")
     for frame in frames {
@@ -88,10 +92,13 @@ final class CallDeviceAliasTests: XCTestCase {
         ((object["inputs"] as? [[String: Any]] ?? []) + (object["outputs"] as? [[String: Any]] ?? []))
         .compactMap { $0["id"] as? String }
         + [(current?["input"] as? [String: Any])?["id"] as? String, object["chosen_input"] as? String].compactMap { $0 }
-      XCTAssertEqual(ids.count, 6)
       XCTAssertTrue(ids.allSatisfy { !$0.contains(":") }, "\(ids)")
     }
-    XCTAssertTrue(frames[1].contains("Input not available: 12d286eea51c"), frames[1])
+    let answer = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(frames[2].utf8)) as? [String: Any])
+    XCTAssertEqual(answer["ok"] as? Bool, false)
+    XCTAssertEqual(answer["error"] as? String, "that microphone is no longer available")
+    XCTAssertNil(
+      (try JSONSerialization.jsonObject(with: Data(frames[1].utf8)) as? [String: Any])?["error"], "a switch that went")
   }
 
   func testTheBridgesAliasNamesThePortToSwitchTo() {

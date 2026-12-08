@@ -22,13 +22,6 @@ public enum CallDeviceAlias {
     AudioDevice(id: alias(device.id), name: device.name, type: device.type)
   }
 
-  /// `text` with each of `uids` replaced by its alias, so an error iOS wrote about a port can go to the bridge.
-  static func scrub(_ text: String, uids: [String]) -> String {
-    uids.filter { !$0.isEmpty }.sorted { $0.count > $1.count }.reduce(text) {
-      $0.replacingOccurrences(of: $1, with: alias($1))
-    }
-  }
-
   static func sha256Hex(_ data: Data) -> String {
     #if canImport(CryptoKit)
       return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
