@@ -621,7 +621,8 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** I close the card, and later open Grabber Native or bring it to the front
 - **Then:** the share card saved the report, with its own session log, in the space it shares with the app; the app
   takes it into its own reports, logs `bug_report_adopted` and queues it for iCloud; the Mac files it under Grabber
-  Native as *Automatic report: <the error's context>*, its context naming the share extension
+  Native as *Automatic report: <the error's context>*, its context naming the share extension; a share of a type the
+  card doesn't read (a contact, a location) shows its message with Copy error but files nothing, since it is no failure
 
 ---
 

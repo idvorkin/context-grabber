@@ -64,6 +64,8 @@ he sees, he does not have time to report, so they are never fixed.
   lines are Copy error problems too, and so file themselves (bead context-grabber-0d7g, 2026-12-08): *what was shared
   could not be read* (the context names reading the shared item, the state says what was shared and how far it got)
   and *the Inbox could not be written* (the context names adding to the Inbox, the state says where it was going).
+  A share of a type the card doesn't read (a contact, a location) shows its message as a copyable problem that
+  doesn't file, since it is no failure; every real read or write failure files.
   The recent chats being out of reach stays a small line with Copy and Retry: that is normal offline, not a bug.
 
 ## Not in this change

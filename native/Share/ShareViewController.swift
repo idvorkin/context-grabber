@@ -137,6 +137,7 @@ final class Shared: ObservableObject {
   typealias StagedFile = (url: URL, name: String, bytes: Int)
   /// What the share offered and what failed, carried by a copied problem (Codex on #387).
   private(set) var problemState = ""
+  private(set) var problemExpected = false
   @Published private(set) var loaded = false
   private var discarded = false
   private(set) var imageExtension = "jpg"
@@ -186,7 +187,9 @@ final class Shared: ObservableObject {
       }
       return
     }
-    fail("Grabber Native takes a link, some text, one image or one file.", state: "nothing it reads", offered)
+    fail(
+      "Grabber Native takes a link, some text, one image or one file.", state: "nothing it reads", offered,
+      expected: true)
   }
 
   /// The card's own copy of a shared file goes when the card does: the Inbox has its own by then, or it was cancelled.
@@ -197,7 +200,8 @@ final class Shared: ObservableObject {
     self.file = nil
   }
 
-  private func fail(_ message: String, state: String, _ offered: String) {
+  private func fail(_ message: String, state: String, _ offered: String, expected: Bool = false) {
+    problemExpected = expected
     problem = message
     problemState = "\(state); offered: \(offered.isEmpty ? "nothing" : offered)"
   }
@@ -392,7 +396,8 @@ struct ShareCard: View {
           Section {
             BugProblemView(
               problem: Self.problem(
-                problem, context: "share card: reading what was shared", state: shared.problemState),
+                problem, context: "share card: reading what was shared", state: shared.problemState,
+                autoFile: !shared.problemExpected),
               logger: logger)
           }
         }
@@ -422,8 +427,9 @@ struct ShareCard: View {
   }
 
   /// A Copy error problem on the card (story 157): its context names the operation, its state what explains it.
-  static func problem(_ message: String, context: String, state: String) -> BugProblem {
-    BugProblem(message: message, context: context, build: buildLine, extra: ["state": .string(state)])
+  static func problem(_ message: String, context: String, state: String, autoFile: Bool = true) -> BugProblem {
+    BugProblem(
+      message: message, context: context, build: buildLine, extra: ["state": .string(state)], autoFile: autoFile)
   }
 
   /// BugAppInfo.buildLine's shape, "1.2 (34) abc1234"; GitSha is the app's key, in this extension's Info.plist too.
