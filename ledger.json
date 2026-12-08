@@ -6,6 +6,20 @@
    "branch": "native/location-run-end-recheck-0439",
    "at": 1796741340.068039,
    "until": "2026-12-09T14:49:00Z"
+  },
+  {
+   "id": 1808,
+   "journey": "05-call.md",
+   "branch": "native/call-devices-1699",
+   "at": 1796743780.640191,
+   "until": "2026-12-09T15:29:40Z"
+  },
+  {
+   "id": 1822,
+   "journey": "05-call.md",
+   "branch": "native/call-devices-1699",
+   "at": 1796743780.640191,
+   "until": "2026-12-09T15:29:40Z"
   }
  ]
 }
