@@ -132,7 +132,10 @@ with each picture:
 - **The picture's own half of its way.** With each picture the board hands to Larry, one more event among its
   events says when the message left the iPad (to the millisecond), how long the picture took to draw and to encode,
   how long its strokes and its image took to go up, its size, the build, and whether it was a first send or a
-  *Retry*. A *Retry* says its own times; it never repeats the first send's.
+  *Retry*. A *Retry* says its own times; it never repeats the first send's. A *Send to Larry* goes through the outbox
+  and may wait there (with the network away, or the app closed); its event says the same, with the draw and encode
+  times from when the picture was taken, and the rest (when it left, how long its strokes and image took to go up)
+  from when the outbox sent it. A send the outbox tries again says its own times too (bead context-grabber-tadl).
 - **The board's name.** Every picture the board sends Larry (the hand-off, *Send to Larry*, a *Retry*, and a picture
   that waited to go) carries the board's name as it was when the picture was taken, not only the first one that starts
   the chat. So a board renamed on the iPad renames its chat with the next picture (the Cockpit retitles a chat it named
