@@ -136,6 +136,15 @@ expect "after that push, the branch named once is still the one judged" 0 "ok   
 rg checkout -q feature && rg reset -q --hard origin/feature
 echo feature3 >>"$r/code.txt" && rg commit -qam feature3
 old3=$(rg rev-parse HEAD)
+# Bead context-grabber-6ruy: story-commits.py reads plain hex as a sha only with a letter and a digit in it (a run of
+# digits is more likely a number), and a commit's first 9 hex digits are all digits about one time in 70: then this
+# check failed (2026-12-08, 314224362). Amended until they aren't, as a sha a Status line names would be.
+n=0
+until [[ ${old3:0:9} =~ [a-f] && ${old3:0:9} =~ [0-9] ]]; do
+  n=$((n + 1))
+  rg commit -q --amend -m "feature3 $n"
+  old3=$(rg rev-parse HEAD)
+done
 printf -- '- **Status:** without their time since in %s (bead context-grabber-1c0o); seen on 012c7f47-d35b and deadbee5 too\n' \
   "${old3:0:9}" >>"$r/docs/stories/01-a.md"
 rg commit -qam status3
