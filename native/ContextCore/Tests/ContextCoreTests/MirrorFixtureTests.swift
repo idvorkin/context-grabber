@@ -68,6 +68,27 @@ final class MirrorFixtureTests: XCTestCase {
     XCTAssertEqual(try read("raw.json"), MirrorGrab.rawJSON(snap))
   }
 
+  /// Bead context-grabber-0ch6, story 029: a day whose samples come to exactly 1391.235 kcal, and a today of exactly
+  /// 100.5, listed so that the fixture path's own order adds them to just under the half. The export rounds the exact
+  /// half up, as HealthKit's sum in its order did on the simulator, instead of down.
+  func testADayOnAHalfExportsTheSameAsHealthKitsSum() async throws {
+    let now = 1_796_000_000_000.0  // 2026-12-01, 03:33 UTC
+    let hour = 3_600_000.0
+    func samples(_ values: [Double], endingAt end: Double) -> String {
+      values.enumerated().map { i, v in
+        let start = end - Double(i + 1) * hour / 10  // newest first, as the fixture path reads them
+        return #"{"start":\#(start),"end":\#(start + 60_000),"value":\#(v),"source":"Watch"}"#
+      }.joined(separator: ",")
+    }
+    let yesterday = samples([477.503, 198.327, 422.832, 292.573], endingAt: now - 12 * hour)
+    let today = samples([69.957, 11.125, 12.005, 7.413], endingAt: now)
+    let fx = try XCTUnwrap(
+      HealthFixture(json: #"{"timeZone":"UTC","now":\#(now),"quantity":{"activeEnergy":[\#(today),\#(yesterday)]}}"#))
+    let snap = await grab(fx, cache: nil)
+    XCTAssertEqual(snap.weeklyData.activeEnergy.last { $0.value != nil && $0.value! > 1000 }?.value, 1391.24)
+    XCTAssertEqual(snap.health.activeEnergy, 101)
+  }
+
   /// Story 037: the native summary is the current app's plus one trailing `activities` section.
   func testActivitiesFollowTheCurrentAppsSummary() async throws {
     let fx = try XCTUnwrap(HealthFixture(json: Self.text("mirror-fixture.json")))

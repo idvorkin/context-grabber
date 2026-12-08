@@ -292,21 +292,21 @@ public enum Health {
     let sleep = try? r.sleep.get()
     let details = Sleep.extractSleepDetails(sleep)
     var h = HealthData()
-    h.steps = value(r.stepsSum).map(jsRound)
+    h.steps = value(r.stepsSum).map(sumRound)
     // `heartRate.value ? …`: a sample is an object, so a zero reading still counts.
     h.heartRate = value(r.latestHeartRate).map(jsRound)
     h.sleepHours = sleepHours(sleep)
     h.bedtime = details.bedtime
     h.wakeTime = details.wakeTime
     h.sleepBySource = sleepBySource(sleep)
-    h.activeEnergy = value(r.activeEnergySum).map(jsRound)
-    h.walkingDistance = value(r.distanceSum).map(round2)
+    h.activeEnergy = value(r.activeEnergySum).map(sumRound)
+    h.walkingDistance = value(r.distanceSum).map(sumRound2)
     h.weight = extractWeight(value(r.latestWeight))
     h.weightDaysLast7 = (try? r.weightSamples.get()).flatMap { countWeightDays($0, clock: clock) }
     h.meditationMinutes = (try? r.mindful.get()).flatMap(meditationMinutes)
     h.hrv = value(r.latestHRV).map(round1)
     h.restingHeartRate = value(r.latestRestingHeartRate).map(jsRound)
-    h.exerciseMinutes = value(r.exerciseSum).map(jsRound)
+    h.exerciseMinutes = value(r.exerciseSum).map(sumRound)
     return h
   }
 

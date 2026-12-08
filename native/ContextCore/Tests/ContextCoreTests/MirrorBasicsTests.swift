@@ -55,6 +55,26 @@ final class JSTimeTests: XCTestCase {
     XCTAssertEqual(round2(82.125), 82.13)
   }
 
+  /// Bead context-grabber-0ch6: one day's samples, added up in the two orders HealthKit and the fixture path may use,
+  /// land either side of an exact half; settled first, both round it up.
+  func testASumOnAHalfRoundsTheSameWhicheverOrderItWasAddedIn() {
+    func sums(_ samples: [Double]) -> (Double, Double) {
+      (samples.reduce(0, +), samples.reversed().reduce(0, +))
+    }
+    let (kcal, kcalBack) = sums([477.503, 198.327, 422.832, 292.573])  // exactly 1391.235
+    XCTAssertNotEqual(round2(kcal), round2(kcalBack), "plain rounding splits on the order")
+    XCTAssertEqual(sumRound2(kcal), 1391.24)
+    XCTAssertEqual(sumRound2(kcalBack), 1391.24)
+    let (whole, wholeBack) = sums([7.413, 12.005, 11.125, 69.957])  // exactly 100.5
+    XCTAssertNotEqual(jsRound(whole), jsRound(wholeBack), "plain rounding splits on the order")
+    XCTAssertEqual(sumRound(whole), 101)
+    XCTAssertEqual(sumRound(wholeBack), 101)
+    // Away from a half the settling changes nothing.
+    XCTAssertEqual(sumRound2(1391.2349), 1391.23)
+    XCTAssertEqual(sumRound2(82.125), round2(82.125))
+    XCTAssertEqual(sumRound(1234.4999), 1234)
+  }
+
   func testISOStringsMatchToISOString() {
     XCTAssertEqual(isoString(0), "1970-01-01T00:00:00.000Z")
     XCTAssertEqual(isoString(1_777_814_858_089), "2026-05-03T13:27:38.089Z")
