@@ -53,11 +53,14 @@ final class CallSetInputTests: XCTestCase {
     XCTAssertNil(object(CallProtocol.devicesFrame(CallDeviceListTests.both, reason: "pick", at: "t"))["ok"])
   }
 
-  func testTheLineNamesTheMicrophoneNowLive() {
+  func testTheLineNamesTheMicrophoneLarryPicked() {
     let usb = CallDeviceListTests.devices(
       [CallDeviceListTests.usb, CallDeviceListTests.airPods], live: CallDeviceListTests.usb, chosen: "USB-S70")
     XCTAssertEqual(CallSetInput.note(usb), "Larry switched the mic to S70-RX-C")
     XCTAssertEqual(CallSetInput.note(CallDeviceListTests.both), "Larry switched the mic to Automatic")
+    let stillOnAirPods = CallDeviceListTests.devices(
+      [CallDeviceListTests.usb, CallDeviceListTests.airPods], live: CallDeviceListTests.airPods, chosen: "USB-S70")
+    XCTAssertEqual(CallSetInput.note(stillOnAirPods), "Larry switched the mic to S70-RX-C")
   }
 }
 
