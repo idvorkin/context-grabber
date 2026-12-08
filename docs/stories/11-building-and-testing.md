@@ -2742,7 +2742,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Summary:** A traced step ends as it would untraced
 - **Status:** implemented in [63c4f3a14](https://github.com/idvorkin/context-grabber/commit/63c4f3a14) and [2d418aa07](https://github.com/idvorkin/context-grabber/commit/2d418aa07); host: `scripts/native/test-span.py` (output and exit code through with the collector up, refusing, or 8 s slow, which adds at most about 2 s; a stopped command exits 143)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
-- **Issues:** Igor via Larry, 2026-12-04 07:04, bead context-grabber-30h7; bead context-grabber-qzxq (its host check's slow-collector request, still asleep when the wrapper had given up on it, landed in a later check under load and wrote to a closed socket; the check's collector now keeps each request to the check it arrived in)
+- **Issues:** Igor via Larry, 2026-12-04 07:04, bead context-grabber-30h7; bead context-grabber-qzxq (its host check's slow-collector request, still asleep when the wrapper had given up on it, landed in a later check under load and wrote to a closed socket; the check's collector now keeps each request to the check it arrived in; and its stop check came 0.5 s in, before the wrapper had set its signal handlers, which it set only after starting the command: the wrapper now sets them first, and the check stops it once the command is running)
 
 #### Use Case:
 - **As an agent** running a build lane
@@ -2753,7 +2753,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** The collector is down or slow
 - **Given:** a bead is named and the collector refuses or never answers
 - **When:** a step runs and exits with any code
-- **Then:** its output and exit code are the step's own, and it ends within about 2 seconds of the step
+- **Then:** its output and exit code are the step's own, and it ends within about 2 seconds of the step. A step stopped as it starts, before its command is running, still stops its command and exits as the command did
 
 ### User Story 1929:
 

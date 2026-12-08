@@ -165,8 +165,15 @@ check("an all-digit sha stays a string, a numeric key is an int",
 # A stopped command: SIGTERM to the wrapper reaches the command, and the wrapper exits as it did.
 e = dict(os.environ, PIPELINE_TRACES=UP, SPAN_STATE_DIR=state)
 fresh()
-proc = subprocess.Popen([sys.executable, SPAN, BEAD, "stopped", "--", "sleep", "30"], env=e)
-time.sleep(0.5)
+# Bead context-grabber-qzxq: stopped once the command is running, not a fixed 0.5 s in: under load the wrapper's own
+# start took longer, and the stop then came before it had set up (exit -15).
+ready = os.path.join(state, "stopped.ready")
+proc = subprocess.Popen(
+    [sys.executable, SPAN, BEAD, "stopped", "--", "sh", "-c", 'touch "$1"; exec sleep 30', "_", ready], env=e)
+waited = 0.0
+while not os.path.exists(ready) and waited < 60:
+    time.sleep(0.05)
+    waited += 0.05
 proc.terminate()
 rc = proc.wait(timeout=10)
 check("a stopped command: the wrapper exits 143 and sends", rc == 143 and len(spans()) == 1, rc)

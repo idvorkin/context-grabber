@@ -169,15 +169,15 @@ def run(bead, name, rest):
     span_id = secrets.token_hex(8)
     start = time.time_ns()
     env = dict(os.environ, SPAN_PARENT=span_id)
-    try:
-        child = subprocess.Popen(cmd, env=env)
-    except OSError as e:
-        print(f"span: {cmd[0]}: {e.strerror}", file=sys.stderr)
-        code = 127 if isinstance(e, FileNotFoundError) else 126
-        send(address, payload(bead, name, span_id, parent_span(bead), start, time.time_ns(), code, extra))
-        sys.exit(code)
+    # Bead context-grabber-qzxq: the handlers go in before the command starts. Installed after, a stop in between
+    # ended the wrapper by the signal's default (-15, no span) and left the command running. A signal that comes
+    # before the command exists is passed on as soon as it does.
+    child, early = None, []
 
     def forward(signum, _frame):
+        if child is None:
+            early.append(signum)
+            return
         try:
             child.send_signal(signum)
         except OSError:
@@ -185,6 +185,15 @@ def run(bead, name, rest):
 
     for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(s, forward)
+    try:
+        child = subprocess.Popen(cmd, env=env)
+    except OSError as e:
+        print(f"span: {cmd[0]}: {e.strerror}", file=sys.stderr)
+        code = 127 if isinstance(e, FileNotFoundError) else 126
+        send(address, payload(bead, name, span_id, parent_span(bead), start, time.time_ns(), code, extra))
+        sys.exit(code)
+    for signum in early:
+        forward(signum, None)
     rc = child.wait()
     code = 128 - rc if rc < 0 else rc
     send(address, payload(bead, name, span_id, parent_span(bead), start, time.time_ns(), code, extra))

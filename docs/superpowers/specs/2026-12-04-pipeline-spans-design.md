@@ -33,7 +33,8 @@ From Igor via Larry (2026-12-04, 07:04). The design is Larry's. Bead context-gra
 - With both, the step runs with its output untouched, then one span is sent. The step's exit code is the wrapper's.
 - Sending waits at most about 2 seconds. A collector that is down, slow or refusing never fails the step, delays it
   past that, or prints anything.
-- Stopping the step (Ctrl-C, a lane's kill) stops the command, and the wrapper exits as the command did.
+- Stopping the step (Ctrl-C, a lane's kill) stops the command, and the wrapper exits as the command did, even when
+  the stop comes as the step is starting, before the command is running.
 
 ## The collector's address
 - It is never in the repo, which is public. It comes from a private, never-committed file on each machine (the main
