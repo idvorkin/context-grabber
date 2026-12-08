@@ -4064,7 +4064,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1714:
 
 - **Summary:** Tapping the alert lands on that decision's card, directly
-- **Status:** implemented in [94459cf7](https://github.com/idvorkin/context-grabber/commit/94459cf7); payload, link and routing host-verified by `AskPushTests`; the simulator checks are `AskAlertUITests` (rung 2); phone verification is pending the lead's install; the fix for words carried to another decision's card, bead context-grabber-rr2y, is in a1b2b2e01 and passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane
+- **Status:** implemented in [94459cf7](https://github.com/idvorkin/context-grabber/commit/94459cf7); payload, link and routing host-verified by `AskPushTests`; the simulator checks are `AskAlertUITests` (rung 2); phone verification is pending the lead's install; the fix for words carried to another decision's card, bead context-grabber-rr2y, is in 1b4c18a62 and passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane
 - **Spec:** [Ask notifications — Decision](../superpowers/specs/2026-12-01-ask-notifications-design.md)
 - **Issues:** bead context-grabber-rr2y (words typed on one decision's card stayed when another's opened over it)
 
@@ -5480,7 +5480,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 1781:
 
 - **Summary:** My decisions and chats on a large widget
-- **Status:** built in 0d937a407; host-tested (LarryWidgetSnapshotTests); seen on the iPhone and iPad simulators, light and dark (LarryWidgetUITests); not yet on a device
+- **Status:** built in d1b1c4979; host-tested (LarryWidgetSnapshotTests); seen on the iPhone and iPad simulators, light and dark (LarryWidgetUITests); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
@@ -5498,7 +5498,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 1782:
 
 - **Summary:** A chat on the widget opens that chat
-- **Status:** built in 0d937a407; host-tested; the tap and its link tested on the iPhone simulator, the link on the iPad's (LarryWidgetUITests); not yet on a device
+- **Status:** built in d1b1c4979; host-tested; the tap and its link tested on the iPhone simulator, the link on the iPad's (LarryWidgetUITests); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
@@ -5516,7 +5516,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 1783:
 
 - **Summary:** The decision on the widget opens its card
-- **Status:** built in 0d937a407; the tap tested on the iPhone simulator (LarryWidgetUITests); not yet on a device; the fix for words carried to another decision's card, bead context-grabber-rr2y, is in a1b2b2e01 and passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane
+- **Status:** built in d1b1c4979; the tap tested on the iPhone simulator (LarryWidgetUITests); not yet on a device; the fix for words carried to another decision's card, bead context-grabber-rr2y, is in 1b4c18a62 and passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-rr2y (words typed on one decision's card stayed when another's opened over it)
 
@@ -5534,7 +5534,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 1784:
 
 - **Summary:** The decisions count opens Decisions
-- **Status:** built in 0d937a407; host-tested; the tap tested on the iPhone simulator, the link on the iPad's (LarryWidgetUITests); not yet on a device
+- **Status:** built in d1b1c4979; host-tested; the tap tested on the iPhone simulator, the link on the iPad's (LarryWidgetUITests); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
@@ -5552,7 +5552,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 1785:
 
 - **Summary:** A new chat from the Larry widget
-- **Status:** built in 0d937a407; the tap tested on the iPhone simulator (LarryWidgetUITests); not yet on a device
+- **Status:** built in d1b1c4979; the tap tested on the iPhone simulator (LarryWidgetUITests); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
@@ -5570,7 +5570,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 1786:
 
 - **Summary:** The Larry widget never shows a made-up 0
-- **Status:** built in 0d937a407; host-tested (LarryWidgetSnapshotTests); not yet on a device
+- **Status:** built in d1b1c4979; host-tested (LarryWidgetSnapshotTests); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
@@ -5588,7 +5588,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 1787:
 
 - **Summary:** A trimmed Larry widget in medium
-- **Status:** built in 0d937a407; host-tested; seen on the iPhone and iPad simulators, light and dark (LarryWidgetUITests); not yet on a device
+- **Status:** built in d1b1c4979; host-tested; seen on the iPhone and iPad simulators, light and dark (LarryWidgetUITests); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
@@ -5606,7 +5606,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2011:
 
 - **Summary:** A widget tap lands when its destination is covered
-- **Status:** built in 7da387159, and e1cc1f74b for the screens' owners and the list in front; host-tested (ScreenOwnerTests); by link, for Decisions, a card and a chat, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn; 7705f3fa5 adds every tap from a chat opened in the list, in Decisions and in Chat's own iPad window, run by the lane on the iPad (24 of 24) and iPhone (22 of 24, the two failures the fast-tap case below, now expected failures) simulators; not yet on a device; the chat list tap from a chat opened in the list, in Decisions or in Chat's own iPad window, and right after a chat tap, fixed for bead context-grabber-ght3 in 130118598 (LarryWidgetUITests on the iPhone 17 and iPad Pro 11-inch simulators)
+- **Status:** built in 22ae77274, and 7b60789ee for the screens' owners and the list in front; host-tested (ScreenOwnerTests); by link, for Decisions, a card and a chat, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn; 7705f3fa5 adds every tap from a chat opened in the list, in Decisions and in Chat's own iPad window, run by the lane on the iPad (24 of 24) and iPhone (22 of 24, the two failures the fast-tap case below, now expected failures) simulators; not yet on a device; the chat list tap from a chat opened in the list, in Decisions or in Chat's own iPad window, and right after a chat tap, fixed for bead context-grabber-ght3 in 130118598 (LarryWidgetUITests on the iPhone 17 and iPad Pro 11-inch simulators)
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-ght3 (the list tap, fixed)
 
@@ -5642,7 +5642,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2012:
 
 - **Summary:** A widget tap closes the sheet that is up
-- **Status:** built in 7da387159; each of the three host-tested (HomeStackTests); Settings only, by link, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; What's new, and the song and its sheet, not run on a simulator; not yet on a device
+- **Status:** built in 22ae77274; each of the three host-tested (HomeStackTests); Settings only, by link, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; What's new, and the song and its sheet, not run on a simulator; not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
@@ -5660,7 +5660,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2013:
 
 - **Summary:** A widget tap never loses a report being written
-- **Status:** built in 7da387159; host-tested (HomeStackTests); by link, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; not yet on a device
+- **Status:** built in 22ae77274; host-tested (HomeStackTests); by link, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
@@ -5678,7 +5678,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2014:
 
 - **Summary:** A widget tap while a report is over Chat opens behind it
-- **Status:** built in e1cc1f74b as a hint only; opens behind the report in d124d43b1 (bead context-grabber-lsu3); verified by HomeStackTests, LarryWidgetUITests on the iPhone 17 (23 of 23) and iPad Pro 11-inch (25 of 25) simulators, including testALinkWhileAReportIsWrittenOverAChatOpensBehindIt with GRABBER_CHAT_DRAFTS=fresh, and just test; iPad own-window case is story 2033; not yet on a device
+- **Status:** built in 7b60789ee as a hint only; opens behind the report in d19a65156 (bead context-grabber-lsu3); verified by HomeStackTests, LarryWidgetUITests on the iPhone 17 (23 of 23) and iPad Pro 11-inch (25 of 25) simulators, including testALinkWhileAReportIsWrittenOverAChatOpensBehindIt with GRABBER_CHAT_DRAFTS=fresh, and just test; iPad own-window case is story 2033; not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-lsu3; bead context-grabber-hr13 (the iPad own-window case, story 2033)
 
@@ -5700,7 +5700,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2033:
 
 - **Summary:** On the iPad, a widget tap while a report is in Chat's own window stays in that window
-- **Status:** built in 806a64ed4 (the window holding the report takes the app's links); verified on the iPad Pro 11-inch simulator by LarryWidgetUITests (23 of 23, including testALinkWhileAReportIsWrittenOverChatsOwnWindowOpensBehindIt), on the iPhone 17 simulator by the report tests (3 of 3), and by the session log (open_url in Chat's scene, which held the report; the home scene stayed in the background); not yet on a device
+- **Status:** built in 29d895534 (the window holding the report takes the app's links); verified on the iPad Pro 11-inch simulator by LarryWidgetUITests (23 of 23, including testALinkWhileAReportIsWrittenOverChatsOwnWindowOpensBehindIt), on the iPhone 17 simulator by the report tests (3 of 3), and by the session log (open_url in Chat's scene, which held the report; the home scene stayed in the background); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-hr13; bead context-grabber-vmyc (open: a report in another screen's own window, such as Places, with Chat not in a window of its own, still brings the home window forward)
 
