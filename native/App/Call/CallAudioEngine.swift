@@ -1069,14 +1069,18 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     // Our own build (voice processing, a new connection) posts the same notification; only a stopped engine that
     // we did not just make needs rebuilding.
     if why == "engine configuration change" {
+      let healPending = micWaiting || rebuildRetryPending
       let decision = CallReopenRules.onConfigurationChange(
-        engineRunning: engine.isRunning, micWaiting: micWaiting, msSinceBuild: nowMs - builtAt,
+        engineRunning: engine.isRunning, healPending: healPending, msSinceBuild: nowMs - builtAt,
         msSinceOwnStart: ownStartAt.map { nowMs - $0 })
       switch decision {
       case .ignore:
         log(
           "call_audio",
-          ["action": "configuration_change", "running": engine.isRunning, "mic_waiting": micWaiting, "rebuilt": false])
+          [
+            "action": "configuration_change", "running": engine.isRunning, "heal_pending": healPending,
+            "rebuilt": false,
+          ])
         return
       case .recheck(let afterMs):
         // Story 1826 (#1698): the audio's own start raised it. Look again once the window is over, once, in case a
