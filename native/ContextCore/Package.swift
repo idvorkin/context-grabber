@@ -26,7 +26,7 @@ let boardTests = [
   "BoardInkHeadersTests.swift", "BoardKeepingTests.swift", "BoardLabelOneLineTests.swift",
   "BoardLabelWrapTests.swift", "BoardLetteringTests.swift", "BoardLinesTests.swift", "BoardMarginHoldTests.swift",
   "BoardMarkHoldsTests.swift",
-  "BoardMarksReplayTests.swift", "BoardMomentTests.swift",
+  "BoardMarksReplayTests.swift", "BoardMomentTests.swift", "BoardReplayTheirsTests.swift",
   "BoardMeaningTests.swift", "BoardMicMenuTests.swift", "BoardOpsControlsTests.swift", "BoardOpsInkTests.swift",
   "BoardOutlineHeaderLineTests.swift", "BoardOutlineIgorGroupsTests.swift", "BoardOutlineTests.swift",
   "WhiteboardMarkActionsTests.swift",
