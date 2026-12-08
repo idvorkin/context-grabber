@@ -222,7 +222,8 @@ final class HomeStackTests: XCTestCase {
 
     var state = State([.homeSettings])
     XCTAssertEqual(
-      state.open(route, from: "link", ownWindow: false, holdingInk: true), [.showHomeWindow, .present(route, from: "link")])
+      state.open(route, from: "link", ownWindow: false, holdingInk: true),
+      [.showHomeWindow, .present(route, from: "link")])
     XCTAssertTrue(state.isUp(.homeSettings))
     XCTAssertEqual(
       state.open(route, from: "link", ownWindow: false),
