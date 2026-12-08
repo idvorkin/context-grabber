@@ -605,7 +605,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** An error on the share card reaches the Mac through the app
 - **Issues:** [#876](https://github.com/idvorkin/context-grabber/issues/876), [#1135](https://github.com/idvorkin/context-grabber/issues/1135)
-- **Status:** implemented in [d269610c](https://github.com/idvorkin/context-grabber/commit/d269610c) with BugKit 0.3.14 (idvorkin/bug-kit#119, #122); verified by the host rung (`just test`, `ShareReportsTests`) and the Mac build against the released tag; the phone is not yet verified (an error filing itself there and from the share sheet); on the iPad 2026-11-22 the card's mic error reached the Mac this way and was filed as [#1135](https://github.com/idvorkin/context-grabber/issues/1135) (*Automatic report: ShareCard.dictation*, the share extension in its context). Since [a56ca99e](https://github.com/idvorkin/context-grabber/commit/a56ca99e) the card has no mic, and its two older error lines do not file yet (spec: Not in this change), so the card has no error that files until they become Copy error problems
+- **Status:** implemented in [d269610c](https://github.com/idvorkin/context-grabber/commit/d269610c) with BugKit 0.3.14 (idvorkin/bug-kit#119, #122); verified by the host rung (`just test`, `ShareReportsTests`) and the Mac build against the released tag; the phone is not yet verified (an error filing itself there and from the share sheet); on the iPad 2026-11-22 the card's mic error reached the Mac this way and was filed as [#1135](https://github.com/idvorkin/context-grabber/issues/1135) (*Automatic report: ShareCard.dictation*, the share extension in its context). Since [a56ca99e](https://github.com/idvorkin/context-grabber/commit/a56ca99e) the card has no mic; its two older errors (what was shared could not be read; the Inbox could not be written) became Copy error problems that file themselves in [fa9894aa](https://github.com/idvorkin/context-grabber/commit/fa9894aa), a share of a type the card doesn't read filing nothing since [746c03ef](https://github.com/idvorkin/context-grabber/commit/746c03ef) (bead context-grabber-0d7g): the share extension builds and ShareCardUITests pass on the iPhone 17 simulator, but neither error can be forced through Safari's share sheet on the simulator, so seeing one file itself needs the phone
 - **Spec:** [An error on screen files a report by itself](../superpowers/specs/2026-11-19-errors-file-themselves-design.md)
 
 #### Use Case:
@@ -615,11 +615,14 @@ Part of the [user stories](README.md); persona and format are described there.
 
 #### Acceptance Criteria:
 - **Scenario:** An error on the share card
-- **Given:** the share card shows an error with Copy error (the first was its mic's *Voice input could not start*, #1135)
+- **Given:** the share card shows an error with Copy error: what was shared could not be read, or the Inbox could not
+  be written (bead context-grabber-0d7g; the first was its mic's *Voice input could not start*, #1135, before the mic
+  was taken off the card)
 - **When:** I close the card, and later open Grabber Native or bring it to the front
 - **Then:** the share card saved the report, with its own session log, in the space it shares with the app; the app
   takes it into its own reports, logs `bug_report_adopted` and queues it for iCloud; the Mac files it under Grabber
-  Native as *Automatic report: <the error's context>*, its context naming the share extension
+  Native as *Automatic report: <the error's context>*, its context naming the share extension; a share of a type the
+  card doesn't read (a contact, a location) shows its message with Copy error but files nothing, since it is no failure
 
 ---
 

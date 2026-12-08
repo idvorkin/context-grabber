@@ -63,12 +63,16 @@ he sees, he does not have time to report, so they are never fixed.
   off the card). The share sheet is its own small
   program with no network of its own, so it keeps the report in the space it shares with the app; the next time the
   app opens or comes to the front, the app takes the report and sends it to the Mac through iCloud like its own. The
-  share sheet keeps its own session log there too, so the report carries what the share card did.
+  share sheet keeps its own session log there too, so the report carries what the share card did. Its two older error
+  lines are Copy error problems too, and so file themselves (bead context-grabber-0d7g, 2026-12-08): *what was shared
+  could not be read* (the context names reading the shared item, the state says what was shared and how far it got)
+  and *the Inbox could not be written* (the context names adding to the Inbox, the state says where it was going).
+  A share of a type the card doesn't read (a contact, a location) shows its message as a copyable problem that
+  doesn't file, since it is no failure; every real read or write failure files.
+  The recent chats being out of reach stays a small line with Copy and Retry: that is normal offline, not a bug.
 
 ## Not in this change
 
-- The share card's two older error lines (what was shared could not be read; the Inbox could not be written) keep
-  their own Copy button; they become Copy error problems, and so file themselves, in a change of their own.
 - A switch to turn self-filing off. Igor asked for every error.
 
 ## Acceptance

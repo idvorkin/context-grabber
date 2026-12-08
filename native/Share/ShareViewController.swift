@@ -45,7 +45,7 @@ final class ShareViewController: UIViewController {
           guard let self else { return nil }
           return self.add(note: note, thread: thread)
         },
-        cancel: { [weak self] in self?.close(cancelled: true) }))
+        cancel: { [weak self] in self?.close(cancelled: true) }, logger: reports?.log.logger))
     addChild(card)
     card.view.frame = view.bounds
     card.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -137,6 +137,7 @@ final class Shared: ObservableObject {
   typealias StagedFile = (url: URL, name: String, bytes: Int)
   /// What the share offered and what failed, carried by a copied problem (Codex on #387).
   private(set) var problemState = ""
+  private(set) var problemExpected = false
   @Published private(set) var loaded = false
   private var discarded = false
   private(set) var imageExtension = "jpg"
@@ -186,7 +187,9 @@ final class Shared: ObservableObject {
       }
       return
     }
-    fail("Grabber Native takes a link, some text, one image or one file.", state: "nothing it reads", offered)
+    fail(
+      "Grabber Native takes a link, some text, one image or one file.", state: "nothing it reads", offered,
+      expected: true)
   }
 
   /// The card's own copy of a shared file goes when the card does: the Inbox has its own by then, or it was cancelled.
@@ -197,7 +200,8 @@ final class Shared: ObservableObject {
     self.file = nil
   }
 
-  private func fail(_ message: String, state: String, _ offered: String) {
+  private func fail(_ message: String, state: String, _ offered: String, expected: Bool = false) {
+    problemExpected = expected
     problem = message
     problemState = "\(state); offered: \(offered.isEmpty ? "nothing" : offered)"
   }
@@ -369,7 +373,11 @@ struct ShareCard: View {
   let cancel: () -> Void
   @FocusState private var writing: Bool
   @State private var failure: String?
+  /// Where the failed add was going, for its problem's state.
+  @State private var failedTo = ""
   @State private var added = false
+  /// The card's own session log, so a problem's Copy and filing are logged; nil without the App Group.
+  var logger: BugLogger?
 
   var body: some View {
     NavigationStack {
@@ -383,21 +391,21 @@ struct ShareCard: View {
         }
         Section { preview }
         destinations
+        // Story 157 (bead context-grabber-0d7g): both errors are Copy error problems, so each files itself.
         if let problem = shared.problem {
           Section {
-            Text(problem).textSelection(.enabled)
-            Text(shared.problemState).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-            Button("Copy") {
-              UIPasteboard.general.string = "ShareCard.load: \(problem)\n\(shared.problemState)"
-            }
+            BugProblemView(
+              problem: Self.problem(
+                problem, context: "share card: reading what was shared", state: shared.problemState,
+                autoFile: !shared.problemExpected),
+              logger: logger)
           }
         }
         if let failure {
-          // ponytail: the card's older errors keep their selectable line and Copy button; BugKit is linked now (#793),
-          // so they can become BugProblemViews in a change of their own.
           Section {
-            Text(failure).textSelection(.enabled)
-            Button("Copy") { UIPasteboard.general.string = "ShareCard.add: \(failure)" }
+            BugProblemView(
+              problem: Self.problem(failure, context: "share card: adding to the Inbox", state: failedTo),
+              logger: logger)
           }
         }
       }
@@ -409,12 +417,19 @@ struct ShareCard: View {
         ToolbarItem(placement: .confirmationAction) {
           Button(recent.card.button) {
             failure = add(recent.card.message, recent.card.thread)
+            failedTo = "to: \(recent.card.thread.map { "chat \($0)" } ?? "a new chat")"
             added = failure == nil
           }
           .disabled(!recent.card.canSend(loaded: shared.loaded, problem: shared.problem != nil, added: added))
         }
       }
     }
+  }
+
+  /// A Copy error problem on the card (story 157): its context names the operation, its state what explains it.
+  static func problem(_ message: String, context: String, state: String, autoFile: Bool = true) -> BugProblem {
+    BugProblem(
+      message: message, context: context, build: buildLine, extra: ["state": .string(state)], autoFile: autoFile)
   }
 
   /// BugAppInfo.buildLine's shape, "1.2 (34) abc1234"; GitSha is the app's key, in this extension's Info.plist too.
