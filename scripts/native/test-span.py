@@ -31,13 +31,13 @@ class Collector(http.server.BaseHTTPRequestHandler):
     bodies = []
     delay = 0.0
     # Bead context-grabber-qzxq: the slow-collector check's request is still asleep in its handler when the wrapper has
-    # given up on it (~2 s of an 8 s delay). Its body used to land in whichever later check was running 8 s on, a second
-    # span where one was wanted (load stretched the checks into that window), and its reply went to a closed socket
-    # (BrokenPipeError). Each check is a round: a request keeps only to the round it arrived in.
+    # given up on it (~2 s of its delay). Its body used to land in whichever later check was running when it woke, a
+    # second span where one was wanted (load stretched the checks into that window), and its reply went to a closed
+    # socket (BrokenPipeError). Each check is a round: a request keeps only to the round its connection was accepted in.
     round = 0
 
     def do_POST(self):  # noqa: N802
-        mine = Collector.round
+        mine = self.server.rounds.pop(self.request)
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         if Collector.delay:
             time.sleep(Collector.delay)
@@ -50,17 +50,29 @@ class Collector(http.server.BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass  # the slow check's client stopped waiting, as it should
 
+    def log_message(self, *args):
+        pass
+
+
+class Server(http.server.ThreadingHTTPServer):
+    """Notes each connection's round as it is accepted, on the serving thread, before its handler thread starts."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.rounds = {}
+
+    def process_request(self, request, client_address):
+        self.rounds[request] = Collector.round
+        super().process_request(request, client_address)
+
 
 def fresh():
     """A new check: earlier rounds' late requests no longer count."""
     Collector.round += 1
     Collector.bodies.clear()
 
-    def log_message(self, *args):
-        pass
 
-
-server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Collector)
+server = Server(("127.0.0.1", 0), Collector)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 UP = f"http://127.0.0.1:{server.server_address[1]}"
 sock = socket.socket()
@@ -133,10 +145,13 @@ p, took = run([BEAD, "test", "--", "sh", "-c", "echo x; exit 6"], collector=DOWN
 check("collector down: exit code and output pass, nothing printed",
       p.returncode == 6 and p.stdout == "x\n" and p.stderr == "" and took < 3, (p.returncode, p.stderr, took))
 
-Collector.delay = 8
+Collector.delay = 30
 p, took = run([BEAD, "test", "--", "sh", "-c", "sleep 1; exit 7"])
 Collector.delay = 0
-check("collector slow: returns about 2 s after the command", p.returncode == 7 and took < 1 + 2 + 1.5, took)
+# The bound is deliberately loose: it tells "didn't wait for the slow collector" (about 1 + 2 s) from "waited" (over
+# 31 s), not how close to 2 s the wrapper gave up; a tight bound failed under load at 4.5-4.7 s.
+check("collector slow: returns about 2 s after the command, not when the collector answers",
+      p.returncode == 7 and took < 13, took)
 
 p, _ = run([BEAD, "test", "--", "no-such-command-xyz"])
 check("a missing command exits 127 and still sends", p.returncode == 127 and len(spans()) == 1, p.returncode)
