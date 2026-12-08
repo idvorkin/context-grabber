@@ -1560,6 +1560,7 @@ public final class CallSession {
       routeChanged(meta.route, audio: meta.audio, reason: "resume")
       if let network = meta.network { networkPathChanged(network) }
     }
+    if let devices = deps.devices() { devicesChanged(devices, reason: "route_change") }
     if !snapshot.held, !snapshot.onHold { armFirstFrameWatch() }
     if lastReplyComplete == false { addResumeNote("Larry was cut off") }
   }

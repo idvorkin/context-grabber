@@ -119,8 +119,10 @@ final class CallSessionDeviceListTests: XCTestCase {
     return t
   }
 
-  private func devicesFrames(_ t: CallHarness) -> [[String: Any]] {
-    t.socket.frames.filter { $0["type"] as? String == "devices" }
+  private func devicesFrames(_ t: CallHarness) -> [[String: Any]] { devicesOn(t.socket) }
+
+  private func devicesOn(_ s: FakeSocket) -> [[String: Any]] {
+    s.frames.filter { $0["type"] as? String == "devices" }
   }
 
   func testTheListGoesRightAfterTheStartFrame() {
@@ -163,6 +165,46 @@ final class CallSessionDeviceListTests: XCTestCase {
     let sent = t.socket.texts.count
     t.session.devicesChanged(CallDeviceListTests.both, reason: "route_change")
     XCTAssertEqual(t.socket.texts.count, sent)
+  }
+
+  func testAListChangedDuringAReconnectGoesOnceAfterTheResume() {
+    let t = harness()
+    t.session.start(.gemini, voice: .tony)
+    t.socket.open()
+    t.socket.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s1", "resume_token": "k"])
+    let second = t.nextSocket()
+    t.socket.drop()
+    let withoutAirPods = CallDeviceListTests.devices(
+      [CallDeviceListTests.usb, CallDeviceListTests.phoneMic], live: CallDeviceListTests.usb)
+    t.devices = withoutAirPods
+    t.session.devicesChanged(withoutAirPods, reason: "route_change")
+    second.open()
+    XCTAssertTrue(devicesOn(second).isEmpty, "reconnecting: nothing until the resume")
+    second.say([
+      "type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s1", "resumed": true,
+      "last_reply_complete": true, "transport": "websocket",
+    ])
+    XCTAssertEqual(devicesOn(second).count, 1)
+    XCTAssertEqual(devicesOn(second).first?["reason"] as? String, "route_change")
+    let inputs = devicesOn(second).first?["inputs"] as? [[String: Any]]
+    XCTAssertEqual(inputs?.count, 2, "the list without the AirPods")
+    t.session.devicesChanged(withoutAirPods, reason: "route_change")
+    XCTAssertEqual(devicesOn(second).count, 1, "the same list sends nothing")
+  }
+
+  func testAnUnchangedListIsNotResentAfterTheResume() {
+    let t = harness()
+    t.session.start(.gemini, voice: .tony)
+    t.socket.open()
+    t.socket.say(["type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s1", "resume_token": "k"])
+    let second = t.nextSocket()
+    t.socket.drop()
+    second.open()
+    second.say([
+      "type": "ready", "out_rate": 24000, "backend": "gemini", "session": "s1", "resumed": true,
+      "last_reply_complete": true, "transport": "websocket",
+    ])
+    XCTAssertTrue(devicesOn(second).isEmpty)
   }
 
   func testANewCallTellsTheBridgeAgain() {
