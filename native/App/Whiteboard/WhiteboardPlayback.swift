@@ -69,7 +69,8 @@ final class WhiteboardPlaybackPlayer: ObservableObject {
   private let board: String
   private weak var controller: PaperBoardController?
   private var frame = BoardPlayback.Frame(shown: [], partial: nil)
-  private var ticker: Task<Void, Never>?
+  /// Bead context-grabber-t9yb: runs only while playing; paused or at the end it sleeps until Play.
+  private let ticker = BoardPlaybackTicker()
   private var watched: TimeInterval = 0
   private var seeks = 0
   private var reachedEnd = false
@@ -120,6 +121,7 @@ final class WhiteboardPlaybackPlayer: ObservableObject {
   func playPause() {
     if clock.playing { clock.pause() } else { clock.play() }
     draw()
+    if clock.playing { startTicking() }
   }
 
   func skip(_ by: TimeInterval) {
@@ -186,8 +188,7 @@ final class WhiteboardPlaybackPlayer: ObservableObject {
 
   /// Stop ticking and restore the tool picker on boards that allow drawing.
   func finish() {
-    ticker?.cancel()
-    ticker = nil
+    ticker.stop()
     if let controller, controller.drawsHere { controller.paper.becomeFirstResponder() }
     log.event(
       "whiteboard",
@@ -209,21 +210,16 @@ final class WhiteboardPlaybackPlayer: ObservableObject {
     draw()
   }
 
+  /// Bead context-grabber-t9yb: the ticker goes while the clock plays and ends with it (a pause, the end); Play starts
+  /// it again.
   private func startTicking() {
-    ticker = Task { [weak self] in
-      var last = ContinuousClock.now
-      while !Task.isCancelled {
-        try? await Task.sleep(for: .milliseconds(33))
-        let now = ContinuousClock.now
-        let seconds = (now - last) / .seconds(1)
-        last = now
-        guard let self else { return }
-        guard self.clock.playing else { continue }
-        self.watched += seconds
-        self.clock.advance(seconds)
-        if self.clock.atEnd { self.reachedEnd = true }
-        self.draw()
-      }
+    ticker.start { [weak self] seconds in
+      guard let self, self.clock.playing else { return false }
+      self.watched += seconds
+      self.clock.advance(seconds)
+      if self.clock.atEnd { self.reachedEnd = true }
+      self.draw()
+      return self.clock.playing
     }
   }
 

@@ -864,7 +864,8 @@ built; the words and the sound (options 2 and 3) wait for his choice below.
 - A bar along the bottom shows how far it is (the time played of the whole, and which stroke of how many), with play
   and pause, 10 s back and 10 s on, a handle to drag to any moment, and the speeds Notability has: one button steps
   through 0.7×, 1×, 1.25×, 1.5× and 2×, starting at 1×. At the end it stops with the whole board shown; *Play* again
-  starts from the beginning. While playback shows, the board's own bar and tool picker are gone, so nothing can be
+  starts from the beginning. Paused or at the end, playback does nothing in the background until *Play*: a skip, a
+  drag or a tap shows the board at that moment and nothing ticks (bead context-grabber-t9yb). While playback shows, the board's own bar and tool picker are gone, so nothing can be
   drawn, undone, pasted or sent; a finger still pans and pinches the board.
 - **A way back that is always there** (#1553). The *Back* button with a chevron sits at the left of the bar's top row,
   before the elapsed time. On a narrow screen, the status text shortens as needed so *Done* keeps its full width.
