@@ -2151,7 +2151,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1808:
 
 - **Summary:** Larry sees which microphones the phone has and which one the call is on
-- **Status:** built in [5f4e0e98f](https://github.com/idvorkin/context-grabber/commit/5f4e0e98f); host-tested (CallDeviceListTests, CallSessionDeviceListTests) and seen in the simulator call smoke (the fake bridge got the list right after the start, synthetic and real audio); on a call with AirPods and the USB mic it needs the phone
+- **Status:** built in [28da240a8](https://github.com/idvorkin/context-grabber/commit/28da240a8); host-tested (CallDeviceListTests, CallSessionDeviceListTests) and seen in the simulator call smoke (the fake bridge got the list right after the start, synthetic and real audio); on a call with AirPods and the USB mic it needs the phone
 - **Issues:** [#1699](https://github.com/idvorkin/context-grabber/issues/1699) (Igor, on a call 2026-12-08: "have Larry have a control panel so you can get the list of audio graph")
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Larry's audio control panel*
 
@@ -2169,7 +2169,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1822:
 
 - **Summary:** Larry switches my microphone on request
-- **Status:** built in [c5b4c3bd4](https://github.com/idvorkin/context-grabber/commit/c5b4c3bd4); host-tested (CallSetInputTests, CallSessionSetInputTests) and seen in the simulator call smoke (the fake bridge's set_input: an unlisted mic refused, the listed one switched, the caption line; synthetic audio, the real-audio run skipped with the Mac locked); on the phone with Larry it needs his sender and a call with AirPods and the USB mic
+- **Status:** built in [f1855e444](https://github.com/idvorkin/context-grabber/commit/f1855e444); host-tested (CallSetInputTests, CallSessionSetInputTests) and seen in the simulator call smoke (the fake bridge's set_input: an unlisted mic refused, the listed one switched, the caption line; synthetic audio, the real-audio run skipped with the Mac locked); on the phone with Larry it needs his sender and a call with AirPods and the USB mic
 - **Issues:** [#1699](https://github.com/idvorkin/context-grabber/issues/1699) (Igor: "I want you to be able to control that from Larry")
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Larry's audio control panel*
 
