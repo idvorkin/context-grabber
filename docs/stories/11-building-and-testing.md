@@ -334,7 +334,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** A UI test run that never starts is stopped in three minutes, naming the likely cause
 - **Status:** implemented in c58dba5; verified on the host by `scripts/native/test-xcodebuild-log.sh` (a fake xcodebuild that never starts a suite is stopped and exits 75 with the message; one that compiles first, a build, and a run that starts in time are left alone)
-- **Issues:** the fast-sim-tests study of 2026-11-16 (the only bound on a run that never started was the rung's 60-minute limit)
+- **Issues:** the fast-sim-tests study of 2026-11-16 (the only bound on a run that never started was the rung's 60-minute limit); bead context-grabber-625j (2026-12-06: the check timed the stop against 30 s, and a 2-second stop took longer on a Mac at load average in the hundreds; the script's checks now ask whether the run ended on its own under a guard only a hang reaches)
 
 #### Use Case:
 - **As Igor,** waiting on a UI test run

@@ -16,6 +16,10 @@ fail=0
 # Story 1018: the wrapper watches the Mac's screen during a test run. Unlocked, unless a case below locks it: this check
 # runs on whatever Mac runs it, locked or not.
 export SMOKE_LOCK_PROBE="echo unlocked"
+# Bead context-grabber-625j: whether the wrapper stopped a run that would otherwise go on forever is judged by the run
+# ending on its own, under a guard that only a hang reaches, never by how fast it ended: on a Mac under load (2026-12-06,
+# load average in the hundreds) a 2-second stop took over 30 s. A run the guard ended exits 124.
+guard() { timeout -k 10 "${XCODEBUILD_LOG_TEST_GUARD:-300}" "$@"; }
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fail=1; }
 mkdir -p "$dir/bin"
@@ -106,7 +110,7 @@ printf '#!/usr/bin/env bash\necho "$*" >>"%s"\n%s\n' "$dir/xcrun" \
   >"$dir/bin/xcrun"
 chmod +x "$dir/bin/xcrun"
 run() { PATH="$dir/bin:$PATH" NATIVE_LOG_DIR="$dir/logs" FAKE_ARGS="$dir/args" UI_TIMINGS_JSONL="$dir/t.jsonl" \
-  scripts/native/xcodebuild-log.sh fake "TEST SUCCEEDED" "$@" >/dev/null 2>&1; }
+  guard scripts/native/xcodebuild-log.sh fake "TEST SUCCEEDED" "$@" >/dev/null 2>&1; }
 
 run xcodebuild -scheme X test-without-building
 args=$(cat "$dir/args")
@@ -117,10 +121,9 @@ case " $(cat "$dir/args") " in *"-retry-tests-on-failure"*) bad "UI_TEST_RETRY=0
 run xcodebuild -scheme X build
 case " $(cat "$dir/args") " in *"-test-timeouts-enabled"*) bad "a build got a test time limit";; *) ok "a build gets none";; esac
 
-start=$SECONDS
 FAKE_HANG=1 XCODEBUILD_IDLE_SECONDS=1 run xcodebuild -scheme X test
 status=$?
-[ $((SECONDS - start)) -lt 30 ] && ok "a hang after a passing suite is stopped" || bad "the hang wasn't stopped"
+[ "$status" -ne 124 ] && ok "a hang after a passing suite is stopped" || bad "the hang wasn't stopped"
 [ "$status" -eq 0 ] && ok "and the log's passed decides" || bad "a passed suite that hung exited $status"
 FAKE_HANG=1 FAKE_RESULT=failed XCODEBUILD_IDLE_SECONDS=1 run xcodebuild -scheme X test
 [ $? -eq 65 ] && ok "a failed suite that hung exits 65" || bad "a failed suite that hung didn't exit 65"
@@ -196,23 +199,22 @@ mkdir -p "$dir/logs/fake.xcresult/Staging"  # last run's bundle: replaced, as xc
 start=$SECONDS
 out=$(FAKE_HANG=1 FAKE_RESULT=failed FAKE_BUNDLE_SECONDS=8 XCODEBUILD_IDLE_SECONDS=1 PATH="$dir/bin:$PATH" \
   NATIVE_LOG_DIR="$dir/logs" FAKE_ARGS="$dir/args" UI_TIMINGS_JSONL="$dir/t.jsonl" \
-  scripts/native/xcodebuild-log.sh fake "TEST SUCCEEDED" xcodebuild -scheme X test 2>&1 >/dev/null)
+  guard scripts/native/xcodebuild-log.sh fake "TEST SUCCEEDED" xcodebuild -scheme X test 2>&1 >/dev/null)
 status=$?
 took=$((SECONDS - start))
 case " $(cat "$dir/args") " in *" -resultBundlePath $dir/logs/fake.xcresult "*) ok "a test run's bundle is named for the run, beside its log";;
   *) bad "no bundle path on a test run: $(cat "$dir/args")";; esac
 [ -e "$dir/logs/fake.xcresult/Info.plist" ] && [ ! -e "$dir/logs/fake.xcresult/Staging" ] &&
   ok "a hang is stopped only once the bundle is written in full" || bad "the bundle was cut off: $(ls "$dir/logs/fake.xcresult")"
-[ "$took" -ge 8 ] && [ "$took" -lt 30 ] && ok "and it waited for it, not forever (${took} s)" || bad "the bundle wait took $took s"
+[ "$took" -ge 8 ] && [ "$status" -ne 124 ] && ok "and it waited for it, not forever (${took} s)" || bad "the bundle wait took $took s"
 [ "$status" -eq 65 ] && ok "and the log's failed still decides" || bad "a failed suite whose bundle was waited for exited $status"
 case $out in *"the failed tests' screenshots: $dir/logs/fake.xcresult"*) ok "and the failure names the bundle";;
   *) bad "the failure said: $out";; esac
-start=$SECONDS
 out=$(FAKE_HANG=1 FAKE_BUNDLE_SECONDS=600 XCODEBUILD_IDLE_SECONDS=1 XCODEBUILD_BUNDLE_SECONDS=2 PATH="$dir/bin:$PATH" \
   NATIVE_LOG_DIR="$dir/logs" FAKE_ARGS="$dir/args" UI_TIMINGS_JSONL="$dir/t.jsonl" \
-  scripts/native/xcodebuild-log.sh fake "TEST SUCCEEDED" xcodebuild -scheme X test 2>&1 >/dev/null)
+  guard scripts/native/xcodebuild-log.sh fake "TEST SUCCEEDED" xcodebuild -scheme X test 2>&1 >/dev/null)
 status=$?
-[ $((SECONDS - start)) -lt 30 ] && ok "a bundle that's never written in full is given up on" || bad "the bundle wait didn't end"
+[ "$status" -ne 124 ] && ok "a bundle that's never written in full is given up on" || bad "the bundle wait didn't end"
 [ "$status" -eq 0 ] && ok "and the log's passed decides" || bad "a passed suite with an unwritten bundle exited $status"
 case $out in *"wasn't written in full 2 s after the tests finished"*) ok "and it says the bundle can't be opened";;
   *) bad "an unwritten bundle said: $out";; esac
@@ -224,12 +226,11 @@ run xcodebuild -scheme X build
 case " $(cat "$dir/args") " in *"-resultBundlePath"*) bad "a build got a result bundle path";; *) ok "a build gets no bundle path";; esac
 
 # Story 783: a run of built tests that never starts its first suite.
-start=$SECONDS
 out=$(FAKE_NO_START=1 XCODEBUILD_START_SECONDS=1 SMOKE_LOCK_PROBE="echo unlocked" PATH="$dir/bin:$PATH" NATIVE_LOG_DIR="$dir/logs" \
-  FAKE_ARGS="$dir/args" UI_TIMINGS_JSONL="$dir/t.jsonl" scripts/native/xcodebuild-log.sh fake "TEST SUCCEEDED" \
+  FAKE_ARGS="$dir/args" UI_TIMINGS_JSONL="$dir/t.jsonl" guard scripts/native/xcodebuild-log.sh fake "TEST SUCCEEDED" \
   xcodebuild -scheme X test-without-building 2>&1 >/dev/null)
 status=$?
-[ $((SECONDS - start)) -lt 30 ] && ok "a run whose first test never starts is stopped" || bad "an unstarted run wasn't stopped"
+[ "$status" -ne 124 ] && ok "a run whose first test never starts is stopped" || bad "an unstarted run wasn't stopped"
 [ "$status" -eq 75 ] && ok "and exits 75, could not start" || bad "an unstarted run exited $status"
 case $out in *"no test started within 1 s"*"display is asleep or its screen is locked"*) ok "and names the dark or locked screen";;
   *) bad "an unstarted run said: $out";; esac
@@ -284,7 +285,7 @@ simrun() {  # simrun [VAR=value...] -- <command...>
   shift
   rm -f "$dir/args" "$dir/xcrun"
   env MIC_TESTS="$dir/mics" ${vars[@]+"${vars[@]}"} PATH="$dir/bin:$PATH" NATIVE_LOG_DIR="$dir/logs" FAKE_ARGS="$dir/args" UI_TIMINGS_JSONL="$dir/t.jsonl" \
-    SMOKE_LOCK_PROBE="${LOCK_PROBE:-cat $dir/lock}" XCODEBUILD_LOCK_POLL=1 scripts/native/xcodebuild-log.sh fake "TEST SUCCEEDED" \
+    SMOKE_LOCK_PROBE="${LOCK_PROBE:-cat $dir/lock}" XCODEBUILD_LOCK_POLL=1 timeout -k 10 "${XCODEBUILD_LOG_TEST_GUARD:-300}" scripts/native/xcodebuild-log.sh fake "TEST SUCCEEDED" \
     "$@" 2>&1 >/dev/null
 }
 # Bead wm8y: the run's tests that open the mic, as scripts/native/mic-tests.txt lists them.
