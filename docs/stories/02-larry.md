@@ -5138,7 +5138,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2051:
 
 - **Summary:** Reading a thread doesn't lose a waiting new chat
-- **Status:** built in [8cad76bf2](https://github.com/idvorkin/context-grabber/commit/8cad76bf2); the watch build compiles; the race needs a paired check (bead context-grabber-16dt) and Igor's wrist
+- **Status:** built in [8cad76bf2](https://github.com/idvorkin/context-grabber/commit/8cad76bf2); the rule host-tested since [c2dac811f](https://github.com/idvorkin/context-grabber/commit/c2dac811f) (`WatchChatsReadsTests`: a reload during a refresh asks once, the overtaken refresh neither lands nor asks; bead context-grabber-3hcl); the watch build compiles; on the wrist it needs a paired check (bead context-grabber-16dt) and Igor's wrist
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
 - **Issues:** bead context-grabber-72yo (a read mark's list reload skipped the ask)
 
