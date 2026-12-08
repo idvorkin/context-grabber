@@ -2465,6 +2465,26 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 
 ---
 
+### User Story 738:
+
+- **Summary:** A chat link lands straight on the chat when What's new or Settings is open, and behind the song's sheet
+- **Status:** in progress (context-grabber-qork)
+- **Issues:** context-grabber-qork
+- **Spec:** [Links into Grabber Native — A link to an existing chat](../superpowers/specs/2026-10-06-native-links-design.md)
+
+#### Use Case:
+- **As** Igor reading What's new, or listening to the eulogy song, when a link to one of my chats arrives
+- **I want** the link to land on the chat in one step
+- **so that** I never have to close something before I can read it, and the song keeps playing
+
+#### Acceptance Criteria:
+- **Scenario:** A chat link over What's new, and over the song's sheet
+- **Given:** What's new open on the home screen, or the eulogy song's sheet up over it
+- **When:** I open `grabbernative://chat?thread=<key>`
+- **Then:** over What's new, the chat is in front straight away and What's new is gone; over the song, its sheet
+  stays up with the chat behind it, which is in front once the sheet is pulled down
+
+
 ### User Story 576:
 
 - **Summary:** A link opens a new Larry chat

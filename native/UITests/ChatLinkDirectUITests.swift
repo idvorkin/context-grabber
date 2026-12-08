@@ -1,7 +1,7 @@
 //  Stories 721 and 737 (context-grabber-963r, from km22's live check): a link to one chat lands on it directly in every
 //  case, opened through iOS as a real link arrives (the system's *Open* answered), against the fake Cockpit
 //  (scripts/native/test-chat-ui.sh starts it). From Chat's list is LinksDirectUITests'; where a link lands, warm or
-//  cold, is HomeStackTests'. A sheet over home is context-grabber-qork's.
+//  cold, is HomeStackTests'. Over What's new and the eulogy song's sheet: story 738.
 
 import XCTest
 
@@ -114,5 +114,35 @@ final class ChatLinkDirectUITests: XCTestCase {
     if discard.waitForExistence(timeout: 2) { discard.tap() }
     XCTAssertTrue(report.waitForNonExistence(timeout: 5), app.debugDescription)
     XCTAssertTrue(app.navigationBars[title].appears(within: 10), "the link's chat is behind the report")
+  }
+
+  /// Story 738: What's new is a screen on home, not a sheet: the link replaces it and lands straight on the chat.
+  func testOverWhatsNewALinkLandsStraightOnItsChat() throws {
+    let app = try launch(["GRABBER_WHATS_NEW": "open"])
+    XCTAssertTrue(app.navigationBars["What's new"].appears(within: 15), app.debugDescription)
+    openWarm(target)
+    let seen = watch(app, others: ["What's new"])
+    shot(app, "chat-link-over-whats-new")
+    XCTAssertEqual(seen.last, "target", "\(seen)")
+    XCTAssertFalse(seen.contains("chat list"), "the list never shows: \(seen)")
+    XCTAssertFalse(app.navigationBars["What's new"].exists, "What's new gave way")
+  }
+
+  /// Story 738: the eulogy song's sheet stays up, with the link's chat open behind it.
+  func testOverTheSongsSheetTheChatOpensBehindIt() throws {
+    let app = try launch()
+    let row = app.buttons["home-eulogy_song"]
+    for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+    XCTAssertTrue(row.appears(within: 15), app.debugDescription)
+    row.tap()
+    let toggle = app.buttons["eulogy-song-toggle"]
+    XCTAssertTrue(toggle.appears(within: 10), app.debugDescription)
+    openWarm(target)
+    sleep(3)
+    shot(app, "chat-link-song-sheet-kept")
+    XCTAssertTrue(toggle.exists, "the song's sheet stays up: \(app.debugDescription)")
+    app.swipeDown(velocity: .fast)
+    XCTAssertTrue(app.navigationBars[title].appears(within: 10), "the chat is behind it: \(app.debugDescription)")
+    shot(app, "chat-link-song-sheet-then-chat")
   }
 }
