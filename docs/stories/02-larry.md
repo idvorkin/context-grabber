@@ -3869,7 +3869,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2054:
 
 - **Summary:** Points or heart rate that arrive while an archive run goes aren't left behind when it ends
-- **Status:** implemented in [98326569](https://github.com/idvorkin/context-grabber/commit/98326569); host-verified by `just test` (`ArchiveFollowUpTests`: nothing skipped nothing follows, a skip during a run followed up once with each trigger once, a skip with no run going not kept, a follow-up never followed up) and the Mac build (rung 1.5). Background runs happen only on the phone: read `archive` follow_up lines after the next install
+- **Status:** implemented in [98326569](https://github.com/idvorkin/context-grabber/commit/98326569); host-verified by `just test` (`ArchiveFollowUpTests`: nothing skipped nothing follows, a skip after its stream started followed up once with each trigger once, a skip before its stream started covered by the pass, a skip with no run going not kept, a follow-up never followed up, the follow-up's streams only the kept triggers'; `ArchiveTests`: a follow-up pass reads only its streams and records nothing, a run reports each stream as it starts) and the Mac build (rung 1.5). Background runs happen only on the phone: read `archive` follow_up lines after the next install
 - **Issues:** bead context-grabber-0439 (review of story 2052: a delivery during a run that had already sent the location stream waited for the next delivery, Health wake or opening; the lead, 2026-12-08: one rule for location and heart-rate wakes, after the watch lane found a heart-rate gap)
 - **Spec:** [Stats archive — Places as they come](../superpowers/specs/2026-10-19-native-stats-archive-design.md#places-as-they-come)
 
@@ -3882,7 +3882,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Points or a Health wake arrive while a run goes, then nothing more comes
 - **Given:** an archive run going, and new location points stored or a Health wake turned away while it goes
 - **When:** that run ends
-- **Then:** it makes one more pass straight away, under the same background time, that sends them; the extra pass is never followed by another, and the session log says it followed up and for which triggers
+- **Then:** if the run had already started that trigger's streams when it was turned away, it makes one more pass straight away, under the same background time, over those streams only (the trail's points; heart rate, resting heart rate and HRV), that sends them; one turned away before the run reached its streams is sent by the run itself with no extra pass; the extra pass is never followed by another, and the session log says it followed up, for which triggers and which streams
 
 ---
 

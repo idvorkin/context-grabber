@@ -102,10 +102,12 @@ final class ArchiveModel: ObservableObject {
     lastRunStarted = Date()
     let task = Task { [weak self] in
       await self?.perform(reason: reason, maxPages: maxPages)
-      // Story 2054: what a skipped trigger brought after this run passed its stream goes now, in the same window.
+      // Story 2054: what a skipped trigger brought after this run passed its streams goes now, in the same window,
+      // and only those streams go again.
       if let self, let triggers = self.followUp.passEnded(wasFollowUp: false), !self.cancelled {
-        self.log.event("archive", ["action": "follow_up", "why": reason, "triggers": triggers])
-        await self.perform(reason: "follow_up", maxPages: maxPages)
+        let streams = ArchiveFollowUp.streams(for: triggers)
+        self.log.event("archive", ["action": "follow_up", "why": reason, "triggers": triggers, "streams": streams])
+        await self.perform(reason: "follow_up", maxPages: maxPages, only: Set(streams))
         _ = self.followUp.passEnded(wasFollowUp: true)
       }
       self?.running = nil
@@ -116,8 +118,9 @@ final class ArchiveModel: ObservableObject {
 
   var isRunning: Bool { running != nil }
 
-  /// Story 2054: `trigger` (location, hr_wake) was skipped as too soon or during a run. With a run going, that run does
-  /// one more pass before it ends; with none, nothing is kept.
+  /// Story 2054: `trigger` (location, hr_wake) was skipped as too soon or during a run. With a run going that has
+  /// already started the trigger's streams, that run passes over them once more before it ends; otherwise nothing is
+  /// kept.
   func noteSkipped(_ trigger: String) {
     followUp.skipped(trigger, running: isRunning)
   }
@@ -178,7 +181,7 @@ final class ArchiveModel: ObservableObject {
   }
 
   /// The run itself is ArchiveRun's (host-tested); this supplies the phone's streams, its lock and HealthKit.
-  private func perform(reason: String, maxPages: Int) async {
+  private func perform(reason: String, maxPages: Int, only: Set<String>? = nil) async {
     guard let cockpit else {
       let place = ChatCockpit.isMac ? "a Mac build" : "the simulator"
       log.event("archive", ["action": "skipped", "why": reason, "reason": "no archive URL on \(place)"])
@@ -201,7 +204,8 @@ final class ArchiveModel: ObservableObject {
     let run = ArchiveRun(
       reason: reason, sources: sources, healthSources: { [weak self] in await self?.healthSources() ?? [] },
       isUnlocked: { UIApplication.shared.isProtectedDataAvailable },
-      isCancelled: { [weak self] in self?.cancelled ?? true }, ledger: ledger, uploader: uploader)
+      isCancelled: { [weak self] in self?.cancelled ?? true }, ledger: ledger, uploader: uploader, only: only,
+      streamStarted: { [weak self] in self?.followUp.streamStarted($0) })
     _ = await run.perform { [log] type, fields in log.event(type, fields) }
     lastRunEnded = Date()
   }
