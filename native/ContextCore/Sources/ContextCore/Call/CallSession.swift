@@ -168,6 +168,9 @@ public protocol CallAudio: AnyObject {
   func playCue(_ cue: CallCue)
   /// Bead context-grabber-el3k: whether the mic tap is delivering now, for a refused resume.
   func micLiveness() -> CallMicLiveness
+  /// Story 1823 (#1698): what could be holding the mic silent — iOS's own mic mute, the echo canceller's, the app's
+  /// state, the input the app asked for — for the per-second level lines. Empty when the audio layer can't say.
+  func micGate() -> [String: Any]
 }
 
 extension CallAudio {
@@ -176,6 +179,7 @@ extension CallAudio {
   public func voiceProcessing() -> Bool? { nil }
   /// An audio layer that can't say is never live, so a refusal starts its audio the usual way.
   public func micLiveness() -> CallMicLiveness { .unknown }
+  public func micGate() -> [String: Any] { [:] }
 }
 
 public struct CallSessionDeps {
@@ -273,6 +277,8 @@ public final class CallSession {
   private var framesSent = 0
   /// Stories 1082 and 1083: how the mic sounded, per five seconds in `call_stats` and for the call at its ending.
   private var micSound = MicSound()
+  /// Story 1823: one line a second for the first 10 s, and again after a rebuild, a re-arm or a route change.
+  private var micLevel = MicLevelWatch()
   /// Binary frames the socket delivered — not what the speaker rendered; `audio.stats()` says that.
   private var framesReceived = 0
   private var bytesReceived = 0
@@ -509,6 +515,7 @@ public final class CallSession {
   /// Story 1073: iOS changed the audio route. Once the socket is open, while connecting or live, a microphone or
   /// outputs different from the last ones the bridge was told go as a `route` frame; the same devices send nothing.
   public func routeChanged(_ route: CallRoute, audio: CallAudioState?, reason: String) {
+    if snapshot.state == .live { openMicLevel(why: "route: \(reason)") }
     guard snapshot.isActive, socketOpen, callSocket != nil, route != sentRoute else { return }
     sentRoute = route
     send(
@@ -927,6 +934,7 @@ public final class CallSession {
   /// #433, story 334: a mic the audio reopened before its first buffer gets its window again from the reopen, never
   /// shorter than the one already granted. After the first buffer, or with no watch running, nothing changes.
   private func onMicReopened(why: String) {
+    if snapshot.state == .live { openMicLevel(why: "rebuild: \(why)") }
     guard snapshot.state == .live, reconnect == nil, micBuffers == 0, let timer = firstFrameTimer else { return }
     guard watchReopens < Self.reopensPerWatch else {
       log("call_mic", ["action": "reopen_kept", "reopened": why, "restarts": watchReopens])
@@ -1026,6 +1034,8 @@ public final class CallSession {
     // Heard even while muted: "is my mic working" and "am I muted" are different questions.
     onLevel?(PCM.micLevel(samples))
     micSound.add(samples, sampleRate: sampleRate)  // muted too: the floor is still worth knowing
+    if micBuffers == 1 { openMicLevel(why: "start") }
+    logMicLevel(micLevel.add(samples, at: deps.scheduler.elapsed))  // muted too (story 1823)
     let restartWasSpent = micRestarted
     watchForZeros(samples)
     // This buffer is the old graph's: the one that made the zero watch restart the mic sends no probe.
@@ -1052,6 +1062,19 @@ public final class CallSession {
       "rx_frames": framesReceived, "scheduled_s": stats?.scheduledS ?? 0, "played_s": stats?.playedS ?? 0,
       "pending_s": stats?.pendingS ?? 0,
     ]
+  }
+
+  private func openMicLevel(why: String) {
+    logMicLevel(micLevel.open(why: why, at: deps.scheduler.elapsed))
+  }
+
+  private func logMicLevel(_ lines: [[String: Any]]) {
+    guard !lines.isEmpty else { return }
+    // Story 1823: whether Larry was being heard, and what could gate the mic, beside each second's level.
+    var context = deps.audio.micGate()
+    if let stats = deps.audio.stats() { context["larry_playing"] = stats.scheduledS - stats.playedS > 0.05 }
+    context["muted"] = snapshot.muted
+    for line in lines { log("call_mic", line.merging(context) { mine, _ in mine }) }
   }
 
   /// The first call after launch used to send exact silence for its whole length (#88). A first second that is
@@ -1110,6 +1133,7 @@ public final class CallSession {
         guard let error else {
           // Codex on #365: armed once the rebuilt graph is up, so a buffer the old tap had queued cannot claim it.
           self.awaitingSoundAfterRearm = true
+          self.openMicLevel(why: "rearm")
           self.log(
             "call_heal", ["action": "rearm_mic", "ok": true].merging(self.playbackFields()) { mine, _ in mine })
           return
@@ -1403,6 +1427,7 @@ public final class CallSession {
     locationWriteFailing = false
     framesSent = 0
     micSound = MicSound()
+    micLevel = MicLevelWatch()
     framesReceived = 0
     bytesReceived = 0
     lastAudioAt = 0
@@ -1591,11 +1616,13 @@ public final class CallSession {
     closeLarryRow()
     promoteIgor()
     clearHeard()
+    logMicLevel(micLevel.close())
     // Story 1083: the last few seconds count too, then the whole call's mic in one line, ahead of the ending.
     _ = micSound.closeWindow()
     let micSummary = micSound.callSummary()
     if micSummary.windows > 0 { log("call_mic_score", micSummary.fields) }
     micSound = MicSound()
+    micLevel = MicLevelWatch()
     let stats = deps.audio.stats()
     log(
       "call_ended",

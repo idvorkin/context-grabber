@@ -307,6 +307,10 @@ final class CallModel: ObservableObject {
 
   func toggleMute() {
     let muted = !snapshot.muted
+    // Story 1823 (#1698): what gated the mic when Igor reached for Mute; the toggle itself never touches the audio.
+    event(
+      "call_audio",
+      ["action": "state", "on": muted ? "mute" : "unmute"].merging(callAudio?.micGate() ?? [:]) { a, _ in a })
     #if !targetEnvironment(macCatalyst)
       if onPhoneScreen {
         phoneScreen.requestMute(muted)  // the iPhone's Mute action sets the call's mute: both always agree
