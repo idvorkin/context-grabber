@@ -2468,7 +2468,7 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 ### User Story 738:
 
 - **Summary:** A chat link lands straight on the chat when What's new or Settings is open, and behind the song's sheet
-- **Status:** in progress (context-grabber-qork)
+- **Status:** native app only: as the app already did, specified and tested in [e51fd393f](https://github.com/idvorkin/context-grabber/commit/e51fd393f); verified by `ChatLinkDirectUITests` (simulator, fake Cockpit, links through iOS: over What's new the chat is straight in front and What's new gone; over the song's sheet the sheet stays and the chat is behind it)
 - **Issues:** context-grabber-qork
 - **Spec:** [Links into Grabber Native — A link to an existing chat](../superpowers/specs/2026-10-06-native-links-design.md)
 
