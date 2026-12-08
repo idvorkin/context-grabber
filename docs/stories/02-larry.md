@@ -3902,7 +3902,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Points arrive while Grabber is in the background
 - **Given:** location tracking on and Grabber not on screen, locked or not
 - **When:** new points are stored and the last archive run began 15 minutes or more ago
-- **Then:** a short run sends them to the Cockpit's archive (nothing twice; the last points before the phone stops moving go up with the next delivery, Health wake or opening of Grabber), and the session log says whether a run went, was too soon or came during a run, with the battery's level and charging state
+- **Then:** a short run sends them to the Cockpit's archive (nothing twice; the last points before the phone stops moving, when no run was going, go up with the next delivery, Health wake or opening of Grabber; story 2054 covers those that came during a run), and the session log says whether a run went, was too soon or came during a run, with the battery's level and charging state
 
 ---
 
