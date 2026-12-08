@@ -819,6 +819,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
         ])
       guard attempt < retries.count else {
         rebuildRetryPending = false
+        healGaveUp = true
         return setHealth(CallWatchdog.audioGone)
       }
       rebuildRetryPending = true
@@ -870,9 +871,11 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
         clockAdvancedAt = now
         log("call_audio", ["action": "clock_running", "after_ms": (now - openedAt).rounded()])
       } else if now - openedAt >= CallWatchdog.clockStartMs, !clockReopened {
-        clockReopened = true
-        log("call_heal", ["action": "reopen_playback", "why": "output clock has not started after 2 s"])
-        healingRebuild(why: "clock")
+        if !reopenDeferred(why: "clock") {
+          clockReopened = true
+          log("call_heal", ["action": "reopen_playback", "why": "output clock has not started after 2 s"])
+          healingRebuild(why: "clock")
+        }
         openedAt = nowMs
       }
     }
@@ -925,6 +928,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     }
     if verdict == .stalled, now - lastReopenAt >= CallWatchdog.reopenMinGapMs {
       lastReopenAt = now
+      guard !reopenDeferred(why: "output stall") else { return }
       log("call_heal", ["action": "reopen_playback", "why": "output clock stalled", "at_s": t, "due_s": head - t])
       setHealth(CallWatchdog.audioNotPlaying)
       healingRebuild(why: "output stall")
@@ -961,7 +965,8 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
         window.fields.merging(["carrying": rxStream.carrying, "odd_total": rxStream.oddFrames]) { _, new in new })
       window = PlaybackWindow()
     }
-    let heals = silentMixer && nowMs - lastReopenAt >= CallWatchdog.reopenMinGapMs
+    let heals =
+      silentMixer && nowMs - lastReopenAt >= CallWatchdog.reopenMinGapMs && !reopenDeferred(why: "silent mixer")
     firstLoudRxAt = CallWatchdog.carriedLoudRx(firstLoudRxAt: firstLoudRxAt, mixPeak: mixPeak, healed: heals)
     rxPeak = 0
     mixPeak = 0
@@ -1063,24 +1068,29 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   /// Story 1827: the heal ticket of the reopen waiting for its microphone; stale once another heal or a stop began.
   private var micWaitTicket: Int?
   private var micWaiting: Bool { micWaitTicket.map { healGate.isCurrent($0) } == true && micListener != nil }
+  /// Stories 1826-1827: the heal ran out of retries this call; nothing reopens the audio again until it stops.
+  private var healGaveUp = false
+
+  /// Stories 1826-1827: whether a reopen trigger leaves the audio to the heal already holding it; logged when it does.
+  private func reopenDeferred(why: String) -> Bool {
+    guard
+      let deferral = CallReopenRules.reopenDeferred(
+        micWaiting: micWaiting, retryPending: rebuildRetryPending, healGaveUp: healGaveUp)
+    else { return false }
+    log("call_heal", ["action": "deferred", "why": why, "because": deferral.rawValue])
+    return true
+  }
 
   private func onReset(why: String) {
-    guard let engine else { return }
+    guard let engine, !reopenDeferred(why: why) else { return }
     // Our own build (voice processing, a new connection) posts the same notification; only a stopped engine that
     // we did not just make needs rebuilding.
     if why == "engine configuration change" {
-      let healPending = micWaiting || rebuildRetryPending
       let decision = CallReopenRules.onConfigurationChange(
-        engineRunning: engine.isRunning, healPending: healPending, msSinceBuild: nowMs - builtAt,
-        msSinceOwnStart: ownStartAt.map { nowMs - $0 })
+        engineRunning: engine.isRunning, msSinceBuild: nowMs - builtAt, msSinceOwnStart: ownStartAt.map { nowMs - $0 })
       switch decision {
       case .ignore:
-        log(
-          "call_audio",
-          [
-            "action": "configuration_change", "running": engine.isRunning, "heal_pending": healPending,
-            "rebuilt": false,
-          ])
+        log("call_audio", ["action": "configuration_change", "running": true, "rebuilt": false])
         return
       case .recheck(let afterMs):
         // Story 1826 (#1698): the audio's own start raised it. Look again once the window is over, once, in case a
@@ -1186,6 +1196,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     tail.reset()
     heardPlayerS = 0
     rebuildRetryPending = false
+    healGaveUp = false
     lock.withLock {
       playbackOpen = false
       scheduledS = 0

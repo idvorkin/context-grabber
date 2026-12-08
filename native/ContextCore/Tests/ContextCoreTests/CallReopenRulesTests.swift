@@ -60,9 +60,11 @@ final class CallReopenRulesTests: XCTestCase {
     }
 
     func decide(at now: Double) -> R.ConfigurationChange {
-      R.onConfigurationChange(
-        engineRunning: engineRunning, healPending: micWaiting(at: now), msSinceBuild: now - builtAt,
-        msSinceOwnStart: startedAt.map { now - $0 })
+      if R.reopenDeferred(micWaiting: micWaiting(at: now), retryPending: false, healGaveUp: false) != nil {
+        return .ignore
+      }
+      return R.onConfigurationChange(
+        engineRunning: engineRunning, msSinceBuild: now - builtAt, msSinceOwnStart: startedAt.map { now - $0 })
     }
 
     // The engine's start at 1.3 s raises its change 0.1 s later, which has stopped it.
@@ -85,51 +87,80 @@ final class CallReopenRulesTests: XCTestCase {
     XCTAssertNotNil(armedAt, "the microphone is armed once it reads input")
   }
 
-  func testAChangeWhileTheMicIsAwaitedIsLeftToTheWait() {
-    XCTAssertEqual(
-      R.onConfigurationChange(engineRunning: false, healPending: true, msSinceBuild: 2_800, msSinceOwnStart: 1_500),
-      .ignore, "the wait's arm starts the engine, and its giving up hands over to the heal")
+  func testEveryReopenTriggerLeavesTheAudioToTheHealHoldingIt() {
+    XCTAssertNil(R.reopenDeferred(micWaiting: false, retryPending: false, healGaveUp: false))
+    XCTAssertEqual(R.reopenDeferred(micWaiting: true, retryPending: false, healGaveUp: false), .micWait)
+    XCTAssertEqual(R.reopenDeferred(micWaiting: false, retryPending: true, healGaveUp: false), .retryPending)
+    XCTAssertEqual(R.reopenDeferred(micWaiting: false, retryPending: false, healGaveUp: true), .audioGone)
+    XCTAssertEqual(R.reopenDeferred(micWaiting: true, retryPending: true, healGaveUp: true), .audioGone)
+  }
+
+  /// Bead context-grabber-udpd: Larry's greeting is queued at the start of almost every call, just when a reopen
+  /// waits for its microphone. The reopen's own start (1.3 s after its build) stops the engine, so the greeting is due
+  /// on a clock that does not move and the watchdog finds the output stalled (`CallWatchdog.output`, checked twice a
+  /// second, rebuilding at most every `reopenMinGapMs`). A heal then would cancel the wait that arms the microphone
+  /// (and starts the engine) at 3 s, and reopen the audio a second time for one device change (story 1826).
+  func testAGreetingQueuedDuringAMicWaitLeavesTheAudioToTheWait() {
+    let startAt = 1_300.0
+    let micReadyAt = 3_000.0
+    var waitStartedAt = startAt
+    var lastReopenAt = -CallWatchdog.reopenMinGapMs
+    var rebuilds = 0
+    var now = startAt
+    while now < micReadyAt {
+      let waiting = R.micReady(inputRate: 0, channels: 1, waitedMs: now - waitStartedAt) != .giveUp
+      let stalled = now - startAt >= 1_000
+      if stalled, now - lastReopenAt >= CallWatchdog.reopenMinGapMs {
+        lastReopenAt = now
+        if R.reopenDeferred(micWaiting: waiting, retryPending: false, healGaveUp: false) == nil {
+          rebuilds += 1
+          waitStartedAt = now + 1_300
+        }
+      }
+      now += 500
+    }
+    XCTAssertEqual(rebuilds, 0, "the output-stall heal steps aside for the wait; its arm starts the engine")
+    XCTAssertEqual(R.micReady(inputRate: 48_000, channels: 1, waitedMs: micReadyAt - waitStartedAt), .arm)
   }
 
   /// A microphone that never comes: the wait gives up and the heal's retries (`CallWatchdog.rebuildRetryMs`) run
   /// with no further wait. Each retry's playback start lands 1.3 s after its build and stops the engine with its own
-  /// configuration change; the mic then fails and the next retry is scheduled. A recheck that found that stopped
-  /// engine while a retry was due rebuilt it with a new wait, dropping the heal's last retry, so the audio never gave
-  /// up and rebuilt every few seconds for the rest of the call. The heal has to run out and say the audio is gone.
+  /// configuration change, which arrives after the retry's failure is handled; its recheck comes 1.5 s after the
+  /// start unless the next retry replaced the engine first. The oracle is the intent: after giving up, the heal's
+  /// retries run and the audio is gone, with no reopen by anything else. Before the rule a recheck that found the
+  /// engine stopped (while the last retry was due, or after the heal gave up) reopened with a new wait, and the whole
+  /// ladder ran again for the rest of the call.
   func testAMicThatNeverComesEndsTheHealInsteadOfLooping() {
     let retries = CallWatchdog.rebuildRetryMs
-    var reopensByRecheck = 0
+    var reopensByOthers = 0
     var attempt = 0
     var buildAt = 0.0
-    var audioGone = false
-    while !audioGone, reopensByRecheck == 0 {
+    var gaveUp = false
+    while true {
       let startAt = buildAt + 1_300
-      let failedAt = startAt
-      let retryAt: Double? = attempt < retries.count ? failedAt + retries[attempt] : nil
+      let retryAt: Double? = attempt < retries.count ? startAt + retries[attempt] : nil
+      gaveUp = retryAt == nil
+      func reopens(at now: Double) -> Bool {
+        let pending = retryAt.map { now < $0 } ?? false
+        if R.reopenDeferred(micWaiting: false, retryPending: pending, healGaveUp: gaveUp) != nil { return false }
+        return R.onConfigurationChange(
+          engineRunning: false, msSinceBuild: now - buildAt, msSinceOwnStart: now - startAt) == .rebuild
+      }
       let changeAt = startAt + 100
-      var check = R.onConfigurationChange(
-        engineRunning: false, healPending: retryAt != nil, msSinceBuild: changeAt - buildAt,
-        msSinceOwnStart: changeAt - startAt)
-      if case .recheck(let afterMs) = check {
+      if reopens(at: changeAt) { reopensByOthers += 1 }
+      if case .recheck(let afterMs) = R.onConfigurationChange(
+        engineRunning: false, msSinceBuild: changeAt - buildAt, msSinceOwnStart: changeAt - startAt)
+      {
         let recheckAt = changeAt + afterMs
-        if let retryAt, retryAt <= recheckAt {
-          check = .ignore
-        } else {
-          check = R.onConfigurationChange(
-            engineRunning: false, healPending: retryAt.map { recheckAt < $0 } ?? false,
-            msSinceBuild: recheckAt - buildAt, msSinceOwnStart: recheckAt - startAt)
-        }
+        let replaced = retryAt.map { $0 <= recheckAt } ?? false
+        if !replaced, reopens(at: recheckAt) { reopensByOthers += 1 }
       }
-      if check == .rebuild, retryAt != nil { reopensByRecheck += 1 }
-      guard let retryAt else {
-        audioGone = true
-        break
-      }
+      guard let retryAt else { break }
       attempt += 1
       buildAt = retryAt
     }
-    XCTAssertEqual(reopensByRecheck, 0, "a recheck never takes the audio from a heal whose retry is due")
-    XCTAssertTrue(audioGone, "the heal runs out and the call says its audio is gone")
+    XCTAssertEqual(reopensByOthers, 0, "nothing reopens the audio while a retry is due or after the heal gave up")
+    XCTAssertTrue(gaveUp, "the heal runs out and the call says its audio is gone")
     XCTAssertEqual(attempt, retries.count)
   }
 

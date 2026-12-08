@@ -2285,6 +2285,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** the call's audio reopens while the phone is still switching microphones
 - **When:** the microphone reports no input yet
 - **Then:** the call waits up to two seconds for it and opens it once it is ready, without reopening the audio again
+- **And:** while it waits, or while a failed reopen is about to be tried again, nothing else reopens the audio; if the microphone never comes, the retries run out once and the call says its audio is gone, rather than reopening for the rest of the call
 
 ---
 

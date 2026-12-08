@@ -11,8 +11,7 @@ public enum CallReopenRules {
   public static let ownChangeMs = 1_500.0
 
   public enum ConfigurationChange: Equatable {
-    /// The engine still runs, or a heal already owns the audio (a reopened microphone being waited for, whose arm
-    /// starts the engine, or a failed rebuild's scheduled retry): nothing to do.
+    /// The engine still runs: nothing to do.
     case ignore
     /// The audio's own build or start raised it; look again once the window is over, in case the engine stopped for
     /// a real change inside it.
@@ -20,15 +19,34 @@ public enum CallReopenRules {
     case rebuild
   }
 
-  /// What a configuration change asks of the call's audio. `msSinceOwnStart` is nil before the engine's first start;
-  /// `healPending`: a reopen is still waiting for its microphone (story 1827), or a failed rebuild's retry is due.
+  /// What a configuration change asks of the call's audio. `msSinceOwnStart` is nil before the engine's first start.
   public static func onConfigurationChange(
-    engineRunning: Bool, healPending: Bool = false, msSinceBuild: Double, msSinceOwnStart: Double?
+    engineRunning: Bool, msSinceBuild: Double, msSinceOwnStart: Double?
   ) -> ConfigurationChange {
-    if engineRunning || healPending { return .ignore }
+    if engineRunning { return .ignore }
     let sinceOwn = min(msSinceBuild, msSinceOwnStart ?? .infinity)
     if sinceOwn < ownChangeMs { return .recheck(afterMs: ownChangeMs - sinceOwn) }
     return .rebuild
+  }
+
+  /// Why a reopen trigger (a configuration change or its recheck, a media reset, the watchdog's output-stall,
+  /// silent-mixer and clock heals) leaves the audio alone.
+  public enum Deferral: String, Equatable, Sendable {
+    /// The heal ran out of retries and the call says its audio is gone: nothing reopens it again this call.
+    case audioGone = "audio_gone"
+    /// A reopen is waiting for its microphone: its arm starts the engine, its giving up hands over to the heal.
+    case micWait = "mic_wait"
+    /// A failed rebuild's retry is due and rebuilds anyway.
+    case retryPending = "retry_pending"
+  }
+
+  /// Stories 1826-1827: every reopen trigger asks this first; nil means it may reopen. Without it each trigger took
+  /// the audio from the heal already holding it, so a microphone that never came kept the audio rebuilding.
+  public static func reopenDeferred(micWaiting: Bool, retryPending: Bool, healGaveUp: Bool) -> Deferral? {
+    if healGaveUp { return .audioGone }
+    if micWaiting { return .micWait }
+    if retryPending { return .retryPending }
+    return nil
   }
 
   /// How long a reopened microphone that reads no input yet is waited for, and how often it is looked at.
