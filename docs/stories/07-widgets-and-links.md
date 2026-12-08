@@ -563,7 +563,7 @@ apart."*
 ### User Story 230:
 
 - **Summary:** Drill the positions I miss first
-- **Status:** native app only: comes with think-a-card-trainer v0.3.8 (the *Order* choice is the library's, trainer #32 and its story 073, shipped there in v0.3.7 and verified by its host tests), pinned here in [581f6e6](https://github.com/idvorkin/context-grabber/commit/581f6e6); not yet verified in this app (neither on the simulator nor on the phone)
+- **Status:** native app only: comes with think-a-card-trainer v0.3.8 (the *Order* choice is the library's, trainer #32 and its story 073, shipped there in v0.3.7 and verified by its host tests), pinned here in [581f6e6](https://github.com/idvorkin/context-grabber/commit/581f6e6), now 0.3.12; the *Order* menu offering Shuffled and Misses first verified on the iPhone 17 simulator by CardUITests testTheDrillsOrderMenuOffersMissesFirst (8ebb50f5e, bead context-grabber-6yy); leading with the misses needs the phone's ledger (the simulator has no ledger key), not yet checked on the phone
 - **Issues:** [think-a-card-trainer#32](https://github.com/idvorkin/think-a-card-trainer/issues/32)
 - **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
 
@@ -584,7 +584,7 @@ apart."*
 ### User Story 231:
 
 - **Summary:** Misses first falls back to shuffled when the ledger cannot be read, and says so
-- **Status:** native app only: comes with think-a-card-trainer v0.3.8 (the *Order* choice is the library's, trainer #32 and its story 073, shipped there in v0.3.7 and verified by its host tests), pinned here in [581f6e6](https://github.com/idvorkin/context-grabber/commit/581f6e6); not yet verified in this app (neither on the simulator nor on the phone)
+- **Status:** native app only: comes with think-a-card-trainer v0.3.8 (the *Order* choice is the library's, trainer #32 and its story 073, shipped there in v0.3.7 and verified by its host tests), pinned here in [581f6e6](https://github.com/idvorkin/context-grabber/commit/581f6e6), now 0.3.12; verified on the iPhone 17 simulator, which has no ledger key: choosing Misses first stays on Shuffled and shows "Misses first needs the ledger; still shuffled." (CardUITests testTheDrillsOrderMenuOffersMissesFirst, 8ebb50f5e, bead context-grabber-6yy)
 - **Issues:** [think-a-card-trainer#32](https://github.com/idvorkin/think-a-card-trainer/issues/32)
 - **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
 

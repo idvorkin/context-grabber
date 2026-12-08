@@ -72,6 +72,35 @@ final class CardUITests: XCTestCase {
     XCTAssertTrue(drill.appears(within: 5), "back on the card")
   }
 
+  // Stories 230 and 231 (bead context-grabber-6yy): the drill's *Order* menu offers Shuffled and Misses first. The
+  // simulator has no ledger key, so Misses first falls back to shuffled and says so (231); leading with the misses
+  // themselves needs the phone's ledger (230).
+  func testTheDrillsOrderMenuOffersMissesFirst() throws {
+    let app = XCUIApplication.forTests()
+    app.launch()
+    let row = app.buttons["home-think_a_card"]
+    XCTAssertTrue(row.appears(within: 15), app.debugDescription)
+    row.tap()
+    let drill = app.buttons["card-drill"]
+    XCTAssertTrue(drill.appears(within: 10), app.debugDescription)
+    drill.tap()
+    XCTAssertTrue(app.buttons["Tap to see its position"].appears(within: 5), app.debugDescription)
+
+    // A menu picker shows as a button named for the choice it holds.
+    let order = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Shuffled' OR label CONTAINS 'Order'"))
+      .firstMatch
+    XCTAssertTrue(order.appears(within: 5), "the Order menu is there: \(app.debugDescription)")
+    order.tap()
+    let misses = app.buttons["Misses first"]
+    XCTAssertTrue(misses.appears(within: 5), "Order offers Misses first: \(app.debugDescription)")
+    XCTAssertTrue(app.buttons["Shuffled"].exists, "and Shuffled")
+    shot("card-drill-order")
+    misses.tap()
+    let note = app.staticTexts["Misses first needs the ledger; still shuffled."]
+    XCTAssertTrue(note.appears(within: 10), "with no ledger it stays shuffled and says so: \(app.debugDescription)")
+    shot("card-drill-order-no-ledger")
+  }
+
   private func shot(_ name: String) {
     guard let dir = ProcessInfo.processInfo.environment["GRABBER_SHOTS"] else { return }
     try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))
