@@ -2148,3 +2148,33 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** the iPhone refuses the call, resets, or doesn't answer or hand over the audio within 3 seconds
 - **Then:** the call goes on as an ordinary call with the app's own card, and the iPhone shows no call
 
+---
+
+### User Story 1823:
+
+- **Summary:** A call's first seconds say, second by second, whether the mic carries sound
+- **Status:** in progress
+- **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (2026-12-08: four calls sent Larry exact silence; the input flapped between the USB mic and AirPods; mute then unmute seemed to bring the audio back, though mute never touches the audio)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *How the mic sounds*
+
+#### Use Case:
+- **As Larry,** reading the log of a call where Igor wasn't heard
+- **I want** each of the call's first seconds, and each second after a rebuild, re-arm or route change, to say how loud the mic was and how much of it was exact silence, with the app's state, the chosen mic and echo cancelling at each change
+- **so that** a silent call says when the mic went quiet, what changed when it came back, and nobody has to guess
+
+#### Acceptance Criteria:
+- **Scenario:** A call starts with a silent mic
+- **Given:** a call goes live
+- **When:** the mic delivers buffers for the first 10 seconds
+- **Then:** the call's log has one line per second with the RMS level, the peak and the share of exact zeros, and why the 10 seconds started
+
+- **Scenario:** The route changes, the audio is rebuilt or the mic is re-armed
+- **Given:** a live call
+- **When:** any of the three happens
+- **Then:** another 10 seconds of per-second lines start, saying which of the three started them, and the route change or rebuild line says whether the app was in front, which mic the app had asked for, and whether echo cancelling was on and holding the mic muted
+
+- **Scenario:** Igor mutes or unmutes
+- **Given:** a live call
+- **When:** he taps Mute or Unmute
+- **Then:** the log says the same app state, chosen mic and echo-cancelling state at that moment, and the audio and the route are untouched
+
