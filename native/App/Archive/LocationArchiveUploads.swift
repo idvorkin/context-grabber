@@ -31,7 +31,9 @@ final class LocationArchiveUploads {
       lastRunStartedMs: archive.lastRunStarted.map { Int64($0.timeIntervalSince1970 * 1000) })
     switch decision {
     case .onScreen, .tooSoon: return
-    case .duringRun: log.event("location_archive", fields(decision))
+    case .duringRun:
+      log.event("location_archive", fields(decision))
+      archive.noteSkipped("location")  // story 2054: the run passes once more before it ends
     case .run:
       log.event("location_archive", fields(decision))
       send()

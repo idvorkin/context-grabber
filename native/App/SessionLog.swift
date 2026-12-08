@@ -71,6 +71,9 @@ final class SessionLog: @unchecked Sendable {
     listenersLock.unlock()
   }
 
+  /// The session's clock now, as a line's `t` would read it: ms since this launch's session began.
+  var nowT: Int { Int(Date().timeIntervalSince(startedAt) * 1000) }
+
   func event(_ type: String, _ fields: [String: Any] = [:]) {
     // Bead context-grabber-6o0h: where a refused redirect pointed is for the copyable error, never the log.
     let fields = CockpitRedirect.scrubbed(fields)

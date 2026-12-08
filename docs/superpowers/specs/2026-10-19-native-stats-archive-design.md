@@ -131,9 +131,18 @@ the night started none, and iOS never ran the four-hourly background refresh.
 - **On screen it does nothing new:** the foreground and four-hourly runs stand as they are.
 - **Each decision is in the session log** (ran, too soon, or during a run), with the battery's level and whether it is
   charging, so a day's drain can be read next to how often points went up.
+- **Nothing that arrives during a run is left behind** (bead context-grabber-0439): when anything that would start a
+  run is turned away because a run is going (new location points, a Health wake riding along or coming too soon) after
+  that run had already started the trigger's streams (the trail's points; heart rate, resting heart rate and HRV),
+  that run makes one more pass before it ends, under the same background time, so what it had already passed goes up
+  then rather than at the next trigger. The extra pass covers only those streams, so a burst of Health wakes doesn't
+  read every stream twice; one turned away before the run reached its streams is sent by that same run and starts no
+  extra pass. One rule for location and heart rate alike. The extra pass is never followed by another, so runs never
+  chain, and it doesn't change what Settings says of the archive; the session log says it followed up, for which
+  triggers and which streams.
 - Expect points to reach the archive within about 15 minutes of arriving while points keep arriving, overnight
-  included. The last points before the phone stops moving go up with the next delivery, Health wake or opening of
-  Grabber (a follow-up for them is bead context-grabber-0439).
+  included. The last points before the phone stops moving, when no run was going, go up with the next delivery,
+  Health wake or opening of Grabber.
 
 ## In Settings
 

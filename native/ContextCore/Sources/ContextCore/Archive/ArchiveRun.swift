@@ -65,11 +65,17 @@ public struct ArchiveRun {
   public var now: @Sendable () -> Date
   public var ledger: ArchiveLedger
   public var uploader: ArchiveUploader
+  /// Story 2054: a follow-up pass reads only these streams (both passes of each), and records nothing: it read too
+  /// little to say how the archive stands. Nil reads every stream.
+  public var only: Set<String>?
+  /// Story 2054: each stream's name as the run starts it, before its first page.
+  public var streamStarted: @MainActor (String) -> Void
 
   public init(
     reason: String, sources: [ArchiveSource], healthSources: @escaping @MainActor () async -> [ArchiveSource] = { [] },
     isUnlocked: @escaping @MainActor () -> Bool, isCancelled: @escaping @MainActor () -> Bool = { false },
-    now: @escaping @Sendable () -> Date = { Date() }, ledger: ArchiveLedger, uploader: ArchiveUploader
+    now: @escaping @Sendable () -> Date = { Date() }, ledger: ArchiveLedger, uploader: ArchiveUploader,
+    only: Set<String>? = nil, streamStarted: @escaping @MainActor (String) -> Void = { _ in }
   ) {
     self.reason = reason
     self.sources = sources
@@ -79,6 +85,8 @@ public struct ArchiveRun {
     self.now = now
     self.ledger = ledger
     self.uploader = uploader
+    self.only = only
+    self.streamStarted = streamStarted
   }
 
   public struct Result: Equatable, Sendable {
@@ -105,6 +113,7 @@ public struct ArchiveRun {
       result.locked = true
       log("archive", ["action": "health_skipped", "why": reason, "reason": "phone locked"])
     }
+    if let only { sources = sources.filter { only.contains($0.stream) } }
     result.streams = sources.count
     var refused: [String: Int] = [:]
     for source in sources {
@@ -112,6 +121,7 @@ public struct ArchiveRun {
         result.stopped[source.cursorKey] = .cancelled
         break
       }
+      streamStarted(source.stream)
       let report = await uploader.upload(source, now: now, isCancelled: isCancelled) { [reason] type, fields in
         log(type, fields.merging(["why": reason]) { $1 })
       }
@@ -134,7 +144,7 @@ public struct ArchiveRun {
     // locked and skip Health; recording those would read "Behind" until the next unlocked run, so they say nothing.
     // By design a locked run discards its whole outcome, the trail's and the strip's streams with it, even a
     // refusal or a Cockpit out of reach: the next unlocked run, at the latest the next foreground, says it.
-    if !result.locked {
+    if !result.locked && only == nil {
       let outcome = ArchiveOutcome(at: startedMs, stopped: result.stopped, refused: refused)
       do {
         try ledger.record(outcome)

@@ -529,6 +529,58 @@ final class ArchiveTests: XCTestCase {
     XCTAssertEqual(try rig.ledger.statusLines(sends: true, now: 0).first?.text.hasPrefix("Cockpit out of reach"), true)
   }
 
+  private struct RecentNamed: ArchiveSource {
+    let stream: String
+    let pages: [[String]]
+    var cursorKey: String { RecentSweep.cursorKey(stream) }
+    func page(after cursor: String?, limit: Int) async throws -> ArchivePage {
+      try await Pages(pages: pages).page(after: cursor, limit: limit)
+    }
+  }
+
+  /// Story 2054: a follow-up pass reads only its triggers' streams, both passes of a dense one, and records nothing.
+  @MainActor
+  func testAFollowUpPassReadsOnlyItsStreamsAndRecordsNothing() async throws {
+    let rig = try Rig()
+    let hr = "health.HKQuantityTypeIdentifierHeartRate"
+    var started: [String] = []
+    let run = ArchiveRun(
+      reason: "follow_up",
+      sources: [Named(stream: "location.points", pages: [["p"]]), Named(stream: "strip.magic", pages: [["m"]])],
+      healthSources: {
+        [
+          RecentNamed(stream: hr, pages: [["r"]]),
+          Named(stream: "health.HKQuantityTypeIdentifierStepCount", pages: [["s"]]),
+          Named(stream: hr, pages: [["h"]]),
+        ]
+      }, isUnlocked: { true }, now: { Self.runStart }, ledger: rig.ledger,
+      uploader: makeUploader(rig.cursors, answers: [], seen: Seen()), only: [hr],
+      streamStarted: { started.append($0) })
+    let result = await run.perform { _, _ in }
+    XCTAssertEqual(started, [hr, hr], "the newest-first pass, then the history; nothing else")
+    XCTAssertEqual(result.streams, 2)
+    XCTAssertEqual(result.pages, 2)
+    XCTAssertNil(try rig.cursors.cursor("location.points"))
+    XCTAssertNil(try rig.cursors.cursor("strip.magic"))
+    XCTAssertNil(result.recorded, "a pass over some streams cannot say how the archive stands")
+    XCTAssertEqual(try rig.ledger.state(), .never)
+  }
+
+  @MainActor
+  func testAnOrdinaryRunReportsEachStreamAsItStarts() async throws {
+    let rig = try Rig()
+    var started: [String] = []
+    let run = ArchiveRun(
+      reason: "refresh",
+      sources: [Named(stream: "location.points", pages: [["p"]]), Named(stream: "strip.magic", pages: [["m"]])],
+      healthSources: { [Named(stream: "health.h", pages: [["h"]])] }, isUnlocked: { true }, now: { Self.runStart },
+      ledger: rig.ledger, uploader: makeUploader(rig.cursors, answers: [], seen: Seen()),
+      streamStarted: { started.append($0) })
+    let result = await run.perform { _, _ in }
+    XCTAssertEqual(started, ["location.points", "strip.magic", "health.h"])
+    XCTAssertNotNil(result.recorded)
+  }
+
   @MainActor
   func testARefusedRunHoldsTheNextForegroundOff() async throws {
     var rig = try Rig()
