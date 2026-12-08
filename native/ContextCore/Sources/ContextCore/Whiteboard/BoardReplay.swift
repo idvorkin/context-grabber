@@ -287,12 +287,15 @@ public struct BoardReplay {
           hidden: stroke.hidden, meta: stroke.meta))
       outcome.drawn.append(stroke.id)
     }
-    // His texts with notes, lettered onto the board as Keep letters them (#937).
+    // His texts with notes, lettered onto the board as Keep letters them (#937), and his as Keep remembers them, so a
+    // late reply of his kept over one makes no room (bead context-grabber-n35d).
     for text in plan.inked {
+      let t = nextTime()
+      theirs.insert(t)
       board.texts.append(
         BoardSnapshot.Kept(
           id: text.id, text: text.text, font: text.font, box: text.box, color: BoardSnapshot.hex(text.color),
-          t: nextTime(), size: text.size))
+          t: t, size: text.size))
       outcome.drawn.append(text.id)
     }
     for name in plan.forgetMetas { setMeta(nil, on: name) }
