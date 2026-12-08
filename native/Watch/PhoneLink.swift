@@ -24,7 +24,8 @@ final class PhoneLink: NSObject {
 
   private static let cache = URL.cachesDirectory.appending(path: "watch-chats.json")
   private var snapshot: Snapshot? = PhoneLink.cachedSnapshot()
-  private var refreshID = 0
+  /// Every Chats read, so only the latest lands and asks after a waiting new chat (stories 1751, 2051).
+  @ObservationIgnored private let chatsReads = WatchChatsReads()
   /// Each opened thread's last messages and when they landed, kept on disk so a thread opens on what it showed before
   /// (story 1718); its problem when the last read didn't land.
   private(set) var thread: [String: WatchThreadView] = PhoneLink.cachedThreads()
@@ -61,22 +62,23 @@ final class PhoneLink: NSObject {
     WCSession.default.activate()
   }
 
+  /// Chats read again; whichever read lands last asks after a new chat waiting on the iPhone, so the same id adds
+  /// nothing twice (stories 1751, 1752, 2051).
   func refresh() async {
-    guard await readThreads() else { return }
-    // A new chat waiting on the iPhone is asked after again; the same id adds nothing twice (stories 1751, 1752).
-    if newChat?.isWaiting == true { await deliverNewChat() }
-  }
-
-  @discardableResult
-  private func readThreads() async -> Bool {
-    refreshID += 1
-    let id = refreshID
     loading = true
     let countedAt = Date()
-    let routed = await send(.threads)
-    guard id == refreshID else { return false }
-    loading = false
-    guard !Task.isCancelled else { return false }
+    await chatsReads.read(
+      fetch: { await send(.threads) },
+      land: { routed in
+        loading = false
+        guard !Task.isCancelled else { return false }
+        landThreads(routed, countedAt: countedAt)
+        return true
+      },
+      thenAsk: { if newChat?.isWaiting == true { await deliverNewChat() } })
+  }
+
+  private func landThreads(_ routed: WatchRouted, countedAt: Date) {
     switch routed.reply {
     case .threads(let rows):
       let fresh = Snapshot(threads: rows, updatedAt: Date())
@@ -94,7 +96,6 @@ final class PhoneLink: NSObject {
     case .messages, .delivery, .started, .asks, .ask, .answered, .seen, .habits:
       problem = "The iPhone answered the wrong question"
     }
-    return true
   }
 
   /// Read one thread's last messages; the last good copy stays when it can't (stories 1718, 1738).
@@ -147,7 +148,7 @@ final class PhoneLink: NSObject {
       let routed = await send(.seen(thread: key, upToID: mark))
       if routed.reply == .seen(thread: key, upToID: mark) {
         reading[key]?.sent(mark, ok: true)
-        // Through refresh: this read overtakes one in flight, so it asks after a waiting new chat too (bead 72yo).
+        // Through refresh: whichever Chats read lands last asks after a waiting new chat (stories 2051, bead 3hcl).
         await refresh()
         delays = Self.seenRetryDelays[...]
       } else {
