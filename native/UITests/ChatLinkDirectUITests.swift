@@ -104,8 +104,9 @@ final class ChatLinkDirectUITests: XCTestCase {
     sleep(4)
     shot(app, "chat-link-report-kept")
     XCTAssertTrue(app.navigationBars["Report a problem"].exists, "the report stays in front")
-    // The report's own field (firstMatch can be the chat's composer under it).
-    let kept = app.textViews.matching(NSPredicate(format: "value CONTAINS %@", "keep these words")).firstMatch
-    XCTAssertTrue(kept.exists, "its words stay: \(app.debugDescription)")
+    // The report's own field, never the chat's composer under it.
+    let note = app.textFields["report-note"]
+    XCTAssertTrue(note.exists, app.debugDescription)
+    XCTAssertEqual(note.value as? String, "keep these words", "its words stay")
   }
 }
