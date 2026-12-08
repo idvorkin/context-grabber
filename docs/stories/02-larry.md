@@ -5611,7 +5611,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 - **Summary:** A trimmed Larry widget in medium
 - **Status:** built in d1b1c4979; host-tested; seen on the iPhone and iPad simulators, light and dark (LarryWidgetUITests); not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
-- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-gly9 (its UI test read the home screen's widgets straight after the home button, before SpringBoard had drawn the large widget already there, so a medium add read as adding a decision title; it now counts once the page has settled)
 
 #### Use Case:
 - **As** Igor, with less room on a home screen

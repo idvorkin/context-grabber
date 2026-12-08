@@ -460,8 +460,11 @@ final class LarryWidgetUITests: XCTestCase {
     let app = try launch(cockpit())
     readTheCockpit(app)
     XCUIDevice.shared.press(.home)
-    let before = springboard.descendants(matching: .any).matching(identifier: "larry-decisions").count
-    let newest = springboard.descendants(matching: .any).matching(identifier: "larry-newest").count
+    // Bead context-grabber-gly9: read straight after the home button, the home screen could still be drawing its
+    // widgets, so a large widget already there counted 0 and then 1 after the add. Count once two reads agree.
+    let before = settledCount("larry-decisions")
+    let newest = settledCount("larry-newest")
+    print("gly9: before the add, larry-decisions \(before), larry-newest \(newest)")
     let rows = chatRows.count
     add(swipes: 3)
     // Bead context-grabber-y5sv: take the widget off again, or every run adds one until the page is full.
@@ -469,11 +472,28 @@ final class LarryWidgetUITests: XCTestCase {
     XCTAssertTrue(link("larry-decisions").appears(within: 15), springboard.debugDescription)
     XCTAssertGreaterThan(
       springboard.descendants(matching: .any).matching(identifier: "larry-decisions").count, before, "a new widget")
-    XCTAssertEqual(
-      springboard.descendants(matching: .any).matching(identifier: "larry-newest").count, newest,
-      "medium has no decision title, so a large one would fail here")
+    let newestAfter = settledCount("larry-newest")
+    print("gly9: after the add, larry-newest \(newestAfter)")
+    XCTAssertEqual(newestAfter, newest, "medium has no decision title, so a large one would fail here")
     if before == 0 { XCTAssertEqual(chatRows.count - rows, 2, "two chats") }
     shot("larry-medium")
+  }
+
+  /// Bead context-grabber-gly9: how many of the home screen's elements carry `identifier`, once two reads half a second
+  /// apart agree (SpringBoard briefly shows a partial widget tree while it draws), or the last read after 10 s.
+  private func settledCount(_ identifier: String) -> Int {
+    let query = springboard.descendants(matching: .any).matching(identifier: identifier)
+    // The page's icons too: an empty tree read twice is not a settled page.
+    let read = { (query.count, self.springboard.icons.count) }
+    let deadline = Date().addingTimeInterval(10)
+    var last = read()
+    while Date() < deadline {
+      RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+      let now = read()
+      if now == last, now.1 > 0 { return now.0 }
+      last = now
+    }
+    return last.0
   }
 
   /// Bead context-grabber-y5sv: removes the medium Larry widget `add(swipes: 3)` put on the home screen. A widget is an
