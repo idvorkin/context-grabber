@@ -188,7 +188,12 @@ start() { # <how the build goes>
   simulated "$repo/scripts/native/hot.py" start >"$tmp/session" 2>&1 &
   session=$!
 }
-until_true() { local n=0; until "$@"; do n=$((n + 1)); [ $n -lt 300 ] || return 1; sleep 0.1; done; }
+# Bead context-grabber-4ytu: these wait for something that comes, so the limit is a guard against a hang, not a speed
+# test: a first session that took over 30 s under load (a simulator smoke alongside) failed with 30. A session that ends
+# without saying ready is failed at once by session_ready, not left to the guard.
+until_true() { local n=0; until "$@"; do n=$((n + 1)); [ $n -lt "${HOT_TEST_WAIT_TENTHS:-3000}" ] || return 1; sleep 0.1; done; }
+ready_or_ended() { grep -q 'hot: ready' "$tmp/session" || ! kill -0 "$session" 2>/dev/null; }
+session_ready() { until_true ready_or_ended && grep -q 'hot: ready' "$tmp/session"; }
 gone() { ! kill -0 "$1" 2>/dev/null; }
 leak_free() { ! grep -rqF "$token" "$dir" "$repo/native" "$tmp/session"; }
 # shellcheck disable=SC2012
@@ -225,7 +230,7 @@ truth "a warm-up stopped: the app has ended" gone "$(cat "$sim/pid")"
 truth "a warm-up stopped: the normal app is back" put_back
 
 reset_sim "$tmp/normal.app"; start good
-truth "ready" until_true grep -q 'hot: ready' "$tmp/session"
+truth "ready" session_ready
 truth "up: the app's log is private" private "$log" "$log.err" "$dir/session.json"
 truth "up: the hot app is on the simulator" cmp -s "$sim/app/GrabberNative" "$sim/hot.app/GrabberNative"
 expect "a second start is refused while it is up" 2 "already up" simulated "$repo/scripts/native/hot.py" start
@@ -239,13 +244,13 @@ truth "stopped: the hot library's scraps are gone" test ! -e "$sim/data/tmp/eval
 truth "stopped: the token is nowhere" leak_free
 
 start good
-truth "ready again" until_true grep -q 'hot: ready' "$tmp/session"
+truth "ready again" session_ready
 kill "$(cat "$sim/pid")"; wait "$session"; code=$?; session=
 [ "$code" = 1 ] && ok "an app that ends by itself fails the session" || bad "an app that ends by itself fails the session ($code)"
 truth "and the normal app is back" put_back
 
 reset_sim; start good
-truth "ready, with no app on the simulator before" until_true grep -q 'hot: ready' "$tmp/session"
+truth "ready, with no app on the simulator before" session_ready
 expect "stop with no normal app to put back says so" 1 "no normal app was on simulator SIM-1" simulated "$repo/scripts/native/hot.py" stop
 wait "$session"; session=
 truth "no normal app: the hot one has ended" gone "$(cat "$sim/pid")"
@@ -265,7 +270,7 @@ session_once() { # <xcode version>
   echo good >"$sim/build"
   XCODE=$1 simulated "$repo/scripts/native/hot.py" start >"$tmp/session" 2>&1 &
   session=$!
-  until_true grep -q 'hot: ready' "$tmp/session" || return 1
+  session_ready || return 1
   simulated "$repo/scripts/native/hot.py" stop >/dev/null 2>&1
   wait "$session"; session=
 }
