@@ -53,10 +53,13 @@ public enum CallReopenRules {
     return nil
   }
 
-  /// A route change that is a real device event after the heal gave up: a device came or went, or the live
-  /// microphone is not the one the heal gave up on (a pick in the devices line or Larry's set_input moves it).
-  public static func isDeviceEvent(reason: String, liveInput: String?, inputAtGiveUp: String?) -> Bool {
-    reason == "new_device" || reason == "device_gone" || liveInput != inputAtGiveUp
+  /// A real device event after the heal gave up: a microphone picked in the devices line or by Larry's set_input
+  /// (`picked`, even the one already live: picking it again is how Igor retries), a device that came or went, or a
+  /// live microphone that is not the one the heal gave up on.
+  public static func isDeviceEvent(picked: Bool = false, reason: String?, liveInput: String?, inputAtGiveUp: String?)
+    -> Bool
+  {
+    picked || reason == "new_device" || reason == "device_gone" || liveInput != inputAtGiveUp
   }
 
   /// How long a reopened microphone that reads no input yet is waited for, and how often it is looked at.

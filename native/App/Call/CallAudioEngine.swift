@@ -823,6 +823,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
         rebuildRetryPending = false
         healGaveUp = true
         inputAtGiveUp = session.currentRoute.inputs.first?.uid
+        restoreAtGiveUp = (playing, listening)
         return setHealth(CallWatchdog.audioGone)
       }
       rebuildRetryPending = true
@@ -1018,17 +1019,24 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     }
     loggedMicRoute = current
     log("call_audio", fields)
-    // Story 1827: after a give-up a real device event, and only that, reopens the audio, once.
-    if healGaveUp, engine != nil,
+    reopenOnDeviceEvent(reason: reason, picked: false)
+  }
+
+  func inputPicked() {
+    queue.async { [self] in reopenOnDeviceEvent(reason: "pick", picked: true) }
+  }
+
+  /// Story 1827: after a give-up a real device event, and only that, reopens the audio, once, as it was.
+  private func reopenOnDeviceEvent(reason: String, picked: Bool) {
+    let route = session.currentRoute
+    guard healGaveUp, !observers.isEmpty,
       CallReopenRules.isDeviceEvent(
-        reason: reason, liveInput: route.inputs.first?.uid, inputAtGiveUp: inputAtGiveUp),
+        picked: picked, reason: reason, liveInput: route.inputs.first?.uid, inputAtGiveUp: inputAtGiveUp),
       !reopenDeferred(why: "device event", deviceEvent: true)
-    {
-      healGaveUp = false
-      log(
-        "call_audio", ["action": "reopen", "why": "device_event", "reason": reason, "route": Self.describeRoute(route)])
-      healingRebuild(why: "device event")
-    }
+    else { return }
+    healGaveUp = false
+    log("call_audio", ["action": "reopen", "why": "device_event", "reason": reason, "route": Self.describeRoute(route)])
+    healingRebuild(why: "device event", playing: restoreAtGiveUp.playing, listening: restoreAtGiveUp.listening)
   }
 
   private func observe() {
@@ -1087,6 +1095,8 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   private var healGaveUp = false
   /// The microphone live when the heal gave up; another one live later is a device event.
   private var inputAtGiveUp: String?
+  /// What the audio was doing when the heal gave up, brought back by the device event's reopen.
+  private var restoreAtGiveUp = (playing: false, listening: false)
 
   /// A rebuild that brought the audio back ends a give-up.
   private func audioBack() {

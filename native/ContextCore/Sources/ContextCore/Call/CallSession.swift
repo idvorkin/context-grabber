@@ -171,6 +171,9 @@ public protocol CallAudio: AnyObject {
   /// Story 1823 (#1698): what could be holding the mic silent — iOS's own mic mute, the echo canceller's, the app's
   /// state, the input the app asked for — for the per-second level lines. Empty when the audio layer can't say.
   func micGate() -> [String: Any]
+  /// Story 1827: a microphone was picked for the call (the devices line or Larry's set_input); after the audio gave
+  /// up it reopens it once.
+  func inputPicked()
 }
 
 extension CallAudio {
@@ -180,6 +183,7 @@ extension CallAudio {
   /// An audio layer that can't say is never live, so a refusal starts its audio the usual way.
   public func micLiveness() -> CallMicLiveness { .unknown }
   public func micGate() -> [String: Any] { [:] }
+  public func inputPicked() {}
 }
 
 public struct CallSessionDeps {

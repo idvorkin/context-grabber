@@ -564,6 +564,7 @@ final class CallModel: ObservableObject {
       refusal = "\(error)"
     }
     route = CallAudioEngine.describeRoute()
+    callAudio?.inputPicked()
     refreshDevices()
     if announce { sendDevices(reason: "pick") }  // story 1808
     return refusal

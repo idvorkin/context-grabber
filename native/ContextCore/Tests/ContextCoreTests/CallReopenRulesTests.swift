@@ -128,6 +128,27 @@ final class CallReopenRulesTests: XCTestCase {
     XCTAssertFalse(gaveUp)
   }
 
+  /// After a give-up with the USB mic live but silent, Igor picks the USB mic again in the devices line (or Larry
+  /// sets it): the live input does not change and iOS may report no new device, yet the pick is how he retries, so
+  /// it reopens the audio once (the coordinator's "a give-up never locks Igor out").
+  func testAfterAGiveUpPickingTheLiveMicAgainReopensOnce() {
+    let usb = "AppleUSBAudioEngine:S70-RX-C:3"
+    var gaveUp = true
+    var reopening = false
+    var reopens = 0
+    for _ in 0..<2 {
+      let event = R.isDeviceEvent(picked: true, reason: nil, liveInput: usb, inputAtGiveUp: usb)
+      guard
+        R.reopenDeferred(micWaiting: reopening, retryPending: false, healGaveUp: gaveUp, deviceEvent: event) == nil
+      else { continue }
+      reopens += 1
+      gaveUp = false
+      reopening = true
+    }
+    XCTAssertEqual(reopens, 1, "the re-pick reopens once and its reopen then holds the audio")
+    XCTAssertFalse(gaveUp)
+  }
+
   /// Bead context-grabber-udpd: Larry's greeting is queued at the start of almost every call, just when a reopen
   /// waits for its microphone. The reopen's own start (1.3 s after its build) stops the engine, so the greeting is due
   /// on a clock that does not move and the watchdog finds the output stalled (`CallWatchdog.output`, checked twice a
