@@ -71,11 +71,11 @@ final class CallModel: ObservableObject {
 
   // Made at the end of init: its callbacks capture self.
   // swiftlint:disable:next implicitly_unwrapped_optional
-  private var session: CallSession!
+  var session: CallSession!
   /// Steers the session for the devices menu, and puts a pick back when the route moves mid-call. The Cockpit has
   /// its own for the page; only one of them is ever asked to hold a choice at a time (a call and the page's capture
   /// do not share the microphone).
-  private lazy var router = AudioRouteController(log: log)
+  lazy var router = AudioRouteController(log: log)
   /// #440, #439, story 209: the network under the call, logged at its start and at every change while it is up.
   private var pathMonitor: NWPathMonitor?
   private var lastPath: CallNetworkPath?
@@ -148,6 +148,7 @@ final class CallModel: ObservableObject {
           network: self?.lastPath)
       }
     }
+    deps.devices = { [weak self] in MainActor.assumeIsolated { self?.callDevices() } }  // story 1808
     session = CallSession(deps: deps, url: bridgeURL)
     session.onChange = { [weak self] snap in self?.onChange(snap) }
     session.onLevel = { [weak self] level in self?.level = level }
@@ -182,6 +183,7 @@ final class CallModel: ObservableObject {
         self?.session.routeChanged(
           .current(), audio: .current(voiceProcessing: self?.callAudio?.voiceProcessing()),
           reason: AudioRouting.reasonName(raw))
+        self?.sendDevices(reason: "route_change")  // story 1808
       }
     }
   }
@@ -554,6 +556,7 @@ final class CallModel: ObservableObject {
     }
     route = CallAudioEngine.describeRoute()
     refreshDevices()
+    sendDevices(reason: "pick")  // story 1808
   }
 
   func chooseOutput(_ id: String) {
@@ -569,6 +572,7 @@ final class CallModel: ObservableObject {
     }
     route = CallAudioEngine.describeRoute()
     refreshDevices()
+    sendDevices(reason: "pick")  // story 1808
   }
 
   /// A pick lasts the call: afterwards iOS routes again, as it would have without one.

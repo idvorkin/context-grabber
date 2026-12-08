@@ -849,6 +849,30 @@ does not say), and never a device's hardware identifier (a Bluetooth
 headset's carries its hardware address). A bridge that does not read
 these ignores them. Where Igor is keeps its own rules (above).
 
+### Larry's audio control panel
+
+Igor, on a call, 2026-12-08 (#1699): *"have Larry have a control panel so you can get the list of audio graph and
+change it on the phone?"*, then *"No, no, I want you to be able to control that from Larry, make sure we add a
+ability to the app to support that."* It is for a call: Igor with his USB wireless mic (*S70-RX-C*) and his AirPods
+both connected, and Larry, or the Cockpit's call view, switching between them without Igor reaching for the phone.
+The microphone comes first; the outputs follow later.
+
+- **The list.** Once the call is connected, the bridge is told every microphone the phone can use right now, by the
+  names iOS shows (*S70-RX-C*, *Igor's AirPods Pro*, *iPhone Microphone*) and what kind each is; every output the
+  devices menu offers; which microphone and output are actually carrying the call (never what was asked for); and
+  whether a microphone was picked or iOS is choosing (*Automatic*). The list is sent again whenever it or the live
+  route changes (AirPods put in, the USB receiver unplugged, a pick in the devices menu), and never when nothing
+  changed. Each microphone has an id the bridge can send back; it is the phone's own name for that port, never a
+  hardware address.
+- **Switching the microphone.** The bridge can ask the phone to use one of the listed microphones, or to hand the
+  choice back to iOS. It is exactly a tap on that microphone in the devices menu: the pick lasts the call, is put
+  back if iOS moves the route, and the devices line shows it. The phone answers with the list as it now is, saying
+  whether the switch worked; a microphone that is not in the list, or a request with no call live, is refused with
+  the reason and leaves the route as it was. The call screen says so in one line for a few seconds (*Larry switched
+  the mic to S70-RX-C*), so a change Igor didn't make by hand is never a mystery.
+- **Outputs, later.** Switching the output from the bridge comes in a second step; until then the list says the
+  phone can switch only the microphone.
+
 ### What the day has held
 
 From the 2026-10-26 review (proposal P-1, picked by Igor): Direct Larry
@@ -1345,6 +1369,13 @@ delivers is separate and unchanged: once per dead burst.
     Cockpit makes the call's thread, *This call's chat →* appears under the call line. Tap it: the call screen
     closes, the call goes on, and Chat opens on that thread. Hang up: the ended screen still shows the link. Place
     a new call: no link until that call's own thread exists.
+51. **Larry sees the microphones** (#1699). With AirPods and a USB mic connected, start a call: the bridge gets the
+    list of microphones with the live one marked. Take the AirPods out: one more list, without them. A
+    route change that leaves the same list: nothing is sent.
+52. **Larry switches the microphone** (#1699). On a call on the AirPods, ask Larry to use the USB mic: the call moves
+    to it, the devices line names it, the call screen says *Larry switched the mic to S70-RX-C*, and the list he
+    gets back marks it live. Ask for a microphone that isn't connected: he is told it isn't there and the call stays
+    where it was.
 
 - A call whose connection drops while live says *Reconnecting…* and plays the reconnecting tone; within 90 seconds
   it is back on the same conversation with the "back" tone, the timer still counting, muted still muted, and no

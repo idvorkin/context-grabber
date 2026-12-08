@@ -2148,3 +2148,38 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** the iPhone refuses the call, resets, or doesn't answer or hand over the audio within 3 seconds
 - **Then:** the call goes on as an ordinary call with the app's own card, and the iPhone shows no call
 
+### User Story 1808:
+
+- **Summary:** Larry sees which microphones the phone has and which one the call is on
+- **Status:** in progress (#1699)
+- **Issues:** [#1699](https://github.com/idvorkin/context-grabber/issues/1699) (Igor, on a call 2026-12-08: "have Larry have a control panel so you can get the list of audio graph")
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Larry's audio control panel*
+
+#### Use Case:
+- **As Igor,** on a call with my USB mic and my AirPods both connected
+- **I want** Larry and the Cockpit to see every microphone the phone can use and which one is live
+- **so that** Larry can tell me what he's hearing me through and offer to switch
+
+#### Acceptance Criteria:
+- **Scenario:** The microphones change during a call
+- **Given:** a live call on the AirPods with the USB mic also connected
+- **When:** the call connects, and again when I take the AirPods out
+- **Then:** the bridge gets the list of microphones and outputs each time, with the one carrying the call marked and whether one was picked; a route change that leaves the same list sends nothing
+
+### User Story 1822:
+
+- **Summary:** Larry switches my microphone on request
+- **Status:** not started (#1699; waits on the frame agreed with Larry)
+- **Issues:** [#1699](https://github.com/idvorkin/context-grabber/issues/1699) (Igor: "I want you to be able to control that from Larry")
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Larry's audio control panel*
+
+#### Use Case:
+- **As Igor,** on a call
+- **I want** to ask Larry to switch my microphone
+- **so that** I don't have to reach for the phone mid-conversation
+
+#### Acceptance Criteria:
+- **Scenario:** Larry switches the microphone
+- **Given:** a live call on the AirPods with the USB mic connected
+- **When:** I ask Larry to use the USB mic and he asks the phone
+- **Then:** the call moves to the USB mic as if I had picked it in the devices menu, the call screen says *Larry switched the mic to S70-RX-C*, and Larry gets the list back with it live; a microphone that isn't connected is refused with the reason and the call stays where it was
