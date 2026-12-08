@@ -29,6 +29,8 @@ final class ArchiveModel: ObservableObject {
   private var running: Task<Void, Never>?
   /// When the last run began, whatever started it (story 2052: points start one at most every 15 minutes).
   private(set) var lastRunStarted: Date?
+  /// Bead context-grabber-0439 (story 2054): triggers skipped while a run goes get one more pass before it ends.
+  private var followUp = ArchiveFollowUp()
   private var cancelled = false
   /// Story 304: when the last run ended, so an open Settings re-reads its Archive lines.
   @Published private(set) var lastRunEnded: Date?
@@ -100,6 +102,12 @@ final class ArchiveModel: ObservableObject {
     lastRunStarted = Date()
     let task = Task { [weak self] in
       await self?.perform(reason: reason, maxPages: maxPages)
+      // Story 2054: what a skipped trigger brought after this run passed its stream goes now, in the same window.
+      if let self, let triggers = self.followUp.passEnded(wasFollowUp: false), !self.cancelled {
+        self.log.event("archive", ["action": "follow_up", "why": reason, "triggers": triggers])
+        await self.perform(reason: "follow_up", maxPages: maxPages)
+        _ = self.followUp.passEnded(wasFollowUp: true)
+      }
       self?.running = nil
     }
     running = task
@@ -107,6 +115,12 @@ final class ArchiveModel: ObservableObject {
   }
 
   var isRunning: Bool { running != nil }
+
+  /// Story 2054: `trigger` (location, hr_wake) was skipped as too soon or during a run. With a run going, that run does
+  /// one more pass before it ends; with none, nothing is kept.
+  func noteSkipped(_ trigger: String) {
+    followUp.skipped(trigger, running: isRunning)
+  }
 
   /// iOS is taking the background time back: the page in flight finishes or fails on its own, nothing after it
   /// starts, and the cursor stays wherever the last 2xx put it.

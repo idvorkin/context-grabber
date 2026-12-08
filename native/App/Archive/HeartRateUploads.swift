@@ -93,6 +93,7 @@ final class HeartRateUploads {
     ]
     guard decision == .run else {
       log.event("hr_wake", fields)
+      if decision == .tooSoon { archive.noteSkipped("hr_wake") }  // story 2054
       return completion()
     }
     send(fields, reason: "hr_wake", completion: completion)
@@ -103,6 +104,7 @@ final class HeartRateUploads {
   private func send(_ fields: [String: Any], reason: String, completion: (() -> Void)? = nil) {
     guard !archive.isRunning else {
       log.event("hr_wake", fields.merging(["decision": "ride_along"]) { _, new in new })
+      archive.noteSkipped("hr_wake")  // story 2054: the run passes once more before it ends
       completion?()
       return
     }
@@ -118,9 +120,17 @@ final class HeartRateUploads {
         self?.endSend(mine)
       }
     }
+    // Bead context-grabber-8mzd: the decision is logged when it's made, so wakes turned away while the samples are
+    // counted sort after it; the counts follow on their own line with the decision's t.
+    let decidedT = log.nowT
+    log.event("hr_wake", fields)
     Task {
       let counts = await newHeartRate()
-      log.event("hr_wake", fields.merging(counts) { kept, _ in kept })
+      log.event(
+        "hr_wake",
+        counts.merging(["action": "counted", "decided_t": decidedT, "why": fields["action"] ?? "wake"]) { kept, _ in
+          kept
+        })
       await run.value
       endSend(mine)
     }

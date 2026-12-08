@@ -3850,7 +3850,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 - **Summary:** New heart rate reaches the Cockpit soon after the phone gets it, not at the next four-hourly run
 - **Status:** implemented in [b1443ac0](https://github.com/idvorkin/context-grabber/commit/b1443ac0), [6c9dddae](https://github.com/idvorkin/context-grabber/commit/6c9dddae); a locked wake kept across a suspension or relaunch and sent at the next unlocked wake, launch or foreground, a wake during a run riding along, and the wake's run held to its background time in [ac857188](https://github.com/idvorkin/context-grabber/commit/ac857188); host-verified by `just test` (`HeartRateWakeTests`: a locked wake waits for the unlock, wakes within a minute share one run, a flush while still locked keeps waiting, and `testAWaitKeptAcrossARelaunchRunsAtTheNextUnlockedFlush`) and the Mac build (rung 1.5). Background delivery only happens on the phone: the real cadence is read from its `hr_wake` lines after the next install
-- **Issues:** context-grabber-jimz (Igor, on a call 2026-11-25 11:56 via Larry d55e5d6cc81c: "Can Context Grabber be grabbing and uploading my heart rate whenever it gets a new reading?")
+- **Issues:** context-grabber-jimz (Igor, on a call 2026-11-25 11:56 via Larry d55e5d6cc81c: "Can Context Grabber be grabbing and uploading my heart rate whenever it gets a new reading?"); bead context-grabber-8mzd (a run's `hr_wake` line was written after its sample count, so wakes turned away meanwhile sorted before it: the decision is now logged when made, the counts on a `counted` line with `decided_t`)
 - **Spec:** [Stats archive — Heart rate as it comes](../superpowers/specs/2026-10-19-native-stats-archive-design.md#heart-rate-as-it-comes)
 
 #### Use Case:
@@ -3863,6 +3863,26 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Given:** Grabber installed, Health access granted, the phone locked
 - **When:** the Watch's new readings reach the phone and I unlock it a while later
 - **Then:** the readings go to the Cockpit's archive the next time Grabber runs with the phone unlocked (a later Health wake, the unlock itself while Grabber is still awake, opening Grabber, or a background refresh), without waiting for the four-hourly run, and a locked wake is not forgotten when iOS suspends or relaunches Grabber; the session log has an `hr_wake` line saying how many new readings there were and how old the newest was; and nothing is sent twice
+
+---
+
+### User Story 2054:
+
+- **Summary:** Points or heart rate that arrive while an archive run goes aren't left behind when it ends
+- **Status:** not implemented
+- **Issues:** bead context-grabber-0439 (review of story 2052: a delivery during a run that had already sent the location stream waited for the next delivery, Health wake or opening; the lead, 2026-12-08: one rule for location and heart-rate wakes, after the watch lane found a heart-rate gap)
+- **Spec:** [Stats archive — Places as they come](../superpowers/specs/2026-10-19-native-stats-archive-design.md#places-as-they-come)
+
+#### Use Case:
+- **As** Igor, travelling with location tracking on
+- **I want to** have points and heart rate recorded while an upload was already going reach the archive right after it
+- **so that** the last places before I stop moving, and the heart rate behind them, don't sit on the phone for hours
+
+#### Acceptance Criteria:
+- **Scenario:** Points or a Health wake arrive while a run goes, then nothing more comes
+- **Given:** an archive run going, and new location points stored or a Health wake turned away while it goes
+- **When:** that run ends
+- **Then:** it makes one more pass straight away, under the same background time, that sends them; the extra pass is never followed by another, and the session log says it followed up and for which triggers
 
 ---
 
