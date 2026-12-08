@@ -16,6 +16,9 @@ fail=0
 # Story 1018: the wrapper watches the Mac's screen during a test run. Unlocked, unless a case below locks it: this check
 # runs on whatever Mac runs it, locked or not.
 export SMOKE_LOCK_PROBE="echo unlocked"
+# Bead context-grabber-dbmd: the pipeline runs this with a bead named, and the wrapper then re-runs itself through
+# span.py and sends every fake run to the real collector. These checks are of the wrapper alone.
+unset BEAD SPAN_PARENT SPAN_XCODEBUILD_LOG PIPELINE_TRACES
 # Bead context-grabber-625j: whether the wrapper stopped a run that would otherwise go on forever is judged by the run
 # ending on its own, under a guard that only a hang reaches, never by how fast it ended: on a Mac under load (2026-12-06,
 # load average in the hundreds) a 2-second stop took over 30 s. A run the guard ended exits 124.
@@ -294,10 +297,14 @@ printf '%s\n' "# a comment" "mic GrabberNativeUITests/SynthUITests/testMic  # op
 mic=GrabberNativeUITests/SynthUITests/testMic
 echo '"CGSSessionScreenIsLocked" = Yes' >"$dir/lock"
 start=$SECONDS
-out=$(simrun FAKE_PASS_CASE=1 LADDER_RUN_ID=run-wm8y LADDER_LEDGER="$dir/ledger" -- xcodebuild -scheme X "${sim[@]}" test-without-building)
+out=$(simrun FAKE_PASS_CASE=1 LADDER_RUN_ID=run-wm8y LADDER_LEDGER="$dir/ledger" XCODEBUILD_LOG_TRACE="$dir/locked.trace" \
+  -- xcodebuild -scheme X "${sim[@]}" test-without-building)
 status=$?
 [ "$status" -eq 0 ] && ok "a simulator test run on a locked screen runs, and its pass stands" || bad "a locked start exited $status: $out"
-[ $((SECONDS - start)) -lt 15 ] && ok "at once, without waiting for an unlock" || bad "the locked start waited $((SECONDS - start)) s"
+if [ $((SECONDS - start)) -lt 15 ]; then ok "at once, without waiting for an unlock"; else
+  # Bead context-grabber-dbmd: once took 620 s in a pipeline; the wrapper's phases say where the time went.
+  bad "the locked start waited $((SECONDS - start)) s; its phases:"; sed 's/^/       /' "$dir/locked.trace" 2>/dev/null
+fi
 case " $(cat "$dir/args" 2>/dev/null) " in *" -skip-testing:$mic "*) ok "skipping the test that opens the mic";;
   *) bad "a locked start didn't skip the mic test: $(cat "$dir/args" 2>/dev/null)";; esac
 case $out in *"screen is locked, so the simulator test run fake skips the 1 test(s) that open the mic"*"to rerun unlocked: $mic"*"rerun them unlocked"*)
