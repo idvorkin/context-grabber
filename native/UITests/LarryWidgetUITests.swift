@@ -470,10 +470,10 @@ final class LarryWidgetUITests: XCTestCase {
     // Bead context-grabber-y5sv: take the widget off again, or every run adds one until the page is full.
     addTeardownBlock { [self] in removeTheNewestMediumWidget() }
     XCTAssertTrue(link("larry-decisions").appears(within: 15), springboard.debugDescription)
-    XCTAssertGreaterThan(
-      springboard.descendants(matching: .any).matching(identifier: "larry-decisions").count, before, "a new widget")
+    let after = settledCount("larry-decisions")
     let newestAfter = settledCount("larry-newest")
-    print("gly9: after the add, larry-newest \(newestAfter)")
+    print("gly9: after the add, larry-decisions \(after), larry-newest \(newestAfter)")
+    XCTAssertGreaterThan(after, before, "a new widget")
     XCTAssertEqual(newestAfter, newest, "medium has no decision title, so a large one would fail here")
     if before == 0 { XCTAssertEqual(chatRows.count - rows, 2, "two chats") }
     shot("larry-medium")
