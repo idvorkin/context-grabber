@@ -25,7 +25,9 @@ final class WatchChatsReadsTests: XCTestCase {
   private var landAttempts: [String] = []
   private var asks: [String] = []
 
-  private func read(_ name: String, using reads: WatchChatsReads, fetch: () async -> String, counts: Bool = true) async {
+  private func read(
+    _ name: String, using reads: WatchChatsReads, fetch: () async -> String, counts: Bool = true
+  ) async {
     await reads.read(
       fetch: fetch,
       land: { answer in
