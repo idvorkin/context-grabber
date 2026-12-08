@@ -32,7 +32,7 @@ public enum CallReopenRules {
   /// Why a reopen trigger (a configuration change or its recheck, a media reset, the watchdog's output-stall,
   /// silent-mixer and clock heals) leaves the audio alone.
   public enum Deferral: String, Equatable, Sendable {
-    /// The heal ran out of retries and the call says its audio is gone: nothing reopens it again this call.
+    /// The heal ran out of retries and the call says its audio is gone: only a device event reopens it, once.
     case audioGone = "audio_gone"
     /// A reopen is waiting for its microphone: its arm starts the engine, its giving up hands over to the heal.
     case micWait = "mic_wait"
@@ -42,11 +42,21 @@ public enum CallReopenRules {
 
   /// Stories 1826-1827: every reopen trigger asks this first; nil means it may reopen. Without it each trigger took
   /// the audio from the heal already holding it, so a microphone that never came kept the audio rebuilding.
-  public static func reopenDeferred(micWaiting: Bool, retryPending: Bool, healGaveUp: Bool) -> Deferral? {
-    if healGaveUp { return .audioGone }
+  /// `deviceEvent`: the trigger is a real device event (see `isDeviceEvent`), not an automatic one; after a give-up
+  /// it alone may reopen, so the give-up never locks Igor out of the call.
+  public static func reopenDeferred(
+    micWaiting: Bool, retryPending: Bool, healGaveUp: Bool, deviceEvent: Bool = false
+  ) -> Deferral? {
+    if healGaveUp { return deviceEvent ? nil : .audioGone }
     if micWaiting { return .micWait }
     if retryPending { return .retryPending }
     return nil
+  }
+
+  /// A route change that is a real device event after the heal gave up: a device came or went, or the live
+  /// microphone is not the one the heal gave up on (a pick in the devices line or Larry's set_input moves it).
+  public static func isDeviceEvent(reason: String, liveInput: String?, inputAtGiveUp: String?) -> Bool {
+    reason == "new_device" || reason == "device_gone" || liveInput != inputAtGiveUp
   }
 
   /// How long a reopened microphone that reads no input yet is waited for, and how often it is looked at.

@@ -2286,6 +2286,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** the microphone reports no input yet
 - **Then:** the call waits up to two seconds for it and opens it once it is ready, without reopening the audio again
 - **And:** while it waits, or while a failed reopen is about to be tried again, nothing else reopens the audio; if the microphone never comes, the retries run out once and the call says its audio is gone, rather than reopening for the rest of the call
+- **And:** after that, a real device change (a microphone or headset connected or removed, or a microphone picked in the devices line or by Larry) still reopens the audio once, and once the audio is back the call heals itself again as before
 
 ---
 

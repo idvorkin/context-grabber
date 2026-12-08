@@ -746,6 +746,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       // re-arms that watch itself, and the stall re-arm never comes through here.
       if why != "restart" { main { [weak self] in self?.onMicReopened?(why) } }
     }
+    audioBack()
   }
 
   /// Story 1827: polls a reopened microphone that reads no input yet, and arms it once it does; after two seconds
@@ -761,6 +762,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       log("call_audio", ["action": "mic_ready", "why": why, "waited_ms": waitedMs.rounded()])
       do {
         try armTap()
+        audioBack()
         main { [weak self] in self?.onMicReopened?(why) }
       } catch {
         log("call_audio", ["action": "mic_arm", "ok": false, "message": describe(error)])
@@ -820,6 +822,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       guard attempt < retries.count else {
         rebuildRetryPending = false
         healGaveUp = true
+        inputAtGiveUp = session.currentRoute.inputs.first?.uid
         return setHealth(CallWatchdog.audioGone)
       }
       rebuildRetryPending = true
@@ -1015,6 +1018,17 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     }
     loggedMicRoute = current
     log("call_audio", fields)
+    // Story 1827: after a give-up a real device event, and only that, reopens the audio, once.
+    if healGaveUp, engine != nil,
+      CallReopenRules.isDeviceEvent(
+        reason: reason, liveInput: route.inputs.first?.uid, inputAtGiveUp: inputAtGiveUp),
+      !reopenDeferred(why: "device event", deviceEvent: true)
+    {
+      healGaveUp = false
+      log(
+        "call_audio", ["action": "reopen", "why": "device_event", "reason": reason, "route": Self.describeRoute(route)])
+      healingRebuild(why: "device event")
+    }
   }
 
   private func observe() {
@@ -1068,14 +1082,23 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   /// Story 1827: the heal ticket of the reopen waiting for its microphone; stale once another heal or a stop began.
   private var micWaitTicket: Int?
   private var micWaiting: Bool { micWaitTicket.map { healGate.isCurrent($0) } == true && micListener != nil }
-  /// Stories 1826-1827: the heal ran out of retries this call; nothing reopens the audio again until it stops.
+  /// Stories 1826-1827: the heal ran out of retries; the automatic triggers stay silent until a device event reopens
+  /// the audio or a rebuild on any path brings it back.
   private var healGaveUp = false
+  /// The microphone live when the heal gave up; another one live later is a device event.
+  private var inputAtGiveUp: String?
+
+  /// A rebuild that brought the audio back ends a give-up.
+  private func audioBack() {
+    healGaveUp = false
+    if health == CallWatchdog.audioGone { setHealth(nil) }
+  }
 
   /// Stories 1826-1827: whether a reopen trigger leaves the audio to the heal already holding it; logged when it does.
-  private func reopenDeferred(why: String) -> Bool {
+  private func reopenDeferred(why: String, deviceEvent: Bool = false) -> Bool {
     guard
       let deferral = CallReopenRules.reopenDeferred(
-        micWaiting: micWaiting, retryPending: rebuildRetryPending, healGaveUp: healGaveUp)
+        micWaiting: micWaiting, retryPending: rebuildRetryPending, healGaveUp: healGaveUp, deviceEvent: deviceEvent)
     else { return false }
     log("call_heal", ["action": "deferred", "why": why, "because": deferral.rawValue])
     return true

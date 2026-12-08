@@ -95,6 +95,39 @@ final class CallReopenRulesTests: XCTestCase {
     XCTAssertEqual(R.reopenDeferred(micWaiting: true, retryPending: true, healGaveUp: true), .audioGone)
   }
 
+  /// After a give-up the automatic triggers (the configuration change and its recheck, the watchdog's clock,
+  /// output-stall and silent-mixer heals, a media reset) stay silent, but a real device event still reopens the audio
+  /// once and ends the give-up, so Igor is never locked out (the coordinator's requirement on #1698). The events come
+  /// from iOS: a device came (`new_device`) or went (`device_gone`), or a pick moved the live microphone.
+  func testAfterAGiveUpOnlyADeviceEventReopensAndOnlyOnce() {
+    let usb = "AppleUSBAudioEngine:S70-RX-C:3"
+    let airPods = "AirPods-uid"
+    var gaveUp = true
+    var reopening = false
+    var reopens = 0
+    func trigger(deviceEvent: Bool) {
+      guard
+        R.reopenDeferred(micWaiting: reopening, retryPending: false, healGaveUp: gaveUp, deviceEvent: deviceEvent)
+          == nil
+      else { return }
+      reopens += 1
+      gaveUp = false
+      reopening = true
+    }
+    for _ in ["engine configuration change", "recheck", "clock", "output stall", "silent mixer", "media reset"] {
+      trigger(deviceEvent: false)
+    }
+    XCTAssertEqual(reopens, 0, "the automatic triggers stay silent after the heal gave up")
+    XCTAssertTrue(R.isDeviceEvent(reason: "configuration", liveInput: usb, inputAtGiveUp: airPods), "a pick")
+    XCTAssertTrue(R.isDeviceEvent(reason: "new_device", liveInput: airPods, inputAtGiveUp: airPods))
+    XCTAssertTrue(R.isDeviceEvent(reason: "device_gone", liveInput: airPods, inputAtGiveUp: airPods))
+    XCTAssertFalse(R.isDeviceEvent(reason: "configuration", liveInput: airPods, inputAtGiveUp: airPods))
+    trigger(deviceEvent: true)
+    trigger(deviceEvent: true)
+    XCTAssertEqual(reopens, 1, "a device event reopens once, ends the give-up, and its reopen holds the audio")
+    XCTAssertFalse(gaveUp)
+  }
+
   /// Bead context-grabber-udpd: Larry's greeting is queued at the start of almost every call, just when a reopen
   /// waits for its microphone. The reopen's own start (1.3 s after its build) stops the engine, so the greeting is due
   /// on a clock that does not move and the watchdog finds the output stalled (`CallWatchdog.output`, checked twice a
