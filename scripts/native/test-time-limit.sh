@@ -15,13 +15,15 @@ export TIME_LIMIT_UNIT_S=1
 status=$?
 if [ "$status" -eq 7 ]; then ok "a command that finishes keeps its status"; else bad "a command that finishes keeps its status, exit $status"; fi
 
-# A hang that started a child of its own: both go when the limit fires, and the wrapper says so.
-start=$(date +%s)
-"$tl" 1 bash -c 'sleep 300 & echo $! >"$1"; sleep 300' _ "$tmp/child" 2>"$tmp/err"
+# A hang that started a child of its own: both go when the limit fires, and the wrapper says so. Bead
+# context-grabber-qwrk: that the limit stopped it is judged by its exit, under an outer guard that only a hang the limit
+# missed reaches (a KILL at 250 s, exit 137, before the hang's own 300 s), never by how fast: a stop of a second or two
+# took 49 s on a Mac under load.
+timeout -s KILL 250 "$tl" 1 bash -c 'sleep 300 & echo $! >"$1"; sleep 300' _ "$tmp/child" 2>"$tmp/err"
 status=$?
-took=$(($(date +%s) - start))
 if [ "$status" -eq 124 ]; then ok "a hang past its limit: exit 124"; else bad "a hang past its limit: exit 124, got $status"; fi
-if [ "$took" -lt 20 ]; then ok "a hang past its limit: stopped in seconds"; else bad "a hang past its limit: stopped in seconds, took ${took}s"; fi
+if [ "$status" -ne 137 ]; then ok "a hang past its limit: stopped by the limit, not left to run"
+else bad "a hang past its limit: stopped by the limit, not left to run (the outer guard stopped it)"; fi
 if kill -0 "$(cat "$tmp/child")" 2>/dev/null; then bad "a hang past its limit: its child stopped too"; else ok "a hang past its limit: its child stopped too"; fi
 if grep -q "ran past 1 min; stopped it, so the lane is free again" "$tmp/err"; then ok "a hang past its limit: says so"
 else bad "a hang past its limit: says so ($(cat "$tmp/err"))"; fi
