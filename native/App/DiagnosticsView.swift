@@ -616,6 +616,7 @@ private struct HomeSettingsView: View {
       }
       .navigationDestination(isPresented: $showLinks) { LinksView(log: model.log) }
       .navigationDestination(isPresented: $showInkSideBySide) { InkSideBySideView(log: model.log) }
+      .onChange(of: showPaperKitBoard) { _, open in model.settingsHoldsInk = open }
       .fullScreenCover(isPresented: $showPaperKitBoard) {
         NavigationStack {
           PaperKitBoardView(log: model.log)

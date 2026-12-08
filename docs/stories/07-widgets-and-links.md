@@ -2439,8 +2439,9 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 - **Given:** Grabber is closed, or open on its chat list, another chat, a screen such as the Gym Timer or a sheet over home
 - **When:** I open `grabbernative://chat?thread=<key>`, or the plain `grabbernative://chat` link with Chat in front
 - **Then:** the named chat opens directly and Chat stays open if it was already up. A screen like the Gym Timer in
-  the home window closes after the chat opens. A sheet over home stays above the chat. The plain link keeps the
-  current Chat view in place.
+  the home window closes after the chat opens. What's new and Settings give way to it (story 738); the song's
+  sheet, or Settings with its PaperKit board open, stays above it (story 739). The plain link keeps the current
+  Chat view in place.
 
 ---
 
@@ -2462,6 +2463,46 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 - **When:** a `grabbernative://chat?thread=<key>` link arrives
 - **Then:** the report stays in front with its words, nothing under it closes, and the chat is open behind it when I
   finish the report. If Chat is in a separate window, it can come forward once the report closes.
+
+---
+
+### User Story 738:
+
+- **Summary:** A chat link over What's new or Settings lands straight on the chat, and they are gone
+- **Status:** native app only: in progress. What's new as the app already did, specified and tested in [563c8814e](https://github.com/idvorkin/context-grabber/commit/563c8814e); Settings closing is this branch's change (context-grabber-qork); `HomeStackTests.testAChatLinkClosesSettingsButNeverASheetHoldingSomething` (host); `ChatLinkDirectUITests.testOverWhatsNewALinkLandsStraightOnItsChat` and `testOverSettingsALinkLandsStraightOnItsChat` (simulator, fake Cockpit, links through iOS) pass on d24161dcc, 2026-12-08: both on iPhone 17, Settings also on iPad Pro 11-inch (M5), with the cold, another chat, Gym Timer and report cases
+- **Issues:** context-grabber-qork
+- **Spec:** [Links into Grabber Native — A link to an existing chat](../superpowers/specs/2026-10-06-native-links-design.md)
+
+#### Use Case:
+- **As** Igor reading What's new, or in the home screen's Settings, when a link to one of my chats arrives
+- **I want** the link to land on the chat in one step
+- **so that** I never have to close something before I can read it; Settings saves as I go, so nothing is lost
+
+#### Acceptance Criteria:
+- **Scenario:** A chat link over What's new or Settings
+- **Given:** What's new open on the home screen, or the home screen's Settings sheet
+- **When:** I open `grabbernative://chat?thread=<key>`
+- **Then:** the chat is in front straight away, and What's new or Settings is gone
+
+---
+
+### User Story 739:
+
+- **Summary:** A chat link never closes a sheet holding something: the song's sheet, or Settings with the PaperKit board open, stays with the chat behind it
+- **Status:** native app only: in progress. The song's sheet as the app already did; the board's ink kept is this branch's change (context-grabber-qork); `HomeStackTests.testAChatLinkClosesSettingsButNeverASheetHoldingSomething` (host); `ChatLinkDirectUITests.testOverTheSongsSheetTheChatOpensBehindIt` (simulator, iPhone 17) and `testOverThePaperKitBoardItsInkStays` (simulator, the board on the iPad alone: iPad Pro 11-inch (M5)) pass on d24161dcc, 2026-12-08
+- **Issues:** context-grabber-qork
+- **Spec:** [Links into Grabber Native — A link to an existing chat](../superpowers/specs/2026-10-06-native-links-design.md)
+
+#### Use Case:
+- **As** Igor listening to the eulogy song, or drawing on the PaperKit trial board from Settings, when a link to one of my chats arrives
+- **I want** what I'm in to stay up, with the chat waiting behind it
+- **so that** the song keeps playing and a chat link never throws away my ink: the trial board saves nothing (whether a widget's tap and other links spare it too is context-grabber-urvl)
+
+#### Acceptance Criteria:
+- **Scenario:** A chat link over a sheet holding something
+- **Given:** the eulogy song's sheet up, or Settings with its PaperKit trial board open
+- **When:** I open `grabbernative://chat?thread=<key>`
+- **Then:** the sheet (and the board, with its ink) stays up, and the chat is behind it, in front once I put them away
 
 ---
 

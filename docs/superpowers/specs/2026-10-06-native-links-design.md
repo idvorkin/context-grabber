@@ -86,8 +86,11 @@ the cutover registers `grabber` and every saved link keeps working.
 - **A link to an existing chat** (`grabbernative://chat?thread=<key>`, story 721) opens Chat on that thread from a
   cold launch, from the list or from another chat. Chat stays open if it is already up, and the list never flashes
   between screens. In the home window, a screen covering Chat, such as the Gym Timer, closes after the named chat
-  opens. A sheet over home, such as Settings, What's new or the eulogy song, stays above Chat. If Chat has its own
-  window, the thread opens there.
+  opens. What's new and the home screen's Settings are replaced: the link lands straight on the chat, so there is
+  nothing to close first (Igor's rule, no multi-hop; Settings saves as you go, so nothing is lost; context-grabber-qork,
+  story 738). The eulogy song's sheet stays up with the chat open behind it, and so does Settings while its PaperKit
+  trial board is open, so a chat link never throws away Igor's ink (story 739; whether a widget's tap and other links
+  should spare the trial board too is context-grabber-urvl). If Chat has its own window, the thread opens there.
 - **A chat link while a problem report is open** (story 737) keeps the report, its text and the screens beneath it
   in place while the named chat opens, when the report is in the home window or Chat's own window. A separate Chat
   window comes forward after the report closes. See the [Larry widget's iPad window rules](2026-12-03-larry-widget-design.md#what-igor-sees).
