@@ -96,7 +96,7 @@ final class CallDeviceAliasTests: XCTestCase {
     }
     let answer = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(frames[2].utf8)) as? [String: Any])
     XCTAssertEqual(answer["ok"] as? Bool, false)
-    XCTAssertEqual(answer["error"] as? String, "that microphone is no longer available")
+    XCTAssertEqual(answer["error"] as? String, "iOS refused the switch")
     XCTAssertNil(
       (try JSONSerialization.jsonObject(with: Data(frames[1].utf8)) as? [String: Any])?["error"], "a switch that went")
   }

@@ -870,7 +870,7 @@ The microphone comes first; the outputs follow later.
   back if iOS moves the route, and the devices line shows it. The phone answers with the list as it now is, saying
   whether the switch worked. That answer is the switch's verdict: the live microphone in it may still be the old
   one until iOS moves the route, and the list sent when it does confirms it. When iOS refuses the switch, the answer
-  says only that the microphone is no longer available, never iOS's own words, which name the port. A microphone
+  says only that iOS refused the switch, never iOS's own words, which name the port. A microphone
   that is not in the list, or a request with no call live, is refused with
   the reason and leaves the route as it was. The call screen says so in a line among the captions (*Larry
   switched the mic to S70-RX-C*), so a change Igor didn't make by hand is never a mystery.
@@ -1398,8 +1398,8 @@ delivers is separate and unchanged: once per dead burst.
     list of microphones with the live one marked. Take the AirPods out: one more list, without them. A
     route change that leaves the same list: nothing is sent.
 52. **Larry switches the microphone** (#1699). On a call on the AirPods, ask Larry to use the USB mic: the call moves
-    to it, the devices line names it, the captions say *Larry switched the mic to S70-RX-C*, and the list he
-    gets back marks it live. Ask for a microphone that isn't connected: he is told it isn't there and the call stays
+    to it, the devices line names it, the captions say *Larry switched the mic to S70-RX-C*, his answer says the
+    switch worked, and the next list marks the USB mic live once iOS moves the route. Ask for a microphone that isn't connected: he is told it isn't there and the call stays
     where it was.
 
 - A call whose connection drops while live says *Reconnecting…* and plays the reconnecting tone; within 90 seconds

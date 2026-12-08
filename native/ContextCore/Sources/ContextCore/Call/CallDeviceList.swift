@@ -46,11 +46,11 @@ public struct CallDeviceReply: Equatable, Sendable {
     self.error = error
   }
 
-  /// The answer to a switch the phone tried. iOS's refusal names the port by its uid, so the bridge hears only that
-  /// the microphone wasn't there (story 1073: never a hardware identifier on the bridge).
+  /// The answer to a switch the phone tried. iOS's refusal can name the port by its uid, so the bridge hears only that
+  /// iOS refused (story 1073: never a hardware identifier on the bridge).
   public static func switched(requestId: String?, iosRefusal: String?) -> CallDeviceReply {
     CallDeviceReply(
-      requestId: requestId, ok: iosRefusal == nil, error: iosRefusal.map { _ in CallSetInput.unavailable })
+      requestId: requestId, ok: iosRefusal == nil, error: iosRefusal.map { _ in CallSetInput.iosRefused })
   }
 
   var fields: [String: Any] {
@@ -71,7 +71,7 @@ public enum CallSetInput {
 
   public static let notLive = "no call is live"
   public static let notListed = "no microphone with that id"
-  public static let unavailable = "that microphone is no longer available"
+  public static let iosRefused = "iOS refused the switch"
 
   /// `id` is the bridge's alias; it goes as the port uid it names. A microphone the list doesn't hold, or a call that
   /// isn't live, is refused; nil (Automatic) always goes.
