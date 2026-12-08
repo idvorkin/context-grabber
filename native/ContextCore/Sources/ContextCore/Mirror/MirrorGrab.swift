@@ -309,7 +309,7 @@ public final class MirrorGrab: @unchecked Sendable {
           "exercise_day", { try await s.samples(.exerciseTime, from: dayStart, to: dayEnd) })
       else { return nil }
       let total = samples.reduce(0.0) { $0 + $1.quantity }
-      let value = total > 0 ? jsRound(total) : nil
+      let value = total > 0 ? sumRound(total) : nil
       let raw: [JSValue] = samples.map {
         .object([
           ("startDate", .string(isoString($0.start))), ("endDate", .string(isoString($0.end))),
