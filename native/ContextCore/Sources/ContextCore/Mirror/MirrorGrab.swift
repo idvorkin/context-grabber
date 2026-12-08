@@ -298,7 +298,7 @@ public final class MirrorGrab: @unchecked Sendable {
         case .success(let sum) = await settle(
           "\(metric.rawValue)_day", { try await s.sum(kind, from: dayStart, to: dayEnd) })
       else { return nil }
-      let value = sum.map(round2)
+      let value = sum.map(sumRound2)
       return (
         DailyValue(date: dateKey, value: value).json,
         .array([.object([("date", .string(dateKey)), ("value", .num(value)), ("source", .string("statistics"))])])

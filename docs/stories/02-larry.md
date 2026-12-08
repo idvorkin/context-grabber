@@ -176,6 +176,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 - **Summary:** The raw share, for a machine
 - **Status:** implemented in [381d143](https://github.com/idvorkin/context-grabber/commit/381d143), [c6c0106](https://github.com/idvorkin/context-grabber/commit/c6c0106), [7d2c9c9](https://github.com/idvorkin/context-grabber/commit/7d2c9c9); verified by `snapshot.test.ts` and on the phone; native app: [258a66b](https://github.com/idvorkin/context-grabber/commit/258a66b), [cb8e213](https://github.com/idvorkin/context-grabber/commit/cb8e213), byte-identical to the TypeScript export: verified by `just native-test` (`MirrorFixtureTests`) and `just native-test-sim` (fixture and the simulator's Health store); `location` and `locationClusters` are null until Places moves (step 5); the phone still to be checked by Igor.
+- **Issues:** bead context-grabber-0ch6 (2026-12-06: the simulator smoke's Health-store export said 1391.23 kcal for a day the fixture path said 1391.24; the samples added in another order came to 1391.2349999999997 and 1391.235)
 
 #### Use Case:
 - **As** an engineer debugging a number Larry questioned
@@ -186,7 +187,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** Checking a suspicious value
 - **Given:** a grab has completed
 - **When:** I tap ↗ Raw
-- **Then:** the payload has `timestamp`, `health`, `location` and `locationClusters` (clusters, timeline, summary), is indented for reading, and contains no `locationHistory` point list
+- **Then:** the payload has `timestamp`, `health`, `location` and `locationClusters` (clusters, timeline, summary), is indented for reading, and contains no `locationHistory` point list. A day's or today's total that lands exactly on a half (a half cent of a kcal or km, half a kcal or step) rounds the same way whichever way the samples were added up: from the phone's Health store or from a fixture
 
 ---
 

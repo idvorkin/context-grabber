@@ -17,6 +17,15 @@ public func jsRound(_ x: Double) -> Double {
 /// Math.round(x * 100) / 100.
 @inline(__always) public func round2(_ x: Double) -> Double { jsRound(x * 100) / 100 }
 
+/// Bead context-grabber-0ch6: a sum's last bits depend on the order its samples were added in. HealthKit's statistics
+/// and the fixture's own loop add a day's samples differently, so a day whose exact total is a half (1391.235 kcal)
+/// came to 1391.2349999999997 one way and 1391.235 the other, and rounded to .23 and .24. A sum is first settled to a
+/// millionth, far below any sample's precision and far above the summing noise, so both round the exact half the same
+/// way: up, as Math.round does.
+@inline(__always) public func sumRound(_ x: Double) -> Double { jsRound((x * 1_000_000).rounded() / 1_000_000) }
+/// `round2` of a sum, settled as `sumRound` is.
+@inline(__always) public func sumRound2(_ x: Double) -> Double { jsRound((x * 1_000_000).rounded() / 10_000) / 100 }
+
 /// A JavaScript Date's value for an instant: milliseconds, truncated as `new Date(ms)` truncates.
 public func jsMillis(_ date: Date) -> Double {
   (date.timeIntervalSince1970 * 1000).rounded(.towardZero)
