@@ -1,39 +1,11 @@
 {
  "reservations": [
   {
-   "id": 1808,
-   "journey": "05-call.md",
-   "branch": "native/callkit-6rkw",
-   "at": 1796561196.5022368,
-   "until": "2026-12-07T12:46:36Z"
-  },
-  {
-   "id": 1373,
-   "journey": "10-whiteboard-boards.md",
-   "branch": "native/tile-heal-7un4",
-   "at": 1796601442.074403,
-   "until": "2026-12-07T23:57:22Z"
-  },
-  {
-   "id": 1914,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/smoke-wake-9qq0",
-   "at": 1796603479.0338838,
-   "until": "2026-12-08T00:31:19Z"
-  },
-  {
-   "id": 721,
-   "journey": "07-widgets-and-links.md",
-   "branch": "native/thread-link-direct-km22",
-   "at": 1796605269.489262,
-   "until": "2026-12-08T01:01:09Z"
-  },
-  {
-   "id": 737,
-   "journey": "07-widgets-and-links.md",
-   "branch": "native/thread-link-direct-km22",
-   "at": 1796608686.209365,
-   "until": "2026-12-08T01:58:06Z"
+   "id": 2054,
+   "journey": "02-larry.md",
+   "branch": "native/location-run-end-recheck-0439",
+   "at": 1796741340.068039,
+   "until": "2026-12-09T14:49:00Z"
   }
  ]
 }
