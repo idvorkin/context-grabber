@@ -33,7 +33,8 @@ final class CallDeviceListTests: XCTestCase {
     XCTAssertEqual(frame["at"] as? String, "2026-12-08T14:00:00.000Z")
     let inputs = frame["inputs"] as? [[String: Any]]
     XCTAssertEqual(inputs?.map { $0["name"] as? String }, ["S70-RX-C", "Igor's AirPods Pro", "iPhone Microphone"])
-    XCTAssertEqual(inputs?.first?["id"] as? String, "USB-S70")
+    // The alias: `printf %s USB-S70 | shasum -a 256`, first 12 characters.
+    XCTAssertEqual(inputs?.first?["id"] as? String, "cbc486798ef1")
     XCTAssertEqual(inputs?.first?["type"] as? String, "USBAudio")
     XCTAssertEqual((frame["outputs"] as? [[String: Any]])?.map { $0["id"] as? String }, ["auto", "speaker"])
     let current = frame["current"] as? [String: Any]
@@ -49,10 +50,58 @@ final class CallDeviceListTests: XCTestCase {
     let picked = object(
       CallProtocol.devicesFrame(
         Self.devices([Self.usb, Self.phoneMic], live: Self.usb, chosen: "USB-S70"), reason: "pick", at: "t"))
-    XCTAssertEqual(picked["chosen_input"] as? String, "USB-S70")
+    XCTAssertEqual(picked["chosen_input"] as? String, "cbc486798ef1")
     let none = object(CallProtocol.devicesFrame(Self.devices([], live: nil), reason: "route_change", at: "t"))
     XCTAssertTrue((none["current"] as? [String: Any])?["input"] is NSNull)
     XCTAssertEqual((none["inputs"] as? [Any])?.count, 0)
+  }
+}
+
+final class CallDeviceAliasTests: XCTestCase {
+  static let bluetooth = AudioDevice(id: "AA:BB:CC:DD:EE:FF-tsco", name: "Igor's AirPods Pro", type: "BluetoothHFP")
+
+  func testAnAliasIsStableDistinctAndNeverTheHardwareAddress() {
+    // Oracle: `printf %s <uid> | shasum -a 256`, first 12 characters.
+    XCTAssertEqual(CallDeviceAlias.alias("AA:BB:CC:DD:EE:FF-tsco"), "12d286eea51c")
+    XCTAssertEqual(CallDeviceAlias.alias("BT-AirPods"), "c324d1b4c6f5")
+    XCTAssertEqual(CallDeviceAlias.alias("USB-S70"), CallDeviceAlias.alias("USB-S70"))
+    XCTAssertNotEqual(CallDeviceAlias.alias("USB-S70"), CallDeviceAlias.alias("BT-AirPods"))
+    XCTAssertEqual(CallDeviceAlias.alias("auto"), "auto", "the devices menu's own words aren't hardware")
+    XCTAssertEqual(CallDeviceAlias.alias("speaker"), "speaker")
+  }
+
+  func testNoHardwareAddressReachesTheBridgeInAFrameAReplyOrThePick() throws {
+    let devices = CallDeviceListTests.devices(
+      [CallDeviceListTests.usb, Self.bluetooth], live: Self.bluetooth, chosen: Self.bluetooth.id)
+    let frames = [
+      CallProtocol.devicesFrame(devices, reason: "route_change", at: "t"),
+      CallProtocol.devicesFrame(
+        devices, reason: "set_input", at: "t",
+        reply: CallDeviceReply(requestId: "r1", ok: false, error: "Input not available: AA:BB:CC:DD:EE:FF-tsco")),
+    ]
+    let address = try NSRegularExpression(pattern: "[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}")
+    for frame in frames {
+      XCTAssertEqual(address.numberOfMatches(in: frame, range: NSRange(frame.startIndex..., in: frame)), 0, frame)
+      let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(frame.utf8)) as? [String: Any])
+      let current = object["current"] as? [String: Any]
+      let ids =
+        ((object["inputs"] as? [[String: Any]] ?? []) + (object["outputs"] as? [[String: Any]] ?? []))
+        .compactMap { $0["id"] as? String }
+        + [(current?["input"] as? [String: Any])?["id"] as? String, object["chosen_input"] as? String].compactMap { $0 }
+      XCTAssertEqual(ids.count, 6)
+      XCTAssertTrue(ids.allSatisfy { !$0.contains(":") }, "\(ids)")
+    }
+    XCTAssertTrue(frames[1].contains("Input not available: 12d286eea51c"), frames[1])
+  }
+
+  func testTheBridgesAliasNamesThePortToSwitchTo() {
+    let devices = CallDeviceListTests.devices([CallDeviceListTests.usb, Self.bluetooth], live: CallDeviceListTests.usb)
+    XCTAssertEqual(CallSetInput.verdict(id: "12d286eea51c", devices: devices, live: true), .go(Self.bluetooth.id))
+    XCTAssertEqual(
+      CallSetInput.verdict(id: Self.bluetooth.id, devices: devices, live: true), .refuse(CallSetInput.notListed),
+      "the raw uid is no id on the bridge")
+    XCTAssertEqual(
+      CallSetInput.verdict(id: "000000000000", devices: devices, live: true), .refuse(CallSetInput.notListed))
   }
 }
 

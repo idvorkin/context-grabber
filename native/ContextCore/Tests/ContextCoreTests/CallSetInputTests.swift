@@ -27,11 +27,12 @@ final class CallSetInputTests: XCTestCase {
 
   func testAListedMicrophoneOrAutomaticGoesAndTheRestIsRefused() {
     let both = CallDeviceListTests.both
-    XCTAssertEqual(CallSetInput.verdict(id: "USB-S70", devices: both, live: true), .go("USB-S70"))
+    XCTAssertEqual(CallSetInput.verdict(id: "cbc486798ef1", devices: both, live: true), .go("USB-S70"))
     XCTAssertEqual(CallSetInput.verdict(id: nil, devices: both, live: true), .go(nil))
     XCTAssertEqual(
       CallSetInput.verdict(id: "Wired-Headset", devices: both, live: true), .refuse(CallSetInput.notListed))
-    XCTAssertEqual(CallSetInput.verdict(id: "USB-S70", devices: both, live: false), .refuse(CallSetInput.notLive))
+    XCTAssertEqual(
+      CallSetInput.verdict(id: "cbc486798ef1", devices: both, live: false), .refuse(CallSetInput.notLive))
   }
 
   func testTheReplyRidesTheDevicesFrame() {

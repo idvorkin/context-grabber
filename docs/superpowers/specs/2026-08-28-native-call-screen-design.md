@@ -862,12 +862,15 @@ The microphone comes first; the outputs follow later.
   devices menu offers; which microphone and output are actually carrying the call (never what was asked for); and
   whether a microphone was picked or iOS is choosing (*Automatic*). The list is sent again whenever it or the live
   route changes (AirPods put in, the USB receiver unplugged, a pick in the devices menu), and never when nothing
-  changed. Each microphone has an id the bridge can send back; it is the phone's own name for that port, never a
-  hardware address.
+  changed. Each device has an id the bridge can send back. The ids are opaque: a stable hash of the phone's own name
+  for the port, the same for the same device on every call, never a hardware address (a Bluetooth headset's own name
+  carries one). *Automatic* and *Speaker* keep their plain names.
 - **Switching the microphone.** The bridge can ask the phone to use one of the listed microphones, or to hand the
   choice back to iOS. It is exactly a tap on that microphone in the devices menu: the pick lasts the call, is put
   back if iOS moves the route, and the devices line shows it. The phone answers with the list as it now is, saying
-  whether the switch worked; a microphone that is not in the list, or a request with no call live, is refused with
+  whether the switch worked. That answer is the switch's verdict: the live microphone in it may still be the old
+  one until iOS moves the route, and the list sent when it does confirms it. An error in the answer never names a
+  device by anything but its id. A microphone that is not in the list, or a request with no call live, is refused with
   the reason and leaves the route as it was. The call screen says so in a line among the captions (*Larry
   switched the mic to S70-RX-C*), so a change Igor didn't make by hand is never a mystery.
 - **Outputs, later.** Switching the output from the bridge comes in a second step; until then the list says the

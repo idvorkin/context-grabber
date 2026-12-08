@@ -19,11 +19,22 @@ public struct CallDeviceList: Equatable, Sendable {
   /// What the bridge can ask the phone to switch: the microphone now, the output in a later step.
   static let capabilities: [String: Any] = ["selectInput": true, "selectOutput": false]
 
+  /// As the bridge sees it: every id an alias (`CallDeviceAlias`), never a port's own uid.
   var fields: [String: Any] {
-    var out = snapshot.fields
+    let a = CallDeviceAlias.aliased
+    var out = AudioRouteSnapshot(
+      inputs: snapshot.inputs.map(a), outputs: snapshot.outputs.map(a), currentInput: snapshot.currentInput.map(a),
+      currentOutput: snapshot.currentOutput.map(a)
+    ).fields
     out["capabilities"] = Self.capabilities
-    out["chosen_input"] = chosenInput ?? NSNull()
+    out["chosen_input"] = chosenInput.map(CallDeviceAlias.alias) ?? NSNull()
     return out
+  }
+
+  /// Every port uid the list holds, for scrubbing a message bound for the bridge.
+  var uids: [String] {
+    let all = snapshot.inputs + snapshot.outputs + [snapshot.currentInput, snapshot.currentOutput].compactMap { $0 }
+    return all.map(\.id) + [chosenInput].compactMap { $0 }
   }
 }
 
@@ -50,7 +61,7 @@ public struct CallDeviceReply: Equatable, Sendable {
 /// Story 1822: whether the bridge's `set_input` may go ahead.
 public enum CallSetInput {
   public enum Verdict: Equatable, Sendable {
-    /// Switch to this microphone (nil: Automatic), as a tap in the devices menu does.
+    /// Switch to this microphone (its port uid; nil: Automatic), as a tap in the devices menu does.
     case go(String?)
     /// Leave the route as it is, and say why.
     case refuse(String)
@@ -59,11 +70,12 @@ public enum CallSetInput {
   public static let notLive = "no call is live"
   public static let notListed = "no microphone with that id"
 
-  /// A microphone the list doesn't hold, or a call that isn't live, is refused; nil (Automatic) always goes.
+  /// `id` is the bridge's alias; it goes as the port uid it names. A microphone the list doesn't hold, or a call that
+  /// isn't live, is refused; nil (Automatic) always goes.
   public static func verdict(id: String?, devices: CallDeviceList, live: Bool) -> Verdict {
     guard live else { return .refuse(notLive) }
     guard let id else { return .go(nil) }
-    return devices.snapshot.inputs.contains { $0.id == id } ? .go(id) : .refuse(notListed)
+    return devices.snapshot.inputs.first { CallDeviceAlias.alias($0.id) == id }.map { .go($0.id) } ?? .refuse(notListed)
   }
 
   /// The call screen's line for a switch the bridge made (spec: never a mystery).
@@ -82,11 +94,14 @@ extension CallProtocol {
     _ devices: CallDeviceList, reason: String, at: String, reply: CallDeviceReply? = nil
   ) -> String {
     var frame = devices.fields.merging(["type": "devices", "reason": reason, "at": at]) { _, new in new }
-    if let reply { frame.merge(reply.fields) { _, new in new } }
+    if var reply {
+      reply.error = reply.error.map { CallDeviceAlias.scrub($0, uids: devices.uids) }
+      frame.merge(reply.fields) { _, new in new }
+    }
     return json(frame)
   }
 
-  /// Story 1822: `{"type":"set_input","id":"<uid>"|null,"request_id":"r1"}`; a missing, null or empty id is
+  /// Story 1822: `{"type":"set_input","id":"<alias>"|null,"request_id":"r1"}`; a missing, null or empty id is
   /// Automatic. A non-string id is junk and reads as no message.
   static func setInput(_ m: [String: Any]) -> BridgeMessage? {
     let raw = m["id"]
