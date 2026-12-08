@@ -113,6 +113,9 @@ async def handle(ws, report_path: str, mode: str) -> None:
                 }))
                 await ws.send(json.dumps({"type": "transcript", "who": "larry", "text": "Still here after the drop."}))
                 spoke = True  # the resumed connection doesn't play the opening again
+            elif kind == "devices":
+                # #1699, story 1808: the phone's microphones and outputs; the first one is kept for the smoke.
+                summary.setdefault("devices", m)
             elif kind == "mic_probe":
                 await ws.send(json.dumps({"type": "mic_ack", "token": m.get("token")}))
             elif kind == "diagnostics":

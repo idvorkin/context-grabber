@@ -202,6 +202,8 @@ public struct CallSessionDeps {
   /// Story 1073: what the call says about itself (device, route, audio, network), read when the socket opens, for
   /// the start frame; nil sends none.
   public var meta: () -> CallMeta? = { nil }
+  /// Story 1808: the microphones and outputs, for the `devices` frame when the socket opens; nil sends none.
+  public var devices: () -> CallDeviceList? = { nil }
 
   public init(
     connect: @escaping (String) throws -> BridgeSocket, audio: CallAudio, scheduler: CallScheduler,
@@ -246,7 +248,7 @@ public final class CallSession {
   /// updates a second must not redraw the captions.
   public var onLevel: ((Double) -> Void)?
 
-  private let deps: CallSessionDeps
+  let deps: CallSessionDeps
   private let url: String
   private var socket: BridgeSocket?
   /// Bumped by every start: a completion from an earlier call must not act on this one.
@@ -337,10 +339,12 @@ public final class CallSession {
   private var probeToken = 0
   private var probeSent = false
   private var probeTimer: CallTimer?
-  private var socketOpen = false
-  private var callSocket: BridgeSocket? { reconnect == nil ? socket : nil }
+  var socketOpen = false
+  var callSocket: BridgeSocket? { reconnect == nil ? socket : nil }
   /// Story 1073: the route the bridge was last told of (the start frame's, then each `route` frame's).
   private var sentRoute: CallRoute?
+  /// Story 1808: the devices the bridge was last told.
+  var sentDevices: CallDeviceList?
   private final class LocationWrite {
     var writtenFix: CallLocation?
   }
@@ -446,6 +450,7 @@ public final class CallSession {
           backend: backend, build: self.deps.build, voice: fields.voice, model: fields.model, location: self.location,
           today: today, stt: fields.stt, meta: meta),
         frame: "start", logged)
+      if let devices = self.deps.devices() { self.devicesChanged(devices, reason: "start") }  // story 1808
     }
     socket.onText = { [weak self] text in self?.onText(text) }
     socket.onBinary = { [weak self] data in self?.onBinary(data) }
@@ -711,7 +716,7 @@ public final class CallSession {
     finish(unreached ? CallProtocol.cockpitUnreachable : CallProtocol.connectionLost, badly: true)
   }
 
-  private func send(
+  func send(
     _ text: String, frame: String, _ fields: [String: Any] = [:], completion: ((Error?) -> Void)? = nil
   ) {
     guard let socket = frame == "resume" ? socket : callSocket else { return }
@@ -1423,6 +1428,7 @@ public final class CallSession {
     probeTimer = nil
     socketOpen = false
     sentRoute = nil
+    sentDevices = nil
     sentLocation = nil
     locationWriteFailing = false
     framesSent = 0
