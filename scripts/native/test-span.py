@@ -30,15 +30,31 @@ def check(name, ok, detail=""):
 class Collector(http.server.BaseHTTPRequestHandler):
     bodies = []
     delay = 0.0
+    # Bead context-grabber-qzxq: the slow-collector check's request is still asleep in its handler when the wrapper has
+    # given up on it (~2 s of an 8 s delay). Its body used to land in whichever later check was running 8 s on, a second
+    # span where one was wanted (load stretched the checks into that window), and its reply went to a closed socket
+    # (BrokenPipeError). Each check is a round: a request keeps only to the round it arrived in.
+    round = 0
 
     def do_POST(self):  # noqa: N802
+        mine = Collector.round
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         if Collector.delay:
             time.sleep(Collector.delay)
-        Collector.bodies.append((self.path, json.loads(body)))
-        self.send_response(200)
-        self.end_headers()
-        self.wfile.write(b"{}")
+        if mine == Collector.round:
+            Collector.bodies.append((self.path, json.loads(body)))
+        try:
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"{}")
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # the slow check's client stopped waiting, as it should
+
+
+def fresh():
+    """A new check: earlier rounds' late requests no longer count."""
+    Collector.round += 1
+    Collector.bodies.clear()
 
     def log_message(self, *args):
         pass
@@ -58,7 +74,7 @@ def run(args, collector=UP, **env):
     e = {k: v for k, v in os.environ.items() if k not in ("BEAD", "SPAN_PARENT", "SPAN_ATTEMPT", "BUILD_LANE",
                                                            "HOST_LANE", "LANE")}
     e.update(PIPELINE_TRACES=collector, SPAN_STATE_DIR=state, **env)
-    Collector.bodies.clear()
+    fresh()
     t = time.monotonic()
     p = subprocess.run([sys.executable, SPAN] + args, env=e, capture_output=True, text=True, timeout=30)
     return p, time.monotonic() - t
@@ -148,7 +164,7 @@ check("an all-digit sha stays a string, a numeric key is an int",
 
 # A stopped command: SIGTERM to the wrapper reaches the command, and the wrapper exits as it did.
 e = dict(os.environ, PIPELINE_TRACES=UP, SPAN_STATE_DIR=state)
-Collector.bodies.clear()
+fresh()
 proc = subprocess.Popen([sys.executable, SPAN, BEAD, "stopped", "--", "sleep", "30"], env=e)
 time.sleep(0.5)
 proc.terminate()

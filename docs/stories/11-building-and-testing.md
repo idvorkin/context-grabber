@@ -2742,7 +2742,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Summary:** A traced step ends as it would untraced
 - **Status:** implemented in [63c4f3a14](https://github.com/idvorkin/context-grabber/commit/63c4f3a14) and [2d418aa07](https://github.com/idvorkin/context-grabber/commit/2d418aa07); host: `scripts/native/test-span.py` (output and exit code through with the collector up, refusing, or 8 s slow, which adds at most about 2 s; a stopped command exits 143)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
-- **Issues:** Igor via Larry, 2026-12-04 07:04, bead context-grabber-30h7
+- **Issues:** Igor via Larry, 2026-12-04 07:04, bead context-grabber-30h7; bead context-grabber-qzxq (its host check's slow-collector request, still asleep when the wrapper had given up on it, landed in a later check under load and wrote to a closed socket; the check's collector now keeps each request to the check it arrived in)
 
 #### Use Case:
 - **As an agent** running a build lane
