@@ -108,5 +108,11 @@ final class ChatLinkDirectUITests: XCTestCase {
     let note = app.textFields["report-note"]
     XCTAssertTrue(note.exists, app.debugDescription)
     XCTAssertEqual(note.value as? String, "keep these words", "its words stay")
+    let report = app.navigationBars["Report a problem"]
+    report.buttons["Cancel"].tap()
+    let discard = app.buttons["Discard"]
+    if discard.waitForExistence(timeout: 2) { discard.tap() }
+    XCTAssertTrue(report.waitForNonExistence(timeout: 5), app.debugDescription)
+    XCTAssertTrue(app.navigationBars[title].appears(within: 10), "the link's chat is behind the report")
   }
 }
