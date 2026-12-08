@@ -22,6 +22,7 @@ shift 2
 # its pid, the phase), so a run that took far longer than it should says where it waited. Off unless named.
 trace() { [ -z "${XCODEBUILD_LOG_TRACE:-}" ] || echo "${SECONDS}s $$ $*" >>"$XCODEBUILD_LOG_TRACE" 2>/dev/null; return 0; }
 trace "start $name: $*"
+trap 'trace "exit $?"' EXIT
 # Story 1517: a test run on a simulator only from the build lane that owns that simulator; refused with exit 64 when
 # this run holds no lane or another one, so a run started by hand can't drive another job's simulator.
 sim_dest= prev=
@@ -119,7 +120,7 @@ fi
 # Bead context-grabber-7un4: the session logs the app wrote during a run with a failed try, kept beside the log, as the
 # next run's install clears the app's container (a flake's evidence was gone by the time it was looked at).
 run_started=$(mktemp "${TMPDIR:-/tmp}/xcodebuild-started.XXXXXX")
-trap 'rm -f "$run_started"' EXIT
+trap 'code=$?; trace "exit $code"; rm -f "$run_started"' EXIT
 keep_session_logs() {
   [ "$sim_test" -eq 1 ] && [ -n "$sim_udid" ] || return 0
   grep -qE "^Test Case '.+' failed" "$log" || return 0
@@ -169,8 +170,10 @@ if [ "$sim_test" -eq 1 ]; then
     for f in ${skip[@]+"${skip[@]}"}; do covers "$f" "$id" && taken=0; done
     [ "$taken" -eq 1 ] && mics+=("$id")
   done < <(sed 's/#.*//' "$mic_list" 2>/dev/null)
-  trace "lock check: $(mac_locked && echo locked || echo unlocked), ${#mics[@]} test(s) that open the mic"
-  if mac_locked; then
+  locked=0
+  mac_locked && locked=1
+  trace "lock check: $([ "$locked" -eq 1 ] && echo locked || echo unlocked), ${#mics[@]} test(s) that open the mic"
+  if [ "$locked" -eq 1 ]; then
     if [ ${#mics[@]} -eq 0 ]; then
       echo "the Mac's screen is locked; no test in the simulator test run $name opens the mic ($mic_list), so it runs" >&2
     else
