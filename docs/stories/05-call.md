@@ -2231,7 +2231,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1822:
 
 - **Summary:** Larry switches my microphone on request
-- **Status:** not started (#1699; waits on the frame agreed with Larry)
+- **Status:** built in [c5b4c3bd4](https://github.com/idvorkin/context-grabber/commit/c5b4c3bd4); host-tested (CallSetInputTests, CallSessionSetInputTests) and seen in the simulator call smoke (the fake bridge's set_input: an unlisted mic refused, the listed one switched, the caption line; synthetic audio, the real-audio run skipped with the Mac locked); on the phone with Larry it needs his sender and a call with AirPods and the USB mic
 - **Issues:** [#1699](https://github.com/idvorkin/context-grabber/issues/1699) (Igor: "I want you to be able to control that from Larry")
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Larry's audio control panel*
 
