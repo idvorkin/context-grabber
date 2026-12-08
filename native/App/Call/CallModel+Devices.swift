@@ -24,7 +24,7 @@ extension CallModel {
       event("call_devices", ["action": "remote_input", "refused": why, "chosen": id ?? "automatic"])
       session.devicesReply(before, reply: CallDeviceReply(requestId: requestId, ok: false, error: why))
     case .go(let id):
-      let refusal = chooseInput(id)
+      let refusal = chooseInput(id, announce: false)
       let after = callDevices()
       event(
         "call_devices",

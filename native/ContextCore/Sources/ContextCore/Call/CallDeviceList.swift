@@ -68,7 +68,9 @@ public enum CallSetInput {
 
   /// The call screen's line for a switch the bridge made (spec: never a mystery).
   public static func note(_ devices: CallDeviceList) -> String {
-    "Larry switched the mic to \(devices.chosenInput == nil ? "Automatic" : devices.snapshot.currentInput?.name ?? "another microphone")"
+    guard let chosen = devices.chosenInput else { return "Larry switched the mic to Automatic" }
+    let name = devices.snapshot.inputs.first { $0.id == chosen }?.name
+    return "Larry switched the mic to \(name ?? "another microphone")"
   }
 }
 

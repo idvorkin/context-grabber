@@ -546,8 +546,9 @@ final class CallModel: ObservableObject {
   }
 
   /// nil hands the microphone back to iOS (Automatic). Returns iOS's refusal, nil when it took the pick.
+  /// `announce` false: the caller answers the bridge itself (a `set_input` reply), so no `pick` frame goes.
   @discardableResult
-  func chooseInput(_ id: String?) -> String? {
+  func chooseInput(_ id: String?, announce: Bool = true) -> String? {
     var refusal: String?
     if id == nil { router.forget(output: false) } else { router.observeRouteChanges() }
     do {
@@ -560,7 +561,7 @@ final class CallModel: ObservableObject {
     }
     route = CallAudioEngine.describeRoute()
     refreshDevices()
-    sendDevices(reason: "pick")  // story 1808
+    if announce { sendDevices(reason: "pick") }  // story 1808
     return refusal
   }
 
