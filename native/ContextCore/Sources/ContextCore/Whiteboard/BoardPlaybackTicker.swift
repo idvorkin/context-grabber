@@ -2,7 +2,13 @@
 //  whether to go on, and one that says no ends the loop, so a paused playback, or one at its end, wakes nothing until
 //  Play starts it again. Spec: the whiteboard design, *Playing a board back, as Notability does*.
 
-import Foundation
+// BoardCore builds for wasm with FoundationEssentials alone: a plain Foundation import there makes Foundation's and
+// FoundationEssentials' members ambiguous across the whole module (main 4d92b0cec, 2026-12-09).
+#if FOUNDATION_ESSENTIALS_ONLY
+  import FoundationEssentials
+#else
+  import Foundation
+#endif
 
 @MainActor
 public final class BoardPlaybackTicker {
