@@ -19,6 +19,10 @@ export SMOKE_LOCK_PROBE="echo unlocked"
 # Bead context-grabber-dbmd: the pipeline runs this with a bead named, and the wrapper then re-runs itself through
 # span.py and sends every fake run to the real collector. These checks are of the wrapper alone.
 unset BEAD SPAN_PARENT SPAN_XCODEBUILD_LOG PIPELINE_TRACES
+# Bead context-grabber-dbmd: seconds of uptime, a clock that stops while the Mac sleeps. Bash's SECONDS is wall time: a
+# locked Mac on battery slept through the locked-start check twice (the power log's Deep Idle, 2026-12-08) and a ~2 s
+# run read as 592 and 620 s. CLOCK_MONOTONIC where there is no CLOCK_UPTIME_RAW (it stops in a Linux suspend too).
+uptime_s() { python3 -c 'import time; print(int(time.clock_gettime(getattr(time, "CLOCK_UPTIME_RAW", time.CLOCK_MONOTONIC))))'; }
 # Bead context-grabber-625j: whether the wrapper stopped a run that would otherwise go on forever is judged by the run
 # ending on its own, under a guard that only a hang reaches, never by how fast it ended: on a Mac under load (2026-12-06,
 # load average in the hundreds) a 2-second stop took over 30 s. A run the guard ended exits 124.
@@ -296,14 +300,20 @@ printf '%s\n' "# a comment" "mic GrabberNativeUITests/SynthUITests/testMic  # op
   "reviewed OtherUITests/testOther  # doesn't" >"$dir/mics"
 mic=GrabberNativeUITests/SynthUITests/testMic
 echo '"CGSSessionScreenIsLocked" = Yes' >"$dir/lock"
-start=$SECONDS
+# Bead context-grabber-dbmd: the one place a locked start's time is read, by the check below and by the sleep case
+# after it, so a return to wall time fails the sleep case.
+locked_start_began() { uptime_s; }
+locked_start_took() { echo $(($(uptime_s) - $1)); }
+start=$(locked_start_began) wall=$SECONDS
 out=$(simrun FAKE_PASS_CASE=1 LADDER_RUN_ID=run-wm8y LADDER_LEDGER="$dir/ledger" XCODEBUILD_LOG_TRACE="$dir/locked.trace" \
   -- xcodebuild -scheme X "${sim[@]}" test-without-building)
 status=$?
 [ "$status" -eq 0 ] && ok "a simulator test run on a locked screen runs, and its pass stands" || bad "a locked start exited $status: $out"
-if [ $((SECONDS - start)) -lt 15 ]; then ok "at once, without waiting for an unlock"; else
-  # Bead context-grabber-dbmd: once took 620 s in a pipeline; the wrapper's phases say where the time went.
-  bad "the locked start waited $((SECONDS - start)) s; its phases:"; sed 's/^/       /' "$dir/locked.trace" 2>/dev/null
+took=$(locked_start_took "$start")
+if [ "$took" -lt 15 ]; then ok "at once, without waiting for an unlock"; else
+  # Bead context-grabber-dbmd: the wrapper's phases say where the time went.
+  bad "the locked start waited $took s of uptime ($((SECONDS - wall)) s of wall time); its phases:"
+  sed 's/^/       /' "$dir/locked.trace" 2>/dev/null
 fi
 case " $(cat "$dir/args" 2>/dev/null) " in *" -skip-testing:$mic "*) ok "skipping the test that opens the mic";;
   *) bad "a locked start didn't skip the mic test: $(cat "$dir/args" 2>/dev/null)";; esac
@@ -311,6 +321,16 @@ case $out in *"screen is locked, so the simulator test run fake skips the 1 test
   ok "and names it, to rerun unlocked";; *) bad "a locked start said: $out";; esac
 jq -e --arg mic "$mic" 'select(.event == "locked_skip" and .run_id == "run-wm8y" and .name == "fake" and .tests == [$mic])' \
   "$dir/ledger" >/dev/null 2>&1 && ok "and the ladder's ledger names it" || bad "the ledger: $(cat "$dir/ledger" 2>/dev/null)"
+# Bead context-grabber-dbmd: a sleep in the middle isn't waiting. The wall clock moves on by the sleep (here SECONDS is
+# moved on 600 s, as a Mac asleep for ten minutes leaves it); the check's own reading, above, must not.
+start=$(locked_start_began) wall=$SECONDS
+simrun FAKE_PASS_CASE=1 LADDER_LEDGER=off -- xcodebuild -scheme X "${sim[@]}" test-without-building >/dev/null
+status=$?
+SECONDS=$((SECONDS + 600))
+took=$(locked_start_took "$start")
+[ "$status" -eq 0 ] && [ "$took" -lt 15 ] && [ $((SECONDS - wall)) -ge 600 ] \
+  && ok "a sleep during the locked start isn't counted as waiting" \
+  || bad "a sleep during the locked start: exit $status, $took s by the check's clock, $((SECONDS - wall)) s of wall time"
 out=$(simrun FAKE_PASS_CASE=1 -- xcodebuild -scheme X "${sim[@]}" -only-testing:GrabberNativeUITests/OtherUITests test-without-building)
 status=$?
 [ "$status" -eq 0 ] && ok "a locked run whose tests don't open the mic runs as it is" || bad "a locked run of no mic test: $status $out"
