@@ -1035,7 +1035,9 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       !reopenDeferred(why: "device event", deviceEvent: true)
     else { return }
     healGaveUp = false
-    log("call_audio", ["action": "reopen", "why": "device_event", "reason": reason, "route": Self.describeRoute(route)])
+    log(
+      "call_audio",
+      ["action": "reopen", "why": "device_event", "reason": reason, "route": Self.describeRoute(route)])
     healingRebuild(why: "device event", playing: restoreAtGiveUp.playing, listening: restoreAtGiveUp.listening)
   }
 
