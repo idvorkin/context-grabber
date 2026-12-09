@@ -10,7 +10,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** Opt in to background tracking once, then forget it
 - **Status:** implemented in [8361ad4](https://github.com/idvorkin/context-grabber/commit/8361ad4), [97b33b0](https://github.com/idvorkin/context-grabber/commit/97b33b0); verified by `location.test.ts`, `db.test.ts` and on the phone (months of trail); native app: [5daab8f](https://github.com/idvorkin/context-grabber/commit/5daab8f), verified on the simulator (`just native-test-sim`: tracking on with Always, points stored as the simulator moves, recording resumed at launch) and `LocationStoreTests` (settings keys); background points with the app closed and the Always prompt flow are the phone still to be checked by Igor (bead context-grabber-3ss.12); [897d6ed](https://github.com/idvorkin/context-grabber/commit/897d6ed): a batch that lands while a grab writes the health cache waits for the lock instead of being rolled back and lost; host-verified by `just native-test` (`SQLiteConnectionTests`)
-- **Issues:** [#540](https://github.com/idvorkin/context-grabber/issues/540)
+- **Issues:** [#540](https://github.com/idvorkin/context-grabber/issues/540); bead context-grabber-r1s9 (Larry, 2026-12-08: the phone records a point about every 12 s while it sits still, all night; a distance filter alone loses most stays on the real fixture, so the fix waits on Igor)
 
 #### Use Case:
 - **As** someone who wants the location story captured implicitly

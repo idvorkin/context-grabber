@@ -289,9 +289,16 @@ screen already did, not a change):
 trail — plus significant-change monitoring, so that a terminated app is woken and the standard updates resume.
 Visits are not used.
 
-**When the phone sits still, iOS sends nothing** (motion coprocessor), so a night at home is a few points in the
-evening and a few in the morning. This is expected, and the clustering already joins consecutive stays at the
-same place across such a gap (story 044). More frequent collection would not help and is not attempted.
+**A still phone does not go quiet with these settings** (bead context-grabber-r1s9; measured 2026-12-08 from the
+archive, Igor in a New York hotel): with no distance filter and auto-pause off, iOS hands over every ~100 m fix, about
+one every 12 s, 280–340 an hour all night while the phone sat on the nightstand, 13,744 points in a day. That costs
+battery for nothing the stays need. The obvious cure, a distance filter, does not work alone: replayed on the real
+fixture trail, a 25 m filter keeps 15 of its 34 stays and a 50 m filter 11 (a still phone sends only its arrival
+points, so the first point on leaving falls outside the stay's 100 m and the stay ends at its arrival, under five
+minutes, and is dropped), and transit time grows from 6,736 to 11,089 minutes. Quieting a still phone therefore needs
+the stay rules to treat a silence as staying put, and is undecided (Igor's call: it changes the trail's density).
+Until then the trail records as above; the clustering still joins consecutive stays at the same place across any gap
+(story 044).
 
 ## Acceptance criteria
 
