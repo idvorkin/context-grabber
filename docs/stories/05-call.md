@@ -2245,3 +2245,65 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a live call on the AirPods with the USB mic connected
 - **When:** I ask Larry to use the USB mic and he asks the phone
 - **Then:** the call moves to the USB mic as if I had picked it in the devices menu, the call screen says *Larry switched the mic to S70-RX-C* among the captions, and Larry gets the list back saying the switch worked, with the USB mic live on the next list once iOS moves the route; a microphone that isn't connected is refused with the reason and the call stays where it was
+
+---
+
+### User Story 1826:
+
+- **Summary:** A device change at the start of a call reopens the audio at most once
+- **Status:** implemented in [7f2a931b0](https://github.com/idvorkin/context-grabber/commit/7f2a931b0) (`CallReopenRules.onConfigurationChange`); verified by `CallReopenRulesTests` (host, the 05:28 sequence replayed with its rechecks and the mic wait: no rebuilds), the Mac build and the simulator call smoke with synthetic audio; the simulator's real-audio call check was skipped (the Mac's screen was locked); verification is a real call on the phone with AirPods and the USB mic, read off the call's new mic-level lines (stories 1823-1825)
+- **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (2026-12-08, 05:28: the call reopened its audio four times in six seconds, each failing for want of a microphone, and after the USB mic was chosen a reopen put the call back on AirPods; nothing of Igor's was heard)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Audio that stops — either direction*, *A device change settles once*
+
+#### Use Case:
+- **As** Igor, starting a call with AirPods and a USB mic both connected
+- **I want** the call to settle on a microphone once
+- **so that** my first sentence is heard instead of lost to the audio tearing itself down
+
+#### Acceptance Criteria:
+- **Scenario:** The route settles as a call starts
+- **Given:** a call starts with AirPods and the USB mic both connected
+- **When:** the phone's route settles
+- **Then:** the call's audio reopens at most once, the reopen's own route movement starts no other reopen, and my first sentence is heard
+
+---
+
+### User Story 1827:
+
+- **Summary:** A reopen waits for a microphone that isn't ready yet
+- **Status:** implemented in [7f2a931b0](https://github.com/idvorkin/context-grabber/commit/7f2a931b0) (`CallReopenRules.micReady`); verified by `CallReopenRulesTests` (host) and the Mac build; the simulator's real-audio call check was skipped (the Mac's screen was locked); verification is a real call on the phone with AirPods and the USB mic, read off the call's new mic-level lines (stories 1823-1825)
+- **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (2026-12-08, 05:28: the call reopened its audio four times in six seconds, each failing for want of a microphone, and after the USB mic was chosen a reopen put the call back on AirPods; nothing of Igor's was heard)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Audio that stops — either direction*, *A device change settles once*
+
+#### Use Case:
+- **As** Igor, on a call whose route is still switching
+- **I want** the call to wait for the microphone when it comes back a moment late
+- **so that** a slow switch costs a moment, not a string of failed reopens
+
+#### Acceptance Criteria:
+- **Scenario:** The microphone isn't ready when the audio comes back
+- **Given:** the call's audio reopens while the phone is still switching microphones
+- **When:** the microphone reports no input yet
+- **Then:** the call waits up to two seconds for it and opens it once it is ready, without reopening the audio again
+- **And:** while it waits, or while a failed reopen is about to be tried again, nothing else reopens the audio; if the microphone never comes, the retries run out once and the call says its audio is gone, rather than reopening for the rest of the call
+- **And:** after that, a real device change (a microphone or headset connected or removed, or a microphone picked in the devices line or by Larry) still reopens the audio once, and once the audio is back the call heals itself again as before
+
+---
+
+### User Story 1828:
+
+- **Summary:** A reopen keeps the microphone that was chosen for the call
+- **Status:** implemented in [7f2a931b0](https://github.com/idvorkin/context-grabber/commit/7f2a931b0) (`CallReopenRules.setsCategory`, `inputToRestore`); verified by `CallReopenRulesTests` (host: a pick from the devices line and from Larry's set_input) and the Mac build; the simulator's real-audio call check was skipped (the Mac's screen was locked); verification is a real call on the phone with AirPods and the USB mic, read off the call's new mic-level lines (stories 1823-1825)
+- **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (2026-12-08, 05:28: the call reopened its audio four times in six seconds, each failing for want of a microphone, and after the USB mic was chosen a reopen put the call back on AirPods; nothing of Igor's was heard)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *Audio that stops — either direction*, *A device change settles once*
+
+#### Use Case:
+- **As** Igor, on a call where I or Larry chose a microphone
+- **I want** a reopen of the call's audio to keep that microphone
+- **so that** the call never slips back to the device I just moved away from
+
+#### Acceptance Criteria:
+- **Scenario:** The call's audio reopens after a microphone was chosen
+- **Given:** the USB mic was chosen for the call in the devices line or by Larry
+- **When:** the call's audio reopens
+- **Then:** the call stays on the USB mic throughout, with no move back to AirPods, and my next sentence is heard

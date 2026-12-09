@@ -229,7 +229,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     queue.async { [self] in
       log("call_audio", ["action": "restart", "why": "heal"])
       do {
-        try rebuild(why: "restart")
+        try rebuild(why: "restart", micWait: false)
         main { done(nil) }
       } catch {
         log("call_audio", ["action": "restart", "ok": false, "message": describe(error)])
@@ -475,12 +475,18 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
 
   /// The call's session category, also set by CallKit's start before it hands the audio over (story 1814).
   static func configureCategory(_ session: AVAudioSession = .sharedInstance()) throws {
-    let options: AVAudioSession.CategoryOptions = [.defaultToSpeaker, .allowBluetoothA2DP, .allowBluetoothHFP]
+    let options = AVAudioSession.CategoryOptions(rawValue: callShape.options)
     try session.setCategory(.playAndRecord, mode: .voiceChat, options: options)
   }
 
   private func configureSession() throws {
-    try Self.configureCategory(session)
+    // Story 1828: setting the category again moves the route (back to AirPods after the USB mic was chosen, #1698),
+    // so a reopen sets it only when it differs.
+    if CallReopenRules.setsCategory(current: Self.sessionShape(session), wanted: Self.callShape) {
+      try Self.configureCategory(session)
+    } else {
+      log("call_audio", ["action": "category_kept"])
+    }
     // Story 1814: a CallKit call's session is activated by the iPhone, never by the app.
     if !systemActivates { try session.setActive(true) }
     log(
@@ -554,6 +560,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     let stateAtAttempt = lock.withLock { appState }
     do {
       try engine.start()
+      ownStartAt = nowMs
       // #582: a refusal carries the app's state already; a success has to as well to tell them apart.
       log("call_audio", ["action": "engine_start", "why": why, "ok": true, "app_state": stateAtAttempt])
       if !queuedCues.isEmpty { queue.async { [weak self] in self?.drainCues() } }
@@ -685,7 +692,8 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
 
   /// Everything down and up again on the same session and the same engine settings.
   /// `playing` / `listening`: what to bring back, for a retry after a failed rebuild already lost the player.
-  private func rebuild(why: String, playing: Bool? = nil, listening: Bool? = nil) throws {
+  /// `micWait`: a microphone that reads no input yet is waited for (story 1827); off for a heal that already waited.
+  private func rebuild(why: String, playing: Bool? = nil, listening: Bool? = nil, micWait: Bool = true) throws {
     let wasListening = listening ?? (micListener != nil)
     let wasPlaying = playing ?? (playerFormat != nil)
     firstLoudRxAt = nil  // what was scheduled goes with the engine; the next window judges fresh audio (#199)
@@ -722,24 +730,85 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
       clockAdvancedAt = nowMs
     }
     log("call_audio", ["action": "rebuilt", "why": why].merging(queueMicGate()) { mine, _ in mine })
+    keepChosenInput()
     if wasListening {
+      // Story 1827: a microphone still switching over reads 0 Hz; wait for it rather than fail the reopen.
+      if micWait, let input = engine?.inputNode.outputFormat(forBus: 0),
+        input.sampleRate == 0 || input.channelCount == 0
+      {
+        let ticket = healGate.begin()
+        micWaitTicket = ticket
+        waitForMic(why: why, ticket: ticket, waitedMs: 0)
+        return
+      }
       try armTap()
       // #433, story 334: the session's first-frame window starts again from this reopen. Its own heal (`restart`)
       // re-arms that watch itself, and the stall re-arm never comes through here.
       if why != "restart" { main { [weak self] in self?.onMicReopened?(why) } }
+    }
+    audioBack()
+  }
+
+  /// Story 1827: polls a reopened microphone that reads no input yet, and arms it once it does; after two seconds
+  /// it gives up as a failed reopen would, to the heal's retries.
+  private func waitForMic(why: String, ticket: Int, waitedMs: Double) {
+    guard healGate.isCurrent(ticket), let engine, micListener != nil else { return }
+    let format = engine.inputNode.outputFormat(forBus: 0)
+    switch CallReopenRules.micReady(
+      inputRate: format.sampleRate, channels: Int(format.channelCount), waitedMs: waitedMs)
+    {
+    case .arm:
+      micWaitTicket = nil
+      log("call_audio", ["action": "mic_ready", "why": why, "waited_ms": waitedMs.rounded()])
+      do {
+        try armTap()
+        audioBack()
+        main { [weak self] in self?.onMicReopened?(why) }
+      } catch {
+        log("call_audio", ["action": "mic_arm", "ok": false, "message": describe(error)])
+        healingRebuild(why: "mic not ready", micWait: false)
+      }
+    case .wait(let ms):
+      if waitedMs == 0 {
+        log("call_audio", ["action": "mic_wait", "why": why, "route": Self.describeRoute()])
+      }
+      queue.asyncAfter(deadline: .now() + ms / 1000) { [weak self] in
+        self?.waitForMic(why: why, ticket: ticket, waitedMs: waitedMs + ms)
+      }
+    case .giveUp:
+      micWaitTicket = nil
+      log("call_audio", ["action": "mic_wait", "ok": false, "why": why, "waited_ms": waitedMs.rounded()])
+      healingRebuild(why: "mic not ready", micWait: false)
+    }
+  }
+
+  /// Story 1828: a reopen keeps the microphone chosen for the call, by Igor in the devices line or by Larry's
+  /// set_input; both leave it as the session's preferred input.
+  private func keepChosenInput() {
+    let chosen = session.preferredInput
+    guard
+      let id = CallReopenRules.inputToRestore(chosen: chosen?.uid, live: session.currentRoute.inputs.first?.uid),
+      let port = session.availableInputs?.first(where: { $0.uid == id })
+    else { return }
+    do {
+      try session.setPreferredInput(port)
+      log("call_audio", ["action": "input_kept", "ok": true, "input": port.portName])
+    } catch {
+      log("call_audio", ["action": "input_kept", "ok": false, "input": port.portName, "message": describe(error)])
     }
   }
 
   /// A heal's rebuild, tried again when it fails (#186: a failure used to leave the engine stopped, so the rest of
   /// the call was dead air in both directions). After the last try the call says its audio is gone.
   private func healingRebuild(
-    why: String, attempt: Int = 0, ticket: Int? = nil, playing: Bool? = nil, listening: Bool? = nil
+    why: String, attempt: Int = 0, ticket: Int? = nil, playing: Bool? = nil, listening: Bool? = nil,
+    micWait: Bool = true
   ) {
     let ticket = ticket ?? healGate.begin()
     let playing = playing ?? (playerFormat != nil)
     let listening = listening ?? (micListener != nil)
     do {
-      try rebuild(why: why, playing: playing, listening: listening)
+      try rebuild(why: why, playing: playing, listening: listening, micWait: micWait)
       rebuildRetryPending = false
       if attempt > 0 { log("call_heal", ["action": "rebuild", "why": why, "ok": true, "attempt": attempt + 1]) }
     } catch {
@@ -752,6 +821,9 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
         ])
       guard attempt < retries.count else {
         rebuildRetryPending = false
+        healGaveUp = true
+        inputAtGiveUp = session.currentRoute.inputs.first?.uid
+        restoreAtGiveUp = (playing, listening)
         return setHealth(CallWatchdog.audioGone)
       }
       rebuildRetryPending = true
@@ -761,7 +833,8 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
         guard self.healGate.isCurrent(ticket), !self.observers.isEmpty else {
           return self.log("call_heal", ["action": "retry_dropped", "why": why, "attempt": attempt + 2])
         }
-        self.healingRebuild(why: why, attempt: attempt + 1, ticket: ticket, playing: playing, listening: listening)
+        self.healingRebuild(
+          why: why, attempt: attempt + 1, ticket: ticket, playing: playing, listening: listening, micWait: micWait)
       }
     }
   }
@@ -802,9 +875,11 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
         clockAdvancedAt = now
         log("call_audio", ["action": "clock_running", "after_ms": (now - openedAt).rounded()])
       } else if now - openedAt >= CallWatchdog.clockStartMs, !clockReopened {
-        clockReopened = true
-        log("call_heal", ["action": "reopen_playback", "why": "output clock has not started after 2 s"])
-        healingRebuild(why: "clock")
+        if !reopenDeferred(why: "clock") {
+          clockReopened = true
+          log("call_heal", ["action": "reopen_playback", "why": "output clock has not started after 2 s"])
+          healingRebuild(why: "clock")
+        }
         openedAt = nowMs
       }
     }
@@ -857,6 +932,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     }
     if verdict == .stalled, now - lastReopenAt >= CallWatchdog.reopenMinGapMs {
       lastReopenAt = now
+      guard !reopenDeferred(why: "output stall") else { return }
       log("call_heal", ["action": "reopen_playback", "why": "output clock stalled", "at_s": t, "due_s": head - t])
       setHealth(CallWatchdog.audioNotPlaying)
       healingRebuild(why: "output stall")
@@ -893,7 +969,8 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
         window.fields.merging(["carrying": rxStream.carrying, "odd_total": rxStream.oddFrames]) { _, new in new })
       window = PlaybackWindow()
     }
-    let heals = silentMixer && nowMs - lastReopenAt >= CallWatchdog.reopenMinGapMs
+    let heals =
+      silentMixer && nowMs - lastReopenAt >= CallWatchdog.reopenMinGapMs && !reopenDeferred(why: "silent mixer")
     firstLoudRxAt = CallWatchdog.carriedLoudRx(firstLoudRxAt: firstLoudRxAt, mixPeak: mixPeak, healed: heals)
     rxPeak = 0
     mixPeak = 0
@@ -942,6 +1019,26 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     }
     loggedMicRoute = current
     log("call_audio", fields)
+    reopenOnDeviceEvent(reason: reason, picked: false)
+  }
+
+  func inputPicked() {
+    queue.async { [self] in reopenOnDeviceEvent(reason: "pick", picked: true) }
+  }
+
+  /// Story 1827: after a give-up a real device event, and only that, reopens the audio, once, as it was.
+  private func reopenOnDeviceEvent(reason: String, picked: Bool) {
+    let route = session.currentRoute
+    guard healGaveUp, !observers.isEmpty,
+      CallReopenRules.isDeviceEvent(
+        picked: picked, reason: reason, liveInput: route.inputs.first?.uid, inputAtGiveUp: inputAtGiveUp),
+      !reopenDeferred(why: "device event", deviceEvent: true)
+    else { return }
+    healGaveUp = false
+    log(
+      "call_audio",
+      ["action": "reopen", "why": "device_event", "reason": reason, "route": Self.describeRoute(route)])
+    healingRebuild(why: "device event", playing: restoreAtGiveUp.playing, listening: restoreAtGiveUp.listening)
   }
 
   private func observe() {
@@ -988,14 +1085,66 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
   }
 
   private var builtAt = 0.0
+  /// Story 1826: when the audio last started its own engine; a configuration change soon after is its own doing.
+  private var ownStartAt: Double?
+  /// Story 1826: a recheck scheduled for a configuration change inside the own-change window, for this engine only.
+  private var recheckPending = false
+  /// Story 1827: the heal ticket of the reopen waiting for its microphone; stale once another heal or a stop began.
+  private var micWaitTicket: Int?
+  private var micWaiting: Bool { micWaitTicket.map { healGate.isCurrent($0) } == true && micListener != nil }
+  /// Stories 1826-1827: the heal ran out of retries; the automatic triggers stay silent until a device event reopens
+  /// the audio or a rebuild on any path brings it back.
+  private var healGaveUp = false
+  /// The microphone live when the heal gave up; another one live later is a device event.
+  private var inputAtGiveUp: String?
+  /// What the audio was doing when the heal gave up, brought back by the device event's reopen.
+  private var restoreAtGiveUp = (playing: false, listening: false)
+
+  /// A rebuild that brought the audio back ends a give-up.
+  private func audioBack() {
+    healGaveUp = false
+    if health == CallWatchdog.audioGone { setHealth(nil) }
+  }
+
+  /// Stories 1826-1827: whether a reopen trigger leaves the audio to the heal already holding it; logged when it does.
+  private func reopenDeferred(why: String, deviceEvent: Bool = false) -> Bool {
+    guard
+      let deferral = CallReopenRules.reopenDeferred(
+        micWaiting: micWaiting, retryPending: rebuildRetryPending, healGaveUp: healGaveUp, deviceEvent: deviceEvent)
+    else { return false }
+    log("call_heal", ["action": "deferred", "why": why, "because": deferral.rawValue])
+    return true
+  }
 
   private func onReset(why: String) {
-    guard let engine else { return }
+    guard let engine, !reopenDeferred(why: why) else { return }
     // Our own build (voice processing, a new connection) posts the same notification; only a stopped engine that
     // we did not just make needs rebuilding.
-    if why == "engine configuration change", engine.isRunning || nowMs - builtAt < 1000 {
-      log("call_audio", ["action": "configuration_change", "running": engine.isRunning, "rebuilt": false])
-      return
+    if why == "engine configuration change" {
+      let decision = CallReopenRules.onConfigurationChange(
+        engineRunning: engine.isRunning, msSinceBuild: nowMs - builtAt, msSinceOwnStart: ownStartAt.map { nowMs - $0 })
+      switch decision {
+      case .ignore:
+        log("call_audio", ["action": "configuration_change", "running": true, "rebuilt": false])
+        return
+      case .recheck(let afterMs):
+        // Story 1826 (#1698): the audio's own start raised it. Look again once the window is over, once, in case a
+        // real change stopped the engine inside it.
+        log(
+          "call_audio",
+          ["action": "configuration_change", "running": false, "rebuilt": false, "recheck_ms": afterMs.rounded()])
+        guard !recheckPending else { return }
+        recheckPending = true
+        queue.asyncAfter(deadline: .now() + afterMs / 1000) { [weak self, weak engine] in
+          guard let self else { return }
+          self.recheckPending = false
+          guard let engine, engine === self.engine, !engine.isRunning else { return }
+          self.onReset(why: why)
+        }
+        return
+      case .rebuild:
+        break
+      }
     }
     log("call_audio", ["action": "rebuild", "why": why, "route": Self.describeRoute()])
     do { try rebuild(why: why) } catch {
@@ -1082,6 +1231,7 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     tail.reset()
     heardPlayerS = 0
     rebuildRetryPending = false
+    healGaveUp = false
     lock.withLock {
       playbackOpen = false
       scheduledS = 0

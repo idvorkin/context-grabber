@@ -402,6 +402,21 @@ can**:
   after it. (2026-10-30, on AirPods: the
   speaker had not started after two seconds, the reopen threw Tony's whole greeting away, and the call opened
   in silence.)
+- **A device change settles once** ([#1698](https://github.com/idvorkin/context-grabber/issues/1698)). When the
+  phone's devices change at the start of a call or during it (AirPods connecting, a USB mic plugged in or chosen),
+  the call's audio is reopened at most once for that change. Reopening the audio moves the route a little itself,
+  and that never counts as another change: the audio does not keep tearing itself down and bringing itself back up.
+  If the microphone isn't ready when the audio comes back (the phone still switching it over), the call waits up to
+  two seconds for it and opens it then, rather than failing and reopening again; the route settling while it waits
+  is left to that wait. If the microphone never comes, the call tries a few more times and then says its audio is
+  gone, and stops reopening on its own; a real device change after that (a headset or microphone connected or
+  removed, or a microphone picked in the devices line or by Larry) still reopens it once, so Igor is never locked
+  out of the call. A reopen never moves the call off
+  the microphone that was chosen for it, whether Igor chose it in the devices line or Larry switched it from his
+  side: it doesn't put the call back on the device it just moved away from. (2026-12-08, 05:28: with AirPods and
+  the USB mic both connected, the call reopened its audio four times in six seconds, each failing for want of a
+  microphone; after Igor chose the USB mic, a reopen put the call back on AirPods for two seconds before it
+  returned. The call ended after 33 s with nothing of his heard.)
 - **Audio that is not arriving at all** — Tony's words keep arriving as
   text, but no audio has come down the socket for five seconds — is not
   the phone's to heal. The screen says *Tony's audio is not arriving from
