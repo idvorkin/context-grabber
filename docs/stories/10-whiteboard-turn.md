@@ -1001,7 +1001,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 ### User Story 1189:
 
 - **Summary:** Send to Larry is Larry's turn
-- **Status:** implemented in [90663552](https://github.com/idvorkin/context-grabber/commit/90663552) (split from story 1176); verified by the whiteboard UI suite on the iPad simulator (rung 2: every test that handed Larry the board now taps Send and gets his marks with no further tap). On the iPad simulator's session log a first Send logged `send` (new_thread), `send_went` with clock true 39 ms later, and `larry_turn_over` why reply. A Send through the outbox carries no post timing for the Cockpit's debug page (story 1112): bead context-grabber-tadl.
+- **Status:** implemented in [90663552](https://github.com/idvorkin/context-grabber/commit/90663552) (split from story 1176); verified by the whiteboard UI suite on the iPad simulator (rung 2: every test that handed Larry the board now taps Send and gets his marks with no further tap). On the iPad simulator's session log a first Send logged `send` (new_thread), `send_went` with clock true 39 ms later, and `larry_turn_over` why reply. A Send through the outbox carries its post timing for the Cockpit's debug page since [07ddf2d3](https://github.com/idvorkin/context-grabber/commit/07ddf2d3) (story 1112, bead context-grabber-tadl).
 - **Issues:** bead context-grabber-rtl (Igor, design board, 2026-11-22: "one Send button that waits when offline")
 - **Spec:** [Claude and Larry draw back](../superpowers/specs/2026-11-01-whiteboard-shapes-design.md), *One Send*
 
