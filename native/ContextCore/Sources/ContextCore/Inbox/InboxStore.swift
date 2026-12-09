@@ -37,6 +37,9 @@ public struct InboxItem: Codable, Equatable, Sendable, Identifiable {
   public var whiteboard: WhiteboardPicture?
   /// The board's strokes beside the item, `WhiteboardStrokes.wire` JSON, sent before the picture (story 424).
   public var strokesFile: String?
+  /// A board's *Send to Larry*: the iPad's half of its send so far (build, draw, encode, size), finished when the outbox
+  /// sends it (story 1112, bead context-grabber-tadl).
+  public var post: BoardPostTiming?
   /// What the share card's list of chats held when this was shared (#587), for the log: a count, or why not.
   public var offered: String?
   /// The types the other app offered on a share (#673), for the log: never content.
@@ -112,6 +115,7 @@ public struct InboxItem: Codable, Equatable, Sendable, Identifiable {
     case attachedFile = "attached_file"
     case shareTypes = "share_types"
     case uploadTry = "upload_try"
+    case post = "post_timing"
   }
 
   /// The fields an item file held before #809, read when it has no `delivery`.
@@ -138,6 +142,7 @@ public struct InboxItem: Codable, Equatable, Sendable, Identifiable {
     offered = try c.decodeIfPresent(String.self, forKey: .offered)
     shareTypes = try c.decodeIfPresent(String.self, forKey: .shareTypes)
     uploadTry = try c.decodeIfPresent(Int.self, forKey: .uploadTry)
+    post = try c.decodeIfPresent(BoardPostTiming.self, forKey: .post)
     if let delivery = try c.decodeIfPresent(Delivery.self, forKey: .delivery) {
       self.delivery = delivery
     } else {

@@ -419,8 +419,8 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 ### User Story 1112:
 
 - **Summary:** Each picture the board sends Larry names its build and its own timings, so the Cockpit's board debug page can show them
-- **Status:** implemented in [dbecb551](https://github.com/idvorkin/context-grabber/commit/dbecb551); verified by host tests (`BoardDebugTimingTests`: the mic clock's gaps with the mic closed and still open, dropped and hook words untimed, the cap, a queued picture without a build still reads; `BoardDebugTimingInboxTests`: the message's build, `post` and `mic` events, the events batch's build), the Mac build (rung 1.5), and the same JSON run through the Cockpit's own `chat_store.clean_marks`, `whiteboard_events` and `board_debug.payload` on a scratch data dir (accepted; the turn row keeps `post` and `mic`; the page does not show them yet, the Cockpit's part). Not yet seen on the iPad (rung 3 owed: real mic timings). Numbered 1155 when it landed; renumbered to 1112 because story 1155 (bead `context-grabber-n8ab`) took that ID first, so commit dbecb551 names it 1155
-- **Issues:** bead context-grabber-7zmj (Igor, 2026-11-22: "prioritize any missing logging for the debug page on the whiteboard")
+- **Status:** implemented in [dbecb551](https://github.com/idvorkin/context-grabber/commit/dbecb551); verified by host tests (`BoardDebugTimingTests`: the mic clock's gaps with the mic closed and still open, dropped and hook words untimed, the cap, a queued picture without a build still reads; `BoardDebugTimingInboxTests`: the message's build, `post` and `mic` events, the events batch's build), the Mac build (rung 1.5), and the same JSON run through the Cockpit's own `chat_store.clean_marks`, `whiteboard_events` and `board_debug.payload` on a scratch data dir (accepted; the turn row keeps `post` and `mic`; the page does not show them yet, the Cockpit's part). Not yet seen on the iPad (rung 3 owed: real mic timings). Numbered 1155 when it landed; renumbered to 1112 because story 1155 (bead `context-grabber-n8ab`) took that ID first, so commit dbecb551 names it 1155; a *Send to Larry* through the outbox carrying its own `post` event in [07ddf2d3](https://github.com/idvorkin/context-grabber/commit/07ddf2d3) (bead context-grabber-tadl), verified by host tests (`InboxPostTimingTests`: the outbox's message ends its events with the send's post, timed when it went, with the draw, encode, strokes and upload times and the build; a try again carries its own once; the queued item keeps the begun half) and the Mac build; not yet seen on the Cockpit's debug page from the iPad
+- **Issues:** bead context-grabber-7zmj (Igor, 2026-11-22: "prioritize any missing logging for the debug page on the whiteboard"); bead context-grabber-tadl (a *Send to Larry* through the outbox carried no `post` event)
 - **Spec:** [Board ops](../superpowers/specs/2026-11-16-whiteboard-board-ops-design.md), *What the board says about its own sending, for the debug page*
 
 #### Use Case:
@@ -431,8 +431,8 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 #### Acceptance Criteria:
 - **Scenario:** A picture handed to Larry
 - **Given:** a board whose responder is Larry
-- **When:** a picture goes to him, first or by *Retry*
-- **Then:** its message names the app's commit and branch, and its events end with one `post` event saying when it left, its draw, encode, strokes and upload times, its size and the build; a *Retry* carries its own, once
+- **When:** a picture goes to him, first or by *Retry*, by the board's own hand-off or by *Send to Larry* through the outbox, even one that waited there
+- **Then:** its message names the app's commit and branch, and its events end with one `post` event saying when it left, its draw, encode, strokes and upload times, its size and the build; a *Retry*, or the outbox trying again, carries its own, once
 
 ---
 

@@ -155,15 +155,16 @@ public struct InboxSender: Sendable {
       var fields: [String: Any] = ["item": item.id, "kind": item.kind.rawValue, "new_thread": item.thread == nil]
       if let thread = item.thread { fields["thread"] = thread }
       if item.kind == .link { fields["link_in_message"] = ChatSend.carriesLink(item) }
-      guard let outcome = await send(item, fields: &fields) else { continue }
+      guard let outcome = await send(item, now: now, fields: &fields) else { continue }
       record(item, outcome, now: now, fields: &fields, report: &report, log: log)
       if case .retry = outcome, fields["status"] as? Int != 408 { break }
     }
     return report
   }
 
-  private func send(_ item: InboxItem, fields: inout [String: Any]) async -> ChatSend.Outcome? {
+  private func send(_ item: InboxItem, now: () -> Date, fields: inout [String: Any]) async -> ChatSend.Outcome? {
     var attachment: String?
+    var took = InboxPostTook()
     if item.kind == .file {
       // Story 1772: never read whole; its size from the disk, its bytes streamed from there.
       guard let url = store.fileURL(of: item), let size = store.imageBytes(of: item), let name = item.fileName else {
@@ -190,11 +191,13 @@ public struct InboxSender: Sendable {
         return .refused(status: 0, reason: InboxItem.imageUnreadable)
       }
       fields["bytes"] = ready.count
+      let uploading = ContinuousClock.now
       guard
         let answer = await upload(
           { try ChatSend.uploadRequest(image: ready, cockpit: cockpit).keyed(item.uploadKey) },
           body: .bytes(ready), itemID: item.id, fields: &fields)
       else { return nil }
+      took.upload = uploading.duration(to: .now)
       switch answer {
       case .ref(let ref): attachment = ref
       case .refused(let status, let reason): return .refused(status: status, reason: reason)
@@ -203,13 +206,17 @@ public struct InboxSender: Sendable {
       // Story 424: a board's strokes go before its picture, under the picture's id. Whatever the Cockpit says to
       // them, the picture still goes: it is the fallback, and the log line says what became of the strokes.
       if let whiteboard = item.whiteboard, let raw = store.strokes(of: item) {
+        let strokesStarted = ContinuousClock.now
         fields.merge(WhiteboardStrokes.logFields(await sendStrokes(raw, picture: whiteboard))) { $1 }
+        took.strokes = strokesStarted.duration(to: .now)
       }
     }
     // Deleted while its picture or file went up: the message never goes.
     guard store.item(item.id) != nil else { return nil }
     do {
-      let request = try ChatSend.messageRequest(item, attachment: attachment, cockpit: cockpit)
+      // Story 1112 (bead context-grabber-tadl): a board's picture says its own send among its events, this try's.
+      let request = try ChatSend.messageRequest(
+        item.sending(took, at: Int64(now().timeIntervalSince1970 * 1000)), attachment: attachment, cockpit: cockpit)
       let (data, response) = try await transport(request)
       let status = (response as? HTTPURLResponse)?.statusCode
       fields["status"] = status
