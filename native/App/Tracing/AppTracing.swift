@@ -10,7 +10,7 @@ enum AppTracing {
   /// The Cockpit the app talks to, whose host the default collector is on.
   static var cockpit: String { ChatCockpit.address(override: LaunchHooks.current.chatURL) }
   static var address: String { address(saved: UserDefaults.standard.string(forKey: savedKey)) }
-  static func address(saved: String?) -> String { TraceSetting.address(saved: saved, cockpit: cockpit) }
+  static func address(saved: String?) -> String { TraceCollector.address(saved: saved, cockpit: cockpit) }
   @MainActor private static var launch: TraceSpan?
 
   /// First thing at launch. A test launch sends nothing unless it names an address.

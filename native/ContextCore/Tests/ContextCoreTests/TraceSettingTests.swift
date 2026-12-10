@@ -6,32 +6,8 @@ import XCTest
   import FoundationNetworking
 #endif
 
-/// Stories 1920, 1921.
+/// Stories 1920, 1921. The default address and a saved one winning are BugKitTracing's `TraceCollectorTests`.
 final class TraceSettingTests: XCTestCase {
-  func testTheDefaultIsTheCockpitsHostOnPort8318() {
-    let cockpit = "https://cockpit.example.ts.net"
-    let expected = "https://cockpit.example.ts.net:8318/v1/traces"
-    XCTAssertEqual(TraceSetting.defaultAddress(cockpit: cockpit), expected)
-    XCTAssertEqual(TraceSetting.defaultAddress(cockpit: "https://cockpit.example.ts.net:8443/board/?x=1"), expected)
-    XCTAssertEqual(TraceSetting.defaultAddress(cockpit: " https://Cockpit.Example.ts.net/ "), expected)
-    XCTAssertEqual(TraceSetting.state(TraceSetting.defaultAddress(cockpit: cockpit)), .on)
-  }
-
-  func testNoCockpitMeansNoDefault() {
-    for none in ["", "  ", ChatCockpit.nowhere, "cockpit.example", "http://cockpit.example", "https://"] {
-      XCTAssertEqual(TraceSetting.defaultAddress(cockpit: none), "", none)
-    }
-  }
-
-  func testASavedAddressWinsAndAClearedOneStaysCleared() {
-    let cockpit = "https://cockpit.example.ts.net"
-    XCTAssertEqual(TraceSetting.address(saved: nil, cockpit: cockpit), "https://cockpit.example.ts.net:8318/v1/traces")
-    XCTAssertEqual(TraceSetting.address(saved: "", cockpit: cockpit), "", "cleared stays off")
-    XCTAssertEqual(TraceSetting.address(saved: " https://mine.example/ ", cockpit: cockpit), "https://mine.example/")
-    XCTAssertEqual(TraceSetting.address(saved: nil, cockpit: ""), "")
-    XCTAssertEqual(TraceSetting.address(saved: nil, cockpit: ChatCockpit.nowhere), "")
-  }
-
   func testOnlyAnAddressThatCanBeUsedIsOn() {
     for off in ["", "  "] { XCTAssertEqual(TraceSetting.state(off), .off) }
     for on in ["https://collector.example:1234/v1/traces", "http://127.0.0.1:4318/v1/traces"] {
