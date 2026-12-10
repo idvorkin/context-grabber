@@ -642,6 +642,13 @@ writing landed elsewhere on the web than on the iPad (found by the Cockpit's com
 - The board's rules build for WebAssembly, and the app, its tests and its Linux build are as before (the board's HTTP
   requests moved out of the board's module, the same calls from the same places).
 - One command builds the module stripped and prints its size and checksum.
+- The board's rules build for WebAssembly on the slim Foundation alone. A board-rules source that imports full
+  Foundation where the WebAssembly build would see it fails the Mac's everyday host checks, naming each such file and
+  the module, before the change reaches the Linux machine that builds the module (main broke this way on 2026-12-09).
+  The check judges Foundation imports in the WebAssembly release build, including `#if` branches that depend on
+  the target's build settings or available modules. Imports confined to other builds pass.
+- The WebAssembly test never reads as a pass when it could not run. On a machine with no WebAssembly toolchain it
+  says why it skipped and fails. A run that explicitly allows a skip still reports it and exits successfully.
 - Every recorded session replays through the module as the app's replay test expects: contract 1, no mismatch but
   ops-move's known one, each turn's hint the end of the recorded hint, the same turns.
 - A board loaded whole, and the same board loaded in two halves (the second added as new ink), give the same clear

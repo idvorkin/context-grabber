@@ -58,6 +58,8 @@ line of its own here and in the recipe; `scripts/native/test-testing-lists.sh` f
 - `scripts/native/test-stamp-build-number.sh`: every build's "Stamp the build number" phase writes the commit count and the commit over the project's placeholders, leaves passed-in values alone, and never fails a build (shallow clone, missing plist), including under `/bin/bash` 3.2 (story 1903, #1585)
 - `scripts/native/test-span.py`: the pipeline's span emitter against a local collector: the trace id from the bead, the parent from `SPAN_PARENT` or the bead's top span, a nested wrap under its parent, the command's output and exit code through with the collector up, down or slow (about 2 s at most), a stopped command, the bead's top span and a span after the fact, and nothing sent without a bead or a collector (stories 1927-1929)
 - `scripts/native/test-linux-imports.sh`: Apple-only imports checked against Linux branches, including `#if canImport` and `#if os` (#943, bead context-grabber-cmk); every ContextCore source and test that names a URL-loading type imports FoundationNetworking on Linux (tests since 2026-12-04)
+- `scripts/native/test-wasm-imports.sh`: Swift's import prescan rejects Foundation imports active in the board's essentials-only WASI release targets, including the pre-#1728 BoardPlaybackTicker import (story 1930, bead context-grabber-nidy)
+- `scripts/native/test-board-wasm-skip.sh`: `just wasm-test` with no wasm SDK, or a Swift toolchain that fails to start, reports SKIP and exits 3. The skip exits 0 with `WASM_TEST_SKIP_OK=1` (story 1931)
 - `scripts/native/test-ios-cross-build.sh`: ContextCore and its tests compiled for the iOS simulator, not run, in a host slot with its own kept build folder (`native/Build/ios-sim-tests`; about 15 s the first time, 2 s after). An API iOS lacks, used where iOS sees it, fails here instead of first in the Linux rung's iOS cross-builds (2026-12-04: `Process` in `InboxUploadLiveTests`)
 - `scripts/native/test-linux-app-products.py`: the Linux rung's app compile (the package `scripts/native/linux-app-package.sh` writes, read by `swift package dump-package`) links every package product `native/project.yml` gives the app, the widgets and the share extension (read by `xcodegen dump`), so a new one (BugKitTracing, WatchRelayKit) fails on the Mac, not first on Linux. Mac only
 - `scripts/native/test-lease-slot.sh`: that `lease-slot.sh` prints a slot's path or nothing, refusing a full pool past the wait, an empty answer and the main checkout, retrying until a slot frees up and failing at once when the lease fails twice with a slot available or there is no treehouse; and that `build-lane.sh run` and `host-lane.sh run` (with a stand-in lockf) refuse branch work in the main checkout without running it but run from main and from a slot (story 1901, bead context-grabber-8w8c), against a throwaway repository with a linked worktree and a stand-in treehouse
@@ -84,7 +86,7 @@ it before every push. In order, it:
    `#if targetEnvironment(macCatalyst)` isn't compiled (the Mac rung does). The watchOS app build runs on the Mac;
 4. runs the host rung's portable script checks (each described in the host list above): the ladder's map
    (`test-ladder-map.sh`), the breath clips and the UI timing digest, the ladder report (`test-ladder-report.sh`), the
-   smoke on a locked Mac (`test-smoke-lock.sh`), the Linux import check (`test-linux-imports.sh`), the build lanes
+   smoke on a locked Mac (`test-smoke-lock.sh`), the Linux import check (`test-linux-imports.sh`), the wasm import check (`test-wasm-imports.sh`), wasm-test's skip (`test-board-wasm-skip.sh`), the build lanes
    (`test-build-lane.sh`), the slot lease (`test-lease-slot.sh`), the story IDs (`test-story-ids.sh`), the stories' commit links (`test-story-commits.sh`), the tests
    their Status lines cite (`test-story-tests.sh`), the vendored board sessions (`test-board-sessions.py`), and this guide's one-a-line lists (`test-testing-lists.sh`). The asset
    catalog check needs `actool` and the signing guard needs BugKit's script, so they stay the Mac's.
@@ -885,12 +887,18 @@ prints its size and sha256; `just wasm-test` builds it and replays the recorded 
 with the checks `BoardSessionReplayTests` makes natively, plus a board loaded whole against the same board loaded in two
 halves, a hand-worked outline's rows and folds (story 1508), a hand-worked paste and drop (story 1513), a hand-worked board's Pencil and finger holds (story 1620), and a
 hand-worked connector's route round a box (story 1621), a hand-worked batch of Larry's ops (story 1622), a hand-worked board's lines that look like headers (story 1267), a hand-worked board's units and rows, their edges exact (story 1263), a hand-worked fold opened over ink written under it (story 1264), a hand-worked fold erased whole (story 1265), a hand-worked Keep all and Tidy overlaps (story 1163), a hand-worked run of the board's applier (story 1164), a hand-worked zigzag and snapped stroke (story 1165), and every shared board-store golden (`Fixtures/board-store/`, cockpit-8kh) giving the answer `StoreClashGoldenTests` gives on the host. Both need a Swift toolchain with its wasm SDK (`scripts/native/build-wasm.sh` lists the settings; a box
-whose `wasm-ld` needs extra libraries passes `LINUX_LIB_DIR` as for `just test-linux`), and `wasm-test` says it
-skipped without one. Both run on Larry's Linux VM, not the Mac (AGENTS.md, "Which machine builds what"): push the
+whose `wasm-ld` needs extra libraries passes `LINUX_LIB_DIR` as for `just test-linux`). Without one, `just wasm-test`
+prints `SKIP board wasm` with the reason and exits 3. Set `WASM_TEST_SKIP_OK=1` on a machine where a reported skip
+should exit 0 (story 1931). Both run on Larry's Linux VM (AGENTS.md, "Which machine builds what"): push the
 branch and ask Larry on the lead thread, and he posts the result. Include the bead id when asking Larry for a Linux or
 wasm check: his spans for it then land in the bead's trace (stories 1927-1929, below). Neither is on a rung: a release build of the board for WASI takes minutes. Run them when a
 change touches BoardCore's imports, the module's exports or the board's replay. BoardCore must keep building for
 WASI: no `URLRequest` (FoundationNetworking) and no atomic file writes in it; the HTTP requests live in ContextCore.
+Every target the wasm builds on FoundationEssentials alone (those that define `FOUNDATION_ESSENTIALS_ONLY`:
+ChatWireKit, BoardCore, BoardWasm) keeps full Foundation out of its WASI release sources. A plain import compiles on
+the Mac and Linux and broke the wasm build on main on 2026-12-09. `just test` checks this on the Mac with swiftc's
+wasm32-wasi import prescan, using the release build's target defines and dependencies to evaluate `#if` branches
+(`scripts/native/check-wasm-imports.py`, story 1930).
 
 ## Larry's board changes on a copy of a board: `just board-ops`
 

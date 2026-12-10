@@ -2833,3 +2833,48 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Then:** it fails as before, printing each test bundle's totals, then the failing test's name and its assertion line last, and where the whole output was kept (`native/Build/logs/host-tests.log`)
 
 - A passing run prints only the bundles' totals. A compile error, a crashing test or a link failure shows its error line, colour or not, with where the whole output was kept; a run with no test totals at all also shows its last lines.
+
+---
+
+### User Story 1930:
+
+- **Summary:** The Mac's host checks catch a board file that would break the WebAssembly build with a full Foundation import
+- **Status:** implemented in [f7312d23](https://github.com/idvorkin/context-grabber/commit/f7312d23c); verified on the host rung (`just test`, `scripts/native/test-wasm-imports.sh`: a fixture package's plain and `#if canImport` Foundation imports fail, the guarded one passes) and on the real package with BoardPlaybackTicker.swift put back as it was before #1728: the check failed naming that file and Foundation, and passed again once restored
+- **Issues:** bead `context-grabber-nidy` (2026-12-09: BoardPlaybackTicker.swift imported Foundation unguarded, main 4d92b0cec built on the Mac and broke only Larry's wasm build; fixed in #1728)
+- **Spec:** [The board's rules on the web](../superpowers/specs/2026-11-22-board-rules-on-the-web-design.md)
+
+#### Use Case:
+- **As** an agent changing the board's rules on the Mac, which cannot build WebAssembly
+- **I want to** have `just test` fail when a file the WebAssembly build compiles imports full Foundation
+- **so that** main never goes red on Larry's Linux machine for a mistake the Mac could have seen
+
+#### Acceptance Criteria:
+- **Scenario:** A board file imports Foundation unguarded
+- **Given:** a source in one of the targets the WebAssembly build compiles on the slim Foundation alone (ChatWireKit, BoardCore, BoardWasm), with a plain `import Foundation`, as BoardPlaybackTicker.swift had before #1728
+- **When:** `just test` runs on the Mac
+- **Then:** the check fails, naming the file and the module it imports
+
+- The check reads the package to find the targets built with the slim-Foundation setting in the WebAssembly release build.
+- `#if FOUNDATION_ESSENTIALS_ONLY` / `import FoundationEssentials` / `#else` / `import Foundation` / `#endif` passes. `#if canImport(Foundation)` still exposes the import to WebAssembly. Only `#if` branches active for that target in the release build count.
+
+---
+
+### User Story 1931:
+
+- **Summary:** `just wasm-test` fails loudly when it could not run, unless a skip is asked for
+- **Status:** implemented in [f7312d23](https://github.com/idvorkin/context-grabber/commit/f7312d23c); host check `scripts/native/test-board-wasm-skip.sh` exercises `just wasm-test` with a fake Swift toolchain that lists no wasm SDK or fails to start. It checks for a visible skip and exit 3 by default, and exit 0 with `WASM_TEST_SKIP_OK=1`.
+- **Issues:** bead `context-grabber-nidy` (Larry, 2026-12-09: with no wasm SDK found, `just wasm-test` said skip and exited 0, so an earlier "pass" was a skip)
+- **Spec:** [The board's rules on the web](../superpowers/specs/2026-11-22-board-rules-on-the-web-design.md)
+
+#### Use Case:
+- **As** Larry or a nightly run reporting the WebAssembly test's result
+- **I want to** have a run that found no WebAssembly toolchain fail, saying it skipped
+- **so that** a skip is never reported as a pass
+
+#### Acceptance Criteria:
+- **Scenario:** No WebAssembly toolchain
+- **Given:** a machine where the wasm Swift SDK isn't found
+- **When:** `just wasm-test` runs
+- **Then:** it prints SKIP and the reason, and exits nonzero
+
+- With `WASM_TEST_SKIP_OK=1`, the command still prints SKIP and exits 0.
