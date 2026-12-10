@@ -1,60 +1,18 @@
 {
  "reservations": [
   {
-   "id": 1808,
-   "journey": "05-call.md",
-   "branch": "native/call-devices-1699",
-   "at": 1796743780.640191,
-   "until": "2026-12-09T15:29:40Z"
-  },
-  {
-   "id": 1822,
-   "journey": "05-call.md",
-   "branch": "native/call-devices-1699",
-   "at": 1796743780.640191,
-   "until": "2026-12-09T15:29:40Z"
-  },
-  {
-   "id": 1826,
-   "journey": "05-call.md",
-   "branch": "native/call-flap-1698",
-   "at": 1796747796.2649002,
-   "until": "2026-12-09T16:36:36Z"
-  },
-  {
-   "id": 1827,
-   "journey": "05-call.md",
-   "branch": "native/call-flap-1698",
-   "at": 1796747796.2649002,
-   "until": "2026-12-09T16:36:36Z"
-  },
-  {
-   "id": 1828,
-   "journey": "05-call.md",
-   "branch": "native/call-flap-1698",
-   "at": 1796747796.2649002,
-   "until": "2026-12-09T16:36:36Z"
-  },
-  {
-   "id": 738,
-   "journey": "07-widgets-and-links.md",
-   "branch": "native/link-sheet-qork",
-   "at": 1796748554.0056598,
-   "until": "2026-12-09T16:49:14Z"
-  },
-  {
-   "id": 739,
-   "journey": "07-widgets-and-links.md",
-   "branch": "native/link-sheet-qork",
-   "at": 1796750778.411984,
-   "until": "2026-12-09T17:26:18Z"
-  },
-  {
-   "id": 1914,
+   "id": 1930,
    "journey": "11-building-and-testing.md",
-   "branch": "native/story-split-u74d",
-   "at": 1796755767.432781,
-   "until": "2026-12-09T18:49:27Z"
+   "branch": "native/wasm-import-guard-nidy",
+   "at": 1796913228.911767,
+   "until": "2026-12-11T14:33:48Z"
+  },
+  {
+   "id": 1931,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/wasm-import-guard-nidy",
+   "at": 1796913228.911767,
+   "until": "2026-12-11T14:33:48Z"
   }
  ]
 }
