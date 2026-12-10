@@ -8,13 +8,6 @@
    "until": "2026-12-11T14:35:34Z"
   },
   {
-   "id": 2055,
-   "journey": "02-larry.md",
-   "branch": "native/ask-search-chat-list-8o9y",
-   "at": 1796913851.671882,
-   "until": "2026-12-11T14:44:11Z"
-  },
-  {
    "id": 1932,
    "journey": "11-building-and-testing.md",
    "branch": "native/sim-needs-w29m",
@@ -29,39 +22,18 @@
    "until": "2026-12-11T14:52:41Z"
   },
   {
-   "id": 2056,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796918935.190593,
-   "until": "2026-12-11T16:08:55Z"
+   "id": 1829,
+   "journey": "05-call.md",
+   "branch": "native/call-heal-unmute-1698",
+   "at": 1796945058.816481,
+   "until": "2026-12-11T23:24:18Z"
   },
   {
-   "id": 2057,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796918935.190593,
-   "until": "2026-12-11T16:08:55Z"
-  },
-  {
-   "id": 2058,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796918935.190593,
-   "until": "2026-12-11T16:08:55Z"
-  },
-  {
-   "id": 2059,
-   "journey": "02-larry.md",
-   "branch": "?",
-   "at": 1796918935.190593,
-   "until": "2026-12-11T16:08:55Z"
-  },
-  {
-   "id": 3000,
-   "journey": "03-places.md",
-   "branch": "native/location-distance-filter-r1s9",
-   "at": 1796921128.665659,
-   "until": "2026-12-11T16:45:28Z"
+   "id": 1830,
+   "journey": "05-call.md",
+   "branch": "native/call-heal-unmute-1698",
+   "at": 1796945058.816481,
+   "until": "2026-12-11T23:24:18Z"
   }
  ]
 }
