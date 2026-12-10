@@ -2479,7 +2479,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1920:
 
 - **Summary:** Tracing goes to my Cockpit's collector unless I change it
-- **Status:** implemented in [022ef45a0](https://github.com/idvorkin/context-grabber/commit/022ef45a0) and [d7499ca5f](https://github.com/idvorkin/context-grabber/commit/d7499ca5f) with BugKit 0.4.1's tracing; a simulator or Mac build sending only to a test's collector in [6b5566126](https://github.com/idvorkin/context-grabber/commit/6b5566126); the default became the Cockpit's host on port 8318 in [2ad0b37cf](https://github.com/idvorkin/context-grabber/commit/2ad0b37cf) (bead context-grabber-9q7x; until 2026-12-04 Igor's own builds carried an address from a private file, now removed). Host: `TraceSettingTests` (the default is the Cockpit's host on port 8318, only https or this device counts, a test build ignores the saved and default address). The iPad simulator's launches name their collector through a test hook, so the default at the next launch is still to check on the phone.
+- **Status:** implemented in [022ef45a0](https://github.com/idvorkin/context-grabber/commit/022ef45a0) and [d7499ca5f](https://github.com/idvorkin/context-grabber/commit/d7499ca5f) with BugKit 0.4.1's tracing; a simulator or Mac build sending only to a test's collector in [6b5566126](https://github.com/idvorkin/context-grabber/commit/6b5566126); the default became the Cockpit's host on port 8318 in [2ad0b37cf](https://github.com/idvorkin/context-grabber/commit/2ad0b37cf) (bead context-grabber-9q7x; until 2026-12-04 Igor's own builds carried an address from a private file, now removed). Host: `TraceSettingTests` (only https or this device counts, a test build ignores the saved and default address); the default address moved into BugKit 0.4.3's TraceCollector (bead context-grabber-jh9z, no behaviour change), whose `bug-kit:TraceCollectorTests` hold the port-8318 cases. The iPad simulator's launches name their collector through a test hook, so the default at the next launch is still to check on the phone.
 - **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
 
 #### Use Case:
@@ -2503,7 +2503,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1910:
 
 - **Summary:** An address I set or clear wins over the Cockpit default
-- **Status:** implemented in [2ad0b37cf](https://github.com/idvorkin/context-grabber/commit/2ad0b37cf) (bead context-grabber-9q7x). Host: `TraceSettingTests` (a saved address wins over the default, a cleared address stays cleared). The saved setting at the next launch is still to check on the phone.
+- **Status:** implemented in [2ad0b37cf](https://github.com/idvorkin/context-grabber/commit/2ad0b37cf) (bead context-grabber-9q7x). Host: `bug-kit:TraceCollectorTests` since BugKit 0.4.3 (a saved address wins over the default, a cleared address stays cleared; bead context-grabber-jh9z, no behaviour change). The saved setting at the next launch is still to check on the phone.
 - **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
 
 #### Use Case:
@@ -2522,7 +2522,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1911:
 
 - **Summary:** No Cockpit address means no tracing
-- **Status:** implemented in [2ad0b37cf](https://github.com/idvorkin/context-grabber/commit/2ad0b37cf) (bead context-grabber-9q7x). Host: `TraceSettingTests` (an empty, invalid or non-https Cockpit gives no default address).
+- **Status:** implemented in [2ad0b37cf](https://github.com/idvorkin/context-grabber/commit/2ad0b37cf) (bead context-grabber-9q7x). Host: `bug-kit:TraceCollectorTests` since BugKit 0.4.3 (an empty, invalid or non-https Cockpit gives no default address; bead context-grabber-jh9z, no behaviour change).
 - **Spec:** [Tracing](../superpowers/specs/2026-12-03-tracing-design.md)
 
 #### Use Case:

@@ -6,32 +6,10 @@ import Foundation
   import FoundationNetworking
 #endif
 
-/// The trace collector's address: what Igor set, else the Cockpit's own host on port 8318 (bead context-grabber-9q7x).
-/// An address he cleared stays cleared, so nothing saved (nil) and an empty one differ.
+/// The trace setting's rules that are the app's own. The address itself (what Igor saved, else the Cockpit's host on
+/// port 8318) is BugKitTracing's `TraceCollector` (bead context-grabber-jh9z).
 public enum TraceSetting {
   public enum State: Equatable, Sendable { case off, on, wrong }
-
-  /// Where the Cockpit's machine serves the collector's OTLP/HTTP intake.
-  public static let collectorPort = 8318
-
-  public static func address(saved: String?, cockpit: String) -> String {
-    (saved ?? defaultAddress(cockpit: cockpit)).trimmingCharacters(in: .whitespacesAndNewlines)
-  }
-
-  /// The Cockpit's host with its port swapped: empty when there is no https Cockpit to derive it from, or only the
-  /// `.invalid` one a simulator gets.
-  public static func defaultAddress(cockpit: String) -> String {
-    guard let url = URL(string: cockpit.trimmingCharacters(in: .whitespacesAndNewlines)),
-      url.scheme?.lowercased() == "https", let host = url.host?.lowercased(), !host.isEmpty,
-      !host.hasSuffix(".invalid")
-    else { return "" }
-    var parts = URLComponents()
-    parts.scheme = "https"
-    parts.host = host
-    parts.port = collectorPort
-    parts.path = "/v1/traces"
-    return parts.string ?? ""
-  }
 
   /// The collector a launch sends to. A simulator or Mac build is a test's: only an address its launch names counts.
   public static func collector(hook: String?, testBuild: Bool, setting: String) -> String {
