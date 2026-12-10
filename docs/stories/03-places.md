@@ -394,7 +394,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 3000:
 
 - **Summary:** A still phone keeps one point per two minutes, and my stays don't change
-- **Status:** not implemented
+- **Status:** implemented in [399d6034](https://github.com/idvorkin/context-grabber/commit/399d6034); host-verified by `just test` (`LocationStillThinTests`; `PlacesStillThinReplayTests`: the real fixture trail thinned keeps all 34 stays in the same order and the same transit, about one point in seven) and the Mac build (rung 1.5); the 15 s cadence and the thin are read on the phone from `location_thin` after the next install
 - **Issues:** bead context-grabber-r1s9 (Larry, 2026-12-08: a fix stored every 15 s all night in a hotel room, 13,744 points in a day; Igor, 2026-12-10, chose to keep the stays as they are)
 - **Spec:** [Native Places](../superpowers/specs/2026-10-04-native-places-design.md#rationale-how-the-trail-is-recorded)
 
