@@ -5262,9 +5262,9 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2051:
 
 - **Summary:** Reading a thread doesn't lose a waiting new chat
-- **Status:** built in [8cad76bf2](https://github.com/idvorkin/context-grabber/commit/8cad76bf2). The rule is [host-tested](../TESTING.md#apple-watch-verification) since [c2dac811f](https://github.com/idvorkin/context-grabber/commit/c2dac811f) (bead context-grabber-3hcl). The watch build compiles. The paired check is tracked in bead context-grabber-16dt.
+- **Status:** built in [8cad76bf2](https://github.com/idvorkin/context-grabber/commit/8cad76bf2). The rule is [host-tested](../TESTING.md#apple-watch-verification) since [c2dac811f](https://github.com/idvorkin/context-grabber/commit/c2dac811f) (bead context-grabber-3hcl). The watch build compiles. The paired check is tracked in bead context-grabber-16dt. Since [eac6d20c](https://github.com/idvorkin/context-grabber/commit/eac6d20c) the host test waits for each fetch on a signal from its gate, failing after 30 s rather than hanging (bead context-grabber-qret).
 - **Spec:** [Grabber on the Apple Watch — What Igor sees](../superpowers/specs/2026-12-02-watch-app-design.md)
-- **Issues:** bead context-grabber-72yo (a read mark's list reload skipped the ask)
+- **Issues:** bead context-grabber-72yo (a read mark's list reload skipped the ask), bead context-grabber-qret (the host test spun yields with no bound)
 
 #### Use Case:
 - **As** Igor, starting a chat from my Apple Watch
