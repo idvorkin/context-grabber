@@ -27,14 +27,14 @@ struct ChatListAskGroup: View {
         }
         ForEach(rows) { hit in row(hit) }
       } header: {
+        // Each Text its own identifier: one on the HStack would name both.
         HStack {
-          Text(ChatListAsks.title)
+          Text(ChatListAsks.title).accessibilityIdentifier("chat-asks-group")
           Spacer()
           if let result = search.result, !rows.isEmpty {
             Text(result.countLine).accessibilityIdentifier("chat-asks-count")
           }
         }
-        .accessibilityIdentifier("chat-asks-group")
       }
     }
   }
