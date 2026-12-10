@@ -86,8 +86,8 @@ final class InboxOutboxTests: XCTestCase {
       if held { await withCheckedContinuation { waiters.append($0) } }
     }
     func hold() { held = true }
-    /// Returns once `count` requests have come in, signalled by the request itself; fails only after `timeout` real
-    /// seconds, which a hang reaches and load does not.
+    /// Waits for the transport to record `count` requests. A timeout fails the test at the caller's file and line.
+    /// The failure uses the count at expiry because another request can arrive before the waiter resumes.
     func arrived(_ count: Int, timeout: Duration = .seconds(30), file: StaticString = #filePath, line: UInt = #line)
       async
     {
