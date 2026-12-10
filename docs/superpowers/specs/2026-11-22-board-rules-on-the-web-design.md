@@ -640,24 +640,28 @@ numbers the playhead uses (the skip and the speeds) so the page holds no copy of
 | `bw_playback_nearest` | pointer, length of `{"x", "y", "reach", "strokes": [{"index", "points": [[x, y], ...]}]}` | a reply: `{"index": n \| null}`, or `{"error"}` |
 
 - A playback stroke is the stroke's start, `began`, in seconds since 1970, and `offsets`, each point's time since
-  `began` in seconds, in the drawing's order; its place in the list is its place in the drawing. A stroke whose
-  `offsets` are left out, or empty, appears at once. Times stay full precision: they are never the rules' 32-bit
-  geometry.
-- A stroke with no `began`, or a time that is not a number, is not guessed: the load fails, saying which stroke, and
-  nothing is loaded. The page decides when a stroke with no logged time began.
+  `began` in seconds, in the drawing's order; its place in the list is its place in the drawing. A stroke appears
+  at once if `offsets` is omitted or empty. A present `offsets` field must be an array of numbers.
+  Times keep their full precision.
+- A stroke with no `began`, or a time that is not a number, makes the load fail with the stroke's index and clears
+  the loaded playback. The page decides when a stroke with no logged time began.
 - The load's answer: how many strokes, the whole playback's length in seconds, how many were drawn over time and how
-  many share their moment with another (for the log), and the span from the first stroke's start to the last one's
-  end as drawn (`real_span`); then the rule's own numbers: the longest pause that plays as itself, what a longer one
-  plays as, how close strokes count as together, the bar's skip and the speeds, in seconds.
-- A frame at `t`: `shown`, the strokes begun by then in the drawing's order (all of them at the end); `partial`,
+  many share their moment with another (for the log). The real span (`real_span`) runs from the first start to the
+  latest end across all stroke groups, including overlapping ones. A group that appears together ends at its start.
+  The reply also gives the longest pause that plays as itself, what a longer one plays as, how close strokes count
+  as together, and the bar's skip in seconds and its playback speeds.
+- A frame at `t` gives `shown`, the strokes whose start is strictly before `t`, in the drawing's order (all of them
+  at or beyond the end). It also gives `partial`,
   `{"index", "points"}`, the one stroke still being drawn and how many of its points are drawn so far (at least one),
   or null; `latest`, the stroke being drawn or the one drawn last, null before the first begins.
 - `bw_playback_load` replaces the loaded playback, held apart from the board and the outline: loading a board or an
   outline leaves it, and it leaves them.
 - A tap during playback means the stroke with a point nearest it within `reach`, among the strokes the page sends
-  (the ones showing), each by its place in the drawing; `null` when none is that close. It keeps nothing.
-- Missing input says so: `{"error": "no strokes"}`, `{"error": "stroke <n> has no began"}`, `{"error": "stroke <n>
-  has an offset that is not a number"}`, and for the tap `{"error": "no x and y"}`.
+  (the ones showing), each by its place in the drawing. The tap requires numeric `x`, `y` and `reach`. It skips
+  unusable stroke entries and points, returns `null` when no point is that close, and keeps nothing.
+- Invalid load input returns `{"error": "no strokes"}`, `{"error": "stroke <n> has no began"}` or `{"error": "stroke <n>
+  has an offset that is not a number"}`. A tap with missing or non-numeric coordinates or reach returns
+  `{"error": "no x and y"}` or `{"error": "no reach"}`, respectively.
 
 `bw_info` says `"abi": 24`. Every other export's arguments and answers are as in version 23.
 

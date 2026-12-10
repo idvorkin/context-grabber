@@ -757,11 +757,19 @@ const tapOn = { reach: 24, strokes: [{ index: 0, points: [[0, 0], [100, 0]] }, {
 check(ask('bw_playback_nearest', { ...tapOn, x: 5, y: 22 }).index === 3 && ask('bw_playback_nearest', { ...tapOn, x: 5, y: 10 }).index === 0
   && ask('bw_playback_nearest', { ...tapOn, x: 50, y: 10 }).index === null, 'bw_playback_nearest: the nearest point within reach');
 check(ask('bw_playback_nearest', { reach: 3 }).error === 'no x and y', 'bw_playback_nearest without x and y says so');
-const badPb = ask('bw_playback_load', { strokes: [{ began: 1 }, { offsets: [0] }] });
-check(badPb.error === 'stroke 1 has no began' && pbFrame(0).error === 'no playback is loaded',
-  `a stroke with no began fails out loud, nothing loaded: ${JSON.stringify(badPb)}`);
-check(ask('bw_playback_load', { strokes: [{ began: 1, offsets: [0, 'x'] }] }).error === 'stroke 0 has an offset that is not a number',
-  'an offset that is not a number fails out loud');
+const badOffset = 'stroke 0 has an offset that is not a number';
+for (const [strokes, error] of [
+  [[{ began: 1 }, { offsets: [0] }], 'stroke 1 has no began'],
+  [[{ began: true }], 'stroke 0 has no began'],
+  [[{ began: 1, offsets: [0, 'x'] }], badOffset],
+  [[{ began: 1, offsets: [0, true] }], badOffset],
+  [[{ began: 1, offsets: null }], badOffset],
+]) {
+  const reloaded = ask('bw_playback_load', { strokes: [{ began: 1, offsets: [0, 1] }] });
+  const badPb = ask('bw_playback_load', { strokes });
+  check(reloaded.length === 1 && badPb.error === error && pbFrame(0).error === 'no playback is loaded'
+    && Number.isNaN(x.bw_playback_start(0)), `an invalid playback load clears the timeline: ${JSON.stringify(strokes)} -> ${JSON.stringify(badPb)}`);
+}
 
 // The shared board-store goldens (cockpit-8kh, stories 1293–1329, 1299, 1300, 1342): every one through the wasm gives the
 // answer the host gives (StoreClashGoldenTests), as the Cockpit's vendored copy runs them.

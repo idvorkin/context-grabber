@@ -16,6 +16,11 @@ import BoardCore
 #endif
 
 enum WebPlayback {
+  private static func number(_ value: Any?) -> Double? {
+    guard !JSONNumber.isBool(value) else { return nil }
+    return JSONNumber(value)?.doubleValue
+  }
+
   /// `{"strokes": [{"began", "offsets"}]}` read as the app's playback, or why it can't be: a stroke with no `began`, or
   /// a time that is not a number, is never guessed.
   static func load(_ data: Data) -> (playback: BoardPlayback?, answer: [String: Any]) {
@@ -25,17 +30,17 @@ enum WebPlayback {
     var strokes: [BoardPlayback.Stroke] = []
     strokes.reserveCapacity(list.count)
     for (n, item) in list.enumerated() {
-      guard let stroke = item as? [String: Any], let began = JSONNumber(stroke["began"])?.doubleValue else {
+      guard let stroke = item as? [String: Any], let began = number(stroke["began"]) else {
         return (nil, ["error": "stroke \(n) has no began"])
       }
       var offsets: [TimeInterval] = []
-      if let raw = stroke["offsets"], !(raw is NSNull) {
+      if let raw = stroke["offsets"] {
         guard let items = raw as? [Any] else {
           return (nil, ["error": "stroke \(n) has an offset that is not a number"])
         }
         offsets.reserveCapacity(items.count)
         for item in items {
-          guard let offset = JSONNumber(item)?.doubleValue else {
+          guard let offset = number(item) else {
             return (nil, ["error": "stroke \(n) has an offset that is not a number"])
           }
           offsets.append(offset)
@@ -48,7 +53,7 @@ enum WebPlayback {
   }
 
   /// The load's answer: the timeline's numbers for the bar and the log, and the rule's own constants.
-  static func summary(_ playback: BoardPlayback) -> [String: Any] {
+  private static func summary(_ playback: BoardPlayback) -> [String: Any] {
     [
       "count": playback.count, "length": playback.length, "timed": playback.timed, "shared": playback.shared,
       "real_span": playback.realSpan, "long_pause": BoardPlayback.longPause, "pause_plays": BoardPlayback.pausePlays,
@@ -67,9 +72,9 @@ enum WebPlayback {
   /// The stroke a tap means, among the strokes sent: `{"index": n | null}`, or `{"error"}`.
   static func nearest(_ data: Data) -> [String: Any] {
     guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-      let x = JSONNumber(json["x"])?.doubleValue, let y = JSONNumber(json["y"])?.doubleValue
+      let x = number(json["x"]), let y = number(json["y"])
     else { return ["error": "no x and y"] }
-    let reach = JSONNumber(json["reach"])?.doubleValue ?? 0
+    guard let reach = number(json["reach"]) else { return ["error": "no reach"] }
     var strokes: [(index: Int, points: [CGPoint])] = []
     for item in json["strokes"] as? [Any] ?? [] {
       guard let stroke = item as? [String: Any], let index = JSONNumber.int(stroke["index"]) else { continue }

@@ -59,6 +59,10 @@ final class WebPlaybackTests: XCTestCase {
     let end = try json(WebPlayback.frame(playback, at: 4))
     XCTAssertEqual(end["shown"] as? [Int], [0, 1, 2, 3])
     XCTAssertEqual(playback.start(of: 1), 1.5)
+    let atSecondStart = try json(WebPlayback.frame(playback, at: 1.5))
+    XCTAssertEqual(atSecondStart["shown"] as? [Int], [0])
+    XCTAssertTrue(atSecondStart["partial"] is NSNull)
+    XCTAssertEqual(atSecondStart["latest"] as? Int, 0)
   }
 
   /// Seeded strokes, some together, some with bad offsets: every frame is the app's own.
@@ -87,7 +91,12 @@ final class WebPlaybackTests: XCTestCase {
       let expected = BoardPlayback(app)
       let (playback, answer) = try load(strokes)
       XCTAssertEqual(playback, expected, "seed \(seed)")
-      XCTAssertEqual(try json(answer) as NSDictionary, try json(WebPlayback.summary(expected)) as NSDictionary)
+      let reply = try json(answer)
+      XCTAssertEqual(reply["count"] as? Int, expected.count, "seed \(seed)")
+      XCTAssertEqual(reply["timed"] as? Int, expected.timed, "seed \(seed)")
+      XCTAssertEqual(reply["shared"] as? Int, expected.shared, "seed \(seed)")
+      XCTAssertEqual(try XCTUnwrap(reply["length"] as? Double), expected.length, accuracy: 1e-9, "seed \(seed)")
+      XCTAssertEqual(try XCTUnwrap(reply["real_span"] as? Double), expected.realSpan, accuracy: 1e-9, "seed \(seed)")
       var t = -0.1
       while t <= expected.length + 0.2 {
         let frame = expected.frame(at: t)
@@ -113,10 +122,17 @@ final class WebPlaybackTests: XCTestCase {
     XCTAssertEqual(try error(["strokes": [["began": "soon"]]]), "stroke 0 has no began")
     XCTAssertEqual(
       try error(["strokes": [["began": 1.0, "offsets": [0, "x"]]]]), "stroke 0 has an offset that is not a number")
+    XCTAssertEqual(
+      try error(["strokes": [["began": 1.0, "offsets": NSNull()]]]), "stroke 0 has an offset that is not a number")
+    for boolean in [true, false] {
+      XCTAssertEqual(try error(["strokes": [["began": boolean]]]), "stroke 0 has no began")
+      let offsets: [Any] = [0, boolean]
+      XCTAssertEqual(
+        try error(["strokes": [["began": 1.0, "offsets": offsets]]]), "stroke 0 has an offset that is not a number")
+    }
     XCTAssertEqual(WebPlayback.load(Data("not json".utf8)).answer["error"] as? String, "no strokes")
-    // Left out, empty or null offsets: the stroke appears at once (only the two 1 s gaps between them play).
-    let (playback, _) = try load([["began": 5.0], ["began": 6.0, "offsets": []], ["began": 7.0, "offsets": NSNull()]])
-    XCTAssertEqual(playback.length, 2)
+    let (playback, _) = try load([["began": 0], ["began": 1, "offsets": []]])
+    XCTAssertEqual(playback.length, 1)
     XCTAssertEqual(playback.timed, 0)
   }
 
@@ -134,5 +150,20 @@ final class WebPlaybackTests: XCTestCase {
     XCTAssertEqual(try asked(5, 22, 24) as? Int, 3)
     XCTAssertTrue(try asked(500, 500, 24) is NSNull)
     XCTAssertEqual(WebPlayback.nearest(try data(["reach": 3]))["error"] as? String, "no x and y")
+  }
+
+  func testNearestRequiresNumericQuery() throws {
+    let points: [Any] = [["bad"], [0, 1]]
+    let query: [String: Any] = ["x": 0, "y": 1, "reach": 0, "strokes": [["index": 3, "points": points]]]
+    XCTAssertEqual(WebPlayback.nearest(try data(query))["index"] as? Int, 3)
+    for (field, error) in [("x", "no x and y"), ("y", "no x and y"), ("reach", "no reach")] {
+      var invalid = query
+      invalid[field] = nil
+      XCTAssertEqual(WebPlayback.nearest(try data(invalid))["error"] as? String, error, field)
+      invalid[field] = true
+      XCTAssertEqual(WebPlayback.nearest(try data(invalid))["error"] as? String, error, field)
+      invalid[field] = "0"
+      XCTAssertEqual(WebPlayback.nearest(try data(invalid))["error"] as? String, error, field)
+    }
   }
 }
