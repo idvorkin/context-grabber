@@ -207,10 +207,9 @@ native-test-host:
     # #943: URL loading on Linux needs FoundationNetworking. Bead cmk: check Apple-only imports against Linux branches,
     # including #if canImport and #if os, on the Mac host rung.
     scripts/native/test-linux-imports.sh
-    # Story 1930 (bead nidy): the board wasm's essentials-only targets import Foundation only behind
-    # #if FOUNDATION_ESSENTIALS_ONLY, judged by swiftc's prescan for wasm (main went red on the VM, 2026-12-09).
+    # Story 1930 (bead nidy): reject full Foundation in the board's essentials-only WASI release sources.
     scripts/native/test-wasm-imports.sh
-    # Story 1931 (bead nidy): just wasm-test with no wasm SDK prints SKIP last and fails, unless WASM_TEST_SKIP_OK=1.
+    # Story 1931 (bead nidy): just wasm-test with no wasm SDK prints SKIP and fails, unless WASM_TEST_SKIP_OK=1.
     scripts/native/test-board-wasm-skip.sh
     # The Linux rung's app compile links every package product native/project.yml gives the app, widgets and share.
     scripts/native/test-linux-app-products.py
@@ -248,7 +247,7 @@ wasm:
     scripts/native/build-wasm.sh
 
 # Builds the module, then replays the recorded board sessions through it under node (story 1503). With no wasm SDK it
-# prints SKIP last and fails (story 1931), unless WASM_TEST_SKIP_OK=1 says a skip is fine.
+# prints SKIP and fails (story 1931), unless WASM_TEST_SKIP_OK=1 says a skip is fine.
 wasm-test:
     scripts/native/test-board-wasm.sh
 

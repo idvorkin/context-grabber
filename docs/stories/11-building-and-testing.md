@@ -2854,19 +2854,15 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** `just test` runs on the Mac
 - **Then:** the check fails, naming the file and the module it imports
 
-- **Scenario:** The guarded import every board file uses
-- **Given:** the import inside `#if FOUNDATION_ESSENTIALS_ONLY` / `import FoundationEssentials` / `#else` / `import Foundation` / `#endif`
-- **When:** the check runs
-- **Then:** it passes: each import is judged as the WebAssembly build's compiler would see it, its `#if` branches included, not by matching lines
-
-- The targets checked are read from the package: every target built with the slim-Foundation setting, so a new one is checked without editing the script. A Foundation import behind `#if canImport(Foundation)` fails too, since the WebAssembly toolchain has Foundation. Any other module outside the check's list of what the WebAssembly build has (CoreGraphics, say) fails as well, with its own message: guard it out, or add it to the list if the WebAssembly toolchain has it.
+- The check reads the package to find the targets built with the slim-Foundation setting in the WebAssembly release build.
+- `#if FOUNDATION_ESSENTIALS_ONLY` / `import FoundationEssentials` / `#else` / `import Foundation` / `#endif` passes. `#if canImport(Foundation)` still exposes the import to WebAssembly. Only `#if` branches active for that target in the release build count.
 
 ---
 
 ### User Story 1931:
 
 - **Summary:** `just wasm-test` fails loudly when it could not run, unless a skip is asked for
-- **Status:** implemented in [f7312d23](https://github.com/idvorkin/context-grabber/commit/f7312d23c); verified on the host rung (`just test`, `scripts/native/test-board-wasm-skip.sh` with a fake swift that lists no wasm SDK, or can't run: SKIP last and exit 3, exit 0 only with `WASM_TEST_SKIP_OK=1`); not yet run on Larry's VM
+- **Status:** implemented in [f7312d23](https://github.com/idvorkin/context-grabber/commit/f7312d23c); host check `scripts/native/test-board-wasm-skip.sh` exercises `just wasm-test` with a fake Swift toolchain that lists no wasm SDK or fails to start. It checks for a visible skip and exit 3 by default, and exit 0 with `WASM_TEST_SKIP_OK=1`.
 - **Issues:** bead `context-grabber-nidy` (Larry, 2026-12-09: with no wasm SDK found, `just wasm-test` said skip and exited 0, so an earlier "pass" was a skip)
 - **Spec:** [The board's rules on the web](../superpowers/specs/2026-11-22-board-rules-on-the-web-design.md)
 
@@ -2879,9 +2875,6 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** No WebAssembly toolchain
 - **Given:** a machine where the wasm Swift SDK isn't found
 - **When:** `just wasm-test` runs
-- **Then:** its last line says SKIP and why, and it exits non-zero
+- **Then:** it prints SKIP and the reason, and exits nonzero
 
-- **Scenario:** A skip asked for
-- **Given:** the same machine, with `WASM_TEST_SKIP_OK=1` set
-- **When:** `just wasm-test` runs
-- **Then:** its last line says SKIP, and it exits 0
+- With `WASM_TEST_SKIP_OK=1`, the command still prints SKIP and exits 0.

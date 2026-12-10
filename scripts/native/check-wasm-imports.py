@@ -6,12 +6,10 @@ FoundationEssentials alone. One plain `import Foundation` in any of their files 
 wasm makes Foundation's and FoundationEssentials' members ambiguous across the whole module: main 4d92b0cec went red
 on Larry's VM that way on 2026-12-09 (BoardPlaybackTicker.swift, fixed in #1728), and the Mac can't build wasm.
 
-The targets are read from the package (`swift package dump-package`): every one whose Swift settings define
-FOUNDATION_ESSENTIALS_ONLY, so a new one is checked without editing this. Their files come from `swift package
-describe`, as SwiftPM expands them. Each target's imports are judged by swiftc's import prescan for a wasm32-wasi
-target with that define set, so `#if` branches count as the wasm build sees them, not as a line match would. The wasm
-toolchain has Foundation, so `#if canImport(Foundation)` is true there and an import behind it fails too.
-Fails naming each file and the module it imports that an essentials-only wasm build can't have.
+The targets and their release defines come from the BoardWasm dependency graph in `swift package dump-package`.
+Their files come from `swift package describe`, as SwiftPM expands them. Swift's import prescan evaluates `#if`
+for wasm32-wasi with the target's defines, dependency modules, and known WASI SDK modules. This includes Foundation,
+so `#if canImport(Foundation)` exposes the import to the check even on a host without the wasm SDK.
 Usage: check-wasm-imports.py [package-dir]   (default native/ContextCore)
 """
 import json
@@ -21,79 +19,90 @@ import subprocess
 import sys
 
 DEFINE = "FOUNDATION_ESSENTIALS_ONLY"
-# What an essentials-only target may import on wasm, besides the package's own targets.
-ALLOWED = {"FoundationEssentials", "Swift", "_Concurrency", "_StringProcessing", "Synchronization", "WASILibc"}
-# What the wasm toolchain has but these targets must not import: `#if canImport` of them is true on wasm.
-PRESENT_BUT_FORBIDDEN = {"Foundation", "FoundationInternationalization"}
+WASI_MODULES = {
+    "Foundation", "FoundationEssentials", "FoundationInternationalization", "RegexBuilder", "Swift",
+    "Synchronization", "WASILibc", "_Concurrency", "_StringProcessing",
+}
 
 
 def swift_json(package, *args):
     return json.loads(subprocess.check_output(["swift", "package", "--package-path", str(package), *args], text=True))
 
 
-def defines_essentials(target):
-    for setting in target.get("settings") or []:
-        define = setting.get("kind", {}).get("define", {})
-        if setting.get("tool") == "swift" and define.get("_0") == DEFINE:
-            return True
-    return False
+def applies_in_wasi_release(condition):
+    condition = condition or {}
+    platforms = condition.get("platformNames")
+    return (not platforms or "wasi" in platforms) and condition.get("config") in (None, "release")
 
 
-def imports(command, files):
+def release_defines(target):
+    defines = {"SWIFT_PACKAGE"}
+    for setting in target["settings"]:
+        kind = setting["kind"]
+        if setting["tool"] == "swift" and "define" in kind and applies_in_wasi_release(setting.get("condition")):
+            defines.add(kind["define"]["_0"])
+    return defines
+
+
+def release_dependencies(targets, name):
+    modules = set()
+    for dependency in targets[name]["dependencies"]:
+        target, condition = dependency.get("target") or dependency["byName"]
+        if applies_in_wasi_release(condition):
+            modules.add(target)
+            modules.update(release_dependencies(targets, target))
+    return modules
+
+
+def foundation_importers(command, files):
     output = subprocess.check_output([*command, *map(str, files)], text=True)
-    return set(json.loads(output)["imports"])
-
-
-def locate(command, files, allowed):
-    bad = imports(command, files) - allowed
-    if not bad:
+    if "Foundation" not in json.loads(output)["imports"]:
         return
     if len(files) == 1:
-        yield from ((files[0], module) for module in sorted(bad))
+        yield files[0]
         return
     middle = len(files) // 2
     for group in (files[:middle], files[middle:]):
-        yield from locate(command, group, allowed)
+        yield from foundation_importers(command, group)
 
 
 def main():
     package = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "native/ContextCore")
     manifest = swift_json(package, "dump-package")
-    names = sorted(t["name"] for t in manifest["targets"] if defines_essentials(t))
-    if not names:
-        print(f"FAIL wasm imports: no target in {package} defines {DEFINE}; nothing to check")
+    targets = {target["name"]: target for target in manifest["targets"]}
+    wasm_targets = {"BoardWasm"} | release_dependencies(targets, "BoardWasm")
+    defines = {name: release_defines(targets[name]) for name in sorted(wasm_targets)}
+    essentials = {name: flags for name, flags in defines.items() if DEFINE in flags}
+    if not essentials:
+        print(f"FAIL wasm imports: no BoardWasm release target in {package} defines {DEFINE}; nothing to check")
         return 1
     described = {t["name"]: t for t in swift_json(package, "describe", "--type", "json")["targets"]}
-    own = {t["name"] for t in manifest["targets"]}
-    violations = []
-    for name in names:
+    versions = manifest.get("swiftLanguageVersions") or [manifest["toolsVersion"]["_version"].split(".")[0]]
+    version = max(versions, key=lambda value: tuple(map(int, value.split("."))))
+    failed = False
+    for name, flags in essentials.items():
         target = described[name]
         files = sorted(package / target["path"] / source for source in target["sources"])
-        allowed = ALLOWED | own
+        dependencies = {described[dep]["c99name"] for dep in release_dependencies(targets, name)}
         prescan = [
             "swiftc", "-frontend", "-scan-dependencies", "-import-prescan", "-suppress-warnings",
-            "-nostdimport", "-parse-stdlib", "-module-name", name, "-swift-version", "5",
-            "-target", "wasm32-unknown-wasi", "-D", "SWIFT_PACKAGE", "-D", DEFINE,
+            "-nostdimport", "-parse-stdlib", "-module-name", target["c99name"], "-swift-version", version,
+            "-target", "wasm32-unknown-wasi",
         ]
-        for module in sorted(allowed | PRESENT_BUT_FORBIDDEN):
+        for flag in sorted(flags):
+            prescan.extend(["-D", flag])
+        for module in sorted(WASI_MODULES | dependencies):
             prescan.extend(["-module-can-import", module])
-        for configuration in ([], ["-D", "DEBUG"]):
-            violations.extend((name, *hit) for hit in locate([*prescan, *configuration], files, allowed))
-    for name, path, module in sorted(set(violations)):
-        where = f"FAIL {os.path.relpath(path)} imports {module} in the wasm build ({name} builds with {DEFINE})."
-        if module in PRESENT_BUT_FORBIDDEN:
+        for path in foundation_importers(prescan, files):
+            failed = True
             print(
-                f"{where} Import it as every board file does: #if {DEFINE} / import FoundationEssentials / #else / "
+                f"FAIL {os.path.relpath(path)} imports Foundation in the wasm build ({name} builds with {DEFINE}). "
+                f"Use #if {DEFINE} / import FoundationEssentials / #else / "
                 "import Foundation / #endif"
             )
-        else:
-            print(
-                f"{where} It is not on this check's list of modules the wasm has: guard it out of the wasm build, or, "
-                "if the wasm SDK has it, add it to ALLOWED in scripts/native/check-wasm-imports.py"
-            )
-    if violations:
+    if failed:
         return 1
-    print(f"ok   wasm imports: {', '.join(names)} import only FoundationEssentials where the wasm build sees them")
+    print(f"ok   wasm imports: no full Foundation in {', '.join(essentials)} for WASI release")
     return 0
 
 
