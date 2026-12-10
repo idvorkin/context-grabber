@@ -23,6 +23,14 @@ unset BEAD SPAN_PARENT SPAN_XCODEBUILD_LOG PIPELINE_TRACES
 # locked Mac on battery slept through the locked-start check twice (the power log's Deep Idle, 2026-12-08) and a ~2 s
 # run read as 592 and 620 s. CLOCK_MONOTONIC where there is no CLOCK_UPTIME_RAW (it stops in a Linux suspend too).
 uptime_s() { python3 -c 'import time; print(int(time.clock_gettime(getattr(time, "CLOCK_UPTIME_RAW", time.CLOCK_MONOTONIC))))'; }
+# Bead context-grabber-refr: every check below that bounds how long something took reads it by began and took_since, and
+# each one moves the wall clock on 600 s during its run (slept), as a Mac asleep for ten minutes leaves it, so a check
+# read by wall time again fails at once. The guards that end a hang need no such care: macOS's timeout arms setitimer's
+# ITIMER_REAL, which xnu keeps on uptime (kern_time.c: microuptime), and sleep's nanosleep waits on mach absolute time,
+# the same clock, so a sleep pauses them with the run and can't fire them early.
+began() { uptime_s; }
+took_since() { echo $(($(uptime_s) - $1)); }
+slept() { SECONDS=$((SECONDS + 600)); }
 # Bead context-grabber-625j: whether the wrapper stopped a run that would otherwise go on forever is judged by the run
 # ending on its own, under a guard that only a hang reaches, never by how fast it ended: on a Mac under load (2026-12-06,
 # load average in the hundreds) a 2-second stop took over 30 s. A run the guard ended exits 124.
@@ -203,7 +211,7 @@ flake env >/dev/null
 # Story 790: the hang stop waits for the result bundle. The fake writes it for 8 s after the suite closes, printing
 # nothing, then hangs: stopping at the 1 s idle limit (the suite line is looked for every 5 s) would leave Staging and no Info.plist.
 mkdir -p "$dir/logs/fake.xcresult/Staging"  # last run's bundle: replaced, as xcodebuild refuses a path that exists
-start=$SECONDS
+start=$SECONDS  # wall time is right here: this bounds the wait from below, and a sleep only lengthens it (bead refr)
 out=$(FAKE_HANG=1 FAKE_RESULT=failed FAKE_BUNDLE_SECONDS=8 XCODEBUILD_IDLE_SECONDS=1 PATH="$dir/bin:$PATH" \
   NATIVE_LOG_DIR="$dir/logs" FAKE_ARGS="$dir/args" UI_TIMINGS_JSONL="$dir/t.jsonl" \
   guard scripts/native/xcodebuild-log.sh fake "TEST SUCCEEDED" xcodebuild -scheme X test 2>&1 >/dev/null)
@@ -300,16 +308,12 @@ printf '%s\n' "# a comment" "mic GrabberNativeUITests/SynthUITests/testMic  # op
   "reviewed OtherUITests/testOther  # doesn't" >"$dir/mics"
 mic=GrabberNativeUITests/SynthUITests/testMic
 echo '"CGSSessionScreenIsLocked" = Yes' >"$dir/lock"
-# Bead context-grabber-dbmd: the one place a locked start's time is read, by the check below and by the sleep case
-# after it, so a return to wall time fails the sleep case.
-locked_start_began() { uptime_s; }
-locked_start_took() { echo $(($(uptime_s) - $1)); }
-start=$(locked_start_began) wall=$SECONDS
+start=$(began) wall=$SECONDS
 out=$(simrun FAKE_PASS_CASE=1 LADDER_RUN_ID=run-wm8y LADDER_LEDGER="$dir/ledger" XCODEBUILD_LOG_TRACE="$dir/locked.trace" \
   -- xcodebuild -scheme X "${sim[@]}" test-without-building)
 status=$?
 [ "$status" -eq 0 ] && ok "a simulator test run on a locked screen runs, and its pass stands" || bad "a locked start exited $status: $out"
-took=$(locked_start_took "$start")
+took=$(took_since "$start")
 if [ "$took" -lt 15 ]; then ok "at once, without waiting for an unlock"; else
   # Bead context-grabber-dbmd: the wrapper's phases say where the time went.
   bad "the locked start waited $took s of uptime ($((SECONDS - wall)) s of wall time); its phases:"
@@ -323,11 +327,11 @@ jq -e --arg mic "$mic" 'select(.event == "locked_skip" and .run_id == "run-wm8y"
   "$dir/ledger" >/dev/null 2>&1 && ok "and the ladder's ledger names it" || bad "the ledger: $(cat "$dir/ledger" 2>/dev/null)"
 # Bead context-grabber-dbmd: a sleep in the middle isn't waiting. The wall clock moves on by the sleep (here SECONDS is
 # moved on 600 s, as a Mac asleep for ten minutes leaves it); the check's own reading, above, must not.
-start=$(locked_start_began) wall=$SECONDS
+start=$(began) wall=$SECONDS
 simrun FAKE_PASS_CASE=1 LADDER_LEDGER=off -- xcodebuild -scheme X "${sim[@]}" test-without-building >/dev/null
 status=$?
-SECONDS=$((SECONDS + 600))
-took=$(locked_start_took "$start")
+slept
+took=$(took_since "$start")
 [ "$status" -eq 0 ] && [ "$took" -lt 15 ] && [ $((SECONDS - wall)) -ge 600 ] \
   && ok "a sleep during the locked start isn't counted as waiting" \
   || bad "a sleep during the locked start: exit $status, $took s by the check's clock, $((SECONDS - wall)) s of wall time"
@@ -352,12 +356,14 @@ simrun -- xcodebuild -scheme X "${sim[@]}" build >/dev/null
 simrun -- xcodebuild -scheme X test >/dev/null
 [ $? -eq 0 ] && [ -e "$dir/args" ] && ok "and so does a test run that isn't on a simulator" || bad "a locked test off the simulator was held"
 : >"$dir/lock"
-start=$SECONDS
+start=$(began)
 out=$(simrun FAKE_LOCK="$dir/lock" FAKE_LOCK_HOLD=30 FAKE_LATE_FAIL=1 -- xcodebuild -scheme X "${sim[@]}" test-without-building)
 status=$?
-took=$((SECONDS - start))
+slept
+took=$(took_since "$start")
 [ "$status" -eq 75 ] && ok "a lock during a simulator run stops it with exit 75" || bad "a lock mid-run exited $status: $out"
-[ "$took" -lt 15 ] && ok "within seconds of the lock (${took} s), not when the run ends" || bad "the stop took $took s"
+[ "$took" -lt 15 ] && ok "within seconds of the lock (${took} s of uptime, a 600 s sleep not counted), not when the run ends" ||
+  bad "the stop took $took s"
 grep -q "testLate" "$dir/logs/fake.log" && bad "a test ran after the lock" || ok "and no test ran after it"
 grep -qxF "simctl terminate SIM-UDID-1022 com.idvorkin.grabbernative" "$dir/xcrun" &&
   grep -qxF "simctl terminate SIM-UDID-1022 com.idvorkin.grabbernative.uitests.xctrunner" "$dir/xcrun" &&
@@ -402,13 +408,15 @@ status=$?
   bad "a lock after the mic test skipped: $status $out"
 # Bead context-grabber-i5x4: a run of two test targets closes a suite after each; the stop stays on to the last.
 : >"$dir/lock"
-start=$SECONDS
+start=$(began)
 out=$(simrun FAKE_SECOND_TARGET=1 FAKE_LOCK_BETWEEN="$dir/lock" FAKE_SECOND_HOLD=30 -- xcodebuild -scheme X "${sim[@]}" test-without-building)
 status=$?
-took=$((SECONDS - start))
+slept
+took=$(took_since "$start")
 [ "$status" -eq 75 ] && ok "a lock between two test targets stops the run once the second starts (75)" ||
   bad "a lock between targets exited $status: $out"
-[ "$took" -lt 20 ] && ok "within seconds (${took} s), not when the second target ends" || bad "the stop between targets took $took s"
+[ "$took" -lt 20 ] && ok "within seconds (${took} s of uptime, a 600 s sleep not counted), not when the second target ends" ||
+  bad "the stop between targets took $took s"
 grep -q "testSecond" "$dir/logs/fake.log" && bad "the second target's test ran on a locked Mac" || ok "and its test never ran"
 grep -qxF "simctl terminate SIM-UDID-1022 com.idvorkin.grabbernative" "$dir/xcrun" && ok "and the app is ended" ||
   bad "a stop between targets ended: $(cat "$dir/xcrun" 2>/dev/null)"
