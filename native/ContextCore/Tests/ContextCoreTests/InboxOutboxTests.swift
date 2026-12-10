@@ -75,12 +75,14 @@ final class InboxOutboxTests: XCTestCase {
     private var waiters: [CheckedContinuation<Void, Never>] = []
     /// Tests waiting in `arrived`, each woken by the request that makes its count (bead context-grabber-9lbn: a bounded
     /// spin of yields gave up before a loaded host scheduled the send).
-    private var counting: [(id: UUID, count: Int, wake: CheckedContinuation<Bool, Never>)] = []
+    private var counting: [(id: UUID, count: Int, wake: CheckedContinuation<Int?, Never>)] = []
+    private func hasArrived(_ count: Int) -> Bool { requests.count >= count }
     func record(_ request: URLRequest) async {
       requests.append(request)
-      let due = counting.filter { $0.count <= requests.count }
-      counting.removeAll { $0.count <= requests.count }
-      due.forEach { $0.wake.resume(returning: true) }
+      let firstDue = counting.partition { hasArrived($0.count) }
+      let due = counting[firstDue...]
+      counting.removeSubrange(firstDue...)
+      due.forEach { $0.wake.resume(returning: nil) }
       if held { await withCheckedContinuation { waiters.append($0) } }
     }
     func hold() { held = true }
@@ -89,19 +91,21 @@ final class InboxOutboxTests: XCTestCase {
     func arrived(_ count: Int, timeout: Duration = .seconds(30), file: StaticString = #filePath, line: UInt = #line)
       async
     {
-      guard requests.count < count else { return }
+      guard !hasArrived(count) else { return }
       let id = UUID()
       let alarm = Task {
         try await Task.sleep(for: timeout)
         self.giveUp(id)
       }
-      let came = await withCheckedContinuation { counting.append((id, count, $0)) }
+      let timeoutCount = await withCheckedContinuation { counting.append((id, count, $0)) }
       alarm.cancel()
-      XCTAssertTrue(came, "only \(requests.count) of \(count) requests came in \(timeout)", file: file, line: line)
+      if let timeoutCount {
+        XCTFail("only \(timeoutCount) of \(count) requests came in \(timeout)", file: file, line: line)
+      }
     }
     private func giveUp(_ id: UUID) {
       guard let index = counting.firstIndex(where: { $0.id == id }) else { return }
-      counting.remove(at: index).wake.resume(returning: false)
+      counting.remove(at: index).wake.resume(returning: requests.count)
     }
     func release() {
       held = false
