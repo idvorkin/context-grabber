@@ -19,7 +19,8 @@ set -uo pipefail
 name=$1 done=$2
 shift 2
 # Bead context-grabber-dbmd: with XCODEBUILD_LOG_TRACE=<file>, one line per phase (seconds since this process began,
-# its pid, the phase), so a run that took far longer than it should says where it waited. Off unless named.
+# its pid, the phase), so a run that took far longer than it should says where it waited. Off unless named. The seconds
+# are SECONDS, wall time, on purpose: a Mac sleep shows as a gap, and no limit reads them (bead context-grabber-zmh3).
 trace() { [ -z "${XCODEBUILD_LOG_TRACE:-}" ] || echo "${SECONDS}s $$ $*" >>"$XCODEBUILD_LOG_TRACE" 2>/dev/null; return 0; }
 trace "start $name: $*"
 trap 'trace "exit $?"' EXIT
@@ -75,6 +76,9 @@ watch_start=0 start_watchdog= lock_watch= is_test=0 bundle=
 # more with failures and their screenshots. Stopped before it finishes, the bundle can't be opened (no Info.plist, only
 # Staging) and the screenshots are lost, so the hang stop waits for it, up to this long after the suite closed.
 bundle_limit=${XCODEBUILD_BUNDLE_SECONDS:-120}
+# Bead context-grabber-zmh3: the idle, start and bundle limits count turns of a `sleep 1` loop, never a clock. macOS's
+# sleep waits on mach absolute time, which stops while the Mac sleeps (bead refr), so a sleep pauses each count and
+# can't fire a limit early; a loaded Mac makes each turn longer, so a limit fires later, never sooner. Keep them counts.
 # Every UI test gets a time limit, so a stuck case fails at 2 minutes instead of running on (one took 425 s against
 # 47 s when it passes). XCTest rounds the allowance up to whole minutes; the slowest passing case takes about 61 s.
 if [ "${1##*/}" = xcodebuild ]; then

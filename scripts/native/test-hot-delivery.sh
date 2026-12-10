@@ -92,7 +92,8 @@ deliver() { # <archived> <exported> <command…>
     OTA_HOST=me@box OTA_DIR="$home/builds" "$@") >"$out" 2>&1
 }
 key=(env ASC_KEY_ID=K ASC_ISSUER_ID=I ASC_KEY_PATH="$home/key/AuthKey_T.p8")
-settled() { local n=0; until did published || [ $n -ge 50 ]; do n=$((n + 1)); sleep 0.1; done; }
+# Bead context-grabber-srvp: the upload comes, so its 300 s is a guard only a hang reaches, not a speed test (4ytu).
+settled() { local n=0; until did published || [ $n -ge 3000 ]; do n=$((n + 1)); sleep 0.1; done; }
 
 deliver "$tmp/hot" "$tmp/hot" just native-run-device
 stops "the cable" $?

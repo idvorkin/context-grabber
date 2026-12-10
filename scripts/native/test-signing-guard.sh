@@ -31,9 +31,10 @@ case " $* " in *" -derivedDataPath "*) case " $* " in *" -scheme "*) ;; *)
   exit 64 ;; esac ;; esac
 case " $* " in *" -resolvePackageDependencies "*) exit 0 ;; esac
 echo "xcodebuild $*" >>"$MARKS/build"
-# The guard starts caffeinate in the background just before the build: wait (up to 5 s) for it to say so, so "held the
-# display awake" is seen every time rather than racing a build that ends before caffeinate's first line (#981).
-for _ in $(seq 50); do [ -s "$MARKS/awake" ] && break; sleep 0.1; done
+# The guard starts caffeinate in the background just before the build: wait for it to say so, so "held the display
+# awake" is seen every time rather than racing a build that ends before caffeinate's first line (#981). Bead
+# context-grabber-srvp: it comes, so the 300 s is a guard only a hang reaches, not a speed test (4ytu).
+for _ in $(seq 3000); do [ -s "$MARKS/awake" ] && break; sleep 0.1; done
 [ -n "${FAKE_NO_ACCOUNTS:-}" ] && echo "error: No Accounts: Add a new account in Accounts settings."
 echo "** BUILD SUCCEEDED **"
 F
@@ -82,8 +83,9 @@ export MARKS=$tmp/marks/locked
 mkdir -p "$MARKS"
 (run locked FAKE_LOCKED=Yes) &
 pid=$!
-# Until the guard says it's waiting (a tenth of a second at a time, up to 10 s), not a fixed 3 s.
-for _ in $(seq 100); do
+# Until the guard says it's waiting (a tenth of a second at a time), not a fixed 3 s. Bead context-grabber-srvp: up to
+# 300 s, a guard only a hang reaches; the line comes, and under load it can take longer than the 10 s this once was.
+for _ in $(seq 3000); do
   grep -q "Mac is locked; waiting" "$tmp/logs/build-device.log" 2>/dev/null && break
   sleep 0.1
 done

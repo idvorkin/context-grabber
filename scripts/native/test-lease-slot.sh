@@ -53,9 +53,12 @@ rm -f "$tmp/calls"
 out=$(STUB_MODE=later WAIT=60 run_lease 2>/dev/null); rc=$?
 [ $rc -eq 0 ] && [ "$out" = "$slot" ] && ok "a slot that frees up within the wait: leased on the retry" || bad "retry: rc=$rc out='$out'"
 
-start=$SECONDS
+# Bead context-grabber-srvp: "at once" is exit 70 with no retrying line, never how fast. A lease that waited would say
+# it is retrying, and one that waited out WAIT=60 is exit 75: that wait is the hang guard. The wall clock moves on 600 s
+# here, as a Mac asleep for ten minutes leaves it, so a bound on it (it was under 30 s) can't come back unseen.
 out=$(STUB_MODE=full STUB_STATUS="slot-1  available" WAIT=60 run_lease 2>"$tmp/err"); rc=$?
-[ $rc -eq 70 ] && [ -z "$out" ] && [ $((SECONDS - start)) -lt 30 ] && grep -q "leased" "$tmp/err" \
+SECONDS=$((SECONDS + 600))
+[ $rc -eq 70 ] && [ -z "$out" ] && ! grep -q "retrying" "$tmp/err" && grep -q "leased" "$tmp/err" \
   && ok "a lease that fails twice with a slot available: treehouse's error, exit 70 at once" || bad "failed get, slot available: rc=$rc out='$out'"
 
 rm -f "$tmp/calls"
