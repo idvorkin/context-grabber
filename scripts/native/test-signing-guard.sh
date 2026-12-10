@@ -87,6 +87,7 @@ pid=$!
 # 300 s, a guard only a hang reaches; the line comes, and under load it can take longer than the 10 s this once was.
 for _ in $(seq 3000); do
   grep -q "Mac is locked; waiting" "$tmp/logs/build-device.log" 2>/dev/null && break
+  kill -0 "$pid" 2>/dev/null || break
   sleep 0.1
 done
 sleep 1  # and a second of it, for "starts no build" to mean something

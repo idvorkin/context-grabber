@@ -98,7 +98,8 @@ settled() { local n=0; until did published || [ $n -ge 3000 ]; do n=$((n + 1)); 
 deliver "$tmp/hot" "$tmp/hot" just native-run-device
 stops "the cable" $?
 deliver "$tmp/plain" "" just native-run-device
-code=$?; settled
+code=$?
+if grep -qFx 'over the air: publishing the build to /builds in the background' "$out"; then settled; fi
 goes "the cable" $code device-install-app device-process-launch published
 
 for mode in --archive-only --export-only; do
