@@ -153,8 +153,7 @@ final class WebPlaybackTests: XCTestCase {
   }
 
   func testNearestRequiresNumericQuery() throws {
-    let points: [Any] = [["bad"], [0, 1]]
-    let query: [String: Any] = ["x": 0, "y": 1, "reach": 0, "strokes": [["index": 3, "points": points]]]
+    let query: [String: Any] = ["x": 0, "y": 1, "reach": 0, "strokes": [["index": 3, "points": [[0, 1]]]]]
     XCTAssertEqual(WebPlayback.nearest(try data(query))["index"] as? Int, 3)
     for (field, error) in [("x", "no x and y"), ("y", "no x and y"), ("reach", "no reach")] {
       var invalid = query
@@ -165,5 +164,30 @@ final class WebPlaybackTests: XCTestCase {
       invalid[field] = "0"
       XCTAssertEqual(WebPlayback.nearest(try data(invalid))["error"] as? String, error, field)
     }
+  }
+
+  func testNearestRejectsMalformedCandidates() throws {
+    let invalid: [(String, Any?, String)] = [
+      ("omitted strokes", nil, "no strokes"),
+      ("strokes object", ["index": 3], "no strokes"),
+      ("stroke string", ["bad"], "stroke 0 has no index"),
+      ("omitted index", [["points": [[0, 1]]]], "stroke 0 has no index"),
+      ("boolean index", [["index": true, "points": [[0, 1]]]], "stroke 0 has no index"),
+      ("fractional index", [["index": 1.5, "points": [[0, 1]]]], "stroke 0 has no index"),
+      ("omitted points", [["index": 3]], "stroke 0 has no points"),
+      ("points object", [["index": 3, "points": ["x": 0, "y": 1]]], "stroke 0 has no points"),
+      ("short pair", [["index": 3, "points": [[0], [0, 1]]]], "stroke 0 has an invalid point"),
+      ("extra coordinate", [["index": 3, "points": [[0, 1, 2]]]], "stroke 0 has an invalid point"),
+      ("boolean coordinate", [["index": 3, "points": [[false, 1] as [Any]]]], "stroke 0 has an invalid point"),
+    ]
+    for (label, strokes, error) in invalid {
+      var input: [String: Any] = ["x": 0, "y": 1, "reach": 0]
+      input["strokes"] = strokes
+      let answer = try json(WebPlayback.nearest(data(input)))
+      XCTAssertEqual(answer["error"] as? String, error, "\(label) returned \(answer)")
+    }
+
+    let empty = try json(WebPlayback.nearest(data(["x": 0, "y": 1, "reach": 0, "strokes": []])))
+    XCTAssertTrue(empty["index"] is NSNull)
   }
 }

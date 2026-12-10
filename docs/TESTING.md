@@ -892,6 +892,9 @@ wasm check: his spans for it then land in the bead's trace (stories 1927-1929, b
 change touches BoardCore's imports, the module's exports or the board's replay. BoardCore must keep building for
 WASI: no `URLRequest` (FoundationNetworking) and no atomic file writes in it; the HTTP requests live in ContextCore.
 
+For [playback](stories/10-whiteboard-boards.md#user-story-1373), the host's `WebPlaybackTests` compare the replies
+with the native timeline. `just wasm-test` exercises the playback exports through the WASI reactor.
+
 ## Larry's board changes on a copy of a board: `just board-ops`
 
 Larry checks what a batch of his changes will do to Igor's board before he sends it, and an agent reproduces a

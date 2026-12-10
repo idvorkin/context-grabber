@@ -1829,7 +1829,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **Given:** the page's playback strokes loaded into the module: one drawn over a second, a pause of nine seconds, one over two seconds, a pause of eight, and two pasted within a millisecond of each other
 - **When:** the module is asked for the timeline, for frames at moments through it, when a stroke starts, and which stroke a tap means
 - **Then:** it gives the app's own answers: four seconds in all (each long pause played as half a second, the paste at once), two strokes timed and two shared; mid-stroke the points drawn so far, in a pause no partial stroke, at the end every stroke in the drawing's order; the bar's skip and speeds; the stroke with the nearest point within reach, or none
-- **And:** a stroke with no start, a time that is not a number, or a present offsets field that is not an array fails saying which stroke, with nothing loaded. With no playback loaded a frame says so and a start is NaN. A tap with missing or non-numeric coordinates or reach reports the bad input.
+- **And:** a stroke with no start, a time that is not a number, or a present offsets field that is not an array fails saying which stroke, with nothing loaded. With no playback loaded a frame says so and a start is NaN. A tap with missing or non-numeric coordinates or reach, a missing strokes array, or an invalid stroke index, points array or numeric pair reports the bad input.
 
 ---
 

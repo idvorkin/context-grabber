@@ -75,14 +75,21 @@ enum WebPlayback {
       let x = number(json["x"]), let y = number(json["y"])
     else { return ["error": "no x and y"] }
     guard let reach = number(json["reach"]) else { return ["error": "no reach"] }
+    guard let candidates = json["strokes"] as? [Any] else { return ["error": "no strokes"] }
     var strokes: [(index: Int, points: [CGPoint])] = []
-    for item in json["strokes"] as? [Any] ?? [] {
-      guard let stroke = item as? [String: Any], let index = JSONNumber.int(stroke["index"]) else { continue }
-      let points = (stroke["points"] as? [Any] ?? []).compactMap { point -> CGPoint? in
-        guard let pair = point as? [Any], pair.count >= 2, let px = JSONNumber(pair[0])?.doubleValue,
-          let py = JSONNumber(pair[1])?.doubleValue
-        else { return nil }
-        return CGPoint(x: CGFloat(px), y: CGFloat(py))
+    strokes.reserveCapacity(candidates.count)
+    for (n, item) in candidates.enumerated() {
+      guard let stroke = item as? [String: Any], !JSONNumber.isBool(stroke["index"]),
+        let index = JSONNumber.int(stroke["index"])
+      else { return ["error": "stroke \(n) has no index"] }
+      guard let rawPoints = stroke["points"] as? [Any] else { return ["error": "stroke \(n) has no points"] }
+      var points: [CGPoint] = []
+      points.reserveCapacity(rawPoints.count)
+      for point in rawPoints {
+        guard let pair = point as? [Any], pair.count == 2, let px = number(pair[0]), let py = number(pair[1]) else {
+          return ["error": "stroke \(n) has an invalid point"]
+        }
+        points.append(CGPoint(x: CGFloat(px), y: CGFloat(py)))
       }
       strokes.append((index, points))
     }

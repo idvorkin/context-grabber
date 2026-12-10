@@ -757,6 +757,19 @@ const tapOn = { reach: 24, strokes: [{ index: 0, points: [[0, 0], [100, 0]] }, {
 check(ask('bw_playback_nearest', { ...tapOn, x: 5, y: 22 }).index === 3 && ask('bw_playback_nearest', { ...tapOn, x: 5, y: 10 }).index === 0
   && ask('bw_playback_nearest', { ...tapOn, x: 50, y: 10 }).index === null, 'bw_playback_nearest: the nearest point within reach');
 check(ask('bw_playback_nearest', { reach: 3 }).error === 'no x and y', 'bw_playback_nearest without x and y says so');
+for (const [request, error] of [
+  [{ ...tapOn, reach: undefined }, 'no reach'],
+  [{ ...tapOn, x: true }, 'no x and y'],
+  [{ ...tapOn, reach: true }, 'no reach'],
+  [{ ...tapOn, strokes: undefined }, 'no strokes'],
+  [{ ...tapOn, strokes: [{ index: true, points: [[0, 0]] }] }, 'stroke 0 has no index'],
+  [{ ...tapOn, strokes: [{ index: 3 }] }, 'stroke 0 has no points'],
+  [{ ...tapOn, strokes: [{ index: 3, points: [[0, true]] }] }, 'stroke 0 has an invalid point'],
+  [{ ...tapOn, strokes: [{ index: 3, points: [[0, 0, 1]] }] }, 'stroke 0 has an invalid point'],
+]) {
+  const badTap = ask('bw_playback_nearest', { x: 0, y: 0, ...request });
+  check(badTap.error === error, `an invalid tap reports its bad input: ${JSON.stringify(request)} -> ${JSON.stringify(badTap)}`);
+}
 const badOffset = 'stroke 0 has an offset that is not a number';
 for (const [strokes, error] of [
   [[{ began: 1 }, { offsets: [0] }], 'stroke 1 has no began'],
