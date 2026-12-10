@@ -73,15 +73,39 @@ final class InboxOutboxTests: XCTestCase {
     }
     private var held = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
+    /// Tests waiting in `arrived`, each woken by the request that makes its count (bead context-grabber-9lbn: a bounded
+    /// spin of yields gave up before a loaded host scheduled the send).
+    private var counting: [(id: UUID, count: Int, wake: CheckedContinuation<Int?, Never>)] = []
+    private func hasArrived(_ count: Int) -> Bool { requests.count >= count }
     func record(_ request: URLRequest) async {
       requests.append(request)
+      let firstDue = counting.partition { hasArrived($0.count) }
+      let due = counting[firstDue...]
+      counting.removeSubrange(firstDue...)
+      due.forEach { $0.wake.resume(returning: nil) }
       if held { await withCheckedContinuation { waiters.append($0) } }
     }
     func hold() { held = true }
-    /// Returns once `count` requests have come in.
-    func arrived(_ count: Int) async {
-      for _ in 0..<10_000 where requests.count < count { await Task.yield() }
-      XCTAssertGreaterThanOrEqual(requests.count, count)
+    /// Waits for the transport to record `count` requests. A timeout fails the test at the caller's file and line.
+    /// The failure uses the count at expiry because another request can arrive before the waiter resumes.
+    func arrived(_ count: Int, timeout: Duration = .seconds(30), file: StaticString = #filePath, line: UInt = #line)
+      async
+    {
+      guard !hasArrived(count) else { return }
+      let id = UUID()
+      let alarm = Task {
+        try await Task.sleep(for: timeout)
+        self.giveUp(id)
+      }
+      let timeoutCount = await withCheckedContinuation { counting.append((id, count, $0)) }
+      alarm.cancel()
+      if let timeoutCount {
+        XCTFail("only \(timeoutCount) of \(count) requests came in \(timeout)", file: file, line: line)
+      }
+    }
+    private func giveUp(_ id: UUID) {
+      guard let index = counting.firstIndex(where: { $0.id == id }) else { return }
+      counting.remove(at: index).wake.resume(returning: requests.count)
     }
     func release() {
       held = false
