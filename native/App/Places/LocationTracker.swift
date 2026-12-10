@@ -25,8 +25,10 @@ final class LocationTracker: NSObject, ObservableObject, CLLocationManagerDelega
   /// Recording started, with why (`launch` is a relaunch carrying on; anything else is the switch turned on).
   var onStart: ((String) -> Void)?
 
-  private let log: SessionLog
+  let log: SessionLog
   private let store: LocationStore?
+  /// Story 3000: while still, one fix per two minutes (LocationTracker+StillThin.swift).
+  var stillThin = LocationStillThin()
   private let recorder = CLLocationManager()
   private let fixer = CLLocationManager()
   /// Set while the switch waits for the permission prompts to be answered.
@@ -272,13 +274,16 @@ final class LocationTracker: NSObject, ObservableObject, CLLocationManagerDelega
 
   private func record(_ locations: [CLLocation]) {
     guard trackingOn else { return }
-    let points = locations.filter { $0.horizontalAccuracy >= 0 }.map {
+    let fixes = locations.filter { $0.horizontalAccuracy >= 0 }.map {
       LocationPoint(
         latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude, accuracy: $0.horizontalAccuracy,
         timestamp: Geo.ms($0.timestamp))
     }
-    guard !points.isEmpty else { return }
+    guard !fixes.isEmpty else { return }
     lastErrorCode = nil
+    // Story 3000: while still, one fix per two minutes.
+    let points = thinWhileStill(fixes)
+    guard !points.isEmpty else { return }
     do {
       try store?.insert(points)
       onPoints?(points)

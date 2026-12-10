@@ -289,16 +289,25 @@ screen already did, not a change):
 trail — plus significant-change monitoring, so that a terminated app is woken and the standard updates resume.
 Visits are not used.
 
-**A still phone does not go quiet with these settings** (bead context-grabber-r1s9; measured 2026-12-08 from the
-archive, Igor in a New York hotel): with no distance filter and auto-pause off, iOS hands over every ~100 m fix, about
-one every 12 s, 280–340 an hour all night while the phone sat on the nightstand, 13,744 points in a day. That costs
-battery for nothing the stays need. The obvious cure, a distance filter, does not work alone: replayed on the real
-fixture trail, a 25 m filter keeps 15 of its 34 stays and a 50 m filter 11 (a still phone sends only its arrival
-points, so the first point on leaving falls outside the stay's 100 m and the stay ends at its arrival, under five
-minutes, and is dropped), and transit time grows from 6,736 to 11,089 minutes. Quieting a still phone therefore needs
-the stay rules to treat a silence as staying put, and is undecided (Igor's call: it changes the trail's density).
-Until then the trail records as above; the clustering still joins consecutive stays at the same place across any gap
-(story 044).
+**A still phone does not go quiet: one point is kept per two minutes** (bead context-grabber-r1s9, story 3000).
+Measured 2026-12-08 from the archive, Igor in a New York hotel: with these settings iOS hands over a fix every 15 s
+while the phone sits still (exact 15.0 s gaps, 7.4 m scatter, 12 m accuracy), 280–340 an hour all night, 13,744
+points in a day. Every one was stored, uploaded and handed to the live context, for nothing the stays need.
+
+- **While still, the trail keeps one point per two minutes.** A point is stored when it is more than 25 m from the
+  last stored point, or two minutes or more after it; the fixes in between are dropped. Moving, every fix is more
+  than 25 m on, so the route is as dense as before.
+- **The stays don't change.** Replayed on the real fixture trail, one point per two minutes while still gives the
+  same 34 stays in the same order, each starting within 7 minutes and ending within 2 of today's, and the same
+  transit. A distance filter would not: it keeps 11 of the 34, because a still phone sends nothing at all and the
+  stays rest on points (the replay's numbers are in the bead).
+- **It doesn't save the location service itself:** iOS still wakes the app every 15 s while it records. Pausing
+  delivery while still needs iOS to say it is still, so that a silence in the trail can mean "here" rather than "no
+  data" (bead context-grabber-v9hm, measured on the phone first).
+- **The session log says when it thins:** one line per still stretch, when the phone moves on, with how many fixes it
+  dropped, how many it kept and how long it lasted.
+
+The clustering still joins consecutive stays at the same place across any gap (story 044).
 
 ## Acceptance criteria
 

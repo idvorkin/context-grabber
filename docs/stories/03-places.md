@@ -10,7 +10,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** Opt in to background tracking once, then forget it
 - **Status:** implemented in [8361ad4](https://github.com/idvorkin/context-grabber/commit/8361ad4), [97b33b0](https://github.com/idvorkin/context-grabber/commit/97b33b0); verified by `location.test.ts`, `db.test.ts` and on the phone (months of trail); native app: [5daab8f](https://github.com/idvorkin/context-grabber/commit/5daab8f), verified on the simulator (`just native-test-sim`: tracking on with Always, points stored as the simulator moves, recording resumed at launch) and `LocationStoreTests` (settings keys); background points with the app closed and the Always prompt flow are the phone still to be checked by Igor (bead context-grabber-3ss.12); [897d6ed](https://github.com/idvorkin/context-grabber/commit/897d6ed): a batch that lands while a grab writes the health cache waits for the lock instead of being rolled back and lost; host-verified by `just native-test` (`SQLiteConnectionTests`)
-- **Issues:** [#540](https://github.com/idvorkin/context-grabber/issues/540); bead context-grabber-r1s9 (Larry, 2026-12-08: the phone records a point about every 12 s while it sits still, all night; a distance filter alone loses most stays on the real fixture, so the fix waits on Igor)
+- **Issues:** [#540](https://github.com/idvorkin/context-grabber/issues/540); bead context-grabber-r1s9 (Larry, 2026-12-08: the phone records a point about every 12 s while it sits still, all night; a distance filter alone loses most stays on the real fixture; story 3000 keeps one point per two minutes while still)
 
 #### Use Case:
 - **As** someone who wants the location story captured implicitly
@@ -388,3 +388,24 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** Places is open and I choose a file that is not a Context Grabber database
 - **When:** I tap Copy error under the map
 - **Then:** the clipboard holds the refusal, that it came from the Places import, the build, and the file's name with the error, while progress and success ("Sharing 12 KB…", "Added Home.") stay plain text with no button; a failure raised from a sheet (naming a place, choosing its icon) shows in that sheet, and the next thing I try takes the old failure away
+
+---
+
+### User Story 3000:
+
+- **Summary:** A still phone keeps one point per two minutes, and my stays don't change
+- **Status:** not implemented
+- **Issues:** bead context-grabber-r1s9 (Larry, 2026-12-08: a fix stored every 15 s all night in a hotel room, 13,744 points in a day; Igor, 2026-12-10, chose to keep the stays as they are)
+- **Spec:** [Native Places](../superpowers/specs/2026-10-04-native-places-design.md#rationale-how-the-trail-is-recorded)
+
+#### Use Case:
+- **As** Igor, with background tracking on
+- **I want to** have the phone keep only one point every two minutes while I sit still
+- **so that** the trail, its uploads and the battery aren't spent on a fix every 15 s, and my places look the same
+
+#### Acceptance Criteria:
+- **Scenario:** A night in one place
+- **Given:** tracking on and the phone still for hours, iOS delivering a fix every 15 s
+- **When:** I move on in the morning
+- **Then:** the trail holds about one point per two minutes for the night and every fix once I'm more than 25 m on, Places shows the same stay as it would have from every fix, and the session log has one line for the still stretch saying how many fixes it dropped and kept and how long it lasted
+
