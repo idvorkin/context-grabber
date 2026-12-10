@@ -3316,7 +3316,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 2055:
 
 - **Summary:** The Chat list's search box finds Larry's asks too, answered ones included, so an ask can be found with none open
-- **Status:** native app: in progress on branch `native/ask-search-chat-list-8o9y`
+- **Status:** native app: implemented in [6135da6c](https://github.com/idvorkin/context-grabber/commit/6135da6c) and [0aa12df7](https://github.com/idvorkin/context-grabber/commit/0aa12df7); verified on the host (`just native-test`: `ChatListAsksTests`, open before answered in the Cockpit's order, asks for earlier words never shown, *No chats match.* only when neither matches and both have answered; `test-fake-cockpit-ops.py`, the fake's `/fake/answered-ask` and `/fake/ask-search-down`), the Mac build (`just native-build-mac`), and the iPhone 17 simulator against the fake Cockpit (`ChatAskSearchUITests.testTheChatListsBoxFindsAnAnsweredAskWithNoneOpenAndOpensIt`: no *Decisions* row, "downtown agency" shows the *Asks* group alone with the answered ask and *0 open · 1 answered*, no *No chats match.*, a 502 from the ask search is a copyable problem while the matching chat still shows, a tap lands on the ask's own chat; with `ChatAskSearchUITests` and `ChatThreadSearchUITests` 3/3); not yet on a device
 - **Issues:** bead context-grabber-8o9y
 - **Spec:** [Decision cards in Chat](../superpowers/specs/2026-11-14-chat-decision-cards-design.md), *Asks in the Chat list's search*
 
@@ -3804,7 +3804,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 - **Summary:** Search the chat list for a thread by its words
 - **Issues:** [#1443](https://github.com/idvorkin/context-grabber/issues/1443)
-- **Status:** implemented in [01c9badc](https://github.com/idvorkin/context-grabber/commit/01c9badc); verified by the host rung (`ChatThreadSearchTests`, `test-fake-cockpit-ops.py`'s `/chat?q` checks), the Mac build (`just native-build-mac`) and the iPad Pro 11-inch (M5) simulator (`ChatThreadSearchUITests` against the fake Cockpit's `GET /chat?q`, with the other chat classes, 37/37); the box sits above the rows on the iPhone too in [43929f0b](https://github.com/idvorkin/context-grabber/commit/43929f0b), verified by `ChatThreadSearchUITests` 3/3 on the iPhone 17 simulator; not yet on a device
+- **Status:** implemented in [01c9badc](https://github.com/idvorkin/context-grabber/commit/01c9badc); verified by the host rung (`ChatThreadSearchTests`, `test-fake-cockpit-ops.py`'s `/chat?q` checks), the Mac build (`just native-build-mac`) and the iPad Pro 11-inch (M5) simulator (`ChatThreadSearchUITests` against the fake Cockpit's `GET /chat?q`, with the other chat classes, 37/37); the box sits above the rows on the iPhone too in [43929f0b](https://github.com/idvorkin/context-grabber/commit/43929f0b), verified by `ChatThreadSearchUITests` 3/3 on the iPhone 17 simulator; the empty line waits for the asks too in [6135da6c](https://github.com/idvorkin/context-grabber/commit/6135da6c) (story 2055), `ChatThreadSearchUITests` passing on the iPhone 17 simulator; not yet on a device
 - **Spec:** [Chat with Larry — Searching the threads](../superpowers/specs/2026-10-25-native-chat-design.md)
 
 #### Use Case:
@@ -3822,7 +3822,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 - **Summary:** A chat list search reaches words deep in a thread's older messages
 - **Issues:** [#1443](https://github.com/idvorkin/context-grabber/issues/1443)
-- **Status:** implemented in [01c9badc](https://github.com/idvorkin/context-grabber/commit/01c9badc); verified by the host rung (`ChatThreadSearchTests`, `test-fake-cockpit-ops.py`'s `/chat?q` checks), the Mac build (`just native-build-mac`) and the iPad Pro 11-inch (M5) simulator (`ChatThreadSearchUITests` against the fake Cockpit's `GET /chat?q`, with the other chat classes, 37/37); the box sits above the rows on the iPhone too in [43929f0b](https://github.com/idvorkin/context-grabber/commit/43929f0b), verified by `ChatThreadSearchUITests` 3/3 on the iPhone 17 simulator; not yet on a device
+- **Status:** implemented in [01c9badc](https://github.com/idvorkin/context-grabber/commit/01c9badc); verified by the host rung (`ChatThreadSearchTests`, `test-fake-cockpit-ops.py`'s `/chat?q` checks), the Mac build (`just native-build-mac`) and the iPad Pro 11-inch (M5) simulator (`ChatThreadSearchUITests` against the fake Cockpit's `GET /chat?q`, with the other chat classes, 37/37); the box sits above the rows on the iPhone too in [43929f0b](https://github.com/idvorkin/context-grabber/commit/43929f0b), verified by `ChatThreadSearchUITests` 3/3 on the iPhone 17 simulator; the empty line waits for the asks too in [6135da6c](https://github.com/idvorkin/context-grabber/commit/6135da6c) (story 2055), `ChatThreadSearchUITests` passing on the iPhone 17 simulator; not yet on a device
 - **Spec:** [Chat with Larry — Searching the threads](../superpowers/specs/2026-10-25-native-chat-design.md)
 
 #### Use Case:
@@ -3840,7 +3840,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 - **Summary:** The chat list search survives the Cockpit being down and leaves the list as it was
 - **Issues:** [#1443](https://github.com/idvorkin/context-grabber/issues/1443)
-- **Status:** implemented in [01c9badc](https://github.com/idvorkin/context-grabber/commit/01c9badc); verified by the host rung (`ChatThreadSearchTests`, `test-fake-cockpit-ops.py`'s `/chat?q` checks), the Mac build (`just native-build-mac`) and the iPad Pro 11-inch (M5) simulator (`ChatThreadSearchUITests` against the fake Cockpit's `GET /chat?q`, with the other chat classes, 37/37); the box sits above the rows on the iPhone too in [43929f0b](https://github.com/idvorkin/context-grabber/commit/43929f0b), verified by `ChatThreadSearchUITests` 3/3 on the iPhone 17 simulator; not yet on a device
+- **Status:** implemented in [01c9badc](https://github.com/idvorkin/context-grabber/commit/01c9badc); verified by the host rung (`ChatThreadSearchTests`, `test-fake-cockpit-ops.py`'s `/chat?q` checks), the Mac build (`just native-build-mac`) and the iPad Pro 11-inch (M5) simulator (`ChatThreadSearchUITests` against the fake Cockpit's `GET /chat?q`, with the other chat classes, 37/37); the box sits above the rows on the iPhone too in [43929f0b](https://github.com/idvorkin/context-grabber/commit/43929f0b), verified by `ChatThreadSearchUITests` 3/3 on the iPhone 17 simulator; the empty line waits for the asks too in [6135da6c](https://github.com/idvorkin/context-grabber/commit/6135da6c) (story 2055), `ChatThreadSearchUITests` passing on the iPhone 17 simulator; not yet on a device
 - **Spec:** [Chat with Larry — Searching the threads](../superpowers/specs/2026-10-25-native-chat-design.md)
 
 #### Use Case:
