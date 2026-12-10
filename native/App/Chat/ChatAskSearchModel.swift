@@ -58,10 +58,10 @@ final class ChatAskSearchModel: ObservableObject {
   func changed() {
     pending?.cancel()
     generation += 1
+    problem = nil
     guard active else {
       result = nil
       searched = []
-      problem = nil
       searching = false
       return
     }

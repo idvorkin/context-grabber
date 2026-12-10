@@ -3332,27 +3332,87 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Then:** once I pause, an *Asks* group shows with that ask marked *Answered*, its *answer* line with the words marked,
   and the count *0 open · 1 answered*, and no *No chats match.* line
 
+---
+
+### User Story 2056:
+
+- **Summary:** Found chats come first, then the *Asks* group, open asks before answered ones, with no tick
+- **Status:** native app: implemented in [6135da6c](https://github.com/idvorkin/context-grabber/commit/6135da6c) and [0aa12df7](https://github.com/idvorkin/context-grabber/commit/0aa12df7); verified on the host (`just native-test`: `ChatListAsksTests`, open before answered in the Cockpit's order); not yet on a device
+- **Issues:** bead context-grabber-8o9y
+- **Spec:** [Decision cards in Chat](../superpowers/specs/2026-11-14-chat-decision-cards-design.md), *Asks in the Chat list's search*
+
+#### Use Case:
+- **As** Igor searching the Chat list's box for a decision Larry asked me ([story 2055](#user-story-2055))
+- **I want to** see the chats first and then the asks, the open ones before the answered
+- **so that** what still needs me sits above what is settled
+
+#### Acceptance Criteria:
 - **Scenario:** Chats and asks together, in order
 - **Given:** words that a chat, an open ask and an answered ask all say
 - **When:** I search them
 - **Then:** the chats show first, then the *Asks* group: the open ask, then the answered one; no tick is needed
 
+---
+
+### User Story 2057:
+
+- **Summary:** Tapping an ask found from the Chat list opens its chat, or its page on the Cockpit
+- **Status:** native app: implemented in [6135da6c](https://github.com/idvorkin/context-grabber/commit/6135da6c) and [0aa12df7](https://github.com/idvorkin/context-grabber/commit/0aa12df7); verified on the iPhone 17 simulator against the fake Cockpit (`ChatAskSearchUITests.testTheChatListsBoxFindsAnAnsweredAskWithNoneOpenAndOpensIt`: a tap on the answered ask lands on its own chat); not yet on a device
+- **Issues:** bead context-grabber-8o9y
+- **Spec:** [Decision cards in Chat](../superpowers/specs/2026-11-14-chat-decision-cards-design.md), *Asks in the Chat list's search*
+
+#### Use Case:
+- **As** Igor searching the Chat list's box for a decision Larry asked me ([story 2055](#user-story-2055))
+- **I want to** tap a found ask and land where it was asked
+- **so that** I can read or pick up the conversation behind it
+
+#### Acceptance Criteria:
 - **Scenario:** Opening a found ask
 - **Given:** the found answered ask has its own chat in the app
 - **When:** I tap its row
 - **Then:** that chat opens; an open ask opens the chat with its card at the top, and an ask Chat doesn't have opens its
   page on the Cockpit
 
+---
+
+### User Story 2058:
+
+- **Summary:** A failed ask search on the Chat list is a copyable problem while the found chats still show
+- **Status:** native app: implemented in [6135da6c](https://github.com/idvorkin/context-grabber/commit/6135da6c) and [0aa12df7](https://github.com/idvorkin/context-grabber/commit/0aa12df7); verified on the host (`test-fake-cockpit-ops.py`, the fake's `/fake/ask-search-down`) and the iPhone 17 simulator against the fake Cockpit (`ChatAskSearchUITests.testTheChatListsBoxFindsAnAnsweredAskWithNoneOpenAndOpensIt`: a 502 from the ask search is a copyable problem while the matching chat still shows); not yet on a device
+- **Issues:** bead context-grabber-8o9y
+- **Spec:** [Decision cards in Chat](../superpowers/specs/2026-11-14-chat-decision-cards-design.md), *Asks in the Chat list's search*
+
+#### Use Case:
+- **As** Igor searching the Chat list's box for a decision Larry asked me ([story 2055](#user-story-2055))
+- **I want to** keep the chats the search found when the asks can't be searched, and see why
+- **so that** one broken half of the search never hides the other
+
+#### Acceptance Criteria:
 - **Scenario:** The ask search fails
 - **Given:** the Cockpit answers the ask search with a 502 while its chat search works
 - **When:** I search words a chat's title says
 - **Then:** that chat's row shows, and in the *Asks* group's place a copyable problem names the words and the 502
 
-- **Scenario:** Typing doesn't spam the Cockpit, and stale asks don't linger
-- **Given:** I type several words quickly, then change them
-- **When:** the typing rests
-- **Then:** one ask search goes for the words in the box; asks found for the words before are not shown under the new
-  words' chats; nothing matching at all says *No chats match.*; emptying the box brings back the list as it was
+---
+
+### User Story 2059:
+
+- **Summary:** Asks or a failure found for earlier words never show under the new words in the Chat list's box
+- **Status:** native app: implemented in [6135da6c](https://github.com/idvorkin/context-grabber/commit/6135da6c) and [0aa12df7](https://github.com/idvorkin/context-grabber/commit/0aa12df7); verified on the host (`just native-test`: `ChatListAsksTests`, asks for earlier words never shown, *No chats match.* only when neither matches); not yet on a device
+- **Issues:** bead context-grabber-8o9y
+- **Spec:** [Decision cards in Chat](../superpowers/specs/2026-11-14-chat-decision-cards-design.md), *Asks in the Chat list's search*
+
+#### Use Case:
+- **As** Igor searching the Chat list's box for a decision Larry asked me ([story 2055](#user-story-2055))
+- **I want to** change the words and see only what the new words found
+- **so that** the list never mixes answers to two different searches
+
+#### Acceptance Criteria:
+- **Scenario:** Changed words don't show the old words' asks
+- **Given:** an ask search for some words came back, found asks or failed
+- **When:** I change the words in the box
+- **Then:** until the new words' ask search comes back, neither the asks nor the problem from the old words show under
+  the new words' chats; one ask search goes once typing rests; nothing matching at all says *No chats match.*
 
 ---
 
