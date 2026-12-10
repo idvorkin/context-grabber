@@ -172,8 +172,36 @@ ones.
 - A search that fails (the Cockpit can't be reached, the phone is offline, or the Cockpit refuses it) shows a copyable
   problem in place of the rows, naming the words searched and the status, and the next change to the words tries again.
 
-The box is on *Decisions*, so it is there while any ask is open; with none open there is no row to reach it by (a
-follow-up may give the search a way in of its own).
+The box on *Decisions* is there while any ask is open. With none open there is no *Decisions* row, so the way in
+then is the Chat list's own box, below.
+
+**Asks in the Chat list's search** (Igor, 2026-12-10, bead context-grabber-8o9y: of an always-present *Decisions* row
+and the list's box also finding asks, he chose the box). With no ask open there is no *Decisions* row, and an answered ask
+still has to be findable from the phone (the web Inbox's *0 open · 3 answered* case). So the search box above the Chat
+list, which already finds chats, finds asks too, by the same words and the same rule as *Decisions*' box (every word
+anywhere in the ask, in any order, case ignored), open or answered, with no tick to show the answered ones.
+- The matching asks show as an *Asks* group under the chats that match, with the count line (*1 open · 2 answered*) at
+  its head. Each ask is a row as on *Decisions*' search: its question with the words marked, *Snoozed* or *Answered*
+  where it is, and up to three lines naming where else the words were found.
+- The open asks come first, in the Cockpit's order (a snoozed one among them), then the answered and closed ones,
+  newest first. An ask shows in the group even when its own chat is among the chats above, since the row says where in
+  the ask the words matched.
+- A tap on an ask opens it as a tap on *Decisions*' search does: an open ask opens the chat its card is in, with the
+  card at the top; an answered one opens its own chat in the app when Chat has it, and otherwise its page on the
+  Cockpit.
+- The group shows only the asks found for the words now in the box: while the next words are still being searched, the
+  asks found for the previous words are gone, not left under chats they don't belong with.
+- No ask matches: no *Asks* group at all. *No chats match.* shows only when neither a chat nor an ask matches and both
+  searches have answered; an ask that matches with no chat shows the *Asks* group alone, without that line.
+- The ask search failing (the Cockpit can't be reached, the phone is offline, or the Cockpit refuses it) puts a
+  copyable problem at the *Asks* group's place, naming the words searched and the status, while the chats that match
+  still show above it. The chat search failing keeps its own problem; both can fail at once, each with its own line.
+  The next change to the words tries both again.
+- Typing doesn't spam the Cockpit: the ask search goes once typing rests, with the same pause as the chat search, one
+  request per pause, and an answer to words no longer in the box is dropped.
+- Emptying the box, or Cancel, brings the list back as it was, *Decisions* row and all. While *Select* ticks, there is
+  no search to show, as before.
+- *Decisions* keeps its own box, with its *Answered too* tick, unchanged.
 
 **When the asks are read.** When the Chat list opens or is pulled, when a thread opens, when *Decisions* opens, and after
 each answer, snooze, close or abandon. Not on the open thread's four-second poll. Offline, or with no Cockpit address,
@@ -190,7 +218,8 @@ whether it offered *Other…*, and a tap on *Other…* is logged; an answer in I
 length. Never the option's words, Igor's own words or the reason typed for a close beyond their length. Each search says how many words
 and characters it had, whether answered asks were in it, what it found (open, answered, rows) or why it failed, and a
 tap on a found row says which ask and where it went; never the words searched, which only a failed search's copyable
-problem carries. Every problem is copyable, naming the screen, the operation and the ask.
+problem carries. A search from the Chat list's box says so, apart from one on *Decisions*. Every problem is copyable,
+naming the screen, the operation and the ask.
 
 ## Acceptance criteria
 
@@ -248,6 +277,10 @@ problem carries. Every problem is copyable, naming the screen, the operation and
   with the words marked; the count line reads *N open · M answered*, with *(tick to show)* while answered matches are
   hidden; *Answered too* shows them after the open ones; *No asks match.* when none shows; a tap opens the ask; an
   emptied box brings the cards back; a failed search is a copyable problem with its words and status.
+- Typing words into the Chat list's search box shows, under the chats that match, an *Asks* group of the asks that say
+  them, open first and then answered, with no tick; a tap opens the ask as from *Decisions*; with none open an answered
+  ask is still found; no ask matching shows no group; *No chats match.* only when neither matches; a failed ask search
+  is a copyable problem in the group's place while the matching chats still show; one search per pause in typing.
 - Offline or with no address: no cards, no marks, no row, and nothing else in Chat changes.
 
 ## Depends on the Cockpit

@@ -4,7 +4,9 @@
 //  shows it once *Answered too* is ticked, makes a failed search a copyable problem with its status, and a tap on an
 //  open ask's row opens the chat where its card is. The answer's decoding, the count line, the highlights and a row's
 //  tap rule are `ChatAskSearchTests` on the host. While the whiteboard work runs (Igor, 2026-11-22) it is run on the
-//  iPad's simulator.
+//  iPad's simulator. Story 2055 (bead context-grabber-8o9y): with no ask open, the Chat list's own box finds the
+//  answered ask as an *Asks* group, a tap lands on its chat, and an ask search that fails is a copyable problem while
+//  the chat still shows.
 
 import XCTest
 
@@ -12,7 +14,11 @@ final class ChatAskSearchUITests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
   override func tearDown() {
-    if let cockpit { try? post(cockpit, "/fake/asks", ["open": false]) }
+    if let cockpit {
+      try? post(cockpit, "/fake/asks", ["open": false])
+      try? post(cockpit, "/fake/answered-ask", ["on": false])
+      try? post(cockpit, "/fake/ask-search-down", [:])
+    }
   }
 
   private var cockpit: String? {
@@ -101,5 +107,57 @@ final class ChatAskSearchUITests: XCTestCase {
     XCTAssertTrue(
       app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Where should we eat"))
         .firstMatch.appears(within: 10), "the ask's chat: \(app.debugDescription)")
+  }
+
+  func testTheChatListsBoxFindsAnAnsweredAskWithNoneOpenAndOpensIt() throws {
+    guard let cockpit else { throw XCTSkip("needs the fake Cockpit: run scripts/native/test-chat-ui.sh") }
+    try post(cockpit, "/fake/answered-ask", ["on": true])
+    let app = XCUIApplication.forTests()
+    app.launchEnvironment["GRABBER_CHAT_URL"] = cockpit
+    app.launchEnvironment["GRABBER_SILENT"] = "1"
+    app.launchEnvironment["GRABBER_INBOX"] = "open"
+    app.launch()
+
+    let chatRow = app.buttons["chat-thread-igor2-88g.882"]
+    XCTAssertTrue(chatRow.appears(within: 20), "the list loaded: \(app.debugDescription)")
+    XCTAssertFalse(app.buttons["chat-decisions"].exists, "no ask is open, so no Decisions row")
+    let field = app.searchFields.firstMatch
+    if !field.exists { app.collectionViews.firstMatch.swipeDown() }
+    XCTAssertTrue(field.appears(within: 5), app.debugDescription)
+
+    // Only the answer says these words: the Asks group alone, the answered ask in it, no "No chats match.".
+    search(field, "downtown agency")
+    let row = app.buttons["ask-search-row-igor2-88g.882"]
+    XCTAssertTrue(row.appears(within: 10), app.debugDescription)
+    XCTAssertTrue(app.descendants(matching: .any)["chat-asks-group"].exists, app.debugDescription)
+    label(app.staticTexts["chat-asks-count"], is: "0 open · 1 answered")
+    XCTAssertFalse(chatRow.exists, "no chat says the answer's words")
+    XCTAssertFalse(app.staticTexts["chat-search-empty"].exists, "an ask matched, so not No chats match.")
+    let shot = XCTAttachment(screenshot: app.screenshot())
+    shot.name = "chat-list-ask-search"
+    shot.lifetime = .keepAlways
+    add(shot)
+
+    // The ask search down: the chat that matches still shows, the asks' problem in the group's place.
+    try post(cockpit, "/fake/ask-search-down", ["status": 502])
+    search(field, "passport")
+    XCTAssertTrue(chatRow.appears(within: 10), app.debugDescription)
+    let problem = app.descendants(matching: .any).matching(
+      NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Could not search the asks", "HTTP 502")
+    ).firstMatch
+    XCTAssertTrue(problem.appears(within: 10), app.debugDescription)
+    try post(cockpit, "/fake/ask-search-down", [:])
+
+    // A tap on the answered ask lands on its own chat.
+    search(field, "downtown agency")
+    XCTAssertTrue(row.appears(within: 10), app.debugDescription)
+    row.tap()
+    XCTAssertTrue(
+      app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "runs out in March"))
+        .firstMatch.appears(within: 10), "the ask's chat: \(app.debugDescription)")
+    let landed = XCTAttachment(screenshot: app.screenshot())
+    landed.name = "chat-list-ask-opened"
+    landed.lifetime = .keepAlways
+    add(landed)
   }
 }

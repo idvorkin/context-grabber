@@ -3272,7 +3272,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 ### User Story 1132:
 
 - **Summary:** Search the asks on *Decisions* by title and content, the answered ones too
-- **Status:** native app: implemented in '2158881f' and '6a963e19', with its docs and screenshot in '446b4547', on branch `native/inbox-search-4dme`; verified on the host (`just native-test`: `ChatAskSearchTests`, the answer with empty and missing matches, the counts and the count line, the 400 and the 502, the request's escaping, the highlights, a row's tap; `test-fake-cockpit-ops.py`, the fake's `/asks/search`), the Mac build (`just native-build-mac`), and on the iPad Pro 11-inch (M5) simulator (`ChatAskSearchUITests`: an option's word finds the ask with its *option* line and *1 open · 0 answered*, an answered-only match says *No asks match.* and *0 open · 1 answered (tick to show)* and shows once *Answered too* is ticked, a 502 is a copyable problem, a tap opens the chat with the ask's card, and its kept screenshot shows the words marked in the option and context lines; `ChatDecisionUITests` 6/6 there too); the box moved above the rows on the iPhone in [43929f0b](https://github.com/idvorkin/context-grabber/commit/43929f0b) (it was in iOS's bottom toolbar there); `ChatAskSearchUITests` not yet run on a device; Escape from a hardware keyboard is the system's search Cancel, not tested; verified on the iPhone 17 simulator too (context-grabber-du4s): `ChatAskSearchUITests.testSearchFindsAsksByTheirWordsAndAnsweredOnesBehindTheTick` passed against the fake Cockpit on main at cc313416f, 2026-12-08
+- **Status:** native app: implemented in '2158881f' and '6a963e19', with its docs and screenshot in '446b4547', on branch `native/inbox-search-4dme`; verified on the host (`just native-test`: `ChatAskSearchTests`, the answer with empty and missing matches, the counts and the count line, the 400 and the 502, the request's escaping, the highlights, a row's tap; `test-fake-cockpit-ops.py`, the fake's `/asks/search`), the Mac build (`just native-build-mac`), and on the iPad Pro 11-inch (M5) simulator (`ChatAskSearchUITests`: an option's word finds the ask with its *option* line and *1 open · 0 answered*, an answered-only match says *No asks match.* and *0 open · 1 answered (tick to show)* and shows once *Answered too* is ticked, a 502 is a copyable problem, a tap opens the chat with the ask's card, and its kept screenshot shows the words marked in the option and context lines; `ChatDecisionUITests` 6/6 there too); the box moved above the rows on the iPhone in [43929f0b](https://github.com/idvorkin/context-grabber/commit/43929f0b) (it was in iOS's bottom toolbar there); `ChatAskSearchUITests` not yet run on a device; Escape from a hardware keyboard is the system's search Cancel, not tested; verified on the iPhone 17 simulator too (context-grabber-du4s): `ChatAskSearchUITests.testSearchFindsAsksByTheirWordsAndAnsweredOnesBehindTheTick` passed against the fake Cockpit on main at cc313416f, 2026-12-08; a failed search's problem clears as soon as the words or the tick change in [487639cb](https://github.com/idvorkin/context-grabber/commit/487639cb) (story 2059), verified only by reading the code
 - **Issues:** bead context-grabber-4dme
 - **Spec:** [Decision cards in Chat](../superpowers/specs/2026-11-14-chat-decision-cards-design.md), *Searching the asks*
 
@@ -3310,6 +3310,109 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **When:** I search
 - **Then:** a copyable problem shows in place of the rows, carrying the words and the status; emptying the box brings the
   cards back as they were
+
+---
+
+### User Story 2055:
+
+- **Summary:** The Chat list's search box finds Larry's asks too, answered ones included, so an ask can be found with none open
+- **Status:** native app: implemented in [6135da6c](https://github.com/idvorkin/context-grabber/commit/6135da6c) and [0aa12df7](https://github.com/idvorkin/context-grabber/commit/0aa12df7); verified on the host (`just native-test`: `ChatListAsksTests`, open before answered in the Cockpit's order, asks for earlier words never shown, *No chats match.* only when neither matches and both have answered; `test-fake-cockpit-ops.py`, the fake's `/fake/answered-ask` and `/fake/ask-search-down`), the Mac build (`just native-build-mac`), and the iPhone 17 simulator against the fake Cockpit (`ChatAskSearchUITests.testTheChatListsBoxFindsAnAnsweredAskWithNoneOpenAndOpensIt`: no *Decisions* row, "downtown agency" shows the *Asks* group alone with the answered ask and *0 open · 1 answered*, no *No chats match.*, a 502 from the ask search is a copyable problem while the matching chat still shows, a tap lands on the ask's own chat; with `ChatAskSearchUITests` and `ChatThreadSearchUITests` 3/3); not yet on a device
+- **Issues:** bead context-grabber-8o9y
+- **Spec:** [Decision cards in Chat](../superpowers/specs/2026-11-14-chat-decision-cards-design.md), *Asks in the Chat list's search*
+
+#### Use Case:
+- **As** Igor remembering a few words of a decision Larry asked me, when no ask is open and *Decisions* has no row
+- **I want to** type them into the search box already on the Chat list and see the asks that say them under the chats
+- **so that** an answered ask is one search away on the phone, as on the Cockpit's Inbox
+
+#### Acceptance Criteria:
+- **Scenario:** An answered ask with none open
+- **Given:** no ask is open, and an answered ask's answer says "downtown agency", which no chat says
+- **When:** I type "downtown agency" in the Chat list's box
+- **Then:** once I pause, an *Asks* group shows with that ask marked *Answered*, its *answer* line with the words marked,
+  and the count *0 open · 1 answered*, and no *No chats match.* line
+
+---
+
+### User Story 2056:
+
+- **Summary:** Found chats come first, then the *Asks* group, open asks before answered ones, with no tick
+- **Status:** native app: implemented in [6135da6c](https://github.com/idvorkin/context-grabber/commit/6135da6c) and [0aa12df7](https://github.com/idvorkin/context-grabber/commit/0aa12df7); verified on the host (`just native-test`: `ChatListAsksTests`, open before answered in the Cockpit's order); not yet on a device
+- **Issues:** bead context-grabber-8o9y
+- **Spec:** [Decision cards in Chat](../superpowers/specs/2026-11-14-chat-decision-cards-design.md), *Asks in the Chat list's search*
+
+#### Use Case:
+- **As** Igor searching the Chat list's box for a decision Larry asked me ([story 2055](#user-story-2055))
+- **I want to** see the chats first and then the asks, the open ones before the answered
+- **so that** what still needs me sits above what is settled
+
+#### Acceptance Criteria:
+- **Scenario:** Chats and asks together, in order
+- **Given:** words that a chat, an open ask and an answered ask all say
+- **When:** I search them
+- **Then:** the chats show first, then the *Asks* group: the open ask, then the answered one; no tick is needed
+
+---
+
+### User Story 2057:
+
+- **Summary:** Tapping an ask found from the Chat list opens its chat, or its page on the Cockpit
+- **Status:** native app: implemented in [6135da6c](https://github.com/idvorkin/context-grabber/commit/6135da6c) and [0aa12df7](https://github.com/idvorkin/context-grabber/commit/0aa12df7); verified on the iPhone 17 simulator against the fake Cockpit (`ChatAskSearchUITests.testTheChatListsBoxFindsAnAnsweredAskWithNoneOpenAndOpensIt`: a tap on the answered ask lands on its own chat); not yet on a device
+- **Issues:** bead context-grabber-8o9y
+- **Spec:** [Decision cards in Chat](../superpowers/specs/2026-11-14-chat-decision-cards-design.md), *Asks in the Chat list's search*
+
+#### Use Case:
+- **As** Igor searching the Chat list's box for a decision Larry asked me ([story 2055](#user-story-2055))
+- **I want to** tap a found ask and land where it was asked
+- **so that** I can read or pick up the conversation behind it
+
+#### Acceptance Criteria:
+- **Scenario:** Opening a found ask
+- **Given:** the found answered ask has its own chat in the app
+- **When:** I tap its row
+- **Then:** that chat opens; an open ask opens the chat with its card at the top, and an ask Chat doesn't have opens its
+  page on the Cockpit
+
+---
+
+### User Story 2058:
+
+- **Summary:** A failed ask search on the Chat list is a copyable problem while the found chats still show
+- **Status:** native app: implemented in [6135da6c](https://github.com/idvorkin/context-grabber/commit/6135da6c) and [0aa12df7](https://github.com/idvorkin/context-grabber/commit/0aa12df7); verified on the host (`test-fake-cockpit-ops.py`, the fake's `/fake/ask-search-down`) and the iPhone 17 simulator against the fake Cockpit (`ChatAskSearchUITests.testTheChatListsBoxFindsAnAnsweredAskWithNoneOpenAndOpensIt`: a 502 from the ask search is a copyable problem while the matching chat still shows); not yet on a device
+- **Issues:** bead context-grabber-8o9y
+- **Spec:** [Decision cards in Chat](../superpowers/specs/2026-11-14-chat-decision-cards-design.md), *Asks in the Chat list's search*
+
+#### Use Case:
+- **As** Igor searching the Chat list's box for a decision Larry asked me ([story 2055](#user-story-2055))
+- **I want to** keep the chats the search found when the asks can't be searched, and see why
+- **so that** one broken half of the search never hides the other
+
+#### Acceptance Criteria:
+- **Scenario:** The ask search fails
+- **Given:** the Cockpit answers the ask search with a 502 while its chat search works
+- **When:** I search words a chat's title says
+- **Then:** that chat's row shows, and in the *Asks* group's place a copyable problem names the words and the 502
+
+---
+
+### User Story 2059:
+
+- **Summary:** Asks or a failure found for earlier words never show under the new words in the Chat list's box
+- **Status:** native app: implemented in [6135da6c](https://github.com/idvorkin/context-grabber/commit/6135da6c) and [0aa12df7](https://github.com/idvorkin/context-grabber/commit/0aa12df7); verified on the host (`just native-test`: `ChatListAsksTests`, asks for earlier words never shown, *No chats match.* only when neither matches); the old words' problem cleared as the words change in [487639cb](https://github.com/idvorkin/context-grabber/commit/487639cb), verified only by reading the code; not yet on a device
+- **Issues:** bead context-grabber-8o9y
+- **Spec:** [Decision cards in Chat](../superpowers/specs/2026-11-14-chat-decision-cards-design.md), *Asks in the Chat list's search*
+
+#### Use Case:
+- **As** Igor searching the Chat list's box for a decision Larry asked me ([story 2055](#user-story-2055))
+- **I want to** change the words and see only what the new words found
+- **so that** the list never mixes answers to two different searches
+
+#### Acceptance Criteria:
+- **Scenario:** Changed words don't show the old words' asks
+- **Given:** an ask search for some words came back, found asks or failed
+- **When:** I change the words in the box
+- **Then:** until the new words' ask search comes back, neither the asks nor the problem from the old words show under
+  the new words' chats; one ask search goes once typing rests; nothing matching at all says *No chats match.*
 
 ---
 
@@ -3761,7 +3864,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 - **Summary:** Search the chat list for a thread by its words
 - **Issues:** [#1443](https://github.com/idvorkin/context-grabber/issues/1443)
-- **Status:** implemented in [01c9badc](https://github.com/idvorkin/context-grabber/commit/01c9badc); verified by the host rung (`ChatThreadSearchTests`, `test-fake-cockpit-ops.py`'s `/chat?q` checks), the Mac build (`just native-build-mac`) and the iPad Pro 11-inch (M5) simulator (`ChatThreadSearchUITests` against the fake Cockpit's `GET /chat?q`, with the other chat classes, 37/37); the box sits above the rows on the iPhone too in [43929f0b](https://github.com/idvorkin/context-grabber/commit/43929f0b), verified by `ChatThreadSearchUITests` 3/3 on the iPhone 17 simulator; not yet on a device
+- **Status:** implemented in [01c9badc](https://github.com/idvorkin/context-grabber/commit/01c9badc); verified by the host rung (`ChatThreadSearchTests`, `test-fake-cockpit-ops.py`'s `/chat?q` checks), the Mac build (`just native-build-mac`) and the iPad Pro 11-inch (M5) simulator (`ChatThreadSearchUITests` against the fake Cockpit's `GET /chat?q`, with the other chat classes, 37/37); the box sits above the rows on the iPhone too in [43929f0b](https://github.com/idvorkin/context-grabber/commit/43929f0b), verified by `ChatThreadSearchUITests` 3/3 on the iPhone 17 simulator; the empty line waits for the asks too in [6135da6c](https://github.com/idvorkin/context-grabber/commit/6135da6c) (story 2055), `ChatThreadSearchUITests` passing on the iPhone 17 simulator; not yet on a device
 - **Spec:** [Chat with Larry — Searching the threads](../superpowers/specs/2026-10-25-native-chat-design.md)
 
 #### Use Case:
@@ -3779,7 +3882,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 - **Summary:** A chat list search reaches words deep in a thread's older messages
 - **Issues:** [#1443](https://github.com/idvorkin/context-grabber/issues/1443)
-- **Status:** implemented in [01c9badc](https://github.com/idvorkin/context-grabber/commit/01c9badc); verified by the host rung (`ChatThreadSearchTests`, `test-fake-cockpit-ops.py`'s `/chat?q` checks), the Mac build (`just native-build-mac`) and the iPad Pro 11-inch (M5) simulator (`ChatThreadSearchUITests` against the fake Cockpit's `GET /chat?q`, with the other chat classes, 37/37); the box sits above the rows on the iPhone too in [43929f0b](https://github.com/idvorkin/context-grabber/commit/43929f0b), verified by `ChatThreadSearchUITests` 3/3 on the iPhone 17 simulator; not yet on a device
+- **Status:** implemented in [01c9badc](https://github.com/idvorkin/context-grabber/commit/01c9badc); verified by the host rung (`ChatThreadSearchTests`, `test-fake-cockpit-ops.py`'s `/chat?q` checks), the Mac build (`just native-build-mac`) and the iPad Pro 11-inch (M5) simulator (`ChatThreadSearchUITests` against the fake Cockpit's `GET /chat?q`, with the other chat classes, 37/37); the box sits above the rows on the iPhone too in [43929f0b](https://github.com/idvorkin/context-grabber/commit/43929f0b), verified by `ChatThreadSearchUITests` 3/3 on the iPhone 17 simulator; the empty line waits for the asks too in [6135da6c](https://github.com/idvorkin/context-grabber/commit/6135da6c) (story 2055), `ChatThreadSearchUITests` passing on the iPhone 17 simulator; not yet on a device
 - **Spec:** [Chat with Larry — Searching the threads](../superpowers/specs/2026-10-25-native-chat-design.md)
 
 #### Use Case:
@@ -3797,7 +3900,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 - **Summary:** The chat list search survives the Cockpit being down and leaves the list as it was
 - **Issues:** [#1443](https://github.com/idvorkin/context-grabber/issues/1443)
-- **Status:** implemented in [01c9badc](https://github.com/idvorkin/context-grabber/commit/01c9badc); verified by the host rung (`ChatThreadSearchTests`, `test-fake-cockpit-ops.py`'s `/chat?q` checks), the Mac build (`just native-build-mac`) and the iPad Pro 11-inch (M5) simulator (`ChatThreadSearchUITests` against the fake Cockpit's `GET /chat?q`, with the other chat classes, 37/37); the box sits above the rows on the iPhone too in [43929f0b](https://github.com/idvorkin/context-grabber/commit/43929f0b), verified by `ChatThreadSearchUITests` 3/3 on the iPhone 17 simulator; not yet on a device
+- **Status:** implemented in [01c9badc](https://github.com/idvorkin/context-grabber/commit/01c9badc); verified by the host rung (`ChatThreadSearchTests`, `test-fake-cockpit-ops.py`'s `/chat?q` checks), the Mac build (`just native-build-mac`) and the iPad Pro 11-inch (M5) simulator (`ChatThreadSearchUITests` against the fake Cockpit's `GET /chat?q`, with the other chat classes, 37/37); the box sits above the rows on the iPhone too in [43929f0b](https://github.com/idvorkin/context-grabber/commit/43929f0b), verified by `ChatThreadSearchUITests` 3/3 on the iPhone 17 simulator; the empty line waits for the asks too in [6135da6c](https://github.com/idvorkin/context-grabber/commit/6135da6c) (story 2055), `ChatThreadSearchUITests` passing on the iPhone 17 simulator; not yet on a device
 - **Spec:** [Chat with Larry — Searching the threads](../superpowers/specs/2026-10-25-native-chat-design.md)
 
 #### Use Case:
@@ -3809,7 +3912,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** The Cockpit's search fails
 - **Given:** the Cockpit answers the search with a 502
 - **When:** I search words a chat's title says
-- **Then:** that chat's row shows under a copyable problem naming the search and the 502; with no match at all the list says *No chats match.*; emptying the box brings back the list, its *All*/*New* choice and *Decisions* as they were
+- **Then:** that chat's row shows under a copyable problem naming the search and the 502; with no chat and no ask matching at all the list says *No chats match.* ([story 2055](#user-story-2055)); emptying the box brings back the list, its *All*/*New* choice and *Decisions* as they were
 
 ### User Story 1700:
 
