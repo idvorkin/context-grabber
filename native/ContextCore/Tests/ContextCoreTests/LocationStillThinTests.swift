@@ -41,4 +41,16 @@ final class LocationStillThinTests: XCTestCase {
     let batch = [fix(0), fix(15), fix(30), fix(130), fix(140, north: 50)]
     XCTAssertEqual(thin.keep(batch).kept.map { $0.timestamp / 1000 }, [0, 130, 140])
   }
+
+  func testAStopReportsTheOpenStretchAndStartsAfresh() {
+    var thin = LocationStillThin()
+    _ = thin.keep((0...16).map { fix(Double($0) * 15) })  // 4 minutes still: 14 dropped, 2 kept while still
+    XCTAssertEqual(thin.end(at: 300_000), LocationStillThin.Stretch(dropped: 14, kept: 2, durationMs: 285_000))
+    // Back on, 10 m from where it stopped and 30 s later: the first fix is kept, and moving on reports no old stretch.
+    XCTAssertEqual(thin.keep([fix(330, north: 10)]).kept.count, 1)
+    let move = thin.keep([fix(345, north: 60)])
+    XCTAssertEqual(move.kept.count, 1)
+    XCTAssertNil(move.ended)
+    XCTAssertNil(thin.end(at: 400_000), "nothing dropped since the restart")
+  }
 }

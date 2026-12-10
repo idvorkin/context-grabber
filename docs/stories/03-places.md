@@ -407,5 +407,5 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** A night in one place
 - **Given:** tracking on and the phone still for hours, iOS delivering a fix every 15 s
 - **When:** I move on in the morning
-- **Then:** the trail holds about one point per two minutes for the night and every fix once I'm more than 25 m on, Places shows the same stay as it would have from every fix, and the session log has one line for the still stretch saying how many fixes it dropped and kept and how long it lasted
+- **Then:** the trail holds about one point per two minutes for the night and, once I move, a point at least every 25 m, Places shows the same stay as it would have from every fix, and the session log has one line for the still stretch saying how many fixes it dropped and kept and how long it lasted
 

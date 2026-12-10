@@ -11,11 +11,11 @@ public struct LocationStillThin: Equatable, Sendable {
   /// While still, one fix per this long.
   public static let stillMs = 2 * 60 * 1000.0
 
-  /// A still stretch that ended with a move: what the session log says of it.
+  /// A still stretch that ended with a move or a stop: what the session log says of it.
   public struct Stretch: Equatable, Sendable {
     public var dropped: Int
     public var kept: Int
-    /// From the stretch's first dropped fix to the move that ended it, ms.
+    /// From the stretch's first dropped fix to the move or the stop that ended it, ms.
     public var durationMs: Double
   }
 
@@ -57,5 +57,12 @@ public struct LocationStillThin: Equatable, Sendable {
       }
     }
     return (kept, ended)
+  }
+
+  /// Tracking stopped at `now` (ms): the still stretch still open, if any fix was dropped, and a fresh start.
+  public mutating func end(at now: Double) -> Stretch? {
+    defer { self = LocationStillThin() }
+    guard dropped > 0, let since = stillSince else { return nil }
+    return Stretch(dropped: dropped, kept: keptWhileStill, durationMs: now - since)
   }
 }

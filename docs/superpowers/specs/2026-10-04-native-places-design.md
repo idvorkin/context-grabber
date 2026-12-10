@@ -295,8 +295,8 @@ while the phone sits still (exact 15.0 s gaps, 7.4 m scatter, 12 m accuracy), 28
 points in a day. Every one was stored, uploaded and handed to the live context, for nothing the stays need.
 
 - **While still, the trail keeps one point per two minutes.** A point is stored when it is more than 25 m from the
-  last stored point, or two minutes or more after it; the fixes in between are dropped. Moving, every fix is more
-  than 25 m on, so the route is as dense as before.
+  last stored point, or two minutes or more after it; the fixes in between are dropped. While moving, a point is
+  kept at least every 25 m.
 - **The stays don't change.** Replayed on the real fixture trail, one point per two minutes while still gives the
   same 34 stays in the same order, each starting within 7 minutes and ending within 2 of today's, and the same
   transit. A distance filter would not: it keeps 11 of the 34, because a still phone sends nothing at all and the

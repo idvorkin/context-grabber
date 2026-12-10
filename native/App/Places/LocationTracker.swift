@@ -147,6 +147,7 @@ final class LocationTracker: NSObject, ObservableObject, CLLocationManagerDelega
     trackingOn = true
     pointsSinceLog = 0
     lastPointLog = nil
+    endStillStretch()
     log.event("tracking", ["on": true, "reason": reason, "permission": Self.name(authorization)])
     onStart?(reason)
   }
@@ -159,6 +160,7 @@ final class LocationTracker: NSObject, ObservableObject, CLLocationManagerDelega
     let was = trackingOn
     trackingOn = false
     if pointsSinceLog > 0 { logPoints(force: true) }
+    endStillStretch()
     log.event("tracking", ["on": false, "reason": reason, "was_on": was])
   }
 
