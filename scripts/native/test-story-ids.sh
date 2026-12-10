@@ -322,6 +322,25 @@ cp "$tmp/lres/README.md" "$tmp/lmain/"
 check "reserve hands out 1620–1639 like any other IDs" \
   "$(dir=$tmp/lres main=$tmp/lmain reserve lledger 03-c.md 12 | tr '\n' ' ')" "1610 1611 1612 1613 1614 1615 1616 1617 1618 1619 1620 1621 "
 
+# --- bead context-grabber-015u: a journey's block of a thousand (Igor, 2026-12-10: Places 3000–3999 and on) reads,
+# checks and reserves like a three-digit one.
+mkdir -p "$tmp/kilo" "$tmp/kmain"
+cat >"$tmp/kilo/README.md" <<'F'
+| Journey | What it covers | IDs |
+|---|---|---|
+| [A](01-a.md) | the first | 001–002, 3000–3999 |
+| [B](02-b.md) | the second | 010–019, 4000–4999 |
+F
+story kilo 01-a.md 1 2 3999
+story kilo 02-b.md 10 4000
+expect "four-digit IDs at the ends of a thousand block pass" kilo 0 ""
+cp "$tmp/kilo/README.md" "$tmp/kmain/"
+check "reserve hands out the first ID of a thousand block once the journey's first range is full" \
+  "$(dir=$tmp/kilo main=$tmp/kmain reserve kledger 01-a.md 2 | tr '\n' ' ')" "3000 3001 "
+story kilo 01-a.md 4000
+expect "a four-digit ID in another journey's thousand block fails" kilo 1 "FAIL 01-a.md:19: story 4000 is outside its journey's IDs (1–2, 3000–3999)
+FAIL story 4000 is used 2 times: 01-a.md:19, 02-b.md:7"
+
 # --- claimed (story 1515, bead context-grabber-6p52): the pipeline's lint step fails a branch that adds a story ID another
 # open PR adds; the branch's own PR (sharing a commit subject with its commits over main) doesn't count.
 entry() { printf '### User Story %s:\n\n- **Summary:** s%s\n\n---\n\n' "$1" "$1"; }
