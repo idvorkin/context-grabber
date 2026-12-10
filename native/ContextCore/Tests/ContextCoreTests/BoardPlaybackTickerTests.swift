@@ -24,7 +24,9 @@ final class BoardPlaybackTickerTests: XCTestCase {
   ) async {
     let deadline = ContinuousClock.now + timeout
     while !condition() {
-      guard ContinuousClock.now < deadline else { return XCTFail("\(what): not within \(timeout)", file: file, line: line) }
+      guard ContinuousClock.now < deadline else {
+        return XCTFail("\(what): not within \(timeout)", file: file, line: line)
+      }
       try? await Task.sleep(for: .milliseconds(1))
     }
   }
