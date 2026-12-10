@@ -33,14 +33,15 @@ on its `Issues:` line.
 
 New stories take their IDs from `scripts/native/story-ids.py reserve <journey> [n]` (story 791), never "the next
 free ID" read from one branch: it skips the IDs on main, in every open PR and reserved by any agent on any machine,
-and `just pre-merge` checks them again against main right before merging (story 793). A journey that outgrows its
-range takes the next unused block above every journey's IDs and adds it to the end of its row; reserve's failure names
-the block and every journey's free IDs. That block is added on purpose, never by an agent or the pipeline mid-PR to
-make room for its own story: they stop and report the full journey (bead context-grabber-1vvb). A quiet journey takes
-twenty; one that adds stories daily, like the whiteboard,
-takes hundreds (1160–1499, bead context-grabber-0e04). Places, Roles and the journal and Reporting problems ran out of IDs, so each took a block of a
-thousand, 3000–3999, 4000–4999 and 5000–5999, by Igor's decision on 2026-12-10 ("make story ids like 1000 so there
-is no conflict"; bead context-grabber-015u). The IDs column is the allocation: no two journeys hold the same ID,
+and `just pre-merge` checks them again against main right before merging (story 793). When reserve reports too few
+free IDs, agents and pipeline phases stop and report the shortage (bead context-grabber-1vvb). The
+[reservation spec](../superpowers/specs/2026-11-22-story-id-reservations-design.md#reserving-an-id) describes how
+to extend a journey's allocation.
+
+On 2026-12-10 Igor explicitly approved the three blocks of 1,000 IDs each in the table as a one-time exception
+("make story ids like 1000 so there is no conflict", bead context-grabber-015u).
+
+The IDs column is the allocation: no two journeys hold the same ID,
 and `just test` fails on an ID used twice or outside its own journey's IDs (`scripts/native/test-story-ids.sh`,
 story 789). A journey can span several files (the whiteboard's, by feature area, story 796): its row links each
 of them, they share its IDs column, and a new story goes in the file of its feature area with any free ID of the
