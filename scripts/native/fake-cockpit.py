@@ -67,6 +67,11 @@ Searching the asks (story 1132): GET /asks/search?q=<words>[&all=1] answers as t
 the open asks /fake/asks made and one answered ask, igor2-88g.882 "Renew the passport?" (answered "Go to the downtown
 agency"), found only with all=1 but always counted: a /threads row each with matches; an empty q is a 400, and a q with
 the word "bdfail" the 502 of bd failing.
+Asks in the Chat list's search (story 2055): POST /fake/answered-ask {"on": true} leaves no ask open and only the
+answered igor2-88g.882, with a chat of its own in the list ("Renew the passport?", whose messages never say "downtown"),
+so a search for "downtown agency" finds the ask and no chat; {"on": false} takes both away (an extra row moves the list
+under the archive tests). POST /fake/ask-search-down {"status": 502} makes GET /asks/search answer that status while
+GET /chat?q still answers (0 brings it back).
 The delta wire (cockpit story 346, "Chats load slow"): GET /chat and GET /chat/<key> send a weak ETag and answer 304
 with no body to a matching If-None-Match; GET /chat/<key>?after=<id it holds> answers full: false with every row (a
 merge by id gives the thread exactly), an unknown after, or a thread a move rewrote, answers full: true; both carry
@@ -357,6 +362,20 @@ def open_asks(on, other=False, board=None, long=False, link=False, wordy=False, 
 ANSWERED = {}  # story 1132: id -> an answered ask, which GET /asks/search finds with all=1 and GET /asks never lists
 
 
+def answered_ask(on):
+    """Story 2055: no ask open, only the answered igor2-88g.882, which has a chat of its own (or neither, off)."""
+    open_asks(False)
+    THREADS.pop("igor2-88g.882", None)
+    if not on:
+        return
+    at = "2026-10-20T10:00:00Z"
+    ANSWERED["igor2-88g.882"] = {"id": "igor2-88g.882", "title": "Renew the passport?", "thread": "igor2-88g.882",
+                                 "context": "Expires in March; the photo booth is downtown.", "options": [],
+                                 "answer": "Go to the downtown agency", "created_at": at, "updated_at": at}
+    THREADS["igor2-88g.882"] = {"title": "Renew the passport?", "seen": "", "messages": [
+        row("igor2-88g.882", "larry", "Your passport runs out in March. Renew it now?")]}
+
+
 def search_matches(a, terms):
     """threads.thread_matches as the fake reads it: each field past the title holding a term, at most three."""
     title = a["title"].lower()
@@ -495,6 +514,7 @@ def thread_actions(t):
 
 
 REDIRECT = 0  # bead context-grabber-6o0h: the status POST /chat answers, pointing at /elsewhere, while a test sets it
+ASK_SEARCH_DOWN = 0  # story 2055: the status GET /asks/search answers while a test has it down; 0 is up
 SEARCH_DOWN = 0  # story 1618: the status a GET /chat with a q answers while a test has the search down; 0 is up
 
 
@@ -838,6 +858,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/asks":
                 return self._json(200, {"ok": True, "fetched_at": now(), "asks": list(ASKS.values())})
             if path == "/asks/search":
+                if ASK_SEARCH_DOWN:
+                    return self._json(ASK_SEARCH_DOWN, {"ok": False, "error": "bd: database is locked"})
                 return self._json(*ask_search(urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)))
             if path == "/ink/answers":
                 query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
@@ -940,6 +962,15 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     THREADS.pop("igor2-88g.1443", None)
             return self._json(200, {"ok": True, "on": "igor2-88g.1443" in THREADS})
+        if path == "/fake/answered-ask":
+            with LOCK:
+                answered_ask(bool(data.get("on")))
+            return self._json(200, {"ok": True, "on": "igor2-88g.882" in ANSWERED})
+        if path == "/fake/ask-search-down":
+            global ASK_SEARCH_DOWN
+            with LOCK:
+                ASK_SEARCH_DOWN = int(data.get("status") or 0)
+            return self._json(200, {"ok": True, "status": ASK_SEARCH_DOWN})
         if path == "/fake/search-down":
             global SEARCH_DOWN
             with LOCK:

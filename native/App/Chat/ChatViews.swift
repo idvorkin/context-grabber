@@ -34,6 +34,8 @@ struct ChatListView: View {
   }
   /// #1443, stories 1616-1618: the words in the list's search box and the Cockpit's part of the answer.
   @StateObject private var search: ChatThreadSearchModel
+  /// Story 2055: the same words search Larry's asks, open and answered, for the *Asks* group under the chats.
+  @StateObject private var askSearch: ChatAskSearchModel
 
   init(chat: ChatModel, voice: ChatVoiceModel, logger: @escaping BugLogger) {
     self.chat = chat
@@ -43,6 +45,8 @@ struct ChatListView: View {
     self.logger = logger
     _search = StateObject(
       wrappedValue: ChatThreadSearchModel(log: chat.decisions.log, inbox: chat.inbox, cockpit: chat.cockpit))
+    _askSearch = StateObject(
+      wrappedValue: ChatAskSearchModel(log: chat.decisions.log, inbox: chat.inbox, cockpit: chat.cockpit, place: .list))
   }
 
   /// #1443: while words are in the box, the matching threads stand in for the list's picker, rows and Done.
@@ -53,10 +57,19 @@ struct ChatListView: View {
     Section {
       let rows = search.rows(chat.threads)
       ForEach(rows) { thread in threadLink(thread, terms: search.terms) }
-      if rows.isEmpty && !search.searching {
-        Text(ChatThreadSearch.noMatch).foregroundStyle(.secondary).accessibilityIdentifier("chat-search-empty")
+      let asks = ChatListAsks.rows(askSearch.result, searched: askSearch.searched, terms: search.terms).count
+      if let empty = ChatListAsks.emptyLine(
+        chats: rows.count, asks: asks, chatsSearching: search.searching, asksSearching: askSearch.searching)
+      {
+        Text(empty).foregroundStyle(.secondary).accessibilityIdentifier("chat-search-empty")
       }
     }
+    ChatListAskGroup(
+      chat: chat, decisions: decisions, search: askSearch, terms: search.terms, logger: logger,
+      openThread: { key in
+        openKey = key
+        chat.linkThread = key
+      })
   }
 
   /// The chats whose bead is an open ask (#878).
@@ -267,7 +280,11 @@ struct ChatListView: View {
     .searchable(
       text: $search.query, placement: .navigationBarDrawer(displayMode: .always), prompt: ChatThreadSearch.prompt
     )
-    .onChange(of: search.query) { search.changed(chat.threads) }
+    .onChange(of: search.query) {
+      search.changed(chat.threads)
+      askSearch.query = search.query
+      askSearch.changed()
+    }
     .refreshable { await chat.refreshList(reason: "pull") }
     .task {
       await chat.refreshList(reason: "open")

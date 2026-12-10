@@ -176,6 +176,25 @@ try:
         except urllib.error.HTTPError as e:
             check(e.code == code, "q=%s is a %d" % (q, code))
     call("/fake/asks", {"open": False})
+    # Story 2055: an answered ask with its own chat and none open, and the ask search down, for ChatAskSearchUITests.
+    call("/fake/answered-ask", {"on": True})
+    check(call("/asks")["asks"] == [], "no ask is open")
+    found = call("/asks/search?q=downtown%20agency&all=1")
+    check([t["key"] for t in found["threads"]] == ["igor2-88g.882"] and (found["open"], found["answered"]) == (0, 1),
+          "the answered ask is found with none open")
+    check(call("/chat?q=downtown%20agency")["threads"] == [], "no chat says the answer's words")
+    check("igor2-88g.882" in [t["key"] for t in call("/chat")["threads"]], "the answered ask has its own chat")
+    call("/fake/ask-search-down", {"status": 502})
+    try:
+        call("/asks/search?q=passport&all=1")
+        check(False, "a down ask search is a 502")
+    except urllib.error.HTTPError as e:
+        check(e.code == 502, "a down ask search is a 502")
+    check([t["key"] for t in call("/chat?q=passport")["threads"]] == ["igor2-88g.882"],
+          "the chat search still answers while the ask search is down")
+    call("/fake/ask-search-down", {})
+    call("/fake/answered-ask", {"on": False})
+    check("igor2-88g.882" not in [t["key"] for t in call("/chat")["threads"]], "the answered ask's chat goes away")
     # Stories 1616-1618: GET /chat?q, which ChatThreadSearchUITests relies on.
     check(call("/chat?q=passport")["threads"] == [], "no search thread until a test asks for it")
     call("/fake/search-thread", {"on": True})
