@@ -19,8 +19,9 @@ fail=0
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fail=1; }
 is() { if [ "$2" = "$3" ]; then ok "$1"; else echo "     wanted: $3"; echo "     got:    $2"; bad "$1"; fi; }
-# Waits up to 20 s for a condition, polling.
-until_() { local i; for ((i = 0; i < 200; i++)); do eval "$1" && return 0; sleep 0.1; done; return 1; }
+# Waits for a condition, polling. Bead context-grabber-srvp: what it waits for comes, so its 300 s is a guard only a
+# hang reaches, not a speed test (4ytu: a 30 s wait for something that came ran out under load).
+until_() { local i; for ((i = 0; i < 3000; i++)); do eval "$1" && return 0; sleep 0.1; done; return 1; }
 
 # --- the count
 fakes=$tmp/bin
@@ -69,7 +70,12 @@ is "a failing command's status" "$?" 3
 # --- a stale holder: killed with kill -9, its slot is free at once; a lock file left behind holds nothing
 # The holder's command writes its pid and sleeps; killing lockf leaves it running, unseen by the slots, as a killed
 # holder's swift would be, so the check kills it itself.
-hold() { HOST_LANES=1 "$gate" run bash -c 'echo $$ >"$0"; exec sleep 30' "$tmp/held-pid" 2>/dev/null & holder=$!; pids+=($holder); }
+hold() {
+  HOST_LANES=1 "$gate" run bash -c 'echo $$ >"$0"; while kill -0 "$1" 2>/dev/null; do sleep 1; done' \
+    "$tmp/held-pid" "$$" 2>/dev/null &
+  holder=$!
+  pids+=($holder)
+}
 drop() { pkill -9 -P "$holder" 2>/dev/null; kill -9 "$holder" "$(cat "$tmp/held-pid" 2>/dev/null)" 2>/dev/null; { wait "$holder"; } 2>/dev/null; }
 hold
 until_ '"$gate" busy 1 && [ -s "$tmp/held-pid" ]' || bad "the holder took slot 1"
@@ -79,16 +85,22 @@ kill -9 "$holder" 2>/dev/null
 { wait "$holder"; } 2>/dev/null
 until_ '! "$gate" busy 1' && ok "a killed holder's slot is free" || bad "a killed holder's slot is free"
 [ -e "$("$gate" lock 1)" ] && ok "its lock file is still there" || bad "its lock file is still there"
-start=$SECONDS
+# Bead context-grabber-srvp: "it did not wait" is what the gate says, never how fast: it prints its waiting line before
+# its first poll, so any wait shows here, and a slot busy past HOST_LANE_WAIT is exit 75 with nothing run: that wait
+# is the hang guard. A 3 s wall-clock bound failed under load (2026-12-10); the wall clock moves on
+# 600 s here, as a Mac asleep for ten minutes leaves it, so a bound on it can't come back unseen.
 out=$(HOST_LANES=1 HOST_LANE_WAIT=5 "$gate" run echo ran 2>"$tmp/err-stale")
+status=$?
+SECONDS=$((SECONDS + 600))
 is "the next job runs at once in the left-behind lock" "$out" ran
-if grep -q 'waiting' "$tmp/err-stale" || [ $((SECONDS - start)) -ge 3 ]; then bad "it did not wait"; else ok "it did not wait"; fi
+is "its exit status is the job's" "$status" 0
+if grep -q 'waiting' "$tmp/err-stale"; then bad "it did not wait"; else ok "it did not wait"; fi
 
 # --- every slot held past HOST_LANE_WAIT: exit 75, nothing run
 kill -9 "$(cat "$tmp/held-pid" 2>/dev/null)" 2>/dev/null
 rm -f "$tmp/held-pid"
 hold
-until_ '"$gate" busy 1' || bad "the holder took slot 1 again"
+until_ '"$gate" busy 1 && [ -s "$tmp/held-pid" ]' || bad "the holder took slot 1 again"
 HOST_LANES=1 HOST_LANE_WAIT=1 "$gate" run touch "$tmp/should-not" 2>"$tmp/err-wait"
 is "all slots busy past the wait: exit 75" "$?" 75
 [ -e "$tmp/should-not" ] && bad "nothing ran" || ok "nothing ran"
