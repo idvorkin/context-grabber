@@ -13,6 +13,13 @@
    "branch": "native/wasm-import-guard-nidy",
    "at": 1796913228.911767,
    "until": "2026-12-11T14:33:48Z"
+  },
+  {
+   "id": 1373,
+   "journey": "10-whiteboard-boards.md",
+   "branch": "native/board-playback-wasm-2wyo",
+   "at": 1796913334.8577979,
+   "until": "2026-12-11T14:35:34Z"
   }
  ]
 }
