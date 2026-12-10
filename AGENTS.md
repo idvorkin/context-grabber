@@ -191,9 +191,11 @@ wrapper, `scripts/native/xcodebuild-log.sh <name> "TEST SUCCEEDED" xcodebuild â€
   failure is that metric's `null`, never the whole grab's.
 - Background location tracking is opt-in (defaults to OFF); retention defaults to 30 days and prunes at launch and
   when lowered. Clustering is computed when Places opens or the export is made, not on every point.
-- **iOS CoreLocation suppresses GPS updates when the phone is stationary** (motion-coprocessor confirmed). Multi-hour
-  overnight gaps are normal â€” fix it at the clustering layer (the consecutive same-place merge), not by collecting
-  more often.
+- **A still phone keeps sending location every 15 s** with the trail's settings (100 m, no distance filter, never
+  auto-paused; measured 2026-12-08, bead context-grabber-r1s9). The recorder keeps one point per two minutes while
+  still (story 3000). Don't add a distance filter: a still phone then sends nothing and the stays, which rest on
+  points, fall apart (34 to 11 on the real fixture). Gaps in older trails are outages; the clustering's
+  consecutive same-place merge handles them.
 - **The export JSON is a contract Larry depends on** (`docs/user-needs.md`, Export Contract). `MirrorFixtureTests`
   pins it byte for byte against the files the React Native app produced; change those files only with a deliberate
   behaviour change.

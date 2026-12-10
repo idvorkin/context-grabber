@@ -289,9 +289,25 @@ screen already did, not a change):
 trail — plus significant-change monitoring, so that a terminated app is woken and the standard updates resume.
 Visits are not used.
 
-**When the phone sits still, iOS sends nothing** (motion coprocessor), so a night at home is a few points in the
-evening and a few in the morning. This is expected, and the clustering already joins consecutive stays at the
-same place across such a gap (story 044). More frequent collection would not help and is not attempted.
+**A still phone does not go quiet: one point is kept per two minutes** (bead context-grabber-r1s9, story 3000).
+Measured 2026-12-08 from the archive, Igor in a New York hotel: with these settings iOS hands over a fix every 15 s
+while the phone sits still (exact 15.0 s gaps, 7.4 m scatter, 12 m accuracy), 280–340 an hour all night, 13,744
+points in a day. Every one was stored, uploaded and handed to the live context, for nothing the stays need.
+
+- **While still, the trail keeps one point per two minutes.** A point is stored when it is more than 25 m from the
+  last stored point, or two minutes or more after it; the fixes in between are dropped. While moving, a point is
+  kept each time the phone is more than 25 m from the last one kept.
+- **The stays don't change.** Replayed on the real fixture trail, one point per two minutes while still gives the
+  same 34 stays in the same order, each starting within 7 minutes and ending within 2 of today's, and the same
+  transit. A distance filter would not: it keeps 11 of the 34, because a still phone sends nothing at all and the
+  stays rest on points (the replay's numbers are in the bead).
+- **It doesn't save the location service itself:** iOS still wakes the app every 15 s while it records. Pausing
+  delivery while still needs iOS to say it is still, so that a silence in the trail can mean "here" rather than "no
+  data" (bead context-grabber-v9hm, measured on the phone first).
+- **The session log says when it thins:** one line per still stretch, when the phone moves on or tracking stops,
+  with how many fixes it dropped, how many it kept and how long it lasted.
+
+The clustering still joins consecutive stays at the same place across any gap (story 044).
 
 ## Acceptance criteria
 
