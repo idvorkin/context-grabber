@@ -66,7 +66,8 @@ rests, show only the chats that say every one of them, case ignored and in any o
 of its messages, the same words the Cockpit's own chat search reads. Done and archived chats count too, so an old thread can be found; they show after the live ones. Each result is the
 thread's usual row, with the words marked in its title and message line, and a tap opens the thread. While a search shows,
 the *All* / *New* picker, *Decisions*, and *Done* step aside; emptying the box, or Cancel, brings the list back exactly as
-it was. With no match the list says *No chats match.* The rows the phone already has answer at once; the Cockpit's part
+it was. The same box finds Larry's asks too, open or answered, as an *Asks* group under the chats (the decision cards
+spec, *Asks in the Chat list's search*). With no chat and no ask matching, the list says *No chats match.* The rows the phone already has answer at once; the Cockpit's part
 follows, and when the Cockpit can't be reached the phone's own matches still show, with a copyable problem saying the
 Cockpit's part is missing: until the Cockpit answers, or when it can't, only a title or newest message can match. The
 session log records each search's word and character counts and how many it found, never the words.
@@ -1111,7 +1112,8 @@ asked him to confirm the build and he couldn't tell; only board pictures said).
 
 - Searching the threads (#1443): words in the list's box show only the chats whose title or messages say every word,
   case ignored; Done and archived ones count and show after the live ones; the words are marked; a tap opens
-  the thread; an emptied box brings the list back as it was; no match says *No chats match.*
+  the thread; an emptied box brings the list back as it was; asks that match show as an *Asks* group under the
+  chats; no chat and no ask matching says *No chats match.*
 - When the Cockpit's search fails, the phone's own matches still show, under a copyable problem naming the search and
   the Cockpit's answer.
 

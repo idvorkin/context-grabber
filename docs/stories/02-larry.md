@@ -3313,6 +3313,49 @@ Part of the [user stories](README.md); persona and format are described there. T
 
 ---
 
+### User Story 2055:
+
+- **Summary:** The Chat list's search box finds Larry's asks too, answered ones included, so an ask can be found with none open
+- **Status:** native app: in progress on branch `native/ask-search-chat-list-8o9y`
+- **Issues:** bead context-grabber-8o9y
+- **Spec:** [Decision cards in Chat](../superpowers/specs/2026-11-14-chat-decision-cards-design.md), *Asks in the Chat list's search*
+
+#### Use Case:
+- **As** Igor remembering a few words of a decision Larry asked me, when no ask is open and *Decisions* has no row
+- **I want to** type them into the search box already on the Chat list and see the asks that say them under the chats
+- **so that** an answered ask is one search away on the phone, as on the Cockpit's Inbox
+
+#### Acceptance Criteria:
+- **Scenario:** An answered ask with none open
+- **Given:** no ask is open, and an answered ask's answer says "downtown agency", which no chat says
+- **When:** I type "downtown agency" in the Chat list's box
+- **Then:** once I pause, an *Asks* group shows with that ask marked *Answered*, its *answer* line with the words marked,
+  and the count *0 open · 1 answered*, and no *No chats match.* line
+
+- **Scenario:** Chats and asks together, in order
+- **Given:** words that a chat, an open ask and an answered ask all say
+- **When:** I search them
+- **Then:** the chats show first, then the *Asks* group: the open ask, then the answered one; no tick is needed
+
+- **Scenario:** Opening a found ask
+- **Given:** the found answered ask has its own chat in the app
+- **When:** I tap its row
+- **Then:** that chat opens; an open ask opens the chat with its card at the top, and an ask Chat doesn't have opens its
+  page on the Cockpit
+
+- **Scenario:** The ask search fails
+- **Given:** the Cockpit answers the ask search with a 502 while its chat search works
+- **When:** I search words a chat's title says
+- **Then:** that chat's row shows, and in the *Asks* group's place a copyable problem names the words and the 502
+
+- **Scenario:** Typing doesn't spam the Cockpit, and stale asks don't linger
+- **Given:** I type several words quickly, then change them
+- **When:** the typing rests
+- **Then:** one ask search goes for the words in the box; asks found for the words before are not shown under the new
+  words' chats; nothing matching at all says *No chats match.*; emptying the box brings back the list as it was
+
+---
+
 ### User Story 1603:
 
 - **Summary:** A long decision card at the top of its thread scrolls inside itself instead of covering the chat
@@ -3809,7 +3852,7 @@ Part of the [user stories](README.md); persona and format are described there. T
 - **Scenario:** The Cockpit's search fails
 - **Given:** the Cockpit answers the search with a 502
 - **When:** I search words a chat's title says
-- **Then:** that chat's row shows under a copyable problem naming the search and the 502; with no match at all the list says *No chats match.*; emptying the box brings back the list, its *All*/*New* choice and *Decisions* as they were
+- **Then:** that chat's row shows under a copyable problem naming the search and the 502; with no chat and no ask matching at all the list says *No chats match.* ([story 2055](#user-story-2055)); emptying the box brings back the list, its *All*/*New* choice and *Decisions* as they were
 
 ### User Story 1700:
 
