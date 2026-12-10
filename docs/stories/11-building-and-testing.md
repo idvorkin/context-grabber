@@ -2839,7 +2839,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1930:
 
 - **Summary:** The Mac's host checks catch a board file that would break the WebAssembly build with a full Foundation import
-- **Status:** in progress (bead context-grabber-nidy)
+- **Status:** implemented in [f7312d23](https://github.com/idvorkin/context-grabber/commit/f7312d23c); verified on the host rung (`just test`, `scripts/native/test-wasm-imports.sh`: a fixture package's plain and `#if canImport` Foundation imports fail, the guarded one passes) and on the real package with BoardPlaybackTicker.swift put back as it was before #1728: the check failed naming that file and Foundation, and passed again once restored
 - **Issues:** bead `context-grabber-nidy` (2026-12-09: BoardPlaybackTicker.swift imported Foundation unguarded, main 4d92b0cec built on the Mac and broke only Larry's wasm build; fixed in #1728)
 - **Spec:** [The board's rules on the web](../superpowers/specs/2026-11-22-board-rules-on-the-web-design.md)
 
@@ -2866,7 +2866,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1931:
 
 - **Summary:** `just wasm-test` fails loudly when it could not run, unless a skip is asked for
-- **Status:** in progress (bead context-grabber-nidy)
+- **Status:** implemented in [f7312d23](https://github.com/idvorkin/context-grabber/commit/f7312d23c); verified on the host rung (`just test`, `scripts/native/test-board-wasm-skip.sh` with a fake swift that lists no wasm SDK, or can't run: SKIP last and exit 3, exit 0 only with `WASM_TEST_SKIP_OK=1`); not yet run on Larry's VM
 - **Issues:** bead `context-grabber-nidy` (Larry, 2026-12-09: with no wasm SDK found, `just wasm-test` said skip and exited 0, so an earlier "pass" was a skip)
 - **Spec:** [The board's rules on the web](../superpowers/specs/2026-11-22-board-rules-on-the-web-design.md)
 
