@@ -1812,6 +1812,27 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 
 ---
 
+### User Story 1373:
+
+- **Summary:** The web board plays a board back by the app's own timeline
+- **Status:** `bw_playback_load`, `bw_playback_frame`, `bw_playback_start`, `bw_playback_nearest` (BoardWasm interface 24) on this branch; verified on the Mac by `BoardWasmTests` (`WebPlaybackTests`: a hand-worked timeline, 30 seeded ones frame by frame against the app's `BoardPlayback`, unreadable strokes, taps) and `just test`; the wasm run on Larry's VM pending
+- **Spec:** [The board's rules on the web](../superpowers/specs/2026-11-22-board-rules-on-the-web-design.md), Interface 24
+- **Issues:** bead context-grabber-2wyo; Larry's list of the web board's rules still in JavaScript, 2026-11-23 (10, playback)
+
+#### Use Case:
+- **As Igor,** playing a board back on the Cockpit's web ink board
+- **I want to** have it redraw my strokes in order, at my hand's pace, with long pauses shortened, exactly as the iPad does
+- **so that** a board plays back the same on the web as on the iPad, from one rule rather than a copy of it
+
+#### Acceptance Criteria:
+- **Scenario:** Playing a board back through the module
+- **Given:** the page's playback strokes loaded into the module: one drawn over a second, a pause of nine seconds, one over two seconds, a pause of eight, and two pasted within a millisecond of each other
+- **When:** the module is asked for the timeline, for frames at moments through it, when a stroke starts, and which stroke a tap means
+- **Then:** it gives the app's own answers: four seconds in all (each long pause played as half a second, the paste at once), two strokes timed and two shared; mid-stroke the points drawn so far, in a pause no partial stroke, at the end every stroke in the drawing's order; the bar's skip and speeds; the stroke with the nearest point within reach, or none
+- **And:** a stroke with no start, or a time that is not a number, fails saying which, with nothing loaded; with no playback loaded a frame says so and a start is NaN
+
+---
+
 ### User Story 1267:
 
 - **Summary:** The web board asks the app's own rules which lines look like headers
