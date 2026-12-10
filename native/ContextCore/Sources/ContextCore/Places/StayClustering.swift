@@ -10,8 +10,8 @@
 //  3. merge neighbours within 100 m (or at the same known place) that are at most 30 minutes apart;
 //  4. name each stay: its known place, else a known disc its centre falls in, else "Place N" — numbered by first
 //     visit, the same N for a later stay within 100 m of that place's running centre;
-//  5. merge consecutive stays with the same name, whatever the gap: iOS sends nothing while the phone sits still,
-//     so a night at home is two stays bracketing hours of silence;
+//  5. merge consecutive stays with the same name, whatever the gap: an outage in the trail (older trails have
+//     hours-long ones) would otherwise make a night at home two stays bracketing the silence;
 //  6. the gaps between stays are transit segments.
 
 import Foundation
