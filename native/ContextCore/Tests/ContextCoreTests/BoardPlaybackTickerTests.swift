@@ -66,7 +66,7 @@ final class BoardPlaybackTickerTests: XCTestCase {
       clock.advance(seconds)
       return clock.playing
     }
-    for _ in 0..<100 where ticker.isRunning { try? await Task.sleep(for: .milliseconds(5)) }
+    await until("at the end, the loop ends") { !ticker.isRunning }
     XCTAssertTrue(clock.atEnd)
     XCTAssertFalse(clock.playing, "the clock stops itself at the end")
     XCTAssertFalse(ticker.isRunning, "and so does the ticker")
