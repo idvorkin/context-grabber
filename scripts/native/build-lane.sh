@@ -21,6 +21,8 @@ set -uo pipefail
 self=$0
 # Story 1901: refuse branch work in the main checkout.
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/main-checkout-guard.sh"
+# shellcheck source=scripts/native/uptime.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/uptime.sh"
 here=$(dirname "$0")
 locks=${BUILD_LOCK_DIR:-$HOME/tmp/agent/locks}
 
@@ -54,7 +56,7 @@ free() { lockf -k -t 0 "$(lock "$1")" true 2>/dev/null; }
 run() {
   [ $# -gt 0 ] || { echo "build-lane: run needs a command" >&2; exit 2; }
   main_checkout_guard build-lane
-  local n wait poll start i status said=
+  local n wait poll start waited i status said=
   n=$(lanes)
   wait=${BUILD_LANE_WAIT:-3600} poll=${BUILD_LANE_POLL:-5}
   mkdir -p "$locks"
@@ -70,7 +72,8 @@ run() {
   marker=$(mktemp "${TMPDIR:-/tmp}/build-lane.XXXXXX") || exit 1
   rm -f "$marker"
   trap 'rm -f "$marker"' EXIT
-  start=$SECONDS
+  # Bead context-grabber-9e5c: the wait is timed by uptime, so a Mac asleep doesn't use it up: SECONDS gave up at wake.
+  start=$(uptime_s)
   while :; do
     for ((i = 1; i <= n; i++)); do
       free "$i" || continue
@@ -79,8 +82,9 @@ run() {
       [ -e "$marker" ] && exit "$status"
       [ "$status" -eq 75 ] || { echo "build-lane: lockf on lane $i's lock failed (exit $status)" >&2; exit "$status"; }
     done
-    if [ $((SECONDS - start)) -ge "$wait" ]; then
-      echo "build-lane: all $n build lanes were still busy after $((SECONDS - start))s; nothing started" >&2
+    waited=$(($(uptime_s) - start))
+    if [ "$waited" -ge "$wait" ]; then
+      echo "build-lane: all $n build lanes were still busy after ${waited}s; nothing started" >&2
       exit 75
     fi
     [ -n "$said" ] || { echo "build-lane: all $n build lanes are busy: waiting up to ${wait}s for one" >&2; said=1; }

@@ -66,11 +66,14 @@ done < <(grep -E '^== [^:]+: installed' "$out" | grep -v 'dry run')
 [ ${#devices[@]} -gt 0 ] && [ "$wait_s" -gt 0 ] || exit "$status"
 # The install launched the app, which starts a session naming its build; pull until each device's shows up.
 echo "deploy: checking the build ${devices[*]} report (up to ${wait_s} s)"
-deadline=$((SECONDS + wait_s))
+# Bead context-grabber-9e5c: by uptime, so a Mac asleep doesn't use up the wait and leave a device unchecked.
+# shellcheck source=uptime.sh
+. "$here/uptime.sh"
+deadline=$(($(uptime_s) + wait_s))
 while :; do
   pull_err=$(env -u DEVICE "$pull_logs" "${devices[@]}" 2>&1 >/dev/null)
   check=$("$here/device-build-check.py" "${devices[@]}"); code=$?
-  if ! grep -q 'NO SESSION YET\|UNKNOWN\|MISMATCH' <<<"$check" || [ $SECONDS -ge $deadline ]; then break; fi
+  if ! grep -q 'NO SESSION YET\|UNKNOWN\|MISMATCH' <<<"$check" || [ "$(uptime_s)" -ge "$deadline" ]; then break; fi
   sleep 15
 done
 echo "$check"

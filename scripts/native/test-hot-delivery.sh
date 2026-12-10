@@ -30,7 +30,7 @@ printf 'int f(int x){return x;} int h(int x){return f(x);} int main(void){return
 repo=$tmp/repo bin=$tmp/bin home=$tmp/home
 guard=$repo/native/Build/SourcePackages/checkouts/bug-kit/scripts
 mkdir -p "$repo/scripts/native" "$repo/native" "$bin" "$home/bugkit/scripts" "$home/key" "$guard" "$home/builds"
-cp -f "$here"/{hot.py,testflight.sh,ota.sh,deploy.sh,asc-key.sh} "$repo/scripts/native/"
+cp -f "$here"/{hot.py,testflight.sh,ota.sh,deploy.sh,asc-key.sh,uptime.sh} "$repo/scripts/native/"
 cp -f "$here/../../justfile" "$repo/"
 printf 'settings:\n  base:\n    DEVELOPMENT_TEAM: TEAM\n    MARKETING_VERSION: "2.0.0"\n' >"$repo/native/project.yml"
 printf 'native/Build/\nscripts/native/*.local\n' >"$repo/.gitignore"

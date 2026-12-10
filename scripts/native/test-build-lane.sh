@@ -36,7 +36,8 @@ export SIM_SLIM=0
 cat >"$fakes/lockf" <<'F'
 #!/usr/bin/env bash
 echo "lockf $2 $3 ${4##*/}" >>"$MARKS/lockf"
-case " ${FAKE_HELD:-} " in *" ${4##*/} "*) echo "lockf: $4: already locked" >&2; exit 75 ;; esac
+# With FAKE_HELD_WHILE, those locks are held only while that file is there.
+case " ${FAKE_HELD:-} " in *" ${4##*/} "*) [ -n "${FAKE_HELD_WHILE:-}" ] && [ ! -e "$FAKE_HELD_WHILE" ] || { echo "lockf: $4: already locked" >&2; exit 75; } ;; esac
 # A lock named in FAKE_TAKEN is free when probed (true) and taken by another job before anything else runs under it.
 case " ${FAKE_TAKEN:-} " in *" ${4##*/} "*) [ "$5" = true ] || { echo "lockf: $4: already locked" >&2; exit 75; } ;; esac
 shift 4
@@ -144,6 +145,23 @@ status=$?
 is "every lane busy past the wait: exit 75" "$status" 75
 has "every lane busy: says so" "$out" "all 3 build lanes were still busy"
 [ ! -e "$MARKS/ran" ] && ok "every lane busy: nothing ran" || bad "every lane busy: nothing ran"
+# Bead context-grabber-9e5c: a Mac asleep while a job waits. BASH_ENV gives the script a sleep that moves its wall
+# clock (SECONDS) on 600 s each poll and sleeps only 0.1 s, as a Mac asleep through each poll leaves it; uptime moves
+# only the 0.1 s. A wait timed by wall time gives up at the first poll; one timed by uptime waits on.
+printf 'sleep() { command sleep 0.1; SECONDS=$((SECONDS + 600)); }\n' >"$tmp/slept.bash"
+BASH_ENV=$tmp/slept.bash bash -c "sleep 1; [ \$SECONDS -ge 600 ]" || bad "the faked Mac sleep moves the wall clock on"
+devices
+with BASH_ENV="$tmp/slept.bash" BUILD_LANES=2 BUILD_LANE_WAIT=2 BUILD_LANE_POLL=0.1 FAKE_HELD="build.lock build-2.lock" \
+  "$lane" run touch "$MARKS/ran" >"$out" 2>&1
+is "asleep while every lane stays busy: still exit 75 once the wait runs out" "$?" 75
+[ ! -e "$MARKS/ran" ] && ok "asleep, every lane busy: nothing ran" || bad "asleep, every lane busy: nothing ran"
+devices
+: >"$tmp/held"
+(sleep 2; rm -f "$tmp/held") &
+with BASH_ENV="$tmp/slept.bash" BUILD_LANES=2 BUILD_LANE_WAIT=60 BUILD_LANE_POLL=0.1 FAKE_HELD="build.lock build-2.lock" \
+  FAKE_HELD_WHILE="$tmp/held" "$lane" run touch "$MARKS/ran" >"$out" 2>&1
+is "asleep while it waits: exit 0 once a lane frees, not 75" "$?" 0
+[ -e "$MARKS/ran" ] && ok "asleep while it waits: the job ran" || bad "asleep while it waits: the job ran"
 devices
 got=$(with BUILD_LANES=1 "$lane" run bash -c "$job" 2>&1)
 is "one lane: the old lockf on build.lock, waiting an hour" "$(cat "$MARKS/lockf")" "lockf -t 3600 build.lock"
