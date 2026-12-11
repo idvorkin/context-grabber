@@ -341,10 +341,8 @@ final class LarryWidgetUITests: XCTestCase {
   /// but a chat link now closes Settings (story 738), so Settings is over home here.
   func testALinkWhileAReportIsWrittenOverSettingsOpensBehindIt() throws {
     let app = try launch(cockpit(), ["GRABBER_HOME": "settings", "GRABBER_SHAKE_AFTER": "25"])
-    let settings = app.navigationBars["Home screen"]
-    XCTAssertTrue(settings.buttons["Done"].appears(within: 15), app.debugDescription)
-
     openLinkWhileWritingReport(app, lunchLink, screenshot: "link-report-over-settings-behind")
+    let settings = app.navigationBars["Home screen"]
     XCTAssertTrue(settings.buttons["Done"].isHittable, "Cancel reveals Settings")
     settings.buttons["Done"].tap()
     let path = watch(app) { app.navigationBars["Lunch on Friday"].isHittable }

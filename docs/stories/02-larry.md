@@ -5820,28 +5820,24 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 
 ### User Story 2014:
 
-- **Summary:** A widget tap while a report is over Chat opens behind it
-- **Status:** built in 7b60789ee as a hint only; opens behind the report in d19a65156 (bead context-grabber-lsu3); verified by HomeStackTests, LarryWidgetUITests on the iPhone 17 (23 of 23) and iPad Pro 11-inch (25 of 25) simulators, including testALinkWhileAReportIsWrittenOverAChatOpensBehindIt with GRABBER_CHAT_DRAFTS=fresh, and just test; iPad own-window case is story 2033; not yet on a device; the report-over-Settings case rewritten in 3b693ef38 (bead context-grabber-kih2): `testALinkWhileAReportIsWrittenOverSettingsOpensBehindIt` passed with all 23 of LarryWidgetUITests (3 skipped) on the iPhone 17 simulator, 2026-12-11
+- **Summary:** A widget tap while a report is over Chat or Settings opens behind it
+- **Status:** built in 7b60789ee as a hint only; opens behind the report in d19a65156 (bead context-grabber-lsu3); verified by HomeStackTests, LarryWidgetUITests on the iPhone 17 (23 of 23) and iPad Pro 11-inch (25 of 25) simulators, including testALinkWhileAReportIsWrittenOverAChatOpensBehindIt with GRABBER_CHAT_DRAFTS=fresh, and just test; iPad own-window case is story 2033; not yet on a device. The report-over-Settings case was rewritten in 3b693ef38 (bead context-grabber-kih2). On the iPhone 17 simulator on 2026-12-11, `testALinkWhileAReportIsWrittenOverSettingsOpensBehindIt` passed in the LarryWidgetUITests run (20 passed, 3 skipped).
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
 - **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-lsu3; bead context-grabber-hr13 (the iPad own-window case, story 2033); bead context-grabber-kih2 (the Settings case's test built Settings over Chat with a plain chat link, which story 738 now makes close Settings: bisected to PR #1719, the test rewritten for Settings over home)
 
 #### Use Case:
-- **As** Igor, part way through a problem report over a half-written chat
+- **As** Igor, part way through a problem report over a half-written chat or the home screen's Settings
 - **I want** a widget tap to open what I tapped behind the report
-- **so that** I lose neither the report's words nor the chat's, and the tap still lands
+- **so that** the tap still lands and I keep the report's words and any unsent chat draft
 
 #### Acceptance Criteria:
-- **Scenario:** A report is being written over Chat
-- **Given:** half-written words in a chat, and a problem report with my words in it over them
-- **When:** I tap another chat on the widget
-- **Then:** the report and its words stay in front; when I close it, the chat I tapped is in front, and the first
-  chat still holds its half-written words when I open it again. If Chat has its own iPad window, that window comes
-  forward with the tapped chat once the report closes.
-- **Scenario:** A report is being written over Settings
-- **Given:** the home screen's Settings up, and a problem report with my words in it over it
-- **When:** I tap a chat on the widget
-- **Then:** the report and its words stay in front; Cancel shows Settings still up, and closing Settings shows the
-  chat I tapped, with no home screen or chat list on the way
+- **Scenario:** A widget tap opens a chat behind a report
+- **Given:** I have written words in a problem report over a chat with an unsent draft or over the home screen's Settings
+- **When:** I tap a chat on the widget, choosing a different one if Chat is already open
+- **Then:** the report and its words stay in front. Over Chat, closing the report reveals the tapped chat, and the
+  first chat still holds its draft when I reopen it. If Chat has its own iPad window, that window comes forward
+  with the tapped chat once the report closes. Over Settings, Cancel reveals Settings, and closing Settings goes
+  straight to the tapped chat without showing the home screen or chat list.
 - **What's new:** a Larry widget tap while a problem report is being written now opens the chat behind the report
   and keeps both sets of words.
 
