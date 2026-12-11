@@ -236,16 +236,16 @@ check "a journey named by a word from its row" "$(reserve ledger2 second)" "11"
 check "an open PR's unchanged and removed story lines take no ID" "$(reserve ledger2 second 2)" "12
 13"
 out=$(reserve ledger 01-a.md 2)
-check "a journey with too few free IDs hands out none and says to add a block" "$out|$?|$(grep -c 'next unused block, 100–199' "$tmp/reserve.err")" "|1|1"
+check "a journey with too few free IDs hands out none and says to add a block" "$out|$?|$(grep -c 'next unused block of a thousand, 1000–1999' "$tmp/reserve.err")" "|1|1"
 check "a full journey's message names the journey as its row does (bead context-grabber-0e04)" \
   "$(grep -c "the journey 'A' (01-a.md) has 1 free ID(s) of the 2 asked for in its IDs (1–9, 20)" "$tmp/reserve.err")" "1"
 check "a full journey's message gives every journey's free IDs" "$(grep -c 'Free IDs per journey: A 1, B 9$' "$tmp/reserve.err")" "1"
-printf 'diff --git a/docs/stories/02-b.md b/docs/stories/02-b.md\n+### User Story 250:\n' >"$tmp/prs/42.diff"
+printf 'diff --git a/docs/stories/02-b.md b/docs/stories/02-b.md\n+### User Story 1250:\n' >"$tmp/prs/42.diff"
 out=$(reserve ledger 01-a.md 2)
-check "a full journey's next block starts above an ID an open PR adds past every row" "$(grep -c 'next unused block, 300–399' "$tmp/reserve.err")" "1"
-sed -i.bak 's/| 010–019 |/| 010–019, 500–599 |/' "$tmp/main/README.md"
+check "a full journey's next block starts above an ID an open PR adds past every row" "$(grep -c 'next unused block of a thousand, 2000–2999' "$tmp/reserve.err")" "1"
+sed -i.bak 's/| 010–019 |/| 010–019, 3000–3999 |/' "$tmp/main/README.md"
 out=$(reserve ledger 01-a.md 2)
-check "a full journey's next block starts above a block main's table holds that the branch's doesn't" "$(grep -c 'next unused block, 600–699' "$tmp/reserve.err")" "1"
+check "a full journey's next block starts above a block main's table holds that the branch's doesn't" "$(grep -c 'next unused block of a thousand, 4000–4999' "$tmp/reserve.err")" "1"
 mv -f "$tmp/main/README.md.bak" "$tmp/main/README.md"
 rm -f "$tmp/prs/42.diff"
 out=$(reserve ledger3 the)
@@ -337,6 +337,9 @@ expect "four-digit IDs at the ends of a thousand block pass" kilo 0 ""
 cp "$tmp/kilo/README.md" "$tmp/kmain/"
 check "reserve hands out the first ID of a thousand block once the journey's first range is full" \
   "$(dir=$tmp/kilo main=$tmp/kmain reserve kledger 01-a.md 2 | tr '\n' ' ')" "3000 3001 "
+out=$(dir=$tmp/kilo main=$tmp/kmain reserve kledger2 01-a.md 2000)
+check "a full journey's message names the next thousand above a thousand block (bead context-grabber-k5y1)" \
+  "$out|$(grep -c 'next unused block of a thousand, 5000–5999 (above every journey' "$tmp/reserve.err")" "|1"
 story kilo 01-a.md 4000
 expect "a four-digit ID in another journey's thousand block fails" kilo 1 "FAIL 01-a.md:19: story 4000 is outside its journey's IDs (1–2, 3000–3999)
 FAIL story 4000 is used 2 times: 01-a.md:19, 02-b.md:7"

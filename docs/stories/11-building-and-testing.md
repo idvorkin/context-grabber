@@ -810,7 +810,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** A journey runs out of IDs (bead context-grabber-0e04)
 - **Given:** a journey whose IDs column has fewer free IDs than asked for
 - **When:** an agent reserves IDs in it
-- **Then:** no ID is handed out, and the message names the journey as its row does, its IDs, the next unused block above every journey's IDs (on the branch and on main) and every ID taken on main, in an open PR or reserved, to add to the end of its row, and how many free IDs every journey has left
+- **Then:** no ID is handed out, and the message names the journey as its row does, its IDs, the next unused block of a thousand IDs, starting at the next thousand above every journey's IDs (on the branch and on main) and every ID taken on main, in an open PR or reserved (6000–6999 above a highest ID of 5999), to add to the end of its row, and how many free IDs every journey has left
 
 - **Scenario:** An open PR too large for GitHub to show whole (bead context-grabber-1338)
 - **Given:** an open PR whose whole diff GitHub refuses
