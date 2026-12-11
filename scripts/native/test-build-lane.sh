@@ -7,6 +7,8 @@
 #   made fresh when lane 1 stays busy; sim-boot leaving a busy lane's simulator booted and keeping the booted count at
 #   or under the lanes; the xcodebuild wait's threshold; one lane shutting every other simulator down as before; and
 #   `sims refresh` and `sims list` (stories 786-788, #980).
+#   Story 1934: a lane job holds its simulators' shared locks, and sim-boot leaves another app's simulator booted,
+#   counts it, and boots under the shared gate lock.
 set -uo pipefail
 # The lane settings come from each case, never from this shell: ~/.zshenv may set BUILD_LANES (#1008), and a run inside a
 # lane carries BUILD_LANE and its port offset. Nor the simulator names, waits or lock folder: every ladder run sets SIM to
@@ -146,8 +148,22 @@ has "every lane busy: says so" "$out" "all 3 build lanes were still busy"
 [ ! -e "$MARKS/ran" ] && ok "every lane busy: nothing ran" || bad "every lane busy: nothing ran"
 devices
 got=$(with BUILD_LANES=1 "$lane" run bash -c "$job" 2>&1)
-is "one lane: the old lockf on build.lock, waiting an hour" "$(cat "$MARKS/lockf")" "lockf -t 3600 build.lock"
+is "one lane: the old lockf on build.lock, waiting an hour" "$(head -1 "$MARKS/lockf")" "lockf -t 3600 build.lock"
 is "one lane: the job sees lane 1" "$got" "lane=1 of=1 ports=+0"
+# Story 1934: a lane job holds its simulators' shared locks (bug-kit's sim-<name>.lock), so another app never shuts
+# them down under it.
+has "one lane: holds lane 1's iPhone" "$MARKS/lockf" "lockf -t 600 sim-iPhone_17.lock"
+has "one lane: and lane 1's iPad" "$MARKS/lockf" "lockf -t 600 sim-iPad_Pro_11-inch__M5_.lock"
+devices
+got=$(with BUILD_LANES=4 FAKE_HELD=build.lock "$lane" run bash -c "$job" 2>&1)
+has "lane 2: holds its iPhone's shared lock" "$MARKS/lockf" "sim-iPhone_17_lane_2.lock"
+has "lane 2: and its iPad's" "$MARKS/lockf" "sim-iPad_Pro_11-inch__M5__lane_2.lock"
+has "lane 2: the job runs" <(echo "$got") "lane=2 of=4"
+devices
+with BUILD_LANES=4 FAKE_HELD="build.lock sim-iPhone_17_lane_2.lock" "$lane" run touch "$MARKS/ran" >"$out" 2>&1
+is "lane 2's simulator held by another run: exit 75" "$?" 75
+has "and says whose lock" "$out" "iPhone 17 lane 2"
+[ ! -e "$MARKS/ran" ] && ok "lane 2's simulator held: nothing ran" || bad "lane 2's simulator held: nothing ran"
 
 # Lane N's simulator.
 devices "$PHONE:Shutdown:iPhone 17" "$L2PHONE:Shutdown:iPhone 17 lane 2"
@@ -242,7 +258,7 @@ TARGET=$L2PHONE boot BUILD_LANES=4 BUILD_LANE=2 FAKE_HELD=build.lock
 is "a busy lane's simulator is left booted" "$(state_of "$PHONE")" Booted
 has "and it says why" "$out" "leaving 'iPhone 17' booted: build lane 1 is busy"
 is "the lane's other device is shut down" "$(state_of "$L2PAD")" Shutdown
-is "a simulator of no lane counts as lane 1's: busy, so left booted" "$(state_of "$OTHER")" Booted
+is "a simulator of no lane is another app's: left booted" "$(state_of "$OTHER")" Booted
 is "an idle lane's, within the lane count, stays booted" "$(state_of "$L3PHONE")" Booted
 is "the target is booted" "$(state_of "$L2PHONE")" Booted
 devices "$PHONE:Booted:iPhone 17" "$L2PHONE:Shutdown:iPhone 17 lane 2" "$L3PHONE:Booted:iPhone 17 lane 3"
@@ -262,7 +278,9 @@ TARGET=$L2PHONE boot BUILD_LANES=4 BUILD_LANE=2 FAKE_HELD=build.lock SIM=$L2PHON
 is "SIM a udid, lane 1 busy: lane 1's iPhone 17 stays booted" "$(state_of "$PHONE")" Booted
 devices "$PHONE:Booted:iPhone 17" "$L2PHONE:Shutdown:iPhone 17 lane 2" "$OTHER:Booted:iPhone 16e"
 TARGET=$L2PHONE boot BUILD_LANES=4 BUILD_LANE=2
-is "lane 1 idle: a simulator of no lane is shut down" "$(state_of "$OTHER")" Shutdown
+is "lane 1 idle: a simulator of no lane is still left booted (story 1934)" "$(state_of "$OTHER")" Booted
+has "and it says whose it is" "$out" "leaving 'iPhone 16e' booted: another app's simulator"
+has "booting under the shared gate lock" "$MARKS/lockf" "sim-gate.lock"
 devices "$PHONE:Booted:iPhone 17" "$L2PHONE:Shutdown:iPhone 17 lane 2" "$OTHER:Booted:iPhone 16e"
 TARGET=$L2PHONE boot BUILD_LANES=4 BUILD_LANE=2 FAKE_TAKEN=build.lock
 is "lane 1 taken just after it looked idle: its simulator of no lane stays booted" "$(state_of "$OTHER")" Booted
@@ -271,15 +289,20 @@ TARGET=$L2PHONE boot BUILD_LANES=4 BUILD_LANE=2 FAKE_HELD=build.lock "SIM=iPhone
 is "SIM another model, lane 1 busy: lane 1's iPhone 17 stays booted" "$(state_of "$PHONE")" Booted
 devices "$PHONE:Booted:iPhone 17" "$L2PHONE:Shutdown:iPhone 17 Pro lane 2"
 TARGET=$L2PHONE boot BUILD_LANES=4 BUILD_LANE=2 "SIM=iPhone 17 Pro"
-is "SIM another model, lane 1 idle: its iPhone 17 belongs to no lane and is shut down" "$(state_of "$PHONE")" Shutdown
+is "SIM another model, lane 1 idle: iPhone 17 is still lane 1's, within the count, so stays booted" "$(state_of "$PHONE")" Booted
 devices "$PHONE:Shutdown:iPhone 17" "$OTHER:Booted:iPhone 16e"
 TARGET=$PHONE boot BUILD_LANES=4 BUILD_LANE=1
-is "lane 1's own job shuts a simulator of no lane down" "$(state_of "$OTHER")" Shutdown
-# One lane: every other booted simulator shut down, exactly as before lanes, whatever else holds a lock.
+is "lane 1's own job leaves a simulator of no lane booted" "$(state_of "$OTHER")" Booted
+devices "$PHONE:Booted:iPhone 17" "$L2PHONE:Shutdown:iPhone 17 lane 2" "$OTHER:Booted:iPhone 16e"
+TARGET=$L2PHONE boot BUILD_LANES=2 BUILD_LANE=2
+is "two lanes, another app's booted: it counts, so idle lane 1's is shut down" "$(state_of "$PHONE")" Shutdown
+is "and the other app's stays booted" "$(state_of "$OTHER")" Booted
+# One lane: every other booted simulator of this app shut down, as before lanes, whatever else holds a lock; another
+# app's left booted (story 1934).
 devices "$PHONE:Shutdown:iPhone 17" "$PAD:Booted:iPad Pro 11-inch (M5)" "$L2PHONE:Booted:iPhone 17 lane 2" "$OTHER:Booted:iPhone 16e"
 TARGET="iPhone 17" boot BUILD_LANES=1 BUILD_LANE=1 FAKE_HELD=build-2.lock
-is "one lane: only the target is booted" "$(grep '|Booted|' "$STATE/devices" | cut -d'|' -f1)" "$PHONE"
-[ ! -e "$MARKS/lockf" ] && ok "one lane: sim-boot asks no lock" || bad "one lane: sim-boot asks no lock"
+is "one lane: the target and the other app's are booted" "$(grep '|Booted|' "$STATE/devices" | cut -d'|' -f1 | sort | tr '\n' ' ')" "$PHONE $OTHER "
+lacks "one lane: sim-boot asks no lane lock" "$MARKS/lockf" "build"
 
 # Bead context-grabber-wm8y: on a locked screen sim-boot boots as on an unlocked one (the wrapper skips the mic tests).
 printf '#!/usr/bin/env bash\necho "  | |   \\"CGSSessionScreenIsLocked\\"=Yes"\n' >"$fakes/locked-screen"

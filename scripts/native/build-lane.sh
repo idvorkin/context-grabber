@@ -4,6 +4,9 @@
 # Four on the 48 GB M5 Pro, one on a 16 GB Mac, where everything is one job at a time exactly as before lanes. Lane 1's
 # lock is ~/tmp/agent/locks/build.lock, the one older checkouts take, so they still exclude lane 1; lane N's is
 # build-N.lock. Each lane has its own simulators (story 980): lane 1's are the named ones, lane N's "<name> lane N".
+# Story 1934: a lane's job holds its simulators' shared locks too (BugKit's rule for every app, bug-kit bug-9b5:
+# ~/tmp/agent/locks/sim-<name>.lock), so another app's run never shuts them down under it, and may shut an idle
+# lane's down to make room. SIM_HOLD_WAIT seconds (600) for one another run holds, then exit 75.
 # Usage:
 #   build-lane.sh count            the number of lanes on this Mac
 #   build-lane.sh lock <lane>      that lane's lock file
@@ -64,7 +67,7 @@ run() {
     export BUILD_LANE=1 BUILD_LANE_PORT_OFFSET=0
     # Stories 1927-1929: with BEAD set and a collector, the lane's job is a span in the bead's trace.
     [ -n "${BEAD:-}" ] && [ -x "$here/span.py" ] && set -- "$here/span.py" "$BEAD" build-lane -- "$@"
-    exec lockf -k -t "$wait" "$(lock 1)" "$@"
+    exec lockf -k -t "$wait" "$(lock 1)" "$self" _held "$@"
   fi
   # The command's own exit status can be 75, as lockf's is for a busy lock: the marker says the command ran.
   marker=$(mktemp "${TMPDIR:-/tmp}/build-lane.XXXXXX") || exit 1
@@ -93,8 +96,26 @@ ran() {  # <marker> <command…>: inside the lane's lock
   shift
   echo "build lane $BUILD_LANE of $BUILD_LANES"
   # Stories 1927-1929: with BEAD set and a collector, the lane's job is a span in the bead's trace (else plain exec).
-  [ -n "${BEAD:-}" ] && [ -x "$here/span.py" ] && exec "$here/span.py" "$BEAD" build-lane -- "$@"
-  exec "$@"
+  [ -n "${BEAD:-}" ] && [ -x "$here/span.py" ] && set -- "$here/span.py" "$BEAD" build-lane -- "$@"
+  held "$@"
+}
+
+# Story 1934: the shared lock of a simulator, as BugKit's with-simulator.sh names it.
+sim_lock() { printf '%s/sim-%s.lock' "$locks" "$(printf '%s' "$1" | tr -c 'A-Za-z0-9._-' '_')"; }
+
+held() {  # <command…>: inside the lane's lock, runs it holding the lane's simulators' shared locks
+  local base name wait=${SIM_HOLD_WAIT:-600} seen=$'\n' args=()
+  while IFS= read -r base; do
+    [[ $base =~ ^[0-9A-Fa-f-]{36}$ ]] && continue  # a udid names no simulator's lock
+    name=$base
+    [ "${BUILD_LANE:-1}" -le 1 ] || [[ $name =~ \ lane\ [0-9]+$ ]] || name="$base lane $BUILD_LANE"
+    case $seen in *$'\n'"$name"$'\n'*) continue ;; esac
+    seen+="$name"$'\n'
+    lockf -k -t 0 "$(sim_lock "$name")" true 2>/dev/null ||
+      echo "build-lane: another run holds the simulator '$name' (its shared lock); waiting up to ${wait}s for it" >&2
+    args+=(lockf -k -t "$wait" "$(sim_lock "$name")")
+  done < <(bases)
+  exec ${args[@]+"${args[@]}"} "$@"
 }
 
 exists() { xcrun simctl list devices available 2>/dev/null | grep -qF -- "    $1 ("; }
@@ -222,6 +243,7 @@ case ${1:-} in
   busy) ! free "${2:?a lane}" ;;
   run) shift; run "$@" ;;
   _ran) shift; ran "$@" ;;
+  _held) shift; held "$@" ;;
   _clone) shift; clone "$@" ;;
   sim) shift; sim "$@" ;;
   sims) shift; sims "$@" ;;
