@@ -265,29 +265,32 @@ final class AudioFloorTests: XCTestCase {
     XCTAssertNil(floor.heldByAnother(than: .reportDictation, stillHolding: nobodyElse), "its own hold")
   }
 
-  func testLookingAtTheFloorNeverTakesIt() {
+  /// context-grabber-m4ug (BugKit 0.4.8): the report's every ask only looks (the mic button, the checks while its
+  /// dictation starts, a rebuild's check, the stop's check): an empty floor stays empty, a call's hold stays the call's,
+  /// and a stale holder is neither taken nor cleared. `reportLook` is non-mutating, so it cannot take.
+  func testTheReportsLookNeverTakesTheFloor() {
     var floor = MicFloor()
-    XCTAssertNil(floor.reportCheck(starting: false, stillHolding: nobodyElse))
+    XCTAssertNil(floor.reportLook(stillHolding: nobodyElse))
     XCTAssertNil(floor.holder, "a look at an empty floor takes nothing")
     _ = floor.request(.call, stillHolding: nobodyElse)
-    XCTAssertEqual(floor.reportCheck(starting: false, stillHolding: nobodyElse), .call)
+    XCTAssertEqual(floor.reportLook(stillHolding: nobodyElse), .call)
     XCTAssertEqual(floor.holder, .call, "a look leaves the call holding it")
-    XCTAssertNil(floor.reportCheck(starting: false) { _ in false })
+    XCTAssertNil(floor.reportLook { _ in false })
     XCTAssertEqual(floor.holder, .call, "a look at a stale holder neither takes nor clears it")
   }
 
-  func testReportDictationRequestsTheFloorDuringStartup() {
+  /// context-grabber-m4ug (BugKit 0.4.8): the report's dictation takes the floor once, just before its mic opens: a
+  /// free floor becomes the report's, a live call refuses it and keeps the floor, a stale holder gives way.
+  func testTheReportsTakeIsTheOnlyAskThatTakesTheFloor() {
     var floor = MicFloor()
-    XCTAssertNil(floor.reportCheck(starting: true, stillHolding: nobodyElse))
+    XCTAssertNil(floor.reportTake(stillHolding: nobodyElse))
     XCTAssertEqual(floor.holder, .reportDictation)
-    XCTAssertNil(floor.reportCheck(starting: true, stillHolding: nobodyElse))
-    XCTAssertNil(floor.reportCheck(starting: false, stillHolding: nobodyElse))
-    XCTAssertEqual(floor.holder, .reportDictation)
+    XCTAssertNil(floor.reportLook(stillHolding: nobodyElse), "its own hold is not busy")
     _ = floor.request(.call, stillHolding: nobodyElse)
-    XCTAssertEqual(floor.reportCheck(starting: true, stillHolding: nobodyElse), .call)
-    XCTAssertEqual(floor.holder, .call)
-    XCTAssertNil(floor.reportCheck(starting: true) { _ in false })
-    XCTAssertEqual(floor.holder, .reportDictation)
+    XCTAssertEqual(floor.reportTake(stillHolding: nobodyElse), .call)
+    XCTAssertEqual(floor.holder, .call, "a live call keeps it")
+    XCTAssertNil(floor.reportTake { _ in false })
+    XCTAssertEqual(floor.holder, .reportDictation, "a stale holder gives way")
   }
 
   /// Who enforces each row: the floor for the call and the two dictations; the board still checks the call for itself;
