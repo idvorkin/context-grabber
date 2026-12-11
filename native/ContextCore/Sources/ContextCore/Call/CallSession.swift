@@ -324,6 +324,8 @@ public final class CallSession {
   /// Story 1829: this call's mutes were lifted once (`unmuteTried`), and the audio has not answered yet (`Pending`).
   private var unmuteTried = false
   private var unmutePending = false
+  /// Story 1829: when a lift that lifted something answered, on the elapsed clock; its grace runs from here.
+  private var liftedAt: Double?
   /// #364: whether any mic buffer this call carried sound, so a zero-run heal says if the mic was ever live.
   private var micHeard = false
   /// #577: a zero-run rearm is waiting for Larry's queued words to play; logged once per wait.
@@ -1187,6 +1189,7 @@ public final class CallSession {
       return
     }
     if unmutePending { return }
+    guard CallReopenRules.saysSilence(msSinceLift: liftedAt.map { deps.scheduler.elapsed - $0 }) else { return }
     reportMicSilent()
   }
 
@@ -1222,7 +1225,8 @@ public final class CallSession {
       // Sound came back while the audio was asked: nothing more to watch.
       guard self.zeroRun > 0 else { return }
       guard !lifted.isEmpty else { return self.reportMicSilent() }
-      // A second more of zeros says the silence; sound says audio_back.
+      // Zeros past the lift's grace say the silence; sound says audio_back.
+      self.liftedAt = self.deps.scheduler.elapsed
       self.zeroRun = 0
       self.awaitingSoundAfterRearm = true
       self.openMicLevel(why: "unmute")
@@ -1525,6 +1529,7 @@ public final class CallSession {
     micRestarted = false
     unmuteTried = false
     unmutePending = false
+    liftedAt = nil
     micHeard = false
     rearmHeld = false
     networkChangedAt = 0

@@ -47,4 +47,13 @@ final class CallReopenRulesUnmuteTests: XCTestCase {
   func testIgorsMuteWinsOverEveryHeldMute() {
     XCTAssertTrue(R.unmute(appInputMuted: true, vpInputMuted: true, callKit: true, muted: true).isEmpty)
   }
+
+  /// 159b's voice came back 3.4 s after Igor's Unmute: the grace is 4 s, and nothing lifted means no grace.
+  func testTheSilenceWaitsFourSecondsAfterALift() {
+    XCTAssertEqual(R.unmuteGraceMs, 4_000)
+    XCTAssertFalse(R.saysSilence(msSinceLift: 1_000))
+    XCTAssertFalse(R.saysSilence(msSinceLift: 3_400))
+    XCTAssertTrue(R.saysSilence(msSinceLift: 4_000))
+    XCTAssertTrue(R.saysSilence(msSinceLift: nil))
+  }
 }

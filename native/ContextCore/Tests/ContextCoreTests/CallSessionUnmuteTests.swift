@@ -13,7 +13,7 @@ final class CallSessionUnmuteTests: XCTestCase {
   }
 
   /// 03bf and 159b: zeros past the reset with a mute held. The mute is lifted with no second reset, and the silence
-  /// is said only a second of zeros later.
+  /// is said only once the lift's 4 s have passed.
   func testAHeldMuteIsLiftedOnceAfterTheResetBeforeTheSilenceIsSaid() throws {
     let t = CallHarness()
     t.audio.vpInputMuted = true
@@ -22,12 +22,13 @@ final class CallSessionUnmuteTests: XCTestCase {
     zeros(t)  // still zeros: lift
     XCTAssertEqual(t.audio.restarts, 1, "lifting the mutes is not a reset")
     XCTAssertEqual(t.audio.lifts, [CallReopenRules.Unmute(voiceProcessingInput: true)])
-    XCTAssertNil(t.session.snapshot.problem, "the lift gets its second before the silence is said")
+    XCTAssertNil(t.session.snapshot.problem, "the lift gets its time before the silence is said")
     let line = try XCTUnwrap(heals(t, "unmute").first)
     XCTAssertEqual(line["lifted"] as? String, "vp_input")
     XCTAssertEqual(line["before_vp_input_muted"] as? Bool, true)
     XCTAssertEqual(line["after_vp_input_muted"] as? Bool, false)
     XCTAssertEqual(line["callkit"] as? String, "off")
+    t.clock.advance(CallReopenRules.unmuteGraceMs)
     zeros(t)
     XCTAssertEqual(t.session.snapshot.problem, CallSession.micSilent)
     zeros(t)
@@ -164,7 +165,8 @@ final class CallSessionUnmuteTests: XCTestCase {
     XCTAssertNil(t.session.snapshot.problem, "the lift's answer is waited for")
     XCTAssertEqual(t.audio.lifts.count, 1)
     t.audio.pendingLift?()
-    XCTAssertNil(t.session.snapshot.problem, "a second more after the lift")
+    XCTAssertNil(t.session.snapshot.problem, "the lift's grace starts from its answer")
+    t.clock.advance(CallReopenRules.unmuteGraceMs)
     zeros(t)
     XCTAssertEqual(t.session.snapshot.problem, CallSession.micSilent)
   }
@@ -199,5 +201,35 @@ final class CallSessionUnmuteTests: XCTestCase {
     t.audio.pendingLift?()
     XCTAssertEqual(t.events.count, before)
     XCTAssertEqual(t.callKitUnmutes, 0)
+  }
+
+  // MARK: the lift's grace (159b came back 3.4 s after Igor's Unmute)
+
+  /// A recovery as slow as 159b's (3.4 s) never shows the silence; zeros at 4 s do.
+  func testTheLiftGetsFourSecondsBeforeTheSilenceIsSaid() {
+    let t = CallHarness()
+    t.audio.appInputMuted = true
+    t.goLive()
+    zeros(t)  // the reset
+    zeros(t)  // the lift
+    t.clock.advance(3_400)
+    zeros(t, 34)
+    XCTAssertNil(t.session.snapshot.problem, "3.4 s after the lift: still its time")
+    t.clock.advance(600)
+    zeros(t, 1)
+    XCTAssertEqual(t.session.snapshot.problem, CallSession.micSilent, "4 s after the lift, zeros are said")
+  }
+
+  func testSoundWithinTheGraceNeverShowsTheSilence() {
+    let t = CallHarness()
+    t.audio.appInputMuted = true
+    t.goLive()
+    zeros(t)
+    zeros(t)
+    t.clock.advance(3_400)
+    zeros(t)
+    t.audio.mic(480, value: 0.2)
+    XCTAssertNil(t.session.snapshot.problem)
+    XCTAssertFalse(t.events.contains { $0.0 == "call_problem" && ($0.1["problem"] as? String ?? "") != "" })
   }
 }

@@ -2326,7 +2326,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** The mic is still silent after the reset
 - **Given:** a live call I have not muted and is not on hold, whose mic is still exact zeros a second after the call's one reset, while iOS or the echo canceller holds the microphone muted or the call is on the iPhone's call screen
 - **When:** the call notices the zeros
-- **Then:** the call lifts iOS's mute, the echo canceller's, and on the iPhone's call screen asks the iPhone to unmute the call, once per call, with no reset and no gap in Larry's voice; the call's log has one `call_heal` unmute line with each mute before and after and what was lifted (and an `error` line when iOS refuses), and if the mic is still exact zeros a second later the screen says *the microphone is delivering silence*, as before
+- **Then:** the call lifts iOS's mute, the echo canceller's, and on the iPhone's call screen asks the iPhone to unmute the call, once per call, with no reset and no gap in Larry's voice; the call's log has one `call_heal` unmute line with each mute before and after and what was lifted (and an `error` line when iOS refuses), and only if the mic is still exact zeros four seconds after the lift (159b took 3.4 s) does the screen say *the microphone is delivering silence*, as before
 
 ---
 
