@@ -313,8 +313,8 @@ Magic Monitor's): it is never shut down here and counts toward that total (story
 by BugKit's rule for every app ([bug-kit `docs/ops/simulators.md`](https://github.com/idvorkin/bug-kit/blob/main/docs/ops/simulators.md)):
 a simulator is in use while its lock, `~/tmp/agent/locks/sim-<name>.lock`, is held. So a lane job holds its own
 simulators' locks for as long as it runs, named or given as a udid, and the contract tests' `CONTRACT_SIM` (story 1935;
-`SIM_HOLD_WAIT`, 600 s, for one another run holds), and another app may shut
-down an idle lane's simulator to make room but never a busy lane's; `sim-boot.sh` counts and boots under the shared
+it waits `SIM_HOLD_WAIT`, 600 s, for one another run holds, then exits 75). Another app may shut down an idle lane's
+simulator to make room but never a busy lane's; `sim-boot.sh` counts and boots under the shared
 gate lock `sim-gate.lock`, so two apps never both take the last room (story 1936; `SIM_GATE_WAIT`, 600 s, then exit
 75, nothing booted). It boots its own only if it isn't up
 (`simctl bootstatus -b`). Nothing shuts it down when it ends, pass or fail: each iOS 27 boot writes about 300 MB of wallpaper snapshots
