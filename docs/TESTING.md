@@ -911,6 +911,9 @@ the Mac and Linux and broke the wasm build on main on 2026-12-09. `just test` ch
 wasm32-wasi import prescan, using the release build's target defines and dependencies to evaluate `#if` branches
 (`scripts/native/check-wasm-imports.py`, story 1930).
 
+For [playback](stories/10-whiteboard-boards.md#user-story-1373), the host's `WebPlaybackTests` compare the replies
+with the native timeline. `just wasm-test` exercises the playback exports through the WASI reactor.
+
 ## Larry's board changes on a copy of a board: `just board-ops`
 
 Larry checks what a batch of his changes will do to Igor's board before he sends it, and an agent reproduces a
