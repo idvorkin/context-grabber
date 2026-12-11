@@ -2333,7 +2333,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1831:
 
 - **Summary:** A silent mic is never unmuted while Igor has muted the call
-- **Status:** implemented in [b29a6d1f8](https://github.com/idvorkin/context-grabber/commit/b29a6d1f8) (`CallReopenRules.unmute`, and Igor's mute checked again after the audio's answer); verified by `CallSessionUnmuteTests` `testNeverLiftsWhenIgorMuted` and `testIgorMutingDuringTheHopStopsTheIPhoneUnmute` (host). Not yet on a phone
+- **Status:** implemented in [b29a6d1f8](https://github.com/idvorkin/context-grabber/commit/b29a6d1f8) (`CallReopenRules.unmute`, and Igor's mute checked again after the audio's answer); verified by `CallSessionUnmuteTests` `testNeverLiftsWhenIgorMuted` and `testIgorMutingDuringTheHopStopsTheIPhoneUnmute` (host); a Mute still on its way to the iPhone in [acb547375](https://github.com/idvorkin/context-grabber/commit/acb547375) (`CallReopenRules.lift`, `asksCallKit`), verified by `CallReopenRulesUnmuteTests` `testALiftWaitsWhileAMuteIsOnItsWayToTheIPhone` and `CallSessionUnmuteTests` `testALiftWaitsForAMuteOnItsWayAndThenLeavesIt` (host; red without the wait) and the simulator build and call smoke (the simulator has no CallKit). Not yet on a phone
 - **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (the lift of story 1829 must never undo the Mute Igor reached for on a silent call, as he did on 159b); bead `context-grabber-xb4i` (review of #1744: on the iPhone's call screen a Mute still on its way to the iPhone could be undone by the lift's unmute)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *A mic held muted under the call*
 
