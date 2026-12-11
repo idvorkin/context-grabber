@@ -2307,3 +2307,56 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** the USB mic was chosen for the call in the devices line or by Larry
 - **When:** the call's audio reopens
 - **Then:** the call stays on the USB mic throughout, with no move back to AirPods, and my next sentence is heard
+
+---
+
+### User Story 1829:
+
+- **Summary:** A mic still silent after the call's one reset has its mutes lifted, never Igor's own
+- **Status:** STATUS_1829
+- **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (2026-12-08, calls 03bf and 159b: exact zeros past the one reset, which left any mute on the microphone where it was; 159b came back 3.4 s after Igor tapped Mute, then Unmute). Steps 2 and 3 of the ladder (cycling the audio session, a rebuild without echo cancelling) wait for a silent call logged with these lines: bead `context-grabber-e8hi`
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *A mic held muted under the call*
+
+#### Use Case:
+- **As** Igor, on a call whose mic sends Larry exact silence
+- **I want** the call to do what my Mute, then Unmute did, by itself and without a gap in Larry's voice
+- **so that** I'm heard without having to know the trick, and my own Mute is never overridden
+
+#### Acceptance Criteria:
+- **Scenario:** The mic is still silent after the reset
+- **Given:** a live call whose mic is still exact zeros a second after the call's one reset
+- **And:** I have not muted the call and it is not on hold
+- **When:** iOS or the echo canceller holds the microphone muted, or the call is on the iPhone's call screen
+- **Then:** the call lifts iOS's mute, the echo canceller's, and on the iPhone's call screen asks the iPhone to unmute the call, once per call, with no reset and no gap in Larry's voice
+- **And:** the call's log has one `call_heal` unmute line with each mute before and after and what was lifted
+- **And:** if the mic is still exact zeros a second later, the screen says *the microphone is delivering silence*, as before
+
+- **Scenario:** I muted the call
+- **Given:** I muted the call (in the app or on the iPhone's call screen)
+- **When:** the mic is exact zeros after the reset
+- **Then:** nothing is unmuted
+
+- **Scenario:** Nothing holds the mic muted
+- **Given:** neither mute is set and the call is not on the iPhone's call screen
+- **When:** the mic is still exact zeros after the reset
+- **Then:** the log says nothing was held and the screen says *the microphone is delivering silence* straight away, as before
+
+---
+
+### User Story 1830:
+
+- **Summary:** A call's first line says whether it is on the iPhone's call screen
+- **Status:** STATUS_1830
+- **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (the call log alone could not say whether the silent calls went through the iPhone's call screen, which changes who owns the call's audio and its mute)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The first seconds, second by second*
+
+#### Use Case:
+- **As Larry,** reading the log of a call where Igor wasn't heard
+- **I want** the call's first line to say whether it went through the iPhone's call screen
+- **so that** I know which way its audio and its mute were run without the session log
+
+#### Acceptance Criteria:
+- **Scenario:** A call starts
+- **Given:** *Use the iPhone's call screen* is on or off
+- **When:** a call starts, or redials by itself
+- **Then:** its `call_start` line says `callkit` on or off, matching how that call was placed

@@ -438,6 +438,25 @@ final class CallAudioEngine: CallAudio, @unchecked Sendable {
     return fields
   }
 
+  /// Story 1829 (#1698): on the audio queue, lifts the mutes the rule names off what it reads now; no reset, no gap.
+  func liftMicMutes(callKit: Bool, muted: Bool, _ done: @escaping CallMicMutesLifted) {
+    queue.async { [self] in
+      let input = engine?.inputNode
+      let before = queueMicGate()
+      let lifted = CallReopenRules.unmute(
+        appInputMuted: AVAudioApplication.shared.isInputMuted, vpInputMuted: input?.isVoiceProcessingInputMuted,
+        callKit: callKit, muted: muted)
+      let failure = Self.lift(lifted, input: input)
+      if let input {
+        let vpMuted = input.isVoiceProcessingInputMuted
+        lock.withLock { publishedVPInputMuted = vpMuted }
+      }
+      var after = queueMicGate()
+      if let failure { after["message"] = failure }
+      main { done(lifted, before, after) }
+    }
+  }
+
   /// Story 1823: on the audio queue, read off the engine itself.
   private func queueMicGate() -> [String: Any] {
     Self.micGateFields(

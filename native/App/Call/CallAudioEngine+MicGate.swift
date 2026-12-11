@@ -1,8 +1,9 @@
 //  Story 1823 (#1698): what could be holding a call's mic silent, for the log. Four calls on 2026-12-08 sent Larry
 //  exact zeros past an active restart, and nothing logged said whether iOS, the echo canceller or the app's state was
-//  gating the mic. Read only: nothing here changes the audio or the route.
+//  gating the mic. Reading never changes the audio or the route; only `lift` (story 1829) clears a mute.
 
 import AVFoundation
+import ContextCore
 
 extension CallAudioEngine {
   /// The fields beside a route change, a rebuild, a mute toggle and each second's level line. `input` is the engine's
@@ -23,5 +24,16 @@ extension CallAudioEngine {
       fields["vp_input_muted"] = publishedVPMuted
     }
     return fields
+  }
+
+  /// Story 1829 (#1698): the one place a call's audio clears a mic mute: iOS's own for the app, and the echo
+  /// canceller's. Called on the audio queue. A refusal is returned for the log, never thrown: the call goes on.
+  static func lift(_ lifted: CallReopenRules.Unmute, input: AVAudioInputNode?) -> String? {
+    var failure: String?
+    if lifted.appInput {
+      do { try AVAudioApplication.shared.setInputMuted(false) } catch { failure = "app input: \(describe(error))" }
+    }
+    if lifted.voiceProcessingInput, let input { input.isVoiceProcessingInputMuted = false }
+    return failure
   }
 }

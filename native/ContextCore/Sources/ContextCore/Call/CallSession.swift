@@ -174,7 +174,15 @@ public protocol CallAudio: AnyObject {
   /// Story 1827: a microphone was picked for the call (the devices line or Larry's set_input); after the audio gave
   /// up it reopens it once.
   func inputPicked()
+  /// Story 1829 (#1698): lift the mutes `CallReopenRules.unmute` names from what the audio reads now, with no reset
+  /// and no gap; `done` on main with what it lifted and the mic's gate fields before and after.
+  func liftMicMutes(callKit: Bool, muted: Bool, _ done: @escaping CallMicMutesLifted)
 }
+
+/// Story 1829: what was lifted, and the gate fields (as `micGate`) before and after.
+public typealias CallMicMutesLifted = (
+  _ lifted: CallReopenRules.Unmute, _ before: [String: Any], _ after: [String: Any]
+) -> Void
 
 extension CallAudio {
   public func micStartupDeadline() -> MicStartupDeadline { MicStartupDeadline() }
@@ -184,6 +192,10 @@ extension CallAudio {
   public func micLiveness() -> CallMicLiveness { .unknown }
   public func micGate() -> [String: Any] { [:] }
   public func inputPicked() {}
+  /// An audio layer that can't read a mute lifts none of its own; the iPhone's is still asked on a CallKit call.
+  public func liftMicMutes(callKit: Bool, muted: Bool, _ done: @escaping CallMicMutesLifted) {
+    done(CallReopenRules.unmute(appInputMuted: false, vpInputMuted: nil, callKit: callKit, muted: muted), [:], [:])
+  }
 }
 
 public struct CallSessionDeps {
@@ -208,6 +220,11 @@ public struct CallSessionDeps {
   public var meta: () -> CallMeta? = { nil }
   /// Story 1808: the microphones and outputs, for the `devices` frame when the socket opens; nil sends none.
   public var devices: () -> CallDeviceList? = { nil }
+  /// Stories 1829-1830: whether this call is on the iPhone's call screen (a CallKit call), for `call_start` and the
+  /// mutes a silent mic has lifted.
+  public var callKit: () -> Bool = { false }
+  /// Story 1829: ask the iPhone to unmute its call, so it and the app agree; only on a CallKit call Igor hasn't muted.
+  public var requestCallKitUnmute: () -> Void = {}
 
   public init(
     connect: @escaping (String) throws -> BridgeSocket, audio: CallAudio, scheduler: CallScheduler,
@@ -304,6 +321,9 @@ public final class CallSession {
   /// The call's one mic restart, shared by the three watches that may ask for it: no first buffer, a run of zeros,
   /// and a missed mic_ack. Whichever asks after it is spent reports instead (state-machine audit, 2026-11-10).
   private var micRestarted = false
+  /// Story 1829: this call's mutes were lifted once (`unmuteTried`), and the audio has not answered yet (`Pending`).
+  private var unmuteTried = false
+  private var unmutePending = false
   /// #364: whether any mic buffer this call carried sound, so a zero-run heal says if the mic was ever live.
   private var micHeard = false
   /// #577: a zero-run rearm is waiting for Larry's queued words to play; logged once per wait.
@@ -398,6 +418,7 @@ public final class CallSession {
       [
         "backend": backend.rawValue, "voice": voice.rawValue, "voice_id": fields.voice, "model": fields.model,
         "build": deps.build, "bridge": url, "model_source": fields.source, "stt": sttField,
+        "callkit": deps.callKit() ? "on" : "off",  // story 1830
       ])
     emit()
     guard snapshot.state == .connecting else { return }
@@ -1157,9 +1178,52 @@ public final class CallSession {
       }
       return
     }
+    // Story 1829: what Igor's Mute, then Unmute did on 159b, before the silence is said; never over his own mute.
+    if CallReopenRules.liftsMutes(
+      restartSpent: micRestarted, alreadyTried: unmuteTried, muted: snapshot.muted, onHold: snapshot.onHold)
+    {
+      unmuteTried = true
+      liftMicMutes()
+      return
+    }
+    if unmutePending { return }
+    reportMicSilent()
+  }
+
+  private func reportMicSilent() {
     guard !snapshot.problems.micSilent else { return }
     log("call_mic", ["action": "zeros", "why": "still exact zeros after the call's one restart"])
     setProblems { $0.micSilent = true }
+  }
+
+  /// Story 1829 (#1698): lifts the mutes iOS, the echo canceller or the iPhone's call may hold on a mic still exact
+  /// zeros after the reset. Not a reset: Larry's audio plays on, and the call's one reset stays spent.
+  private func liftMicMutes() {
+    unmutePending = true
+    let call = generation
+    let callKit = deps.callKit()
+    deps.audio.liftMicMutes(callKit: callKit, muted: snapshot.muted) { [weak self] lifted, before, after in
+      guard let self, call == self.generation, self.snapshot.state == .live else { return }
+      self.unmutePending = false
+      var lifted = lifted
+      // Igor muted while the audio read the mutes: his mute wins.
+      if self.snapshot.muted { lifted.callKit = false }
+      if lifted.callKit { self.deps.requestCallKitUnmute() }
+      var fields: [String: Any] = [
+        "action": "unmute", "why": "still exact zeros after the call's one restart", "lifted": lifted.logValue,
+        "callkit": callKit ? "on" : "off", "buffers": self.micBuffers,
+      ]
+      for (key, value) in before { fields["before_\(key)"] = value }
+      for (key, value) in after { fields["after_\(key)"] = value }
+      self.log("call_heal", fields)
+      // Sound came back while the audio was asked: nothing more to watch.
+      guard self.zeroRun > 0 else { return }
+      guard !lifted.isEmpty else { return self.reportMicSilent() }
+      // A second more of zeros says the silence; sound says audio_back.
+      self.zeroRun = 0
+      self.awaitingSoundAfterRearm = true
+      self.openMicLevel(why: "unmute")
+    }
   }
 
   private func onProbeMissed() {
@@ -1456,6 +1520,8 @@ public final class CallSession {
     statsTimer = nil
     zeroRun = 0
     micRestarted = false
+    unmuteTried = false
+    unmutePending = false
     micHeard = false
     rearmHeld = false
     networkChangedAt = 0
