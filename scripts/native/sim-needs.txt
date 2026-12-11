@@ -1,0 +1,19 @@
+# Story 1932 (bead context-grabber-w29m): the UI test groups that need a system service kept on their simulator. A
+# group with no line runs fully slim (scripts/native/sim-profiles/slim.json); the ladder brings each device's simulator
+# to the union of what its steps' groups need. Set 2026-12-10 by running the classes fully slim and reading what failed.
+# scripts/native/sim-needs.py check (in `just test`) fails a class that shows a service and isn't listed here.
+#
+# <profile> <Class>    # why          (a profile is scripts/native/sim-profiles/<profile>.json)
+# <profile> @smoke     # why          (the launch smoke, scripts/native/sim-smoke.sh)
+# slim <Class>         # why          (shows a service but was reviewed as not needing it)
+
+health @smoke  # the mirror's healthkit section reads the simulator's Health store
+icloud @smoke  # the whiteboard section opens a board and syncs it; fully slim it failed on "Error connecting to CloudKit daemon"
+widgets @smoke  # the call sections start the call's Live Activity; fully slim it was 'unavailable'
+
+health BreatheMindfulUITests  # a finished session asks Health's access sheet and writes Mindful Minutes
+health HealthAccessUITests  # answers Health's access sheet
+slim IPadUITests  # Today's launcher takes the Health sheet or the sleep card alike; passed 4 of 4 fully slim (2026-12-10)
+widgets LarryWidgetUITests  # adds the Larry widget through SpringBoard's gallery and taps its links
+widgets TodaysHandUITests  # adds the large widget through the gallery; its deal is a Button(intent:), so linkd too (bead 505v)
+widgets UsageTileUITests  # adds the usage tile through the gallery (bead 3hj9.4)

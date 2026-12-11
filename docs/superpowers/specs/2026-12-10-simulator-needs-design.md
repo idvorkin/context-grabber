@@ -1,0 +1,62 @@
+# Each test group says what its simulator needs
+
+Bead `context-grabber-w29m`. Rule: the ios-codev skill's "Run each test on the slimmest simulator it can pass on"
+(Igor, 2026-11-30: "split tests for what it needs so that we can maintain minimum size"). Builds on story 1627, which
+slims every lane's simulator with one keep-list.
+
+## Summary
+
+Today every build lane's simulator keeps the same five system services running (widgets, Siri, Health, iCloud,
+Photos, plus the App Intents index), because some test somewhere needs each of them. Most tests need none of them.
+Instead, each UI test group declares the services it needs, and a simulator runs only what the tests it is about to
+run declared. A group that declares nothing runs on a fully slim simulator.
+
+## Why
+
+Memory, not time. Measured 2026-12-10 on lane 1's iPad Pro 11-inch (M5) simulator, idle a minute after each switch:
+the kept services cost 1.7 GB per booted simulator (4.61 GB footprint with them on, 2.87 GB with them off, the same
+both rounds), and 10.17 GB against 2.87 GB on a simulator that had been running tests with them on (some of that the processes the switch ended with them). Three quarters of the
+simulator rung's time (the whiteboard's and the iPad's classes: 40.7 of 55 hours over 296 climbs, 2026-11-21 to 12-08)
+is tests that need none of them. Earlier measurements showed slimming doesn't change how long a test takes.
+
+## Goals
+
+- Every UI test group that needs a system service says so in one committed list, with the reason.
+- Each set of services is a committed simslim profile, so anyone can apply the same one by hand.
+- The ladder runs each simulator with exactly the services its climb's groups declared: fully slim when none did.
+- Switching between profiles costs seconds, not a reboot, when the simulator is already up.
+- A new test that uses a service without declaring it fails the host rung.
+
+## Non-goals
+
+- Making runs faster.
+- The suite scripts, the store walk, the nightly ladder, hot reload, the standalone smoke and the contract recipe:
+  they still get today's full keep-list (slice 2, a bead of its own).
+- Splitting the smoke so a phone climb without Health runs fully slim (slice 2).
+
+## Behaviour
+
+- **The needs list.** One line per test group: the profile it needs, the group (a UI test class, or a named set such
+  as the smoke), and why. A group with no line needs nothing.
+- **Profiles.** Fully slim (nothing kept), widgets (widgets and the App Intents index a widget's tap needs), Health,
+  and the full keep-list of story 1627 for callers that declare nothing. A run that needs two profiles gets both.
+- **On the ladder.** Before it runs a device's steps, the ladder works out what those steps' groups need and brings
+  that device's simulator to exactly that: services turned on or off in place when it is already booted, a reboot only
+  when switching in place fails or the simulator has never been slimmed. It says which profile it used and how long
+  the switch took. When a climb runs the phone's and the iPad's steps on the same simulator, it gets the union.
+- **Everyone else** keeps the full keep-list, as before.
+- **Never fails the caller** in the ways story 1627 doesn't: no simslim, `SIM_SLIM=0`, or a failed slim still run.
+  A switch that leaves the simulator down fails the boot.
+- **The host check.** It fails when a UI test file shows a sign of a service (the widget gallery, Health's access
+  sheet, the photo picker, iCloud) and its class has no line for that service. It also fails for a line whose class is
+  gone, or whose profile doesn't exist or names a service simslim doesn't know. It can't see a service the app reaches
+  with no visible sign in the test. The run that set the list found those by running every class fully slim.
+
+## Acceptance criteria
+
+- A climb of whiteboard classes alone leaves the iPad simulator fully slim, and they pass.
+- A climb that runs a widget class turns widgets and the App Intents index on for it, and that class passes.
+- A climb that runs the smoke keeps Health on for it.
+- A simulator already in the profile a climb needs is left alone.
+- Adding a test that opens the widget gallery without a line in the list fails `just test`, naming the class and the
+  service.

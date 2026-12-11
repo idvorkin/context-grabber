@@ -1754,7 +1754,67 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** A lane boots a simulator that isn't slim
 - **Given:** simslim is installed and the simulator runs stock
 - **When:** sim-boot.sh brings it up for its lane
-- **Then:** it is slimmed once, keeping Siri and dictation, Health, iCloud, Photos and Widgets on, and the App Intents index a widget's tap needs, and the run waits for it to be booted again after the slim's reboot (a simulator that doesn't come back fails the boot); a simulator already slim, a Mac without simslim, `SIM_SLIM=0` or a failed slim all leave the run going as before
+- **Then:** it is slimmed once, keeping Siri and dictation, Health, iCloud, Photos and Widgets on, and the App Intents index a widget's tap needs (when its caller names no profile; the ladder names exactly what its test groups need, story 1932), and the run waits for it to be booted again after the slim's reboot (a simulator that doesn't come back fails the boot); a simulator already slim, a Mac without simslim, `SIM_SLIM=0` or a failed slim all leave the run going as before
+
+---
+
+### User Story 1932:
+
+- **Summary:** Each simulator runs only the system services its climb's test groups declare, fully slim when none do
+- **Status:** in progress (bead context-grabber-w29m). Measured 2026-12-10 on lane 1's iPad Pro 11-inch (M5), idle a minute after each switch: 4.61 GB footprint with story 1627's keep-list on, 2.87 GB fully slim, alike over two rounds; switching in place took 4-8 s each way (slim, widgets, widgets and Health, the keep-list, slim), each verified with `simslim verify`. `scripts/native/test-sim-slim.sh` (host) passes.
+- **Spec:** [Each test group says what its simulator needs](../superpowers/specs/2026-12-10-simulator-needs-design.md)
+- **Issues:** bead `context-grabber-w29m`; chop-conventions ios-codev skill, "Run each test on the slimmest simulator it can pass on" (Igor, 2026-11-30)
+
+#### Use Case:
+- **As Igor,** running several build lanes, each with a booted simulator
+- **I want to** have each simulator run only the services the tests it is about to run need
+- **so that** the three quarters of the rung that needs none of them runs fully slim, and more lanes fit in memory
+
+#### Acceptance Criteria:
+- **Scenario:** A climb of whiteboard classes alone
+- **Given:** no whiteboard class is listed in `scripts/native/sim-needs.txt`
+- **When:** the ladder runs them on the iPad's simulator
+- **Then:** it says the simulator runs with `slim`, brings it there (in place when booted), and the classes run on it
+
+- **Scenario:** A climb with a widget class and the smoke
+- **Given:** `TodaysHandUITests` is listed as `widgets` and the smoke as `health`, `icloud` and `widgets`
+- **When:** the ladder runs the phone's steps
+- **Then:** the phone's simulator runs with Health, iCloud, Widgets and `com.apple.linkd` on and the rest off, for the classes and the smoke alike
+
+- **Scenario:** A simulator already in the profile
+- **Given:** `simslim verify` says it matches
+- **When:** a step asks for the same profile
+- **Then:** nothing is changed and nothing is printed
+
+- **Scenario:** A caller that declares nothing
+- **Given:** a suite script, the walk, hot reload or `just native-test-sim` boots a simulator
+- **When:** it calls `sim-boot.sh` with no profile
+- **Then:** the simulator runs story 1627's keep-list, as before
+
+---
+
+### User Story 1933:
+
+- **Summary:** A UI test that shows a system service fails the host rung until its group declares that service
+- **Status:** in progress (bead context-grabber-w29m); `scripts/native/test-sim-needs.sh` (host) passes against its fixtures and the real list
+- **Spec:** [Each test group says what its simulator needs](../superpowers/specs/2026-12-10-simulator-needs-design.md)
+- **Issues:** bead `context-grabber-w29m`
+
+#### Use Case:
+- **As** an agent adding a UI test
+- **I want to** be told when my test opens the widget gallery, Health's sheet, the photo picker or iCloud without saying so
+- **so that** it doesn't land on a fully slim simulator and fail there for a reason nobody can see
+
+#### Acceptance Criteria:
+- **Scenario:** A new class opens the widget gallery unlisted
+- **Given:** a UI test taps SpringBoard's *Add Widget* and has no line in `scripts/native/sim-needs.txt`
+- **When:** `just test` runs `sim-needs.py check`
+- **Then:** it fails, naming the class, the sign and the service, and how to list it (or review it as `slim`)
+
+- **Scenario:** The list or a profile goes stale
+- **Given:** a listed class is deleted, a line names a profile that doesn't exist, or a profile keeps a service outside the keep-list or names a category simslim doesn't know
+- **When:** `just test` runs the check
+- **Then:** it fails and names the line or the file
 
 ---
 

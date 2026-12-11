@@ -1,0 +1,6 @@
+{
+  "name": "health",
+  "description": "Grabber Health tests: HealthKit's access sheet and store",
+  "except": ["health"],
+  "keep": []
+}
