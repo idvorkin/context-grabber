@@ -2313,7 +2313,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1829:
 
 - **Summary:** A mic still silent after the call's one reset has its mutes lifted, never Igor's own
-- **Status:** implemented in [b29a6d1f8](https://github.com/idvorkin/context-grabber/commit/b29a6d1f8) (`CallReopenRules.liftsMutes`, `unmute`); verified by `CallReopenRulesUnmuteTests` and `CallSessionUnmuteTests` (host; both fail with the rule taken out; `testARefusedLiftIsLoggedAsAnError` for iOS's refusal), the Mac build and the simulator call smoke with synthetic audio (the real-audio check was skipped: the Mac's screen was locked). Not yet on a phone: the real check is the next silent call's `call_heal` unmute line and whether `audio_back` follows it
+- **Status:** implemented in [b29a6d1f8](https://github.com/idvorkin/context-grabber/commit/b29a6d1f8) (`CallReopenRules.liftsMutes`, `unmute`) and [8035cd620](https://github.com/idvorkin/context-grabber/commit/8035cd620) (the lift's 4 s grace, `CallReopenRules.saysSilence`; host: `testTheLiftGetsFourSecondsBeforeTheSilenceIsSaid`, red without the grace); verified by `CallReopenRulesUnmuteTests` and `CallSessionUnmuteTests` (host; both fail with the rule taken out; `testARefusedLiftIsLoggedAsAnError` for iOS's refusal), the Mac build and the simulator call smoke with synthetic audio (the real-audio check was skipped: the Mac's screen was locked). Not yet on a phone: the real check is the next silent call's `call_heal` unmute line and whether `audio_back` follows it
 - **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (2026-12-08, calls 03bf and 159b: exact zeros past the one reset, which left any mute on the microphone where it was; 159b came back 3.4 s after Igor tapped Mute, then Unmute). Steps 2 and 3 of the ladder (cycling the audio session, a rebuild without echo cancelling) wait for a silent call logged with these lines: bead `context-grabber-e8hi`
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *A mic held muted under the call*
 
@@ -2326,7 +2326,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** The mic is still silent after the reset
 - **Given:** a live call I have not muted and is not on hold, whose mic is still exact zeros a second after the call's one reset, while iOS or the echo canceller holds the microphone muted or the call is on the iPhone's call screen
 - **When:** the call notices the zeros
-- **Then:** the call lifts iOS's mute, the echo canceller's, and on the iPhone's call screen asks the iPhone to unmute the call, once per call, with no reset and no gap in Larry's voice; the call's log has one `call_heal` unmute line with each mute before and after and what was lifted (and an `error` line when iOS refuses), and if the mic is still exact zeros a second later the screen says *the microphone is delivering silence*, as before
+- **Then:** the call lifts iOS's mute, the echo canceller's, and on the iPhone's call screen asks the iPhone to unmute the call, once per call, with no reset and no gap in Larry's voice; the call's log has one `call_heal` unmute line with each mute before and after and what was lifted (and an `error` line when iOS refuses), and only if the mic is still exact zeros four seconds after the lift (159b took 3.4 s) does the screen say *the microphone is delivering silence*, as before
 
 ---
 
@@ -2360,7 +2360,7 @@ Part of the [user stories](README.md); persona and format are described there.
 #### Use Case:
 - **As** Igor, on a call whose mic is silent with no mute holding it
 - **I want** the screen to tell me at once, as it did before
-- **so that** I don't wait a second more for a heal that has nothing to lift
+- **so that** I don't wait out a lift's four seconds for a heal that has nothing to lift
 
 #### Acceptance Criteria:
 - **Scenario:** Nothing holds the mic muted

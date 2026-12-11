@@ -560,9 +560,10 @@ the call is unmuted). It does this once per call, and never when Igor has
 muted: his Mute always wins. It is not a reset and never counts as one: the
 call still has exactly one reset, and the rules for when the audio reopens are
 unchanged. The call's log says what each mute was before and after, and what
-was lifted (or that nothing was held). If the mic is still exact zeros a
-second after that, the screen says *the microphone is delivering silence* as
-before. If nothing was held and the call is not on the iPhone's call screen,
+was lifted (or that nothing was held). The lift gets four seconds to work
+(on 159b Igor's voice came back 3.4 s after his Unmute): only if the mic is
+still exact zeros four seconds after it does the screen say *the microphone
+is delivering silence*, as before. If nothing was held and the call is not on the iPhone's call screen,
 there is nothing to lift and the screen says it straight away, as before.
 
 A mic that has already carried Igor's voice and goes to exact zeros while

@@ -43,4 +43,14 @@ extension CallReopenRules {
     guard !muted else { return Unmute() }
     return Unmute(appInput: appInputMuted, voiceProcessingInput: vpInputMuted == true, callKit: callKit)
   }
+
+  /// How long a lift gets to bring the mic back before the silence is said: on 159b Igor's voice came back 3.4 s after
+  /// his Unmute, so a second (the reset's wait) would flash the problem over a recovery still on its way.
+  public static let unmuteGraceMs = 4_000.0
+
+  /// Whether zeros may be said as *delivering silence* now. `msSinceLift` is nil when nothing was lifted this call.
+  public static func saysSilence(msSinceLift: Double?) -> Bool {
+    guard let msSinceLift else { return true }
+    return msSinceLift >= unmuteGraceMs
+  }
 }
