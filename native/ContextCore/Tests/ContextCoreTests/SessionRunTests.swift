@@ -436,6 +436,66 @@ final class TimerSessionTests: XCTestCase {
     XCTAssertEqual(seen.last, .done)
     XCTAssertEqual(seen.count, 36, "once a second, never twice for one state")
   }
+
+  // context-grabber-42r: a cue missed or late with the phone locked is answered from the log.
+
+  func testANormalWorkoutLogsNoGapAndEachPhaseSaysHowLateItWasNoticed() {
+    _ = startedAt()
+    host.run(40)
+    XCTAssertTrue(host.logged("timer_gap").isEmpty, "ten looks a second is never a stall")
+    let late = host.logged("timer_phase").map { $0["late_ms"] as? Int ?? -1 }
+    XCTAssertEqual(late.count, 5, "prep, work, rest, work, done")
+    for ms in late { XCTAssertTrue((0...100).contains(ms), "noticed \(ms) ms after its second") }
+  }
+
+  func testAStalledClockLogsTheGapAndTheWordsItSkipped() {
+    let t0 = startedAt()
+    host.run(1.5)
+    host.jump(3)
+    host.run(0.2)
+    let gap = host.logged("timer_gap")
+    XCTAssertEqual(gap.count, 1)
+    XCTAssertEqual(gap.first?["missed"] as? String, "three two", "seconds 2 and 3 fell in the stall")
+    XCTAssertEqual(gap.first?["via"] as? String, "clock")
+    XCTAssertEqual(gap.first?["gap_ms"] as? Int, 3100)
+    XCTAssertEqual(gap.first?["phase"] as? String, "prep")
+    XCTAssertEqual(audio.cues.map(\.cue), [.one], "the stall's words are logged, never replayed")
+    XCTAssertEqual(host.now - t0, 4.7, accuracy: 0.001)
+  }
+
+  func testComingBackLogsTheBoundariesTheAwayTimeSkipped() {
+    _ = startedAt()
+    host.jump(15.05)
+    session.catchUp()
+    let gap = host.logged("timer_gap")
+    XCTAssertEqual(gap.count, 1)
+    XCTAssertEqual(gap.first?["missed"] as? String, "three two one go three two one")
+    XCTAssertEqual(gap.first?["via"] as? String, "catchup")
+    XCTAssertEqual(gap.first?["phase"] as? String, "rest", "where the look landed")
+    XCTAssertEqual(audio.cues.map(\.cue), [.rest], "only the second it landed in is said")
+  }
+
+  func testAFinishFoundOnComingBackStillLogsWhatItSkipped() {
+    _ = startedAt()
+    host.jump(60)
+    session.catchUp()
+    let gap = host.logged("timer_gap")
+    XCTAssertEqual(gap.count, 1)
+    XCTAssertEqual(
+      gap.first?["missed"] as? String,
+      "three two one go three two one rest three two one go three two one done")
+    XCTAssertEqual(gap.first?["phase"] as? String, "done")
+  }
+
+  func testAStopIsNotAStall() {
+    _ = startedAt()
+    host.run(2)
+    session.toggle()
+    host.jump(30)
+    session.toggle()
+    host.run(1)
+    XCTAssertTrue(host.logged("timer_gap").isEmpty, "a stopped clock looks at nothing, so nothing was skipped")
+  }
 }
 
 // MARK: - breathing

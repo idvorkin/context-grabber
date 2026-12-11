@@ -261,6 +261,10 @@ final class GymTimerModel: ObservableObject {
   func timerLogText() -> String {
     let lines = log.snapshot().split(separator: "\n").filter {
       $0.contains("\"type\":\"timer_") || $0.contains("\"type\":\"error\"") || $0.contains("\"type\":\"session_start\"")
+        // context-grabber-42r: when the app went to the background and back, and the lit screen, so a paste shows
+        // when the phone was locked.
+        || $0.contains("\"type\":\"keep_awake\"")
+        || ($0.contains("\"type\":\"window\"") && $0.contains("\"action\":\"scene\""))
     }
     return (["build: \(BuildInfo.sha) \(BuildInfo.branch)  mode: \(mode.rawValue)  preset: \(presetId)"] + lines)
       .joined(separator: "\n")

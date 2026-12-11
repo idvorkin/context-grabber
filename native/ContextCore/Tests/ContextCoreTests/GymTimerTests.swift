@@ -113,6 +113,20 @@ final class TimerEngineTests: XCTestCase {
     XCTAssertEqual(engine.state.currentRound, 1)
   }
 
+  func testAskingWhatAStallSkippedChangesNothing() {
+    var engine = TimerEngine(profile: profile)
+    _ = engine.start(now: 0)
+    _ = engine.tick(now: 1)
+    var twin = engine
+    XCTAssertEqual(engine.cuesBetween(1, 9.5), [.three, .two, .one, .go], "seconds 2 to 8: the ready count and go")
+    XCTAssertEqual(engine.tick(now: 9.5), twin.tick(now: 9.5))
+    XCTAssertEqual(engine.cuesBetween(9.5, 9.9), [], "no whole second between")
+    XCTAssertEqual(engine.lateMs(now: 9.75), 750)
+    engine.pause(now: 10)
+    XCTAssertNil(engine.lateMs(now: 11))
+    XCTAssertEqual(engine.cuesBetween(10, 20), [], "a stopped clock skips nothing")
+  }
+
   func testACatchUpMovesTheStateAndReplaysNothingThenCuesGoOn() {
     var engine = TimerEngine(profile: profile)
     _ = engine.start(now: 0)
@@ -453,5 +467,24 @@ final class StopwatchTests: XCTestCase {
     XCTAssertEqual(SetCounter.clamp(99), 15)
     XCTAssertEqual(SetCounter.tally(7).groups, 1)
     XCTAssertEqual(SetCounter.tally(7).remainder, 2)
+  }
+}
+
+final class TimerAudioLogTests: XCTestCase {
+  func testNamesIOSsInterruptionReasonsAndKeepsAnUnknownOnesNumber() {
+    XCTAssertEqual(TimerAudioLog.interruptionReason(nil), "default")
+    XCTAssertEqual(TimerAudioLog.interruptionReason(0), "default")
+    XCTAssertEqual(TimerAudioLog.interruptionReason(2), "builtInMicMuted")
+    XCTAssertEqual(TimerAudioLog.interruptionReason(4), "routeDisconnected")
+    XCTAssertEqual(TimerAudioLog.interruptionReason(9), "9")
+  }
+
+  func testTheRouteIsItsPortTypesAndACategoryChangeIsNotLogged() {
+    XCTAssertEqual(TimerAudioLog.route(["Speaker"]), "Speaker")
+    XCTAssertEqual(TimerAudioLog.route(["BluetoothA2DPOutput", "Speaker"]), "BluetoothA2DPOutput,Speaker")
+    XCTAssertEqual(TimerAudioLog.route([]), "none")
+    XCTAssertFalse(TimerAudioLog.logsRouteChange(3), "every duck window changes the category")
+    XCTAssertTrue(TimerAudioLog.logsRouteChange(2), "headphones gone")
+    XCTAssertTrue(TimerAudioLog.logsRouteChange(1), "headphones in")
   }
 }

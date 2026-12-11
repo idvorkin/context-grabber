@@ -138,6 +138,20 @@ suspend the app in the background.
   letting go, and each phase change — so "the music stopped" can be
   answered from the phone, the way the Call tab's log answers a bad call.
   It reads *Copied* for a moment.
+- **A missed or late cue says why** (context-grabber-42r). "I never heard
+  *rest* with the phone locked" is answered from the log, not guessed: each
+  phase change says how late it was noticed; a stretch where the timer's
+  clock stalled says how long it stalled and which words it skipped; each
+  word says whether the session was active, whether the keepalive was still
+  playing and where the sound went (speaker, AirPods); a phone call or Siri
+  taking the session says why and whether iOS asked to resume; the phone's
+  audio system restarting, and headphones coming or going mid-workout, are
+  lines of their own; and a window letting go of a session it no longer
+  held says so instead of saying nothing. The copied log also carries the
+  app going to the background and back and the lit screen being held and
+  let go, so a paste shows when the phone was locked. Logging only: nothing
+  the lifter hears or sees changes, and a normal workout still logs nothing
+  failed.
 
 ## Acceptance criteria
 
@@ -170,6 +184,11 @@ suspend the app in the background.
    opening at 4 with the duck options, held by each tick and the cue, closing, the session
    letting go and coming back, the loop restarting — and nothing marked
    FAILED.
+10. **A locked round explains itself.** Lock the phone through a boundary,
+   then *Log*: the background line, each word with the keepalive playing and
+   the route it went to, the phase change with how late it was noticed; and
+   if the clock ever stalled, one line naming the stall and the words it
+   skipped.
 
 ## Decisions
 
