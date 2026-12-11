@@ -904,8 +904,8 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 ### User Story 1254:
 
 - **Summary:** A fold that swallowed newer ink is a bug
-- **Status:** the review's checks implemented in [8d32af77](https://github.com/idvorkin/context-grabber/commit/8d32af77) (bead context-grabber-8ao5.1); verified by host tests (`BoardReviewTests`: every fixture's findings and golden, the same report twice) and the wasm build (`test-board-wasm.mjs`: `bw_review` gives every golden, swift 6.4.3 wasm SDK in Docker). The iPad runs them off the main actor on values alone in [e5ee2537](https://github.com/idvorkin/context-grabber/commit/e5ee2537) and [813147df](https://github.com/idvorkin/context-grabber/commit/813147df) Judged by where the folded ink lies too (bead context-grabber-8ao5.5) in [8d2436f0](https://github.com/idvorkin/context-grabber/commit/8d2436f0) and [43667a7a](https://github.com/idvorkin/context-grabber/commit/43667a7a): host tests (`BoardReviewTests` with the `check5-past-end`, `check5-append-end` and `check5-far-blank` fixtures; `BoardReviewRecorderTests.testAFoldNamesItsHeadersRowAndARefoldPastTheSectionsEndIsABug`), the Mac build (rung 1.5) and `WhiteboardReviewUITests.testARefoldOfAnUnderlinedHeaderWithInkAddedAtItsEndIsClean` on the iPad Pro 11-inch (M5) simulator (rung 2, 4/4; its record named the header's three strokes, check 5 checked, no finding); the wasm build of it is with Larry; the web board judges by time until it records the header's row
-- **Issues:** Igor, 2026-11-23: "That design is approved, and it should work on the web board as well"; bead context-grabber-8ao5.5 (the converse: ink written open past the section's end, swallowed by a refold, was never reported)
+- **Status:** the review's checks implemented in [8d32af77](https://github.com/idvorkin/context-grabber/commit/8d32af77) (bead context-grabber-8ao5.1); verified by host tests (`BoardReviewTests`: every fixture's findings and golden, the same report twice) and the wasm build (`test-board-wasm.mjs`: `bw_review` gives every golden, swift 6.4.3 wasm SDK in Docker). The iPad runs them off the main actor on values alone in [e5ee2537](https://github.com/idvorkin/context-grabber/commit/e5ee2537) and [813147df](https://github.com/idvorkin/context-grabber/commit/813147df)
+- **Issues:** Igor, 2026-11-23: "That design is approved, and it should work on the web board as well"
 - **Spec:** [Reviewing each writing session](../superpowers/specs/2026-11-23-board-interaction-review-design.md), *The checks*, 5
 
 #### Use Case:
@@ -920,7 +920,22 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **Then:** the review calls it a bug with the extra ink's ids, times and box
 - **And:** ink written into the section while it was open joins it and is no finding
 
-- **Scenario:** Refolding over ink written past the section's end (bead context-grabber-8ao5.5)
+---
+
+### User Story 1375:
+
+- **Summary:** A refold that swallowed ink written past the section's end is a bug
+- **Status:** implemented in [8d2436f0](https://github.com/idvorkin/context-grabber/commit/8d2436f0) and [43667a7a](https://github.com/idvorkin/context-grabber/commit/43667a7a): host tests (`BoardReviewTests` with the `check5-past-end`, `check5-append-end` and `check5-far-blank` fixtures; `BoardReviewRecorderTests.testAFoldNamesItsHeadersRowAndARefoldPastTheSectionsEndIsABug`), the Mac build (rung 1.5) and `WhiteboardReviewUITests.testARefoldOfAnUnderlinedHeaderWithInkAddedAtItsEndIsClean` on the iPad Pro 11-inch (M5) simulator (rung 2, 4/4; its record named the header's three strokes, check 5 checked, no finding); the wasm build of it is with Larry; the web board judges by time until it records the header's row
+- **Issues:** bead context-grabber-8ao5.5 (the converse of story 1254: ink written open past the section's end, swallowed by a refold, was never reported)
+- **Spec:** [Reviewing each writing session](../superpowers/specs/2026-11-23-board-interaction-review-design.md), *The checks*, 5; stories 1254 and 856
+
+#### Use Case:
+- **As someone** who adds to a section while its header is open
+- **I want to** be told when folding again hid ink I wrote below where the section ends
+- **so that** a fold that took more than its section is caught, not only ink newer than the fold
+
+#### Acceptance Criteria:
+- **Scenario:** Refolding over ink written past the section's end
 - **Given:** a header refolded after I wrote, while it was open, below a line under it that the section doesn't take
 - **When:** the fold step hides what I wrote but leaves that line showing
 - **Then:** the review calls it a bug (story 856), naming what I wrote and the line it lies below

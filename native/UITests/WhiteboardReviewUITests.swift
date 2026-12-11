@@ -73,8 +73,7 @@ final class WhiteboardReviewUITests: XCTestCase {
     XCTAssertFalse(note.exists, "story 1243: opened, the note goes")
   }
 
-  /// Stories 1240, 1242: a clean session reviewed after idle shows no note, and the Board menu has no review row.
-  /// Story 1254 (bead context-grabber-8ao5.5): a real refold is no finding. A header of two words and an underline is
+  /// Story 1375 (bead context-grabber-8ao5.5): a real refold is no finding. A header of two words and an underline is
   /// folded and opened, a line is added at its section's end, a line at the header's indent ends the section, and a
   /// line under that is written; folding again takes the added line and leaves the rest, so the review is clean. The
   /// fold steps name the header's own strokes, so its second word and underline are never read as ink under it.
@@ -119,9 +118,10 @@ final class WhiteboardReviewUITests: XCTestCase {
     XCTAssertTrue(marks("Folded header").appears(within: 5), "it folds again: \(app.debugDescription)")
     keep(app, "refolded: the added line inside, the rest outside")
     let note = app.buttons["whiteboard-review-note"]
-    XCTAssertFalse(note.appears(within: 40), "story 1254: a refold the rules call for is no finding: \(note)")
+    XCTAssertFalse(note.appears(within: 40), "story 1375: a refold the rules call for is no finding: \(note)")
   }
 
+  /// Stories 1240, 1242: a clean session reviewed after idle shows no note, and the Board menu has no review row.
   func testACleanReviewAfterIdleShowsNothingAndTheMenuHasNoReviewRow() {
     let app = launch(["GRABBER_WHITEBOARD_REVIEW_IDLE": "3"])
     strokeOnANewBoard(app)
