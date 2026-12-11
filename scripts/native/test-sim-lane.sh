@@ -135,10 +135,12 @@ chmod +x "$tmp/simslim"
 : >"$MARKS/xcrun"
 with BUILD_LANES=1 BUILD_LANE=1 SIM_SLIM=1 SIMSLIM="$tmp/simslim" scripts/native/sim-boot.sh "$PAD" >"$out" 2>&1
 is "sim-boot with simslim: exit 0" "$?" 0
+# Story 1932: a booted simulator is first switched in place (the fake's verify never matches, so it falls back to the
+# reboot), with the kit, the profile a caller that names none gets.
 is "it boots, slims, then waits for the boot again" \
-  "$(sed -nE 's/^xcrun simctl (bootstatus) .*/\1/p; s/^simslim (verify|on) .*/\1/p' "$MARKS/xcrun" | tr '\n' ' ')" \
+  "$(sed -nE 's/^xcrun simctl (bootstatus) .*/\1/p; s/^simslim (verify|on) .*/\1/p' "$MARKS/xcrun" | tr '\n' ' ' | sed 's/verify verify/verify/')" \
   "bootstatus verify on bootstatus "
-has "and slims the simulator it booted" "$MARKS/xcrun" "simslim on $PAD --except siri,health,icloud,photos"
+has "and slims the simulator it booted" "$MARKS/xcrun" "simslim on $PAD --profile"
 
 recipe() {
   with SIM="iPad Pro 11-inch (M5)" BUILD_LANES=2 BUILD_LANE_WAIT=0 SMOKE_ONLY=mirror \
