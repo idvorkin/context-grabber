@@ -161,6 +161,26 @@ final class FakeAudio: CallAudio {
   /// Story 1823: what the audio says could be gating the mic.
   var gate: [String: Any] = [:]
   func micGate() -> [String: Any] { gate }
+  /// Story 1829: the mutes the audio reads, and each lift it was asked for.
+  var appInputMuted = false
+  var vpInputMuted: Bool?
+  var lifts: [CallReopenRules.Unmute] = []
+  /// iOS refusing to lift its own input mute, as the real engine reports it.
+  var liftRefusal: String?
+  func liftMicMutes(callKit: Bool, muted: Bool, _ done: @escaping CallMicMutesLifted) {
+    let lifted = CallReopenRules.unmute(
+      appInputMuted: appInputMuted, vpInputMuted: vpInputMuted, callKit: callKit, muted: muted)
+    lifts.append(lifted)
+    let before: [String: Any] = ["app_input_muted": appInputMuted, "vp_input_muted": vpInputMuted as Any]
+    if lifted.appInput, liftRefusal == nil { appInputMuted = false }
+    if lifted.voiceProcessingInput { vpInputMuted = false }
+    var after: [String: Any] = ["app_input_muted": appInputMuted, "vp_input_muted": vpInputMuted as Any]
+    if lifted.appInput, let liftRefusal { after["message"] = liftRefusal }
+    if deferLift { pendingLift = { done(lifted, before, after) } } else { done(lifted, before, after) }
+  }
+  /// Holds `liftMicMutes`' answer until a test calls `pendingLift`, as the real engine's audio queue hop does.
+  var deferLift = false
+  var pendingLift: (() -> Void)?
 
   /// The engine delivering one buffer.
   func mic(_ samples: Int = 480, rate: Double = 48000, value: Float = 0) {
@@ -193,6 +213,9 @@ final class CallHarness {
   var meta: CallMeta?
   /// Story 1808: the microphones and outputs, read when the socket opens; nil sends no devices frame.
   var devices: CallDeviceList?
+  /// Stories 1829-1830: whether the call is on the iPhone's call screen, and its unmutes asked of the iPhone.
+  var callKit = false
+  var callKitUnmutes = 0
   var session: CallSession!
 
   init(build: String = "", diagnostics: Bool = false) {
@@ -216,6 +239,8 @@ final class CallHarness {
     deps.holdNotice = { [unowned self] in self.notices.append($0) }
     deps.meta = { [unowned self] in self.meta }
     deps.devices = { [unowned self] in self.devices }
+    deps.callKit = { [unowned self] in self.callKit }
+    deps.requestCallKitUnmute = { [unowned self] in self.callKitUnmutes += 1 }
     let s = CallSession(deps: deps, url: "wss://h/bridge")
     s.onChange = { [unowned self] in self.states.append($0) }
     s.onLevel = { [unowned self] in self.levels.append($0) }

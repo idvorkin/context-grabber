@@ -149,6 +149,16 @@ final class CallModel: ObservableObject {
       }
     }
     deps.devices = { [weak self] in MainActor.assumeIsolated { self?.callDevices() } }  // story 1808
+    // Stories 1829-1830: set just before each start on every path (CallKit, ordinary, a redial keeps it).
+    deps.callKit = { [weak self] in MainActor.assumeIsolated { self?.audioActivation?.systemActivates ?? false } }
+    #if !targetEnvironment(macCatalyst)
+      deps.requestCallKitUnmute = { [weak self] in
+        MainActor.assumeIsolated {
+          guard let self, self.onPhoneScreen, !self.session.snapshot.muted else { return }
+          self.phoneScreen.requestMute(false)
+        }
+      }
+    #endif
     session = CallSession(deps: deps, url: bridgeURL)
     session.onChange = { [weak self] snap in self?.onChange(snap) }
     session.onLevel = { [weak self] level in self?.level = level }
