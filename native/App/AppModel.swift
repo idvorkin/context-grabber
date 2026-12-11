@@ -746,11 +746,13 @@ final class AppModel: ObservableObject {
           }
         },
         // #239, #559: the microphone's floor; a call or a chat recording has it, so the dialog's mic stands down.
-        // context-grabber-m4ug: only a starting dictation asks (and so takes the floor); the dialog's button, a
-        // rebuild's check and the stop's restore check (BugKit 0.4.6, 0.4.7) only look.
         microphoneBusy: { [unowned self] in
-          self.reporter.dictation.starting
-            ? self.requestMic(.reportDictation) != nil : self.micHeld(otherThan: .reportDictation) != nil
+          let starting = self.reporter.dictation.starting
+          guard let holder = self.mic.reportCheck(starting: starting, stillHolding: { self.isRecording($0) }) else {
+            return false
+          }
+          if starting { self.logMicRefusal(.reportDictation, by: holder) }
+          return true
         },
         flushLog: { log.flush() }),
       options: options, delivery: delivery)
@@ -808,7 +810,7 @@ final class AppModel: ObservableObject {
   private func requestMic(_ user: AudioUser) -> AudioUser? {
     switch mic.request(user, stillHolding: { self.isRecording($0) }) {
     case .refused(let holder):
-      log.event("mic_floor", ["action": "refused", "asker": user.rawValue, "holder": holder.rawValue])
+      logMicRefusal(user, by: holder)
       return holder
     case .granted(let took):
       if let took { log.event("mic_floor", ["action": "taken", "by": user.rawValue, "from": took.rawValue]) }
@@ -820,6 +822,10 @@ final class AppModel: ObservableObject {
       }
       return nil
     }
+  }
+
+  private func logMicRefusal(_ user: AudioUser, by holder: AudioUser) {
+    log.event("mic_floor", ["action": "refused", "asker": user.rawValue, "holder": holder.rawValue])
   }
 
   /// Who other than `user` has the microphone now, without asking for it.

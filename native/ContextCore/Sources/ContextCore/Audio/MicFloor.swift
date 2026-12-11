@@ -87,6 +87,14 @@ public struct MicFloor: Equatable, Sendable {
     return held
   }
 
+  public mutating func reportCheck(starting: Bool, stillHolding: (AudioUser) -> Bool) -> AudioUser? {
+    guard starting else { return heldByAnother(than: .reportDictation, stillHolding: stillHolding) }
+    switch request(.reportDictation, stillHolding: stillHolding) {
+    case .granted: return nil
+    case .refused(let holder): return holder
+    }
+  }
+
   /// `user` stopped recording. Only the holder's letting go frees the microphone.
   public mutating func release(_ user: AudioUser) {
     if holder == user { holder = nil }

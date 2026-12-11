@@ -265,19 +265,28 @@ final class AudioFloorTests: XCTestCase {
     XCTAssertNil(floor.heldByAnother(than: .reportDictation, stillHolding: nobodyElse), "its own hold")
   }
 
-  /// context-grabber-m4ug: looking at the floor never takes it. The report's dialog drawing its mic button, its
-  /// dictation reopening the mic after a headset change, and its stop deciding whether to hand the audio back only look:
-  /// an empty floor stays empty, another's hold stays theirs, and a stale holder is left for the next real ask.
   func testLookingAtTheFloorNeverTakesIt() {
     var floor = MicFloor()
-    XCTAssertNil(floor.heldByAnother(than: .reportDictation, stillHolding: nobodyElse))
+    XCTAssertNil(floor.reportCheck(starting: false, stillHolding: nobodyElse))
     XCTAssertNil(floor.holder, "a look at an empty floor takes nothing")
     _ = floor.request(.call, stillHolding: nobodyElse)
-    XCTAssertEqual(floor.heldByAnother(than: .reportDictation, stillHolding: nobodyElse), .call)
+    XCTAssertEqual(floor.reportCheck(starting: false, stillHolding: nobodyElse), .call)
     XCTAssertEqual(floor.holder, .call, "a look leaves the call holding it")
-    XCTAssertNil(floor.heldByAnother(than: .reportDictation) { _ in false })
+    XCTAssertNil(floor.reportCheck(starting: false) { _ in false })
     XCTAssertEqual(floor.holder, .call, "a look at a stale holder neither takes nor clears it")
-    XCTAssertEqual(floor.request(.reportDictation) { _ in false }, .granted(took: nil), "only an ask takes it")
+  }
+
+  func testReportDictationRequestsTheFloorDuringStartup() {
+    var floor = MicFloor()
+    XCTAssertNil(floor.reportCheck(starting: true, stillHolding: nobodyElse))
+    XCTAssertEqual(floor.holder, .reportDictation)
+    XCTAssertNil(floor.reportCheck(starting: true, stillHolding: nobodyElse))
+    XCTAssertNil(floor.reportCheck(starting: false, stillHolding: nobodyElse))
+    XCTAssertEqual(floor.holder, .reportDictation)
+    _ = floor.request(.call, stillHolding: nobodyElse)
+    XCTAssertEqual(floor.reportCheck(starting: true, stillHolding: nobodyElse), .call)
+    XCTAssertEqual(floor.holder, .call)
+    XCTAssertNil(floor.reportCheck(starting: true) { _ in false })
     XCTAssertEqual(floor.holder, .reportDictation)
   }
 
