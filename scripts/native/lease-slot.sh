@@ -19,11 +19,15 @@ command -v "$treehouse" >/dev/null 2>&1 || { echo "lease-slot: no treehouse comm
 here=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=main-checkout-guard.sh
 . "$here/main-checkout-guard.sh"
+# shellcheck source=uptime.sh
+. "$here/uptime.sh"
 main=$(cd "$here" && main_checkout_top) || { echo "lease-slot: not in a git repository" >&2; exit 2; }
 
 errf=$(mktemp "${TMPDIR:-/tmp}/lease-slot.XXXXXX") || exit 1
 trap 'rm -f "$errf"' EXIT
-start=$SECONDS said= again=
+# Bead context-grabber-9e5c: the wait is timed by uptime, so a Mac asleep doesn't use it up: SECONDS gave up at wake.
+start=$(uptime_s) || exit 2
+said= again=
 while :; do
   if out=$("$treehouse" get --lease -b "$branch" 2>"$errf"); then
     slot=$(printf '%s\n' "$out" | tail -1)
@@ -49,7 +53,7 @@ while :; do
     continue
   fi
   again=
-  if [ $((SECONDS - start)) -ge "$wait" ]; then
+  if [ $(($(uptime_s) - start)) -ge "$wait" ]; then
     echo "lease-slot: no slot for $branch after ${wait}s; last error: ${err:-none}. Nothing leased; stop, don't work in the main checkout." >&2
     exit 75
   fi

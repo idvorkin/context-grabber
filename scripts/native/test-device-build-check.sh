@@ -87,6 +87,32 @@ if [ "$(cat "$dir/pulled")" = ipad ]; then ok "deploy reads only the device it i
 
 if grep -q 'last log pull' "$out"; then bad "a match shows no pull error"; else ok "a match shows no pull error"; fi
 
+# Bead context-grabber-9e5c: a Mac asleep while deploy waits for the device's session. BASH_ENV gives deploy.sh a sleep
+# that moves its wall clock (SECONDS) on 600 s each poll and sleeps only 0.1 s, as a Mac asleep through each poll leaves
+# it. The puller writes the session only on its third pull: a wait timed by wall time stops after the first, unchecked.
+printf 'sleep() { command sleep 0.1; SECONDS=$((SECONDS + 600)); }\n' >"$dir/slept.bash"
+BASH_ENV=$dir/slept.bash bash -c "sleep 1; [ \$SECONDS -ge 600 ]" || bad "the faked Mac sleep moves the wall clock on"
+cat >"$dir/pull-third" <<F
+#!/usr/bin/env bash
+n=\$(( \$(cat "$dir/pulls" 2>/dev/null || echo 0) + 1 )); echo \$n >"$dir/pulls"
+[ \$n -ge 3 ] || exit 0
+mkdir -p "$dir/logs5/ipad/logs"
+printf '{"sha":"%s","started":"%s","type":"session_start"}\n' "${want:0:8}" "\$(date -u -v+1M +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d '+1 min' +%Y-%m-%dT%H:%M:%SZ)" >"$dir/logs5/ipad/logs/grabber-29991231-235959.jsonl"
+F
+chmod +x "$dir/pull-third"
+: >"$dir/deploys5.jsonl"
+BASH_ENV=$dir/slept.bash DEPLOY_ALL=$dir/deploy-all PULL_LOGS=$dir/pull-third DEPLOY_REPO=$repo DEPLOY_CHECK_WAIT=60 \
+  LEAD_TIMES_DEPLOYS=$dir/deploys5.jsonl GRABBER_LOGS=$dir/logs5 "$here/deploy.sh" --only ipad >"$out" 2>&1
+status=$?
+has "asleep while deploy waits: it checks on until the device's session comes" "ipad: MATCH ${want:0:8}"
+# A device that never reports still ends: the wait runs out on uptime.
+printf '#!/usr/bin/env bash\nexit 0\n' >"$dir/pull-never" && chmod +x "$dir/pull-never"
+: >"$dir/deploys6.jsonl"
+BASH_ENV=$dir/slept.bash DEPLOY_ALL=$dir/deploy-all PULL_LOGS=$dir/pull-never DEPLOY_REPO=$repo DEPLOY_CHECK_WAIT=2 \
+  LEAD_TIMES_DEPLOYS=$dir/deploys6.jsonl GRABBER_LOGS=$dir/logs6 "$here/deploy.sh" --only ipad >"$out" 2>&1
+status=$?
+has "asleep, no session ever: the wait still ends, unknown" "ipad: UNKNOWN: no session log pulled"
+
 # Story 1919: a pull that fails says why when the check ends without a MATCH.
 cat >"$dir/pull-fails" <<F
 #!/usr/bin/env bash

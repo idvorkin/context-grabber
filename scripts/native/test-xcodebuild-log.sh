@@ -21,8 +21,9 @@ export SMOKE_LOCK_PROBE="echo unlocked"
 unset BEAD SPAN_PARENT SPAN_XCODEBUILD_LOG PIPELINE_TRACES
 # Bead context-grabber-dbmd: seconds of uptime, a clock that stops while the Mac sleeps. Bash's SECONDS is wall time: a
 # locked Mac on battery slept through the locked-start check twice (the power log's Deep Idle, 2026-12-08) and a ~2 s
-# run read as 592 and 620 s. CLOCK_MONOTONIC where there is no CLOCK_UPTIME_RAW (it stops in a Linux suspend too).
-uptime_s() { python3 -c 'import time; print(int(time.clock_gettime(getattr(time, "CLOCK_UPTIME_RAW", time.CLOCK_MONOTONIC))))'; }
+# run read as 592 and 620 s. uptime_s is the one the lane scripts time their waits by (bead context-grabber-9e5c).
+# shellcheck source=scripts/native/uptime.sh
+. scripts/native/uptime.sh
 # Bead context-grabber-refr: every check below that bounds how long something took reads it by began and took_since, and
 # each one moves the wall clock on 600 s during its run (slept), as a Mac asleep for ten minutes leaves it, so a check
 # read by wall time again fails at once. The guards that end a hang need no such care: macOS's timeout arms setitimer's

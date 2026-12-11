@@ -105,6 +105,23 @@ HOST_LANES=1 HOST_LANE_WAIT=1 "$gate" run touch "$tmp/should-not" 2>"$tmp/err-wa
 is "all slots busy past the wait: exit 75" "$?" 75
 [ -e "$tmp/should-not" ] && bad "nothing ran" || ok "nothing ran"
 grep -q 'still busy' "$tmp/err-wait" && ok "it says the slots stayed busy" || bad "it says the slots stayed busy"
+
+# Bead context-grabber-9e5c: a Mac asleep while a job waits. BASH_ENV gives the script a sleep that moves its wall
+# clock (SECONDS) on 600 s each poll and sleeps only 0.1 s, as a Mac asleep through each poll leaves it; uptime moves
+# only the 0.1 s. A wait timed by wall time gives up at the first poll; one timed by uptime waits on.
+printf 'sleep() { command sleep 0.1; SECONDS=$((SECONDS + 600)); }\n' >"$tmp/slept.bash"
+BASH_ENV=$tmp/slept.bash bash -c "sleep 1; [ \$SECONDS -ge 600 ]" || bad "the faked Mac sleep moves the wall clock on"
+# A real hang still ends: the slot stays held, and the wait runs out on uptime.
+BASH_ENV=$tmp/slept.bash HOST_LANES=1 HOST_LANE_WAIT=2 HOST_LANE_POLL=0.1 "$gate" run touch "$tmp/should-not" 2>"$tmp/err-slept-hang"
+is "asleep while every slot stays busy: still exit 75 once the wait runs out" "$?" 75
+[ -e "$tmp/should-not" ] && bad "asleep, busy: nothing ran" || ok "asleep, busy: nothing ran"
+# The holder lets go after about 2 s: the job runs then, not 75 at the first poll.
+(command sleep 2; drop) &
+pids+=($!)
+out=$(BASH_ENV=$tmp/slept.bash HOST_LANES=1 HOST_LANE_WAIT=60 HOST_LANE_POLL=0.1 "$gate" run echo ran 2>"$tmp/err-slept")
+status=$?
+is "asleep while it waits: the job runs once the slot frees" "$out" ran
+is "asleep while it waits: exit 0, not 75" "$status" 0
 drop
 
 exit "$fail"

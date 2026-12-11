@@ -11,7 +11,7 @@ bad() { echo "FAIL $1"; fails=$((fails + 1)); }
 
 repo="$tmp/repo"
 mkdir -p "$repo/scripts/native"
-cp "$here/lease-slot.sh" "$here/main-checkout-guard.sh" "$here/build-lane.sh" "$here/host-lane.sh" "$repo/scripts/native/"
+cp "$here/lease-slot.sh" "$here/main-checkout-guard.sh" "$here/uptime.sh" "$here/build-lane.sh" "$here/host-lane.sh" "$repo/scripts/native/"
 git -C "$repo" init -q -b main
 git -C "$repo" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
 git -C "$repo" worktree add -q "$tmp/slot" -b native/x 2>/dev/null
@@ -60,6 +60,17 @@ out=$(STUB_MODE=full STUB_STATUS="slot-1  available" WAIT=60 run_lease 2>"$tmp/e
 SECONDS=$((SECONDS + 600))
 [ $rc -eq 70 ] && [ -z "$out" ] && ! grep -q "retrying" "$tmp/err" && grep -q "leased" "$tmp/err" \
   && ok "a lease that fails twice with a slot available: treehouse's error, exit 70 at once" || bad "failed get, slot available: rc=$rc out='$out'"
+
+# Bead context-grabber-9e5c: a Mac asleep while a lease waits. BASH_ENV gives the script a sleep that moves its wall
+# clock (SECONDS) on 600 s each poll and sleeps only 0.1 s, as a Mac asleep through each poll leaves it; uptime moves
+# only the 0.1 s. A wait timed by wall time gives up at the first poll; one timed by uptime waits on.
+printf 'sleep() { command sleep 0.1; SECONDS=$((SECONDS + 600)); }\n' >"$tmp/slept.bash"
+BASH_ENV=$tmp/slept.bash bash -c "sleep 1; [ \$SECONDS -ge 600 ]" || bad "the faked Mac sleep moves the wall clock on"
+rm -f "$tmp/calls"
+out=$(BASH_ENV=$tmp/slept.bash STUB_MODE=later WAIT=60 run_lease 2>/dev/null); rc=$?
+[ $rc -eq 0 ] && [ "$out" = "$slot" ] && ok "asleep while it waits: leased when a slot frees, not 75 at the first poll" || bad "asleep, retry: rc=$rc out='$out'"
+out=$(BASH_ENV=$tmp/slept.bash STUB_MODE=full WAIT=1 run_lease 2>/dev/null); rc=$?
+[ $rc -eq 75 ] && [ -z "$out" ] && ok "asleep, every slot leased: still exit 75 once the wait runs out" || bad "asleep, full: rc=$rc out='$out'"
 
 rm -f "$tmp/calls"
 out=$(STUB_MODE=second STUB_STATUS="slot-1  available" WAIT=0 run_lease 2>/dev/null); rc=$?
