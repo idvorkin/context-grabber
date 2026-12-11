@@ -1,6 +1,7 @@
 # Each test group says what its simulator needs
 
-Bead `context-grabber-w29m`. Rule: the ios-codev skill's "Run each test on the slimmest simulator it can pass on"
+Beads `context-grabber-w29m` (the ladder) and `context-grabber-c7wt` (everything else, the smoke by section, slim by
+default). Rule: the ios-codev skill's "Run each test on the slimmest simulator it can pass on"
 (Igor, 2026-11-30: "split tests for what it needs so that we can maintain minimum size"). Builds on story 1627, which
 slims every lane's simulator with one keep-list.
 
@@ -26,13 +27,13 @@ is tests that need none of them. Earlier measurements showed slimming doesn't ch
 - The ladder runs each simulator with exactly the services its climb's groups declared: fully slim when none did.
 - Switching between profiles costs seconds, not a reboot, when the simulator is already up.
 - A new test that uses a service without declaring it fails the host rung.
+- Every other way onto a simulator (the suites, the store walk, the nightly ladder, hot reload, the standalone smoke,
+  the Health recipe and the contracts) also runs with only what it declared, and the smoke only what the sections it
+  runs need.
 
 ## Non-goals
 
 - Making runs faster.
-- The suite scripts, the store walk, the nightly ladder, hot reload, the standalone smoke and the contract recipe:
-  they still get today's full keep-list (slice 2, a bead of its own).
-- Splitting the smoke so a phone climb without Health runs fully slim (slice 2).
 
 ## Behaviour
 
@@ -42,12 +43,24 @@ is tests that need none of them. Earlier measurements showed slimming doesn't ch
 - **Profiles.** Fully slim (nothing kept), widgets (widgets and the App Intents index a widget's tap needs), Health,
   iCloud, and the full keep-list of story 1627 for callers that declare nothing. A run that needs two profiles gets
   both. Every profile stays within the full keep-list.
-- **The smoke** needs Health, iCloud and Widgets: fully slim it failed on CloudKit and on the call's Live Activity.
+- **The smoke, by section.** Each section of the launch smoke is its own group: the mirror's needs Health (its
+  HealthKit check reads the simulator's Health store), the whiteboard's needs iCloud (fully slim it failed on
+  CloudKit), the call's needs Widgets (the call's Live Activity was unavailable fully slim); the others need nothing. A
+  smoke runs with the union of what its sections need, so one that runs only, say, the timer and Places runs fully
+  slim. A smoke of every section needs all three. A line naming a section the smoke doesn't have fails the host check.
 - **On the ladder.** Before it runs a device's steps, the ladder works out what those steps' groups need and brings
   that device's simulator to exactly that: services turned on or off in place when it is already booted, a reboot only
   when switching in place fails or the simulator has never been slimmed. It says which profile it used and how long
   the switch took. When a climb runs the phone's and the iPad's steps on the same simulator, it gets the union.
-- **Everyone else** keeps the full keep-list, as before.
+- **Everyone else declares too.** The chat and whiteboard suites run with what their classes declare (today
+  nothing, so fully slim); the nightly ladder and the store walk climb the ladder, so they get the same. The
+  standalone smoke works out its own from its sections. The Health recipe runs with what its Health class declares,
+  the contracts with what theirs does. Hot reload keeps the full keep-list, declared as a group of its own: a person
+  using the app by hand can reach any service.
+- **Slim by default.** A caller that declares nothing now gets a fully slim simulator, not the full keep-list. A new
+  caller that needs a service and forgets to say so fails rather than silently keeping everything on: the host check
+  catches a test that shows the service's sign, and the simulator rung catches what has no visible sign (the test
+  fails fully slim, as the 2026-12-10 runs that set the list found).
 - **Never fails the caller** in the ways story 1627 doesn't: no simslim, slimming switched off for the run, or a
   failed slim still run.
   A switch that leaves the simulator down fails the boot.
@@ -61,7 +74,14 @@ is tests that need none of them. Earlier measurements showed slimming doesn't ch
 
 - A climb of whiteboard classes alone leaves the iPad simulator fully slim, and they pass.
 - A climb that runs a widget class turns widgets and the App Intents index on for it, and that class passes.
-- A climb that runs the smoke keeps Health, iCloud and Widgets on for it.
+- A climb that runs the smoke's every section keeps Health, iCloud and Widgets on for it; one whose smoke runs only
+  sections that need nothing (the timer and Places, say), and no class that needs a service, runs fully slim.
+- The chat and whiteboard suites run fully slim, and pass.
+- The standalone smoke of one section that needs nothing runs fully slim; of every section, with Health, iCloud and
+  Widgets.
+- Hot reload's simulator keeps the full keep-list.
+- A caller that declares nothing gets a fully slim simulator.
+- A line for a smoke section that doesn't exist fails the host rung.
 - A simulator already in the profile a climb needs is left alone.
 - Adding a test that opens the widget gallery without a line in the list fails the host rung, naming the class and the
   service.
