@@ -69,7 +69,8 @@ echo "deploy: checking the build ${devices[*]} report (up to ${wait_s} s)"
 # Bead context-grabber-9e5c: by uptime, so a Mac asleep doesn't use up the wait and leave a device unchecked.
 # shellcheck source=uptime.sh
 . "$here/uptime.sh"
-deadline=$(($(uptime_s) + wait_s))
+now=$(uptime_s) || exit "$status"
+deadline=$((now + wait_s))
 while :; do
   pull_err=$(env -u DEVICE "$pull_logs" "${devices[@]}" 2>&1 >/dev/null)
   check=$("$here/device-build-check.py" "${devices[@]}"); code=$?

@@ -26,7 +26,8 @@ main=$(cd "$here" && main_checkout_top) || { echo "lease-slot: not in a git repo
 errf=$(mktemp "${TMPDIR:-/tmp}/lease-slot.XXXXXX") || exit 1
 trap 'rm -f "$errf"' EXIT
 # Bead context-grabber-9e5c: the wait is timed by uptime, so a Mac asleep doesn't use it up: SECONDS gave up at wake.
-start=$(uptime_s) said= again=
+start=$(uptime_s) || exit 2
+said= again=
 while :; do
   if out=$("$treehouse" get --lease -b "$branch" 2>"$errf"); then
     slot=$(printf '%s\n' "$out" | tail -1)

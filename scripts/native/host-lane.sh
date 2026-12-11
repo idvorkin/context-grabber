@@ -58,7 +58,7 @@ run() {
   rm -f "$marker"
   trap 'rm -f "$marker"' EXIT
   # Bead context-grabber-9e5c: the wait is timed by uptime, so a Mac asleep doesn't use it up: SECONDS gave up at wake.
-  start=$(uptime_s)
+  start=$(uptime_s) || exit 2
   while :; do
     for ((i = 1; i <= n; i++)); do
       free "$i" || continue
