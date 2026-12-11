@@ -168,7 +168,9 @@ public struct BoardReviewRecorder: Sendable {
     var out: [FoldNow] = []
     for header in Set(folds.keys).union(next.keys).sorted() {
       let was = folds[header]
-      let isNow = next[header] ?? FoldNow(header: header, held: was?.held ?? [], folded: false)
+      // An opened header the board hands over with nothing held: its last fold's ink, and its row as it is now.
+      let row = now.first { $0.header == header }?.row ?? was?.row ?? []
+      let isNow = next[header] ?? FoldNow(header: header, held: was?.held ?? [], folded: false, row: row)
       if (was?.folded ?? false) != isNow.folded || (isNow.folded && was?.held != isNow.held) { out.append(isNow) }
     }
     folds = next

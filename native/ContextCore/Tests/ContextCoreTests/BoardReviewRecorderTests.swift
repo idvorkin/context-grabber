@@ -130,7 +130,8 @@ final class BoardReviewRecorderTests: XCTestCase {
     var open = ["h": ("igor", h), "w": ("igor", word), "u": ("igor", under), "s": ("igor", s), "o": ("igor", other)]
     board.event("paper_open", ink: ink(open), folds: folds([], false))
     board.event("changed", ["label": "Fold"], ink: ink(open, hidden: ["s"]), folds: folds(["s"], true))
-    board.event("changed", ["label": "Unfold"], ink: ink(open), folds: folds(["s"], false))
+    // Opened, the board hands the header over holding nothing, as `reviewFolds` does.
+    board.event("changed", ["label": "Unfold"], ink: ink(open), folds: folds([], false))
     open["n"] = ("igor", Box(100, 400, 100, 20))
     board.event("paper_ink", ["in_touch": true], ink: ink(open))
     board.event("changed", ["label": "Fold"], ink: ink(open, hidden: ["s", "n"]), folds: folds(["s", "n"], true))

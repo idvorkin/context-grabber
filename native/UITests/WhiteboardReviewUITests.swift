@@ -95,7 +95,7 @@ final class WhiteboardReviewUITests: XCTestCase {
       at(x, y).press(forDuration: 0.05, thenDragTo: at(to, y + dy))
     }
     let count = { (n: Int) in
-      waitUntil(NSPredicate(format: "label == %@", "Send to Larry, \(n) strokes"), send, timeout: 10)
+      self.waitUntil(NSPredicate(format: "label == %@", "Send to Larry, \(n) strokes"), send, timeout: 10)
     }
     line(0.15, 0.24, 0.30, 0.02)  // the header's two words, slanted so neither is an underline
     line(0.27, 0.36, 0.30, 0.02)
