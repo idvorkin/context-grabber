@@ -216,9 +216,6 @@ final class HomeStackTests: XCTestCase {
       HomeStack.go(to: route, up: [.homeSettings], ownWindow: false, holdingInk: true),
       [.showHomeWindow, .present(route)], "the board's ink is kept")
     XCTAssertEqual(go(route, up: [.eulogySong]), [.showHomeWindow, .present(route)])
-    XCTAssertEqual(
-      HomeStack.go(to: .larryWidget(.decisions), up: [.homeSettings], ownWindow: false, holdingInk: true),
-      go(.larryWidget(.decisions), up: [.homeSettings]), "a widget's tap is as before")
 
     var state = State([.homeSettings])
     XCTAssertEqual(
@@ -229,6 +226,44 @@ final class HomeStackTests: XCTestCase {
       state.open(route, from: "link", ownWindow: false),
       [.showHomeWindow, .present(route, from: "link"), .dismissed(.homeSettings)])
     XCTAssertFalse(state.isUp(.homeSettings))
+  }
+
+  // Story 739, context-grabber-urvl: while the PaperKit board holds ink, a widget's tap leaves Settings up too, and
+  // still closes the rest as story 2012 says.
+  func testAWidgetsTapNeverClosesSettingsWhileItsBoardHoldsInk() {
+    let route = AppRoute.larryWidget(.decisions)
+    func inking(_ up: Set<Screen>) -> [Step] { HomeStack.go(to: route, up: up, ownWindow: false, holdingInk: true) }
+    XCTAssertEqual(inking([.homeSettings]), [.showHomeWindow, .present(route)])
+    XCTAssertEqual(inking([.homeSettings, .chat]), [.showHomeWindow, .present(route)])
+    XCTAssertEqual(inking([.homeSettings, .timer]), [.showHomeWindow, .present(route), .close(.timer)])
+    XCTAssertEqual(
+      inking([.homeSettings, .whatsNew, .eulogySong]),
+      [.showHomeWindow, .present(route), .close(.eulogySong), .close(.whatsNew)], "the other sheets close (2012)")
+    XCTAssertEqual(
+      HomeStack.go(to: route, up: [.homeSettings], ownWindow: false, reporting: true, holdingInk: true),
+      [.showHomeWindow, .present(route)])
+
+    var state = State([.homeSettings])
+    XCTAssertEqual(
+      state.open(route, from: "link", ownWindow: false, holdingInk: true),
+      [.showHomeWindow, .present(route, from: "link")])
+    XCTAssertTrue(state.isUp(.homeSettings), "the board's ink is kept")
+  }
+
+  // Story 739, context-grabber-urvl: every other link leaves Settings up, ink or not; its screen opens behind it.
+  func testEveryOtherLinkLeavesSettingsAndItsBoardUp() {
+    let routes: [AppRoute] = [
+      .home, .chat(thread: nil), .newChat, .today, .places, .cockpit, .card(think: false), .timer(TimerLink()),
+      .breathe(BreatheLink()), .whiteboard(board: nil), .call(via: nil), .ask(id: "a"),
+    ]
+    for route in routes {
+      for holdingInk in [false, true] {
+        var state = State([.homeSettings])
+        let effects = state.open(route, from: "link", ownWindow: false, holdingInk: holdingInk)
+        XCTAssertFalse(effects.contains(.dismissed(.homeSettings)), "\(route) \(holdingInk)")
+        XCTAssertTrue(state.isUp(.homeSettings), "\(route) \(holdingInk)")
+      }
+    }
   }
 
   // Story 2013: Igor's typed words in a report are never lost: Chat comes up behind, and the report and what is under

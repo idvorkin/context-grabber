@@ -89,8 +89,12 @@ the cutover registers `grabber` and every saved link keeps working.
   opens. What's new and the home screen's Settings are replaced: the link lands straight on the chat, so there is
   nothing to close first (Igor's rule, no multi-hop; Settings saves as you go, so nothing is lost; context-grabber-qork,
   story 738). The eulogy song's sheet stays up with the chat open behind it, and so does Settings while its PaperKit
-  trial board is open, so a chat link never throws away Igor's ink (story 739; whether a widget's tap and other links
-  should spare the trial board too is context-grabber-urvl). If Chat has its own window, the thread opens there.
+  trial board is open, so a chat link never throws away Igor's ink (story 739). If Chat has its own window, the thread
+  opens there.
+- **Nothing that arrives throws away the PaperKit trial board's ink** (story 739, context-grabber-urvl). While the
+  board is open from Settings, every link, Shortcut and Larry widget tap leaves the board, its ink and Settings up: a
+  chat opens behind them, and any other screen is where Igor lands once he puts the board and Settings away. The board
+  saves nothing, so nothing that arrives closes it; Igor closes it himself.
 - **A chat link while a problem report is open** (story 737) keeps the report, its text and the screens beneath it
   in place while the named chat opens, when the report is in the home window or Chat's own window. A separate Chat
   window comes forward after the report closes. See the [Larry widget's iPad window rules](2026-12-03-larry-widget-design.md#what-igor-sees).

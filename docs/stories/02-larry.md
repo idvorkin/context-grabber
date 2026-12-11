@@ -5768,7 +5768,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 - **Summary:** A widget tap closes the sheet that is up
 - **Status:** built in 22ae77274; each of the three host-tested (HomeStackTests); Settings only, by link, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; What's new, and the song and its sheet, not run on a simulator; not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
-- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-urvl (the PaperKit board's ink)
 
 #### Use Case:
 - **As** Igor, with Settings, What's new or the eulogy song's sheet open in Grabber
@@ -5780,6 +5780,11 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 - **Given:** Settings, What's new or the eulogy song's sheet is open in Grabber
 - **When:** I tap *Decisions* on the widget
 - **Then:** it closes and Decisions is in front; a song that was playing plays on
+
+- **Scenario:** Settings is holding ink (context-grabber-urvl, story 739)
+- **Given:** Settings with its PaperKit trial board open
+- **When:** I tap *Decisions* on the widget
+- **Then:** the board, its ink and Settings stay up, and Decisions is in front once I put them away
 
 ### User Story 2013:
 

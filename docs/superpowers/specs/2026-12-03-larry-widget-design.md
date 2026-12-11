@@ -42,7 +42,9 @@ with Grabber closed:
 
 This holds whatever Grabber screen was in front, a running Gym Timer included: Grabber's home never shows between. The
 eulogy song's sheet, What's new and Settings close too; the song plays on in the mini player, as when Igor closes its
-sheet himself. Other links leave those three up, as before.
+sheet himself. Other links leave those three up, as before. The one exception is Settings with its PaperKit trial board
+open: the board saves nothing, so the tap never throws its ink away. Settings and the board stay up, with the tapped
+destination behind them, in front once Igor puts them away (the same rule as a chat link's, story 739).
 
 The tap also lands when its destination was already open with something over it: Decisions with a chat opened from a
 card, a card with its chat open, a chat with another chat over it. What covered it goes. A new chat already on screen
@@ -89,6 +91,8 @@ read keeps the last real reading and its age.
 - Each tap lands as listed, and neither the chat list nor the home screen shows on the way.
 - The same with Settings, What's new or the eulogy song's sheet up (the song plays on), and with the destination open
   under another Chat screen.
+- With Settings' PaperKit trial board open, the board, its ink and Settings stay up after a tap, and the destination
+  is in front once the board and Settings are closed.
 - A tap while a report is being written opens the destination behind the report, which stays in front with its text,
   focus and keyboard. This also works with Chat already in front, covered by another screen or in its own window.
   Any screens covering Chat stay in place. Chat's separate iPad window comes forward only after the report closes.
