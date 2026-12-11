@@ -1,0 +1,6 @@
+{
+  "name": "widgets",
+  "description": "Grabber widget tests: SpringBoard's widget gallery lists the app's widgets (bead 3hj9.4), and linkd indexes App Intents so a widget's Button(intent:) runs (bead 505v)",
+  "except": ["widgets"],
+  "keep": ["com.apple.linkd"]
+}

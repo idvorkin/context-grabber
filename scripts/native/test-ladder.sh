@@ -359,7 +359,7 @@ rung_mac() {
 }
 
 # Set while rung 2 holds the simulator: udid is the device the current step runs on, the phone's or the iPad's.
-udid= phone= ipad= cockpit= bridge= sampler= contended=
+udid= phone= ipad= phone_profiles=slim ipad_profiles=slim cockpit= bridge= sampler= contended=
 stop_fakes() {
   [ -z "$cockpit" ] || kill "$cockpit" 2>/dev/null
   [ -z "$bridge" ] || kill "$bridge" 2>/dev/null
@@ -384,11 +384,24 @@ mac_hot() {
   hot_why=$(pmset -g therm 2>/dev/null | grep -iE 'warning level set to [1-9]' | head -1)
   [ -n "$hot_why" ]
 }
-# Story 980: the step's device becomes the one booted simulator; it boots only if it isn't up already.
+# Story 980: the step's device becomes the one booted simulator; it boots only if it isn't up already. Story 1932: it
+# runs with exactly the services its steps' test groups declare (scripts/native/sim-needs.txt), fully slim when none.
+device_profiles() {  # <udid>: its steps' profiles, the union when the phone's and the iPad's steps share it
+  local profiles=
+  [ "$1" = "$phone" ] && profiles+=" $phone_profiles"
+  [ "$1" = "${ipad:-}" ] && profiles+=" $ipad_profiles"
+  # shellcheck disable=SC2086  # one name a word
+  profiles=$(printf '%s\n' $profiles | sort -u | grep -vx slim | paste -sd' ' -)
+  echo "${profiles:-slim}"
+}
 use_device() {  # <udid>
   udid=$1
-  note device --arg rung 2 --arg udid "$udid" --arg device "$([ "$udid" = "${ipad:-}" ] && echo ipad || echo phone)"
-  scripts/native/sim-boot.sh "$udid"
+  local profiles
+  profiles=$(device_profiles "$udid")
+  note device --arg rung 2 --arg udid "$udid" --arg device "$([ "$udid" = "${ipad:-}" ] && echo ipad || echo phone)" \
+    --arg profiles "$profiles"
+  echo "  the simulator runs with: $profiles (scripts/native/sim-needs.txt)"
+  SIM_PROFILES=$profiles scripts/native/sim-boot.sh "$udid"
 }
 start_cockpit() {  # <port> <seconds POST /chat is held>
   FAKE_COCKPIT_NEW_DELAY=$2 scripts/native/fake-cockpit.py "$1" "$(mktemp "${TMPDIR:-/tmp}/fake-cockpit.XXXXXX")" >/dev/null 2>&1 &
@@ -546,7 +559,7 @@ phone_steps() {
   # Story 755: the smoke's touched sections on this build and this boot, rather than a second build and boot from
   # `just native-test-sim` (the same build: native-build-sim's flags). LADDER_SMOKE=0 leaves it out.
   if [ "${LADDER_SMOKE:-1}" = 1 ]; then
-    step smoke env SMOKE_ONLY="${SMOKE_ONLY-$(smoke_sections)}" \
+    step smoke env SMOKE_ONLY="${SMOKE_ONLY-$(smoke_sections)}" SIM_PROFILES="$(device_profiles "$udid")" \
       bash "${SIM_SMOKE:-scripts/native/sim-smoke.sh}" "$udid" com.idvorkin.grabbernative \
       native/Build/Build/Products/Debug-iphonesimulator/GrabberNative.app; kept $? || return
   fi
@@ -598,6 +611,18 @@ simulator_steps() {
   # Story 981: a climb switches device at most once. The device already booted goes first, so a run after a whiteboard
   # run starts on the iPad it left booted, and one after any other on the phone.
   local groups=()
+  # Story 1932: what each device's steps declare they need. The suites declare nothing yet, so they get the kit.
+  local p=() i=()
+  if [ "$run_chat_classes" -gt 0 ]; then p+=(${chat[@]+"${chat[@]}"}); fi
+  p+=(${places[@]+"${places[@]}"} ${other[@]+"${other[@]}"})
+  [ "${LADDER_SMOKE:-1}" = 1 ] && p+=(@smoke)
+  if [ "$run_whiteboard_classes" -gt 0 ]; then i+=(${whiteboard[@]+"${whiteboard[@]}"}); fi
+  i+=(${tablet[@]+"${tablet[@]}"})
+  [ "$contracts" -eq 1 ] && i+=(PaperKitTouchContractUITests)
+  phone_profiles=$(scripts/native/sim-needs.py profiles ${p[@]+"${p[@]}"}) || return
+  ipad_profiles=$(scripts/native/sim-needs.py profiles ${i[@]+"${i[@]}"}) || return
+  [ "$full" -eq 1 ] && [ "$n_chat" -gt 0 ] && phone_profiles+=" kit"
+  [ "$full" -eq 1 ] && [ "$n_whiteboard" -gt 0 ] && ipad_profiles+=" kit"
   phone_needed && groups+=(phone)
   if ipad_needed; then
     ipad=$(scripts/native/sim-udid.sh "${WHITEBOARD_SIM:-iPad Pro 11-inch (M5)}") || return

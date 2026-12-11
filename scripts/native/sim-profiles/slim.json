@@ -1,0 +1,6 @@
+{
+  "name": "slim",
+  "description": "Grabber UI tests that need no system service (sim-needs.txt names the rest): everything simslim can turn off is off",
+  "except": [],
+  "keep": []
+}

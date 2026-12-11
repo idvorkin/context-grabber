@@ -188,6 +188,8 @@ native-test-host:
     scripts/native/test-smoke-lock.sh
     # Bead context-grabber-wm8y: every UI test that touches a mic control is listed as opening the mic or not.
     scripts/native/test-mic-tests.sh
+    # Story 1932 (context-grabber-w29m): every UI test that shows a system service declares it, so its simulator keeps it.
+    scripts/native/test-sim-needs.sh
     # Stories 814-818: the fake Cockpit's board ops, which the whiteboard UI tests rely on.
     scripts/native/test-fake-cockpit-ops.py
     # Stories 1173, 1174: the Cockpit's recorded board sessions are vendored scrubbed, and the fake Cockpit plays them back.

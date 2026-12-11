@@ -1742,7 +1742,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1627:
 
 - **Summary:** A build lane's simulator runs slim: simslim turns off the background daemons a test run never needs, once per simulator
-- **Status:** implemented in 72d9a381, f2009eed, 8cc3a605 and ad364760 (Widgets kept on); verified by `scripts/native/test-sim-slim.sh`, `scripts/native/test-sim-lane.sh` and `scripts/native/test-ladder-map.sh` (host; a simulator that isn't slimmed is waited for once, as before) and on the simulator rung, 2026-11-24: all four iPad Pro 11-inch (M5) lane simulators slimmed (102 of 173 daemons off), then the whiteboard smoke and `WhiteboardUndoRedrawUITests`, `WhiteboardDropRoomUITests` and the PaperKit contract classes on a slim lane passed. Retimed 2026-11-25 with Widgets on, paired on lane 4's simulator (slim, stock, slim, stock under its lock): the rung took the same time slim and stock (184 s slim, 178 and 194 s stock), each class within a second or two; idle a minute after boot it ran 120 processes and 16.6 GB summed RSS slim against 214 and 29.9 GB stock, CPU 0.3% against 1.4%; its disk image is unchanged. The first comparison, 185 s slim against 255 s stock on other lanes, mixed lanes, load and build caches, and is withdrawn. `WhiteboardDropRoomUITests` failed one run on a slim lane while the Mac ran three builds, the same drop-short failure seen on stock lanes the same day (beads d455, mph6). 2026-11-25, ad364760: `UsageTileUITests` passed on an iPad Pro 11-inch (M5) lane simulator with Widgets on (28.7 s) after failing 2 of 2 runs with it off, and `just test` passed (host). 2026-11-25, bead 505v: with `com.apple.linkd` kept, the large widget's tap deals on an iPad Pro 11-inch (M5) lane (`deal_tap` in the extension's log; before, `Failed to fetch metadata for DealCardIntent` and no deal), and `TodaysHandUITests` passed
+- **Status:** implemented in 72d9a381, f2009eed, 8cc3a605 and ad364760 (Widgets kept on); verified by `scripts/native/test-sim-slim.sh`, `scripts/native/test-sim-lane.sh` and `scripts/native/test-ladder-map.sh` (host; a simulator that isn't slimmed is waited for once, as before) and on the simulator rung, 2026-11-24: all four iPad Pro 11-inch (M5) lane simulators slimmed (102 of 173 daemons off), then the whiteboard smoke and `WhiteboardUndoRedrawUITests`, `WhiteboardDropRoomUITests` and the PaperKit contract classes on a slim lane passed. Retimed 2026-11-25 with Widgets on, paired on lane 4's simulator (slim, stock, slim, stock under its lock): the rung took the same time slim and stock (184 s slim, 178 and 194 s stock), each class within a second or two; idle a minute after boot it ran 120 processes and 16.6 GB summed RSS slim against 214 and 29.9 GB stock, CPU 0.3% against 1.4%; its disk image is unchanged. The first comparison, 185 s slim against 255 s stock on other lanes, mixed lanes, load and build caches, and is withdrawn. `WhiteboardDropRoomUITests` failed one run on a slim lane while the Mac ran three builds, the same drop-short failure seen on stock lanes the same day (beads d455, mph6). 2026-11-25, ad364760: `UsageTileUITests` passed on an iPad Pro 11-inch (M5) lane simulator with Widgets on (28.7 s) after failing 2 of 2 runs with it off, and `just test` passed (host). 2026-11-25, bead 505v: with `com.apple.linkd` kept, the large widget's tap deals on an iPad Pro 11-inch (M5) lane (`deal_tap` in the extension's log; before, `Failed to fetch metadata for DealCardIntent` and no deal), and `TodaysHandUITests` passed. 2026-12-10, cebeb85b (story 1932): the keep-list is now the `kit` profile, what a caller that names none gets; the ladder asks for exactly what its test groups declare
 - **Issues:** chop-conventions ios-codev skill (Igor, 2026-11-24: "did we get the slim sims too"); bead context-grabber-3hj9.4 (Widgets off emptied the widget gallery, so `UsageTileUITests` failed on the slim iPad lanes; `TodaysHandUITests` adds its widget through the same gallery); bead context-grabber-505v (`com.apple.linkd`, in simslim's "other" set, was off, so the large widget's `DealCardIntent` had no metadata and its tap never dealt; now kept)
 
 #### Use Case:
@@ -1754,7 +1754,72 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** A lane boots a simulator that isn't slim
 - **Given:** simslim is installed and the simulator runs stock
 - **When:** sim-boot.sh brings it up for its lane
-- **Then:** it is slimmed once, keeping Siri and dictation, Health, iCloud, Photos and Widgets on, and the App Intents index a widget's tap needs, and the run waits for it to be booted again after the slim's reboot (a simulator that doesn't come back fails the boot); a simulator already slim, a Mac without simslim, `SIM_SLIM=0` or a failed slim all leave the run going as before
+- **Then:** it is slimmed once, keeping Siri and dictation, Health, iCloud, Photos and Widgets on, and the App Intents index a widget's tap needs (when its caller names no profile; the ladder names exactly what its test groups need, story 1932), and the run waits for it to be booted again after the slim's reboot (a simulator that doesn't come back fails the boot); a simulator already slim, a Mac without simslim, `SIM_SLIM=0` or a failed slim all leave the run going as before
+
+---
+
+### User Story 1932:
+
+- **Summary:** Each simulator runs only the system services its climb's test groups declare, fully slim when none do
+- **Status:** implemented in cebeb85b; verified on the host (`scripts/native/test-sim-slim.sh`, `scripts/native/test-sim-needs.sh`, `scripts/native/test-ladder-map.sh`) and on the simulator rung, 2026-12-10. Paired on lane 1's iPad Pro 11-inch (M5), idle a minute after each switch: 4.61 GB footprint with story 1627's keep-list on, 2.87 GB fully slim, alike over two rounds; in-place switches took 4-8 s each way (slim, widgets, widgets and Health, the keep-list, slim), each verified with `simslim verify`. Fully slim, the Mac awake on AC: ten whiteboard classes (StoreMirror, RowDelete, TitleRename, OnPaper, Turn, QuietTap, TheirsTap, PaperGhosts, Review, GroupTap: 54 tests) passed on the iPad, and every chat class (68 tests, the mic test skipped on the locked Mac) and `EulogyUITests` on the iPhone 17; `IPadUITests` (4 of 4), the contract tests and Places passed fully slim in an earlier run. On Health, iCloud and Widgets, switched in place from slim: `TodaysHandUITests`, `UsageTileUITests` and `BreatheMindfulUITests` passed, and the whole smoke passed (its audio checks skipped on the locked Mac); fully slim the smoke had failed on CloudKit ("Error connecting to CloudKit daemon") and the call's Live Activity ('unavailable'). `LarryWidgetUITests`' `testALinkWhileAReportIsWrittenOverSettingsOverChatOpensBehindIt` fails on every profile, story 1627's keep-list included (bead context-grabber-kih2); its other tests pass on widgets. A first fully slim run of every class (2026-12-10 10:00-18:00) is withdrawn: the Mac slept with its lid closed throughout, and its tests stalled about 1000 s each. Slice 2 (the suites, the walk, hot reload, the smoke split): bead context-grabber-c7wt
+- **Spec:** [Each test group says what its simulator needs](../superpowers/specs/2026-12-10-simulator-needs-design.md)
+- **Issues:** bead `context-grabber-w29m`; chop-conventions ios-codev skill, "Run each test on the slimmest simulator it can pass on" (Igor, 2026-11-30)
+
+#### Use Case:
+- **As Igor,** running several build lanes, each with a booted simulator
+- **I want to** have each simulator run only the services the tests it is about to run need
+- **so that** the three quarters of the rung that needs none of them runs fully slim, and more lanes fit in memory
+
+#### Acceptance Criteria:
+- **Scenario:** A climb of whiteboard classes alone
+- **Given:** no whiteboard class is listed in `scripts/native/sim-needs.txt`
+- **When:** the ladder runs them on the iPad's simulator
+- **Then:** it says the simulator runs with `slim`, brings it there (in place when booted), and the classes run on it
+
+- **Scenario:** A climb with a widget class and the smoke
+- **Given:** `TodaysHandUITests` is listed as `widgets` and the smoke as `health`, `icloud` and `widgets`
+- **When:** the ladder runs the phone's steps
+- **Then:** the phone's simulator runs with Health, iCloud, Widgets and `com.apple.linkd` on and the rest off, for the classes and the smoke alike
+
+- **Scenario:** A simulator already in the profile
+- **Given:** `simslim verify` says it matches
+- **When:** a step asks for the same profile
+- **Then:** nothing is changed and nothing is printed
+
+- **Scenario:** A caller that declares nothing
+- **Given:** a suite script, the walk, hot reload or `just native-test-sim` boots a simulator
+- **When:** it calls `sim-boot.sh` with no profile
+- **Then:** the simulator runs story 1627's keep-list, as before
+
+---
+
+### User Story 1933:
+
+- **Summary:** A UI test that shows a system service fails the host rung until its group declares that service
+- **Status:** implemented in cebeb85b; verified by `scripts/native/test-sim-needs.sh` (host: an unlisted gallery class, a wrong profile, a gone class, an unknown profile, a profile outside the kit and an unknown category each fail; a `slim:<service>` review waives only that service, and a bare `slim` line fails; the real list passes, 8 groups needing a service and 1 reviewed slim), 2026-12-10
+- **Spec:** [Each test group says what its simulator needs](../superpowers/specs/2026-12-10-simulator-needs-design.md)
+- **Issues:** bead `context-grabber-w29m`
+
+#### Use Case:
+- **As** an agent adding a UI test
+- **I want to** be told when my test opens the widget gallery, Health's sheet, the photo picker or iCloud without saying so
+- **so that** it doesn't land on a fully slim simulator and fail there for a reason nobody can see
+
+#### Acceptance Criteria:
+- **Scenario:** A new class opens the widget gallery unlisted
+- **Given:** a UI test taps SpringBoard's *Add Widget* and has no line in `scripts/native/sim-needs.txt`
+- **When:** `just test` runs `sim-needs.py check`
+- **Then:** it fails, naming the class, the sign and the service, and how to list it (or review it as `slim:<service>`)
+
+- **Scenario:** A class reviewed as not needing one service shows another
+- **Given:** a class is listed as `slim:health <Class>` (it shows Health's sheet but passes fully slim) and later taps *Add Widget*
+- **When:** `just test` runs the check
+- **Then:** it fails for the widget gallery: a review waives only the service it names, and a bare `slim <Class>` line is refused
+
+- **Scenario:** The list or a profile goes stale
+- **Given:** a listed class is deleted, a line names a profile that doesn't exist, or a profile keeps a service outside the keep-list or names a category simslim doesn't know
+- **When:** `just test` runs the check
+- **Then:** it fails and names the line or the file
 
 ---
 

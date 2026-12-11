@@ -1,0 +1,6 @@
+{
+  "name": "icloud",
+  "description": "Grabber tests that reach CloudKit (the board sync, BugKit): without cloudd the app gets 'Error connecting to CloudKit daemon'",
+  "except": ["icloud"],
+  "keep": []
+}

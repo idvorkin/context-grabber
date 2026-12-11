@@ -1,0 +1,6 @@
+{
+  "name": "kit",
+  "description": "Story 1627's keep-list, for a run that declares no needs (the suites, the walk, hot reload): Siri, Health, iCloud, Photos, Widgets and linkd",
+  "except": ["siri", "health", "icloud", "photos", "widgets"],
+  "keep": ["com.apple.linkd"]
+}
