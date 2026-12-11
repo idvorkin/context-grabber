@@ -7,13 +7,13 @@
 #   made fresh when lane 1 stays busy; sim-boot leaving a busy lane's simulator booted and keeping the booted count at
 #   or under the lanes; the xcodebuild wait's threshold; one lane shutting every other simulator down as before; and
 #   `sims refresh` and `sims list` (stories 786-788, #980).
-#   Story 1934: a lane job holds its simulators' shared locks, and sim-boot leaves another app's simulator booted,
+#   Stories 1934-1936: a lane job holds its simulators' shared locks, and sim-boot leaves another app's simulator booted,
 #   counts it, and boots under the shared gate lock.
 set -uo pipefail
 # The lane settings come from each case, never from this shell: ~/.zshenv may set BUILD_LANES (#1008), and a run inside a
 # lane carries BUILD_LANE and its port offset. Nor the simulator names, waits or lock folder: every ladder run sets SIM to
 # the iPad (AGENTS.md), and a caller's SIM failed 14 checks here (bead context-grabber-2l07; scripts/native/test-lane-env.sh).
-unset BUILD_LANES BUILD_LANE BUILD_LANE_PORT_OFFSET SIM WHITEBOARD_SIM BUILD_LOCK_DIR \
+unset BUILD_LANES BUILD_LANE BUILD_LANE_PORT_OFFSET SIM WHITEBOARD_SIM CONTRACT_SIM BUILD_LOCK_DIR \
   BUILD_LANE_WAIT BUILD_LANE_POLL BUILD_LANE_CLONE_WAIT BUILD_LANE_REFRESH_WAIT XCODEBUILD_IDLE_WAIT XCODEBUILD_IDLE_POLL
 cd "$(dirname "$0")/../.."
 lane=scripts/native/build-lane.sh
@@ -164,6 +164,15 @@ with BUILD_LANES=4 FAKE_HELD="build.lock sim-iPhone_17_lane_2.lock" "$lane" run 
 is "lane 2's simulator held by another run: exit 75" "$?" 75
 has "and says whose lock" "$out" "iPhone 17 lane 2"
 [ ! -e "$MARKS/ran" ] && ok "lane 2's simulator held: nothing ran" || bad "lane 2's simulator held: nothing ran"
+devices "$PHONE:Shutdown:iPhone 17" "$OTHER:Shutdown:iPhone 16e"
+with BUILD_LANES=4 FAKE_HELD=build.lock SIM_LANE_TAKEN=1 SIM=$PHONE "$lane" run true >"$out" 2>&1
+has "SIM lane 1's udid, run in lane 2: holds lane 2's copy" "$MARKS/lockf" "sim-iPhone_17_lane_2.lock"
+devices "$PHONE:Shutdown:iPhone 17" "$OTHER:Shutdown:iPhone 16e"
+with BUILD_LANES=1 SIM=$OTHER "$lane" run true >"$out" 2>&1
+has "SIM the udid of a simulator of no lane: holds that simulator" "$MARKS/lockf" "sim-iPhone_16e.lock"
+devices "$PHONE:Shutdown:iPhone 17"
+with BUILD_LANES=4 FAKE_HELD=build.lock "CONTRACT_SIM=iPad Air 11-inch (M3)" "$lane" run true >"$out" 2>&1
+has "CONTRACT_SIM another iPad: lane 2 holds its copy too" "$MARKS/lockf" "sim-iPad_Air_11-inch__M3__lane_2.lock"
 
 # Lane N's simulator.
 devices "$PHONE:Shutdown:iPhone 17" "$L2PHONE:Shutdown:iPhone 17 lane 2"
@@ -281,6 +290,11 @@ TARGET=$L2PHONE boot BUILD_LANES=4 BUILD_LANE=2
 is "lane 1 idle: a simulator of no lane is still left booted (story 1934)" "$(state_of "$OTHER")" Booted
 has "and it says whose it is" "$out" "leaving 'iPhone 16e' booted: another app's simulator"
 has "booting under the shared gate lock" "$MARKS/lockf" "sim-gate.lock"
+devices "$PHONE:Shutdown:iPhone 17" "$L2PHONE:Shutdown:iPhone 17 lane 2"
+TARGET=$L2PHONE boot BUILD_LANES=4 BUILD_LANE=2 FAKE_HELD=sim-gate.lock
+is "the shared gate held past its wait: exit 75" "$?" 75
+is "and nothing booted" "$(state_of "$L2PHONE")" Shutdown
+has "and it says so" "$out" "stayed held"
 devices "$PHONE:Booted:iPhone 17" "$L2PHONE:Shutdown:iPhone 17 lane 2" "$OTHER:Booted:iPhone 16e"
 TARGET=$L2PHONE boot BUILD_LANES=4 BUILD_LANE=2 FAKE_TAKEN=build.lock
 is "lane 1 taken just after it looked idle: its simulator of no lane stays booted" "$(state_of "$OTHER")" Booted

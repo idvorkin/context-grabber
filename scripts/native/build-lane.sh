@@ -4,7 +4,7 @@
 # Four on the 48 GB M5 Pro, one on a 16 GB Mac, where everything is one job at a time exactly as before lanes. Lane 1's
 # lock is ~/tmp/agent/locks/build.lock, the one older checkouts take, so they still exclude lane 1; lane N's is
 # build-N.lock. Each lane has its own simulators (story 980): lane 1's are the named ones, lane N's "<name> lane N".
-# Story 1934: a lane's job holds its simulators' shared locks too (BugKit's rule for every app, bug-kit bug-9b5:
+# Story 1935: a lane's job holds its simulators' shared locks too (BugKit's rule for every app, bug-kit bug-9b5:
 # ~/tmp/agent/locks/sim-<name>.lock), so another app's run never shuts them down under it, and may shut an idle
 # lane's down to make room. SIM_HOLD_WAIT seconds (600) for one another run holds, then exit 75.
 # Usage:
@@ -25,6 +25,8 @@ self=$0
 # Story 1901: refuse branch work in the main checkout.
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/main-checkout-guard.sh"
 here=$(dirname "$0")
+# shellcheck source=scripts/native/sim-lane.sh
+. "$here/sim-lane.sh"
 locks=${BUILD_LOCK_DIR:-$HOME/tmp/agent/locks}
 
 lanes() {
@@ -104,17 +106,22 @@ ran() {  # <marker> <command…>: inside the lane's lock
 sim_lock() { printf '%s/sim-%s.lock' "$locks" "$(printf '%s' "$1" | tr -c 'A-Za-z0-9._-' '_')"; }
 
 held() {  # <command…>: inside the lane's lock, runs it holding the lane's simulators' shared locks
-  local base name wait=${SIM_HOLD_WAIT:-600} seen=$'\n' args=()
+  local base name copy wait=${SIM_HOLD_WAIT:-600} seen=$'\n' args=()
   while IFS= read -r base; do
-    [[ $base =~ ^[0-9A-Fa-f-]{36}$ ]] && continue  # a udid names no simulator's lock
-    name=$base
-    [ "${BUILD_LANE:-1}" -le 1 ] || [[ $name =~ \ lane\ [0-9]+$ ]] || name="$base lane $BUILD_LANE"
+    [ -n "$base" ] || continue
+    name=$base copy=1
+    if [[ $base =~ ^[0-9A-Fa-f-]{36}$ ]]; then  # a udid: its simulator's name, this lane's copy if it is a lane model
+      name=$(sim_name "$base")
+      [ -n "$name" ] || continue
+      [ -n "$(sim_owner "$name")" ] || copy=
+    fi
+    [ -z "$copy" ] || [ "${BUILD_LANE:-1}" -le 1 ] || [[ $name =~ \ lane\ [0-9]+$ ]] || name="$name lane $BUILD_LANE"
     case $seen in *$'\n'"$name"$'\n'*) continue ;; esac
     seen+="$name"$'\n'
     lockf -k -t 0 "$(sim_lock "$name")" true 2>/dev/null ||
       echo "build-lane: another run holds the simulator '$name' (its shared lock); waiting up to ${wait}s for it" >&2
     args+=(lockf -k -t "$wait" "$(sim_lock "$name")")
-  done < <(bases)
+  done < <(bases; [ -z "${CONTRACT_SIM:-}" ] || printf '%s\n' "$CONTRACT_SIM")
   exec ${args[@]+"${args[@]}"} "$@"
 }
 

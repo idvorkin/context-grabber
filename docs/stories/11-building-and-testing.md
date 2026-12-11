@@ -921,7 +921,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 980:
 
 - **Summary:** One booted simulator per build lane, left booted between runs
-- **Status:** implemented in f63a8e0, d1e8e18; verified on the host by the ladder's map self-test (265 checks: the phone and the iPad booted with `bootstatus -b`, nothing shut down at the end) and on the simulator 2026-11-17 (rung 2, `--changed` WhiteboardTurnUITests and GymTimerUITests, twice in a row): the old scripts booted 3 times each run (236 s, 273 s), these 2 then 1 (240 s, 178 s); the second run found the iPad booted and used it with no boot (CoreSimulator.log, boots inside each rung's own window). Per lane (#954): implemented in 33c2bb47; verified on the host by `scripts/native/test-build-lane.sh` (a busy lane's simulator left booted, the lane's other device and a simulator of no lane shut down, an idle lane's shut down only past the lane count, one lane shutting every other down as before); a simulator of no lane is another app's and left booted since story 1934 (bead `context-grabber-si98`), verified on the host by `scripts/native/test-build-lane.sh`
+- **Status:** implemented in f63a8e0, d1e8e18; verified on the host by the ladder's map self-test (265 checks: the phone and the iPad booted with `bootstatus -b`, nothing shut down at the end) and on the simulator 2026-11-17 (rung 2, `--changed` WhiteboardTurnUITests and GymTimerUITests, twice in a row): the old scripts booted 3 times each run (236 s, 273 s), these 2 then 1 (240 s, 178 s); the second run found the iPad booted and used it with no boot (CoreSimulator.log, boots inside each rung's own window). Per lane (#954): implemented in 33c2bb47; verified on the host by `scripts/native/test-build-lane.sh` (a busy lane's simulator left booted, the lane's other device and a simulator of no lane shut down, an idle lane's shut down only past the lane count, one lane shutting every other down as before); a simulator of no lane is another app's and left booted since story 1934 (bead `context-grabber-si98`): implemented in 6b5ae9d8, verified on the host by `scripts/native/test-build-lane.sh`
 - **Issues:** the boot-less brief of 2026-11-15 (Igor: "sure do it"); 31 boots on 2026-11-14, and the disk full of wallpaper snapshots on 2026-11-17; #954 (Igor, 2026-11-19, on the 48 GB M5 Pro: "we can run 4 builds at once on this machine")
 
 #### Use Case:
@@ -2883,15 +2883,15 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ### User Story 1934:
 
-- **Summary:** The simulators are shared with the other apps by lock: a lane never shuts down another app's, and holds its own while it uses them
-- **Status:** implemented on `native/sim-share-9b5` (bead `context-grabber-si98`); verified on the host by `scripts/native/test-build-lane.sh` (a lane job holds its iPhone's and iPad's shared locks, one lane or several, and exits 75 naming the simulator when another run holds one; `sim-boot.sh` leaves a simulator of no lane booted on one lane or several, counts it toward the lane count, and boots under `sim-gate.lock`) and `just test`; BugKit's side (`with-simulator.sh`, bug-kit PR #180) verified live on this Mac beside four booted lane simulators
+- **Summary:** A lane never shuts down another app's simulator, and counts it toward the booted total
+- **Status:** implemented in 6b5ae9d8 (bead `context-grabber-si98`); verified on the host by `scripts/native/test-build-lane.sh` (`sim-boot.sh` leaves a simulator of no lane booted on one lane or several, and counts it toward the lane count) and `just test`; BugKit's side (`with-simulator.sh`, bug-kit PR #180) verified live on this Mac beside four booted lane simulators
 - **Issues:** bead `context-grabber-si98`; BugKit bead `bug-9b5` (the shared rule, `with-simulator.sh`); exercise-analyzer `ea-0gr`, magic-monitor-native `mmn-5vb` (2026-12-10: with the lanes' simulators always booted, Exercise Analyzer and Magic Monitor could never run a simulator check here, and `sim-boot.sh` shut down `magic-monitor-ipad` mid-run: "Domain is tearing down")
 - **Spec:** [Grabber Native](../superpowers/specs/2026-10-04-swift-native-app-design.md), build lanes
 
 #### Use Case:
 - **As Igor,** running this app's lanes beside Exercise Analyzer's and Magic Monitor's simulator checks on one Mac
-- **I want to** have every app use its own simulators, never shut down a simulator another run is using, and keep the booted count within the Mac's memory
-- **so that** the other apps' checks can run while this one's lanes keep their simulators booted, and nobody's run dies under it
+- **I want to** have this app's lanes leave the other apps' simulators alone while keeping the booted count within the Mac's memory
+- **so that** the other apps' checks run while this one's lanes keep their simulators booted, and nobody's run dies under it
 
 #### Acceptance Criteria:
 - **Scenario:** Another app's simulator is booted
@@ -2899,12 +2899,42 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** a lane job boots its own simulator, on a Mac with one lane or several
 - **Then:** `magic-monitor-ipad` stays booted, and it counts toward the booted total when idle lanes are trimmed
 
+---
+
+### User Story 1935:
+
+- **Summary:** A lane job holds its simulators' shared locks while it runs
+- **Status:** implemented in 6b5ae9d8 (bead `context-grabber-si98`); verified on the host by `scripts/native/test-build-lane.sh` (a lane job holds its iPhone's and iPad's shared locks, one lane or several, whether they are named or given as a udid, and the contract tests' iPad; it exits 75 naming the simulator when another run holds one) and live (a lane job holds its simulator's lock)
+- **Issues:** bead `context-grabber-si98`; BugKit bead `bug-9b5` (the shared rule, `with-simulator.sh`); exercise-analyzer `ea-0gr`, magic-monitor-native `mmn-5vb` (2026-12-10: with the lanes' simulators always booted, Exercise Analyzer and Magic Monitor could never run a simulator check here, and `sim-boot.sh` shut down `magic-monitor-ipad` mid-run: "Domain is tearing down")
+- **Spec:** [Grabber Native](../superpowers/specs/2026-10-04-swift-native-app-design.md), build lanes
+
+#### Use Case:
+- **As Igor,** running this app's lanes beside the other apps' simulator checks
+- **I want to** have a lane's simulators marked in use, by BugKit's shared lock, for as long as its job runs
+- **so that** another app making room shuts down only an idle lane's simulator, never one a job is using
+
+#### Acceptance Criteria:
 - **Scenario:** A lane holds its simulators while it runs
 - **Given:** a job running in lane 2
 - **When:** another app's check needs room and finds the Mac at its booted cap
-- **Then:** lane 2's simulators are held (their shared locks, `sim-<name>.lock`, are held for the job), so they are never shut down under it; an idle lane's may be, and the lane boots it again on its next run
+- **Then:** lane 2's simulators are held (their shared locks, `sim-<name>.lock`, are held for the job), so they are never shut down under it
 
+---
+
+### User Story 1936:
+
+- **Summary:** Two apps count and boot simulators one at a time
+- **Status:** implemented in 6b5ae9d8 (bead `context-grabber-si98`); verified on the host by `scripts/native/test-build-lane.sh` (`sim-boot.sh` boots under `sim-gate.lock`, and exits 75 booting nothing when the gate stays held past its wait)
+- **Issues:** bead `context-grabber-si98`; BugKit bead `bug-9b5` (the shared rule, `with-simulator.sh`); exercise-analyzer `ea-0gr`, magic-monitor-native `mmn-5vb` (2026-12-10: with the lanes' simulators always booted, Exercise Analyzer and Magic Monitor could never run a simulator check here, and `sim-boot.sh` shut down `magic-monitor-ipad` mid-run: "Domain is tearing down")
+- **Spec:** [Grabber Native](../superpowers/specs/2026-10-04-swift-native-app-design.md), build lanes
+
+#### Use Case:
+- **As Igor,** running this app's lanes beside the other apps' simulator checks
+- **I want to** have each app count the booted simulators and boot its own under one shared gate
+- **so that** two apps never both take the last room and push the Mac past its memory
+
+#### Acceptance Criteria:
 - **Scenario:** Two apps boot at once
 - **Given:** a lane job and another app's check, both about to boot a simulator
 - **When:** both count the booted simulators
-- **Then:** they take turns under the shared gate lock (`sim-gate.lock`), so each sees the other's boot
+- **Then:** they take turns under the shared gate lock (`sim-gate.lock`), so each sees the other's boot, and one that waits past its limit boots nothing and exits 75

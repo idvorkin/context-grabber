@@ -6,8 +6,8 @@
 # shut down first, as before lanes. With more lanes: the lane's other device is shut down, a busy lane's simulator never
 # is, and an idle lane's only to keep the booted count at or under the lane count.
 # Story 1934 (bug-kit bug-9b5): a simulator of no lane is another app's. It is never shut down here and counts toward
-# the booted total. The count and the boot happen under BugKit's shared gate lock, sim-gate.lock (SIM_GATE_WAIT
-# seconds, 600, then without it, said), so this and another app's with-simulator.sh never both take the last room.
+# the booted total. Story 1936: the count and the boot happen under BugKit's shared gate lock, sim-gate.lock
+# (SIM_GATE_WAIT seconds, 600, then exit 75), so this and another app's with-simulator.sh never both take the last room.
 # For a lane's simulator, run it inside the owning lane (build-lane.sh run).
 # Bead context-grabber-wm8y: it boots on a locked Mac too. Only a test that opens the mic crashes on one, and the test
 # run's wrapper skips those (scripts/native/mic-tests.txt).
@@ -25,11 +25,7 @@ if [ -z "${SIM_BOOT_GATED:-}" ]; then
   mkdir -p "${gate%/*}"
   lockf -k -t "${SIM_GATE_WAIT:-600}" "$gate" env SIM_BOOT_GATED=1 bash "$0" "$udid"
   status=$?
-  if [ "$status" -eq 75 ]; then  # the gated part never exits 75: the gate stayed held
-    echo "sim-boot: the shared simulator gate stayed held for ${SIM_GATE_WAIT:-600}s; booting without it" >&2
-    SIM_BOOT_GATED=1 bash "$0" "$udid"
-    status=$?
-  fi
+  [ "$status" -ne 75 ] || echo "sim-boot: the shared simulator gate ($gate) stayed held for ${SIM_GATE_WAIT:-600}s; nothing booted" >&2
   [ "$status" -eq 0 ] || exit "$status"
   # Story 1627: the lane's simulator runs slim (simslim, when it's installed; a no-op otherwise). Only a simulator that
   # isn't slim yet is changed, and that reboots it once; sim-slim.sh waits for it to be booted again, and fails only if
