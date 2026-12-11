@@ -334,14 +334,15 @@ def find_journey(query, ranges, journey, titles):
 
 
 def full(root, name, n, have, ranges, labels, busy, main_ranges):
-    """Why a journey can't give n IDs, and how to extend it (bead context-grabber-0e04)."""
+    """Why a journey can't give n IDs, and how to extend it (bead context-grabber-0e04): by the next block of a thousand
+    (Igor, 2026-12-10; beads context-grabber-015u, context-grabber-k5y1)."""
     top = max([b for rs in (ranges, main_ranges) for spans in rs.values() for _, b in spans] + list(busy))
-    start = (top // 100 + 1) * 100 if top % 100 else top + 1
+    start = (top // 1000 + 1) * 1000
     free = ", ".join(f"{labels[j]} {sum(1 for a, b in ranges[j] for i in range(a, b + 1) if i not in busy)}"
                      for j in sorted(ranges, key=lambda j: min(a for a, _ in ranges[j])))
     return (f"the journey {labels[name]!r} ({name}) has {have} free ID(s) of the {n} asked for in its IDs "
-            f"({fmt(ranges[name])}). To extend it, add the next unused block, {start}–{start + 99} (above every journey's "
-            f"IDs; a quiet journey can take twenty), to the end of its row's IDs column in {os.path.join(root, 'README.md')}, "
+            f"({fmt(ranges[name])}). To extend it, add the next unused block of a thousand, {start}–{start + 999} "
+            f"(above every journey's IDs), to the end of its row's IDs column in {os.path.join(root, 'README.md')}, "
             f"then reserve again. Free IDs per journey: {free}")
 
 

@@ -66,11 +66,13 @@ this fixes), when the journey names no row or more than one, and when the journe
 
 When a journey has too few free IDs, the message names the journey as its row does (its name, not only its first
 file), its IDs column, and how to extend it: add an unused block to the end of its row's IDs column in the journey
-table, the next block above every ID any journey holds in the journey table, on the branch or on main, and above every ID taken on main, in an open PR or reserved (it says which, a hundred wide), then reserve again. It also
-lists how many free IDs every journey has left, so a second journey running low is seen at the same time. A journey
-that adds stories quickly, like the whiteboard, takes a large block (hundreds) rather than twenty at a time, so it
-does not run out again within the week (bead `context-grabber-0e04`: the whiteboard ran out on 2026-11-22 and agents
-went back to picking IDs by hand, one of them reusing an ID an open PR already held). The block is added on purpose,
+table, the next block above every ID any journey holds in the journey table, on the branch or on main, and above every ID taken on main, in an open PR or reserved (it says which: a thousand wide, starting at the next thousand, so 6000–6999 above a
+highest ID of 5999), then reserve again. It also lists how many free IDs every journey has left, so a second journey
+running low is seen at the same time. Every journey extends by a block of a thousand (Igor, 2026-12-10: "make story
+ids like 1000 so there is no conflict", bead `context-grabber-015u`, and bead `context-grabber-k5y1` for the
+message), so no journey runs out again for a long while; before that, journeys took twenty or a few hundred at a
+time and kept running out (bead `context-grabber-0e04`: the whiteboard ran out on 2026-11-22 and agents went back
+to picking IDs by hand, one of them reusing an ID an open PR already held). The block is added on purpose,
 never by an agent or the pipeline's review or document step mid-PR to make room for its own story: they stop and
 report the full journey (bead `context-grabber-1vvb`).
 
@@ -140,7 +142,7 @@ branches holding one ID. Like reserving, it fails rather than guess when it can'
   story file too large to show, from every story in that file on the PR; a PR that can't be read either way, or whose
   file list GitHub cuts short of its changed files, is named in a warning, and the other IDs are handed out.
 - With too few free IDs, it prints no ID; its message names the journey by its row's name, the next unused block
-  above every journey's IDs and the free IDs every journey has left.
+  of a thousand IDs above every journey's IDs (starting at the next thousand) and the free IDs every journey has left.
 - 1620–1639 belong to Building and testing like any other block: no ID is left out of reservations, and a story
   outside its journey's IDs fails the check whatever its number.
 - Two branches that each pass the story ID check alone, but add the same ID, fail the pre-merge check; one that

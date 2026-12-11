@@ -39,8 +39,9 @@ free IDs, agents and pipeline phases stop and report the shortage (bead context-
 to extend a journey's allocation.
 
 On 2026-12-10 Igor explicitly approved blocks of 1,000 IDs ("make story ids like 1000 so there is no conflict"): the
-three for Places, Roles and the journal and Reporting problems (bead context-grabber-015u), and 6000–6999 for From the
-home screen once it had no free ID left (bead context-grabber-d0ui).
+three for Places, Roles and the journal and Reporting problems (bead context-grabber-015u), 6000–6999 for From the
+home screen once it had no free ID left (bead context-grabber-d0ui), and the block reserve names when a journey runs
+out (bead context-grabber-k5y1).
 
 The IDs column is the allocation: no two journeys hold the same ID,
 and `just test` fails on an ID used twice or outside its own journey's IDs (`scripts/native/test-story-ids.sh`,
