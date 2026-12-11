@@ -179,6 +179,14 @@ session gives the same findings on both.
 - **Bug**: a fold step hid ink the rules say is outside the section: ink written under the header while it was
   folded, or, with nothing written into the section since its last fold, ink that fold didn't hide. Ink written into
   the section while it was open joins it and is no finding.
+- **Bug, by where it lies** (bead context-grabber-8ao5.5): a section is every line from its header down to where it
+  ends (story 856), so a fold never hides ink that starts below ink it leaves showing. Ink Igor wrote while the header
+  was open, folded by the step though it starts at or below the bottom of ink under the header that the fold left
+  showing, was written past the section's end: a bug, with that ink and the showing ink it lies below as evidence.
+  Ink far below the section across blank paper is not: blank paper never ends a section, so the fold taking it is the
+  board's rule. Ink that only overlaps the showing ink in height is no call. The surface records the header's own
+  strokes with each fold so its other words and its underline are never read as ink under it; a record without them
+  (the web board's, until it records them) is judged by when the ink was written alone, as before.
 - **Evidence**: the step, the header, the ink the rules say the fold holds and the ink it hid, with the extra ink's
   ids, times and box (the 2026-11-23 case on Igor's board: ten new strokes went into a 145-stroke fold).
 

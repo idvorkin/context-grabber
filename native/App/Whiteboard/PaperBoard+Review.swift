@@ -28,7 +28,7 @@ extension PaperBoardController {
     return out
   }
 
-  /// Every header's fold now, by the same keys: its first stroke, and the strokes its fold holds.
+  /// Every header's fold now, by the same keys: its first stroke, the strokes its fold holds, and its own strokes.
   func reviewFolds() -> [BoardReviewRecorder.FoldNow] {
     guard let markup = paper.markup else { return [] }
     let (strokes, _) = opStrokes(markup)
@@ -43,7 +43,8 @@ extension PaperBoardController {
       guard let key = header.ids.lazy.compactMap({ byName[$0] }).first else { return nil }
       let own = Set(header.ids.compactMap { byName[$0] })
       let held = Set((header.fold?.own ?? []).compactMap { byName[$0] }).subtracting(own)
-      return BoardReviewRecorder.FoldNow(header: key, held: Array(held), folded: outline.isFolded(header))
+      return BoardReviewRecorder.FoldNow(
+        header: key, held: Array(held), folded: outline.isFolded(header), row: Array(own))
     }
   }
 }

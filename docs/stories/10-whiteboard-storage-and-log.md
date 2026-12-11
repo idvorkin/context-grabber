@@ -920,6 +920,12 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **Then:** the review calls it a bug with the extra ink's ids, times and box
 - **And:** ink written into the section while it was open joins it and is no finding
 
+- **Scenario:** Refolding over ink written past the section's end (bead context-grabber-8ao5.5)
+- **Given:** a header refolded after I wrote, while it was open, below a line under it that the section doesn't take
+- **When:** the fold step hides what I wrote but leaves that line showing
+- **Then:** the review calls it a bug (story 856), naming what I wrote and the line it lies below
+- **And:** what I wrote at the section's end, or far below it across blank paper, joins the section and is no finding
+
 ---
 
 ### User Story 1255:
