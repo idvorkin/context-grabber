@@ -44,7 +44,7 @@ This holds whatever Grabber screen was in front, a running Gym Timer included: G
 eulogy song's sheet, What's new and Settings close too; the song plays on in the mini player, as when Igor closes its
 sheet himself. Other links leave those three up, as before. The one exception is Settings with its PaperKit trial board
 open: the board saves nothing, so the tap never throws its ink away. Settings and the board stay up, with the tapped
-destination behind them, in front once Igor puts them away (the same rule as a chat link's, story 739).
+destination behind them, in front once Igor puts them away (story 2060; the same rule as a chat link's, story 739).
 
 The tap also lands when its destination was already open with something over it: Decisions with a chat opened from a
 card, a card with its chat open, a chat with another chat over it. What covered it goes. A new chat already on screen

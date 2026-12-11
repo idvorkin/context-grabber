@@ -91,7 +91,7 @@ the cutover registers `grabber` and every saved link keeps working.
   story 738). The eulogy song's sheet stays up with the chat open behind it, and so does Settings while its PaperKit
   trial board is open, so a chat link never throws away Igor's ink (story 739). If Chat has its own window, the thread
   opens there.
-- **Nothing that arrives throws away the PaperKit trial board's ink** (story 739, context-grabber-urvl). While the
+- **Nothing that arrives throws away the PaperKit trial board's ink** (stories 739 and 2060, context-grabber-urvl). While the
   board is open from Settings, every link, Shortcut and Larry widget tap leaves the board, its ink and Settings up: a
   chat opens behind them, and any other screen is where Igor lands once he puts the board and Settings away. The board
   saves nothing, so nothing that arrives closes it; Igor closes it himself.

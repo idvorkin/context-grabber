@@ -5766,9 +5766,9 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 2012:
 
 - **Summary:** A widget tap closes the sheet that is up
-- **Status:** built in 22ae77274; each of the three host-tested (HomeStackTests); Settings only, by link, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; What's new, and the song and its sheet, not run on a simulator; not yet on a device; Settings holding ink stays up since [38c154e0a](https://github.com/idvorkin/context-grabber/commit/38c154e0a) (context-grabber-urvl): `HomeStackTests.testAWidgetsTapNeverClosesSettingsWhileItsBoardHoldsInk` (host) and `ChatLinkDirectUITests.testOverThePaperKitBoardAWidgetTapOrAnyLinkKeepsItsInk` (simulator rung 2, iPad Pro 11-inch (M5), 2026-12-10), with `LarryWidgetUITests.testALinkFromSettingsLandsDirectly` still passing there
+- **Status:** built in 22ae77274; each of the three host-tested (HomeStackTests); Settings only, by link, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; What's new, and the song and its sheet, not run on a simulator; not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
-- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-urvl (the PaperKit board's ink)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
 
 #### Use Case:
 - **As** Igor, with Settings, What's new or the eulogy song's sheet open in Grabber
@@ -5777,11 +5777,25 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 
 #### Acceptance Criteria:
 - **Scenario:** A sheet is up
-- **Given:** Settings, What's new or the eulogy song's sheet is open in Grabber
+- **Given:** Settings without its PaperKit board open, What's new or the eulogy song's sheet is open in Grabber (with
+  the board open, story 2060)
 - **When:** I tap *Decisions* on the widget
 - **Then:** it closes and Decisions is in front; a song that was playing plays on
 
-- **Scenario:** Settings is holding ink (context-grabber-urvl, story 739)
+### User Story 2060:
+
+- **Summary:** A widget tap never throws away the PaperKit board's ink
+- **Status:** built in [38c154e0a](https://github.com/idvorkin/context-grabber/commit/38c154e0a); `HomeStackTests.testAWidgetsTapNeverClosesSettingsWhileItsBoardHoldsInk` (host) and `ChatLinkDirectUITests.testOverThePaperKitBoardAWidgetTapOrAnyLinkKeepsItsInk` (simulator rung 2, iPad Pro 11-inch (M5), 2026-12-10, failed on the code before it), with `LarryWidgetUITests.testALinkFromSettingsLandsDirectly` still passing there; not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-urvl
+
+#### Use Case:
+- **As** Igor, drawing on the PaperKit trial board from Settings
+- **I want** a widget tap to leave the board and Settings up, with what I tapped behind them
+- **so that** a tap never throws away my ink: the trial board saves nothing
+
+#### Acceptance Criteria:
+- **Scenario:** Settings is holding ink
 - **Given:** Settings with its PaperKit trial board open
 - **When:** I tap *Decisions* on the widget
 - **Then:** the board, its ink and Settings stay up, and Decisions is in front once I put them away
