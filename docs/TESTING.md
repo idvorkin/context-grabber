@@ -306,9 +306,17 @@ and bridge's default ports move up by ten per lane (`BUILD_LANE_PORT_OFFSET`), s
 
 **One booted simulator per lane, left booted between runs; switched only when the device changes** (stories 980–983,
 985). Every script that needs a simulator goes through `scripts/native/sim-boot.sh <name|udid>`. On a one-lane Mac it
-shuts down any *other* booted simulator (one takes about 10 GB of a 16 GB Mac), as before. With more lanes it shuts
-down the lane's other device and any simulator that belongs to no lane (counted as lane 1's), never one whose lane's
-lock another job holds, and an idle lane's only to keep the booted count at or under the lane count. It boots its own only if it isn't up
+shuts down this app's *other* booted simulators (one takes about 10 GB of a 16 GB Mac), as before. With more lanes it
+shuts down the lane's other device, never one whose lane's lock another job holds, and an idle lane's only to keep the
+booted count at or under the lane count. A simulator that belongs to no lane is another app's (Exercise Analyzer's,
+Magic Monitor's): it is never shut down here and counts toward that total (story 1934). The Mac's simulators are shared
+by BugKit's rule for every app ([bug-kit `docs/ops/simulators.md`](https://github.com/idvorkin/bug-kit/blob/main/docs/ops/simulators.md)):
+a simulator is in use while its lock, `~/tmp/agent/locks/sim-<name>.lock`, is held. So a lane job holds its own
+simulators' locks for as long as it runs, named or given as a udid, and the contract tests' `CONTRACT_SIM` (story 1935;
+it waits `SIM_HOLD_WAIT`, 600 s, for one another run holds, then exits 75). Another app may shut down an idle lane's
+simulator to make room but never a busy lane's; `sim-boot.sh` counts and boots under the shared
+gate lock `sim-gate.lock`, so two apps never both take the last room (story 1936; `SIM_GATE_WAIT`, 600 s, then exit
+75, nothing booted). It boots its own only if it isn't up
 (`simctl bootstatus -b`). Nothing shuts it down when it ends, pass or fail: each iOS 27 boot writes about 300 MB of wallpaper snapshots
 (`PRBPosterExtensionDataStore`) that are never evicted, and spikes the CPU. On 2026-11-14 that was 31 boots, and on
 2026-11-17 the snapshots filled the disk. The rung's iPhone steps (chat, places, the other classes, the smoke, the chat

@@ -2,10 +2,12 @@
 # Story 980: makes this simulator the booted one for its build lane, booting it only if it isn't up, and leaves it
 # booted afterwards for the lane's next run: an iOS 27 boot writes about 300 MB of wallpaper snapshots that are never
 # evicted, and spikes the CPU. One booted simulator takes about 10 GB, so no more stay booted than the Mac has build
-# lanes (story 985, #954; scripts/native/build-lane.sh). On a one-lane Mac every other booted simulator is shut down
-# first, as before lanes. With more lanes: the lane's other device and any idle simulator of no lane are shut down, a
-# busy lane's simulator never is (a name of no lane counts as lane 1's), and an idle lane's only to keep the booted
-# count at or under the lane count.
+# lanes (story 985, #954; scripts/native/build-lane.sh). On a one-lane Mac every other booted simulator of this app is
+# shut down first, as before lanes. With more lanes: the lane's other device is shut down, a busy lane's simulator never
+# is, and an idle lane's only to keep the booted count at or under the lane count.
+# Story 1934 (bug-kit bug-9b5): a simulator of no lane is another app's. It is never shut down here and counts toward
+# the booted total. Story 1936: the count and the boot happen under BugKit's shared gate lock, sim-gate.lock
+# (SIM_GATE_WAIT seconds, 600, then exit 75), so this and another app's with-simulator.sh never both take the last room.
 # For a lane's simulator, run it inside the owning lane (build-lane.sh run).
 # Bead context-grabber-wm8y: it boots on a locked Mac too. Only a test that opens the mic crashes on one, and the test
 # run's wrapper skips those (scripts/native/mic-tests.txt).
@@ -17,34 +19,55 @@ udid=$("$here/sim-udid.sh" "${1:?simulator name or udid}") || exit
 # shellcheck source=scripts/native/sim-lane.sh
 . "$here/sim-lane.sh"
 sim_lane_guard "$udid" "sim-boot" || exit
+if [ -z "${SIM_BOOT_GATED:-}" ]; then
+  # Story 1934: the count and the boot under the shared gate; the slimming after it, outside.
+  gate=${BUILD_LOCK_DIR:-$HOME/tmp/agent/locks}/sim-gate.lock
+  mkdir -p "${gate%/*}"
+  lockf -k -t "${SIM_GATE_WAIT:-600}" "$gate" env SIM_BOOT_GATED=1 bash "$0" "$udid"
+  status=$?
+  [ "$status" -ne 75 ] || echo "sim-boot: the shared simulator gate ($gate) stayed held for ${SIM_GATE_WAIT:-600}s; nothing booted" >&2
+  [ "$status" -eq 0 ] || exit "$status"
+  # Story 1627: the lane's simulator runs slim (simslim, when it's installed; a no-op otherwise). Only a simulator that
+  # isn't slim yet is changed, and that reboots it once; sim-slim.sh waits for it to be booted again, and fails only if
+  # it isn't.
+  "$here/sim-slim.sh" "$udid" || exit 1
+  exit 0
+fi
 lanes=$("$here/build-lane.sh" count)
+phone=${SIM:-iPhone 17} pad=${WHITEBOARD_SIM:-iPad Pro 11-inch (M5)}
+laned='^(.+) lane ([0-9]+)$'
+ours() {  # <name>: one of this app's lane simulators (lane 1's named ones or a lane's copy)
+  local base=$1
+  [[ $base =~ $laned ]] && base=${BASH_REMATCH[1]}
+  case $base in "$phone" | "$pad" | "iPhone 17" | "iPad Pro 11-inch (M5)") return 0 ;; esac
+  return 1
+}
 if [ "$lanes" -le 1 ]; then
-  xcrun simctl list devices booted | grep -oE '\(([0-9A-F-]{36})\) \(Booted\)' | grep -oE '[0-9A-F-]{36}' |
-    while IFS= read -r other; do
-      [ "$other" = "$udid" ] || xcrun simctl shutdown "$other" 2>/dev/null
-    done
+  while IFS=' ' read -r other name; do
+    [ -n "$other" ] && [ "$other" != "$udid" ] || continue
+    if ours "$name"; then
+      xcrun simctl shutdown "$other" 2>/dev/null
+    else
+      echo "sim-boot: leaving '$name' booted: another app's simulator (story 1934)"
+    fi
+  done < <(xcrun simctl list devices booted | sed -nE 's/^ +(.+) \(([0-9A-F-]{36})\) \(Booted\).*$/\2 \1/p')
 else
   own=${BUILD_LANE:-}  # unset: a run outside any lane, which owns none of them
-  phone=${SIM:-iPhone 17} pad=${WHITEBOARD_SIM:-iPad Pro 11-inch (M5)}
-  laned='^(.+) lane ([0-9]+)$'
   idle=() busy=0
   while IFS=' ' read -r other name; do
     [ -n "$other" ] && [ "$other" != "$udid" ] || continue
-    base=$name lane=1
-    if [[ $name =~ $laned ]]; then base=${BASH_REMATCH[1]} lane=${BASH_REMATCH[2]}; fi
-    if [ "$base" != "$phone" ] && [ "$base" != "$pad" ]; then foreign=1; else foreign=; fi
+    if ! ours "$name"; then
+      busy=$((busy + 1))
+      echo "sim-boot: leaving '$name' booted: another app's simulator (story 1934)"
+      continue
+    fi
+    lane=1
+    [[ $name =~ $laned ]] && lane=${BASH_REMATCH[2]}
     if [ "$lane" = "$own" ]; then
-      [ -z "$foreign" ] || echo "sim-boot: shutting down '$name', which belongs to no build lane"
       xcrun simctl shutdown "$other" 2>/dev/null  # this lane's other device
     elif "$here/build-lane.sh" busy "$lane"; then
       busy=$((busy + 1))
       echo "sim-boot: leaving '$name' booted: build lane $lane is busy"
-    elif [ -n "$foreign" ]; then
-      if lockf -k -t 0 "$("$here/build-lane.sh" lock "$lane")" xcrun simctl shutdown "$other" 2>/dev/null; then
-        echo "sim-boot: shut down '$name', which belongs to no build lane"
-      else
-        busy=$((busy + 1))
-      fi
     else
       idle+=("$lane $other $name")
     fi
@@ -66,7 +89,3 @@ fi
 xcrun simctl list devices booted | grep -qF "($udid)" || "$here/sim-poster-prune.sh" || true
 # -b boots it only if it isn't booted, and returns at once if it is; a bare bootstatus after a failed boot waits forever.
 xcrun simctl bootstatus "$udid" -b >/dev/null || { echo "the simulator $udid did not boot" >&2; exit 1; }
-# Story 1627: the lane's simulator runs slim (simslim, when it's installed; a no-op otherwise). Only a simulator that
-# isn't slim yet is changed, and that reboots it once; sim-slim.sh waits for it to be booted again, and fails only if
-# it isn't.
-"$here/sim-slim.sh" "$udid" || exit 1

@@ -527,10 +527,18 @@ because startup waits fail under that load, and it says so. If they are still ru
 refuses to start. A test that fails while more builds ran than there are lanes is reported as
 contention: it counts as failed and is rerun, not debugged. Each lane's simulator is left booted afterwards for that
 lane's next run: every boot writes wallpaper snapshots the system never removes (about 300 MB on iOS 27) and heats the
-Mac. Before a step uses a device, the lane's other device and any simulator that belongs to no lane are shut down; a
-simulator a busy lane is using is never shut down (one that belongs to no lane counts as the first lane's), and an idle lane's is shut down only to keep the booted count at or
-under the number of lanes. The device is then booted only if it isn't already up. A one-lane Mac behaves exactly as
-before: one job at a time, one booted simulator, every other one shut down. A climb that needs both the iPhone and the iPad switches between them at most once, starting
+Mac. Before a step uses a device, the lane's other device is shut down; a simulator a busy lane is using is never shut
+down, and an idle lane's is shut down only to keep the booted count at or under the number of lanes. The device is then
+booted only if it isn't already up. A one-lane Mac behaves as before for this app's own simulators: one job at a time,
+one of them booted, the others shut down.
+
+The Mac's simulators are shared with the other apps (Exercise Analyzer, Magic Monitor) by the rule BugKit sets for
+every app: each app uses only its own named simulators; a simulator is in use while its lock is held, and nobody shuts
+down one another run is using; the Mac keeps no more booted than its memory allows (one per 12 GB, at most four, or
+the number of build lanes when that is set). So a simulator that belongs to no lane is another app's: this app never
+shuts it down, and counts it toward the booted total. A lane job holds its own simulators' locks while it runs, so
+another app may shut down an idle lane's simulator to make room, but never a busy lane's. Counting and booting happen
+under one shared lock, so two apps never both take the last room. A climb that needs both the iPhone and the iPad switches between them at most once, starting
 with whichever is already booted. A dry run prints the rungs and classes without running any of them.
 
 Every climb that runs keeps a record a report can follow from selection to the phone: which source and change it
