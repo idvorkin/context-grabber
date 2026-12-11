@@ -183,7 +183,13 @@ says "whiteboard code: its classes" "rung 2 UI tests (whiteboard, on the iPad, f
 # Story 770: the iPhone's look at boards is the smoke's, so the whiteboard's classes are the only ones, and all on the iPad.
 never "whiteboard code: no iPhone class of its own" "rung 2 UI tests: "
 says "whiteboard code: the smoke's whiteboard section" "rung 2 smoke, on the same build and boot: whiteboard"
+says "whiteboard code: its smoke section keeps iCloud (bead context-grabber-c7wt)" "rung 2 smoke's sections need: icloud"
 never "whiteboard code: no chat" "Chat"
+
+# Bead context-grabber-c7wt: a smoke of sections that need nothing runs fully slim.
+dry --changed native/App/Gym/GymAudio.swift
+says "timer code: the smoke's timer section" "rung 2 smoke, on the same build and boot: timer"
+says "timer code: its smoke section needs nothing, so slim" "rung 2 smoke's sections need: slim"
 
 # The whiteboard's rules run only the classes that show them; its views still run them all.
 # Story 1021: a file that drives PaperKit runs the contract tests beside its own classes; the contracts' own files run
@@ -340,7 +346,7 @@ feature() {  # <name> <app path> <ContextCore path, or ""> <the line's label> <c
   done
 }
 core=native/ContextCore/Sources/ContextCore
-feature gym native/App/Gym/GymTimerView.swift $core/Gym/TimerEngine.swift "" "GymTimerDialsUITests GymTimerUITests"
+feature gym native/App/Gym/GymAudio.swift $core/Gym/TimerEngine.swift "" "GymTimerDialsUITests GymTimerUITests"
 feature breathe native/App/Breathe/BreatheView.swift $core/Breathe/BreathEngine.swift "" "BreathePresetsUITests BreatheStyleUITests"
 never "breathe code: not the Health write's 60 s session (story 770)" "BreatheMindfulUITests"
 feature "the Health source" native/App/Mirror/HealthKitSource.swift "" "" "BreatheMindfulUITests HomeTodayCardUITests MetricDetailUITests"
@@ -373,7 +379,7 @@ dry --changed $core/Links/WindowLedger.swift
 says "the window ledger: unmapped, as the windows are" "no UI test map for: $core/Links/WindowLedger.swift"
 never "the window ledger: not the link screen" "LinksUITests"
 
-dry --changed native/App/Gym/GymTimerView.swift --changed native/App/Places/PlacesModel.swift --changed native/App/Chat/ChatViews.swift
+dry --changed native/App/Gym/GymAudio.swift --changed native/App/Places/PlacesModel.swift --changed native/App/Chat/ChatViews.swift
 says "three features: places apart" "rung 2 UI tests (places, the real export in Documents): PlaceIconUITests PlacesUnnamedUITests"
 says "three features: the timer's" "rung 2 UI tests: GymTimerDialsUITests GymTimerUITests"
 says "three features: chat's" "rung 2 UI tests (chat, fake Cockpit and bridge): $chat_all"
@@ -504,7 +510,7 @@ says_smoke() {  # <label> <expected sections> <path...>
   got=$(scripts/native/smoke-features.sh main "${@:3}")
   if [ "$got" = "$2" ]; then ok "$1"; else bad "$1: $got"; fi
 }
-says_smoke "the smoke: a Gym Timer file runs the timer section" timer native/App/Gym/GymTimerView.swift
+says_smoke "the smoke: a Gym Timer file runs the timer section" timer native/App/Gym/GymAudio.swift
 says_smoke "the smoke: a UI test file runs none of it" none native/UITests/CardUITests.swift
 says_smoke "the smoke: shared code runs all of it" all native/App/AppModel.swift
 says_smoke "the smoke: its audio-lock helper runs all of it (story 827)" all scripts/native/smoke-lock.sh
@@ -660,7 +666,7 @@ if [ "$status" -ne 0 ]; then ok "places, no container: fails"; else bad "places,
 says "places, no container: says why" "no data container for the app on the simulator"
 if grep -q "PlacesUnnamedUITests" "$MARKS/xcodebuild"; then bad "places, no container: no class runs"; else ok "places, no container: no class runs"; fi
 
-run -- --changed native/App/Gym/GymTimerView.swift
+run -- --changed native/App/Gym/GymAudio.swift
 status=$?
 if [ "$status" -eq 0 ]; then ok "the timer: climbs against the fakes"; else bad "the timer: climbs against the fakes, exit $status"; fi
 if grep -q "only-testing:GrabberNativeUITests/GymTimerDialsUITests -only-testing:GrabberNativeUITests/GymTimerUITests test-without-building" "$MARKS/xcodebuild"; then ok "the timer: runs its classes"; else bad "the timer: runs its classes"; fi

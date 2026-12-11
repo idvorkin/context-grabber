@@ -131,7 +131,10 @@ expect "stop with no session" 0 "no session" hot stop
 token=FAKETOKEN0123456789
 bin=$tmp/bin sim=$tmp/sim
 mkdir -p "$bin" "$sim/data/tmp"
-printf '#!/bin/sh\nexit 0\n' >"$repo/scripts/native/sim-boot.sh"
+# Bead context-grabber-c7wt: hot reload asks the needs list for its @hot group and boots with what it says.
+printf '#!/bin/sh\necho "SIM_PROFILES=$SIM_PROFILES" >>"%s/boots"\nexit 0\n' "$tmp" >"$repo/scripts/native/sim-boot.sh"
+printf '#!/bin/sh\necho "$*" >>"%s/needs"\necho kit\n' "$tmp" >"$repo/scripts/native/sim-needs.py"
+chmod +x "$repo/scripts/native/sim-needs.py"
 printf '#!/bin/sh\necho "iPhone 17"\n' >"$repo/scripts/native/build-lane.sh"
 printf '#!/bin/sh\necho SIM-1\n' >"$repo/scripts/native/sim-udid.sh"
 printf '#!/bin/sh\nexit 0\n' >"$bin/just"
@@ -234,6 +237,9 @@ truth "ready" session_ready
 truth "up: the app's log is private" private "$log" "$log.err" "$dir/session.json"
 truth "up: the hot app is on the simulator" cmp -s "$sim/app/GrabberNative" "$sim/hot.app/GrabberNative"
 expect "a second start is refused while it is up" 2 "already up" simulated "$repo/scripts/native/hot.py" start
+grep -qx "profiles @hot" "$tmp/needs" && grep -qx "SIM_PROFILES=kit" "$tmp/boots" &&
+  ok "it boots the simulator with what the needs list says for @hot, the kit" ||
+  bad "the simulator's profile: asked $(cat "$tmp/needs" 2>/dev/null), booted with $(cat "$tmp/boots" 2>/dev/null)"
 expect "stop ends the session" 0 stopped simulated "$repo/scripts/native/hot.py" stop
 wait "$session" && ok "the session ends well" || bad "the session ends well"
 session=

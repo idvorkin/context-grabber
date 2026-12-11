@@ -304,6 +304,8 @@ plan() {
     fi
     if [ "$sim_build" -eq 1 ] && [ "${LADDER_SMOKE:-1}" = 1 ]; then
       echo "rung 2 smoke, on the same build and boot: ${SMOKE_ONLY-$(smoke_sections)}"
+      # Bead context-grabber-c7wt: what the smoke's sections need of the phone's simulator (sim-needs.txt).
+      echo "rung 2 smoke's sections need: $(scripts/native/sim-needs.py profiles "@smoke:${SMOKE_ONLY-$(smoke_sections)}")"
     fi
     if [ "$full" -eq 1 ]; then
       [ "$n_chat" -gt 0 ] && echo "rung 2 full: scripts/native/test-chat-ui.sh"
@@ -611,18 +613,17 @@ simulator_steps() {
   # Story 981: a climb switches device at most once. The device already booted goes first, so a run after a whiteboard
   # run starts on the iPad it left booted, and one after any other on the phone.
   local groups=()
-  # Story 1932: what each device's steps declare they need. The suites declare nothing yet, so they get the kit.
+  # Story 1932: what each device's steps declare they need. Bead context-grabber-c7wt: the smoke by the sections it will
+  # run; the suites, which the full climb runs as their scripts, declare their own classes' needs when they start.
   local p=() i=()
   if [ "$run_chat_classes" -gt 0 ]; then p+=(${chat[@]+"${chat[@]}"}); fi
   p+=(${places[@]+"${places[@]}"} ${other[@]+"${other[@]}"})
-  [ "${LADDER_SMOKE:-1}" = 1 ] && p+=(@smoke)
+  [ "${LADDER_SMOKE:-1}" = 1 ] && p+=("@smoke:${SMOKE_ONLY-$(smoke_sections)}")
   if [ "$run_whiteboard_classes" -gt 0 ]; then i+=(${whiteboard[@]+"${whiteboard[@]}"}); fi
   i+=(${tablet[@]+"${tablet[@]}"})
   [ "$contracts" -eq 1 ] && i+=(PaperKitTouchContractUITests)
   phone_profiles=$(scripts/native/sim-needs.py profiles ${p[@]+"${p[@]}"}) || return
   ipad_profiles=$(scripts/native/sim-needs.py profiles ${i[@]+"${i[@]}"}) || return
-  [ "$full" -eq 1 ] && [ "$n_chat" -gt 0 ] && phone_profiles+=" kit"
-  [ "$full" -eq 1 ] && [ "$n_whiteboard" -gt 0 ] && ipad_profiles+=" kit"
   phone_needed && groups+=(phone)
   if ipad_needed; then
     ipad=$(scripts/native/sim-udid.sh "${WHITEBOARD_SIM:-iPad Pro 11-inch (M5)}") || return

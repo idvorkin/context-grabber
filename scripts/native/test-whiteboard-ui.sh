@@ -13,6 +13,11 @@ take_lane "$0" "$@"
 udid=$("$(dirname "$0")/sim-udid.sh" "$(lane_target "${1:?simulator udid or name}")") || exit 1
 port=${CHAT_PORT:-$((8799 + ${BUILD_LANE_PORT_OFFSET:-0}))}
 report=$(mktemp -t fake-cockpit)
+# Bead context-grabber-c7wt: the simulator runs with what this suite's classes declare (scripts/native/sim-needs.txt),
+# read from its own -only-testing lines, unless the caller already said.
+SIM_PROFILES=${SIM_PROFILES-$("$(dirname "$0")/sim-needs.py" profiles --suite "$0")} || exit 1
+export SIM_PROFILES
+echo "the simulator runs with: $SIM_PROFILES (scripts/native/sim-needs.txt)"
 cd "$(dirname "$0")/../.."
 cockpit=
 # Story 980: the simulator is left booted for the next run. Story 987: the shut-down ones' wallpaper snapshots go.

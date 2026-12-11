@@ -281,7 +281,8 @@ native-sim-health:
     export SIM="{{ native_sim }}"
     take_lane_one bash "$0" || exit
     just native-project || exit
-    scripts/native/sim-boot.sh "{{ native_sim }}" || exit  # the one booted simulator (story 980)
+    # The one booted simulator (story 980), with what HealthAccessUITests declares (bead context-grabber-c7wt).
+    SIM_PROFILES=$(scripts/native/sim-needs.py profiles HealthAccessUITests) scripts/native/sim-boot.sh "{{ native_sim }}" || exit
     scripts/native/xcodebuild-log.sh sim-health "TEST SUCCEEDED" xcodebuild -project native/GrabberNative.xcodeproj -scheme GrabberNative \
       -derivedDataPath native/Build -destination "platform=iOS Simulator,id=$(scripts/native/sim-udid.sh "{{ native_sim }}")" \
       CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual GIT_SHA="$(git rev-parse --short HEAD)" GIT_BRANCH="$(git branch --show-current)" BUGKIT_COMMIT="$(git describe --always --dirty --exclude='*')" \
@@ -338,7 +339,7 @@ native-test-contracts: native-project
     #!/usr/bin/env bash
     set -uo pipefail
     # Bead context-grabber-wm8y: no test here opens the mic, so it runs on a locked Mac too (the wrapper skips any that did).
-    scripts/native/build-lane.sh run bash -c 'name=$(scripts/native/build-lane.sh sim "${CONTRACT_SIM:-iPad Pro 11-inch (M5)}") && udid=$(scripts/native/sim-udid.sh "$name") && scripts/native/sim-boot.sh "$udid" && UI_TEST_RETRY=0 scripts/native/xcodebuild-log.sh contracts "TEST SUCCEEDED" xcodebuild -project native/GrabberNative.xcodeproj -scheme GrabberNative -derivedDataPath native/Build -destination "platform=iOS Simulator,id=$udid" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual GIT_SHA="$(git rev-parse --short HEAD)" GIT_BRANCH="$(git branch --show-current)" -only-testing:GrabberNativeContractTests -only-testing:GrabberNativeUITests/PaperKitTouchContractUITests test'
+    scripts/native/build-lane.sh run bash -c 'name=$(scripts/native/build-lane.sh sim "${CONTRACT_SIM:-iPad Pro 11-inch (M5)}") && udid=$(scripts/native/sim-udid.sh "$name") && SIM_PROFILES=$(scripts/native/sim-needs.py profiles PaperKitTouchContractUITests) scripts/native/sim-boot.sh "$udid" && UI_TEST_RETRY=0 scripts/native/xcodebuild-log.sh contracts "TEST SUCCEEDED" xcodebuild -project native/GrabberNative.xcodeproj -scheme GrabberNative -derivedDataPath native/Build -destination "platform=iOS Simulator,id=$udid" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual GIT_SHA="$(git rev-parse --short HEAD)" GIT_BRANCH="$(git branch --show-current)" -only-testing:GrabberNativeContractTests -only-testing:GrabberNativeUITests/PaperKitTouchContractUITests test'
 
 # Stops a phone recipe with how to name the phone when it has no id
 _phone:

@@ -338,7 +338,13 @@ def up(state):
     shim = build_shim()
     state["built"] = time.time_ns()
     state["known"] = sorted(str(p.relative_to(ROOT)) for p in sources())
-    if run("just", "native-project")[0] or run("scripts/native/sim-boot.sh", name)[0]:
+    # Bead context-grabber-c7wt: hot reload's simulator keeps the whole keep-list (sim-needs.txt's @hot line): a person
+    # using the app by hand can reach any service, and sim-boot's default is now fully slim.
+    code, profiles = run("scripts/native/sim-needs.py", "profiles", "@hot", capture=True, stoppable=False)
+    if code:
+        die("couldn't read hot reload's needs from scripts/native/sim-needs.txt: " + profiles.strip(), BROKEN)
+    boot_env = {**os.environ, "SIM_PROFILES": profiles.strip()}
+    if run("just", "native-project")[0] or run("scripts/native/sim-boot.sh", name, env=boot_env)[0]:
         die("no project or no simulator", BROKEN)
     print("hot: building…", flush=True)
     settings = ["CODE_SIGN_IDENTITY=-", "CODE_SIGN_STYLE=Manual", "GIT_SHA=hot",

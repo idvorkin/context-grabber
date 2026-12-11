@@ -4,13 +4,18 @@
 # scripts/native/sim-needs.py check (in `just test`) fails a class that shows a service and isn't listed here.
 #
 # <profile> <Class>    # why          (a profile is scripts/native/sim-profiles/<profile>.json)
-# <profile> @smoke     # why          (the launch smoke, scripts/native/sim-smoke.sh)
+# <profile> @smoke:<section>  # why   (a section of the launch smoke, scripts/native/sim-smoke.sh's `want <section>`;
+#                                     a smoke runs with what its sections need, bead context-grabber-c7wt)
+# <profile> @hot       # why          (hot reload, scripts/native/hot.py)
+#
+# A caller that declares nothing gets a fully slim simulator (bead context-grabber-c7wt).
 # slim:<service> <Class>  # why       (shows <service>'s sign but was reviewed as not needing it; waives that service
 #                                     only, so a bare `slim <Class>` is refused)
 
-health @smoke  # the mirror's healthkit section reads the simulator's Health store
-icloud @smoke  # the whiteboard section opens a board and syncs it; fully slim it failed on "Error connecting to CloudKit daemon"
-widgets @smoke  # the call sections start the call's Live Activity; fully slim it was 'unavailable'
+health @smoke:mirror  # its healthkit check reads the simulator's Health store
+icloud @smoke:whiteboard  # opens a board and syncs it; fully slim it failed on "Error connecting to CloudKit daemon"
+widgets @smoke:call  # starts the call's Live Activity; fully slim it was 'unavailable'
+kit @hot  # a person uses the app by hand and can reach any service
 
 health BreatheMindfulUITests  # a finished session asks Health's access sheet and writes Mindful Minutes
 health HealthAccessUITests  # answers Health's access sheet
