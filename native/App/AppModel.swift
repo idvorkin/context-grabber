@@ -746,15 +746,15 @@ final class AppModel: ObservableObject {
           }
         },
         // #239, #559: the microphone's floor; a call or a chat recording has it, so the dialog's mic stands down.
-        microphoneBusy: { [unowned self] in
-          let starting = self.reporter.dictation.starting
-          guard let holder = self.mic.reportCheck(starting: starting, stillHolding: { self.isRecording($0) }) else {
-            return false
-          }
-          if starting { self.logMicRefusal(.reportDictation, by: holder) }
-          return true
-        },
-        flushLog: { log.flush() }),
+        // context-grabber-m4ug (BugKit 0.4.8): asking only looks; the dictation takes the floor once, just before its
+        // microphone opens. It holds the floor only while it is busy (isRecording), so a stopped one gives it back.
+        microphoneBusy: { [unowned self] in self.mic.reportLook(stillHolding: { self.isRecording($0) }) != nil },
+        flushLog: { log.flush() },
+        acquireMicrophone: { [unowned self] in
+          guard let holder = self.mic.reportTake(stillHolding: { self.isRecording($0) }) else { return true }
+          self.logMicRefusal(.reportDictation, by: holder)
+          return false
+        }),
       options: options, delivery: delivery)
     reporterStatus = reporter.$lastStatus.compactMap { $0 }.receive(on: RunLoop.main)
       .sink { [weak self] in self?.status = $0 }

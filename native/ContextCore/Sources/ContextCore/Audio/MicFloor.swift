@@ -87,8 +87,17 @@ public struct MicFloor: Equatable, Sendable {
     return held
   }
 
-  public mutating func reportCheck(starting: Bool, stillHolding: (AudioUser) -> Bool) -> AudioUser? {
-    guard starting else { return heldByAnother(than: .reportDictation, stillHolding: stillHolding) }
+  /// context-grabber-m4ug (BugKit 0.4.8): the report's `microphoneBusy`. Only a look, asked when its mic button
+  /// draws, while its dictation starts, before a rebuild and before a stop hands the audio back: who else has the
+  /// microphone, nil when nobody does. It changes nothing.
+  public func reportLook(stillHolding: (AudioUser) -> Bool) -> AudioUser? {
+    heldByAnother(than: .reportDictation, stillHolding: stillHolding)
+  }
+
+  /// context-grabber-m4ug (BugKit 0.4.8): the report's `acquireMicrophone`, asked once just before its dictation opens
+  /// the microphone: the report takes the floor when it is free (or its holder stopped), nil; a call that holds it
+  /// keeps it, and is returned.
+  public mutating func reportTake(stillHolding: (AudioUser) -> Bool) -> AudioUser? {
     switch request(.reportDictation, stillHolding: stillHolding) {
     case .granted: return nil
     case .refused(let holder): return holder
