@@ -299,7 +299,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 116:
 
 - **Summary:** Copy the timer's log when the music did something odd
-- **Status:** implemented in [4609169](https://github.com/idvorkin/context-grabber/commit/4609169); verified by `duck.test.ts` and on the phone; native app: [5a284c5](https://github.com/idvorkin/context-grabber/commit/5a284c5), where the timer writes to the session log and *Log* copies this launch's `timer_*` events behind a build line (nothing with `ok: false` instead of nothing marked FAILED), verified on the simulator, the phone still to be checked by Igor
+- **Status:** implemented in [4609169](https://github.com/idvorkin/context-grabber/commit/4609169); verified by `duck.test.ts` and on the phone; native app: [5a284c5](https://github.com/idvorkin/context-grabber/commit/5a284c5), where the timer writes to the session log and *Log* copies this launch's `timer_*` events behind a build line (nothing with `ok: false` instead of nothing marked FAILED), verified on the simulator, the phone still to be checked by Igor; [b885f28](https://github.com/idvorkin/context-grabber/commit/b885f28) (context-grabber-42r): a missed or late cue says why — `timer_gap`, `late_ms`, each cue's session, keepalive and route, the interruption's reason, media resets and route changes — and *Log* carries the app's background and lit-screen lines; verified by `just test` (`TimerSessionTests`, `TimerEngineTests`, `TimerAudioLogTests`) and the Mac build, the locked phone still to be checked by Igor
 
 #### Use Case:
 - **As a** lifter whose podcast never came back after a cue
@@ -311,6 +311,13 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a round ran with music playing
 - **When:** I tap *Log* at the top right of the timer and paste somewhere
 - **Then:** the paste opens with a build line, then the session going active with `[mixWithOthers]`, the duck window opening at four seconds, holding through the ticks and the cue, closing, the session letting go and coming back, the keepalive loop restarting — and nothing marked FAILED; the button read *Copied* for a moment
+
+- **Scenario:** A cue I never heard with the phone locked (context-grabber-42r)
+- **Given:** a round ran with the phone locked through a boundary, and a word did not come
+- **When:** I tap *Log* and paste it
+- **Then:** the paste shows the app going to the background, each word with whether the session was active, whether the keepalive was still playing and where the sound went, and each phase change with how late it was noticed
+- **And:** if the timer's clock stalled, one line says how long and which words the stall skipped; a call or Siri taking the session says why and whether iOS said to resume; the audio system restarting, or headphones coming or going, are lines of their own
+- **And:** nothing I hear or see changes, and a normal round still logs nothing failed
 
 ---
 
