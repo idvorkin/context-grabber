@@ -30,11 +30,36 @@ extension CallReopenRules {
     }
   }
 
-  /// Whether a mic that is still exact zeros may have its mutes lifted now: only after the call's one reset was
-  /// spent (until then the reset is the heal), only once a call, and never while Igor muted the call or it is on
-  /// hold (both mean the silence is wanted).
-  public static func liftsMutes(restartSpent: Bool, alreadyTried: Bool, muted: Bool, onHold: Bool) -> Bool {
-    restartSpent && !alreadyTried && !muted && !onHold
+  /// What a mic still exact zeros after the call's one reset does about its mutes.
+  public enum Lift: Equatable, Sendable {
+    case lift
+    /// Bead context-grabber-xb4i: a Mute Igor tapped is still on its way to the iPhone; look again once it lands.
+    case wait
+    case no
+  }
+
+  /// A Mute asked of the iPhone this long ago that never landed counts as settled, so it never holds the silence off.
+  public static let muteSettleMs = 2_000.0
+
+  /// Only after the call's one reset was spent (until then the reset is the heal), only once a call, never on hold,
+  /// never while a Mute is on its way to the iPhone (`muteRequestAgeMs`, nil when none is), and never once Igor muted.
+  public static func lift(
+    restartSpent: Bool, alreadyTried: Bool, muted: Bool, onHold: Bool, muteRequestAgeMs: Double? = nil
+  ) -> Lift {
+    guard restartSpent, !alreadyTried, !onHold else { return .no }
+    if muteRequestPending(ageMs: muteRequestAgeMs) { return .wait }
+    return muted ? .no : .lift
+  }
+
+  /// After the audio's answer: the iPhone is asked to unmute only if Igor hasn't muted, and no Mute of his is on its
+  /// way (bead context-grabber-xb4i: the unmute would queue behind it and undo it).
+  public static func asksCallKit(_ lifted: Unmute, muted: Bool, muteRequestAgeMs: Double?) -> Bool {
+    lifted.callKit && !muted && !muteRequestPending(ageMs: muteRequestAgeMs)
+  }
+
+  static func muteRequestPending(ageMs: Double?) -> Bool {
+    guard let ageMs else { return false }
+    return ageMs < muteSettleMs
   }
 
   /// Which mutes to lift, from what the audio reads now. `vpInputMuted` is nil when there is no echo canceller to ask.

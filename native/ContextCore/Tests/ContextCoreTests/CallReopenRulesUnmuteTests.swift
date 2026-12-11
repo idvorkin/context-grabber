@@ -7,17 +7,17 @@ final class CallReopenRulesUnmuteTests: XCTestCase {
   typealias R = CallReopenRules
 
   func testLiftsOnlyOnceTheResetIsSpent() {
-    XCTAssertFalse(R.liftsMutes(restartSpent: false, alreadyTried: false, muted: false, onHold: false), "reset first")
-    XCTAssertTrue(R.liftsMutes(restartSpent: true, alreadyTried: false, muted: false, onHold: false))
+    XCTAssertEqual(R.lift(restartSpent: false, alreadyTried: false, muted: false, onHold: false), .no, "reset first")
+    XCTAssertEqual(R.lift(restartSpent: true, alreadyTried: false, muted: false, onHold: false), .lift)
   }
 
   func testLiftsOncePerCall() {
-    XCTAssertFalse(R.liftsMutes(restartSpent: true, alreadyTried: true, muted: false, onHold: false))
+    XCTAssertEqual(R.lift(restartSpent: true, alreadyTried: true, muted: false, onHold: false), .no)
   }
 
   func testNeverLiftsWhenIgorMutedOrTheCallIsOnHold() {
-    XCTAssertFalse(R.liftsMutes(restartSpent: true, alreadyTried: false, muted: true, onHold: false))
-    XCTAssertFalse(R.liftsMutes(restartSpent: true, alreadyTried: false, muted: false, onHold: true))
+    XCTAssertEqual(R.lift(restartSpent: true, alreadyTried: false, muted: true, onHold: false), .no)
+    XCTAssertEqual(R.lift(restartSpent: true, alreadyTried: false, muted: false, onHold: true), .no)
   }
 
   func testLiftsTheMutesTheAudioReadsAsHeld() {
@@ -55,5 +55,35 @@ final class CallReopenRulesUnmuteTests: XCTestCase {
     XCTAssertFalse(R.saysSilence(msSinceLift: 3_400))
     XCTAssertTrue(R.saysSilence(msSinceLift: 4_000))
     XCTAssertTrue(R.saysSilence(msSinceLift: nil))
+  }
+
+  // MARK: bead context-grabber-xb4i — a Mute on its way to the iPhone
+
+  /// Igor tapped Mute on an iPhone-call-screen call and the iPhone hasn't carried it out yet: the app still reads
+  /// unmuted, but the lift waits rather than queue an unmute behind his Mute.
+  func testALiftWaitsWhileAMuteIsOnItsWayToTheIPhone() {
+    XCTAssertEqual(
+      R.lift(restartSpent: true, alreadyTried: false, muted: false, onHold: false, muteRequestAgeMs: 40), .wait)
+  }
+
+  /// Once it has landed the call is muted, and the look again leaves it.
+  func testOnceTheMuteLandsTheLiftLeavesIt() {
+    XCTAssertEqual(
+      R.lift(restartSpent: true, alreadyTried: false, muted: true, onHold: false, muteRequestAgeMs: nil), .no)
+  }
+
+  /// A request that never landed stops counting after 2 s, so the silence is never held off for good.
+  func testAMuteRequestThatNeverLandsStopsHoldingTheLift() {
+    XCTAssertEqual(
+      R.lift(restartSpent: true, alreadyTried: false, muted: false, onHold: false, muteRequestAgeMs: R.muteSettleMs),
+      .lift)
+  }
+
+  func testTheIPhoneIsNotAskedToUnmuteWhileAMuteIsOnItsWay() {
+    let callKit = R.Unmute(callKit: true)
+    XCTAssertFalse(R.asksCallKit(callKit, muted: false, muteRequestAgeMs: 40))
+    XCTAssertFalse(R.asksCallKit(callKit, muted: true, muteRequestAgeMs: nil))
+    XCTAssertTrue(R.asksCallKit(callKit, muted: false, muteRequestAgeMs: nil))
+    XCTAssertFalse(R.asksCallKit(R.Unmute(appInput: true), muted: false, muteRequestAgeMs: nil))
   }
 }

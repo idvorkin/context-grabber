@@ -2333,8 +2333,8 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1831:
 
 - **Summary:** A silent mic is never unmuted while Igor has muted the call
-- **Status:** implemented in [b29a6d1f8](https://github.com/idvorkin/context-grabber/commit/b29a6d1f8) (`CallReopenRules.unmute`, and Igor's mute checked again after the audio's answer); verified by `CallSessionUnmuteTests` `testNeverLiftsWhenIgorMuted` and `testIgorMutingDuringTheHopStopsTheIPhoneUnmute` (host). Not yet on a phone
-- **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (the lift of story 1829 must never undo the Mute Igor reached for on a silent call, as he did on 159b)
+- **Status:** implemented in [b29a6d1f8](https://github.com/idvorkin/context-grabber/commit/b29a6d1f8) (`CallReopenRules.unmute`, and Igor's mute checked again after the audio's answer); verified by `CallSessionUnmuteTests` `testNeverLiftsWhenIgorMuted` and `testIgorMutingDuringTheHopStopsTheIPhoneUnmute` (host); a Mute still on its way to the iPhone in [7d224fa54](https://github.com/idvorkin/context-grabber/commit/7d224fa54) (`CallReopenRules.lift`, `asksCallKit`), verified by `CallReopenRulesUnmuteTests` `testALiftWaitsWhileAMuteIsOnItsWayToTheIPhone` and `CallSessionUnmuteTests` `testALiftWaitsForAMuteOnItsWayAndThenLeavesIt` (host; red without the wait) and the simulator build and call smoke (the simulator has no CallKit). Not yet on a phone
+- **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (the lift of story 1829 must never undo the Mute Igor reached for on a silent call, as he did on 159b); bead `context-grabber-xb4i` (review of #1744: on the iPhone's call screen a Mute still on its way to the iPhone could be undone by the lift's unmute)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *A mic held muted under the call*
 
 #### Use Case:
@@ -2344,9 +2344,9 @@ Part of the [user stories](README.md); persona and format are described there.
 
 #### Acceptance Criteria:
 - **Scenario:** I muted the call
-- **Given:** I muted the call, in the app or on the iPhone's call screen
+- **Given:** I muted the call, in the app or on the iPhone's call screen, or tapped Mute and the iPhone is still carrying it out
 - **When:** the mic is still exact zeros after the call's one reset
-- **Then:** nothing is unmuted
+- **Then:** nothing is unmuted: while my Mute is on its way the call waits, and once it has landed it leaves my mute alone
 
 ---
 

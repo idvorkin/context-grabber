@@ -46,6 +46,10 @@
     private var goOrdinary: (() -> Void)?
     private var ticker: Task<Void, Never>?
     private let clock = CallElapsedClock()
+    /// Bead context-grabber-xb4i: when a Mute (or unmute) was asked of the iPhone that it hasn't carried out yet.
+    private var muteRequestedAt: Double?
+    /// How long ago that request went out; nil when none is on its way. The call's heal waits on it (story 1831).
+    var muteRequestAgeMs: Double? { muteRequestedAt.map { max(0, clock.ms - $0) } }
     /// Made when the first eligible call opts in, not at launch.
     private var provider: CXProvider?
     private let controller = CXCallController()
@@ -143,6 +147,7 @@
     func ended(_ id: UUID, failed: Bool) {
       provider?.reportCall(with: id, endedAt: Date(), reason: failed ? .failed : .remoteEnded)
       if start.id == id { start.clear() }
+      muteRequestedAt = nil
       log.event("call_iphone", ["action": "ended", "failed": failed])
     }
 
@@ -166,9 +171,11 @@
     /// The app's mute goes only through the iPhone, so both always agree; a refusal changes nothing and says so.
     func requestMute(_ muted: Bool) {
       guard let id = start.id else { return }
+      muteRequestedAt = clock.ms  // landed when the iPhone performs it, below, or refused
       controller.request(CXTransaction(action: CXSetMutedCallAction(call: id, muted: muted))) { [weak self] error in
         guard let error else { return }
         Task { @MainActor in
+          self?.muteRequestedAt = nil
           self?.log.event("error", ["where": "call_iphone_mute", "message": describe(error), "muted": muted])
         }
       }
@@ -258,6 +265,7 @@
           return
         }
         action.fulfill()
+        muteRequestedAt = nil
         log.event("call_iphone", ["action": "mute", "muted": action.isMuted])
         onMute?(action.isMuted)
       }
