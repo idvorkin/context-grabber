@@ -2360,7 +2360,7 @@ Part of the [user stories](README.md); persona and format are described there.
 #### Use Case:
 - **As** Igor, on a call whose mic is silent with no mute holding it
 - **I want** the screen to tell me at once, as it did before
-- **so that** I don't wait a second more for a heal that has nothing to lift
+- **so that** I don't wait out a lift's four seconds for a heal that has nothing to lift
 
 #### Acceptance Criteria:
 - **Scenario:** Nothing holds the mic muted
