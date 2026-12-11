@@ -165,14 +165,17 @@ final class FakeAudio: CallAudio {
   var appInputMuted = false
   var vpInputMuted: Bool?
   var lifts: [CallReopenRules.Unmute] = []
+  /// iOS refusing to lift its own input mute, as the real engine reports it.
+  var liftRefusal: String?
   func liftMicMutes(callKit: Bool, muted: Bool, _ done: @escaping CallMicMutesLifted) {
     let lifted = CallReopenRules.unmute(
       appInputMuted: appInputMuted, vpInputMuted: vpInputMuted, callKit: callKit, muted: muted)
     lifts.append(lifted)
     let before: [String: Any] = ["app_input_muted": appInputMuted, "vp_input_muted": vpInputMuted as Any]
-    if lifted.appInput { appInputMuted = false }
+    if lifted.appInput, liftRefusal == nil { appInputMuted = false }
     if lifted.voiceProcessingInput { vpInputMuted = false }
-    let after: [String: Any] = ["app_input_muted": appInputMuted, "vp_input_muted": vpInputMuted as Any]
+    var after: [String: Any] = ["app_input_muted": appInputMuted, "vp_input_muted": vpInputMuted as Any]
+    if lifted.appInput, let liftRefusal { after["message"] = liftRefusal }
     if deferLift { pendingLift = { done(lifted, before, after) } } else { done(lifted, before, after) }
   }
   /// Holds `liftMicMutes`' answer until a test calls `pendingLift`, as the real engine's audio queue hop does.

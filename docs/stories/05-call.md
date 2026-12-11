@@ -2313,7 +2313,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1829:
 
 - **Summary:** A mic still silent after the call's one reset has its mutes lifted, never Igor's own
-- **Status:** implemented in [1cdfbcd0e](https://github.com/idvorkin/context-grabber/commit/1cdfbcd0e) (`CallReopenRules.liftsMutes`, `unmute`); verified by `CallReopenRulesUnmuteTests` and `CallSessionUnmuteTests` (host; both fail with the rule taken out), the Mac build and the simulator call smoke with synthetic audio (the real-audio check was skipped: the Mac's screen was locked). Not yet on a phone: the real check is the next silent call's `call_heal` unmute line and whether `audio_back` follows it
+- **Status:** implemented in [1cdfbcd0e](https://github.com/idvorkin/context-grabber/commit/1cdfbcd0e) (`CallReopenRules.liftsMutes`, `unmute`); verified by `CallReopenRulesUnmuteTests` and `CallSessionUnmuteTests` (host; both fail with the rule taken out; `testARefusedLiftIsLoggedAsAnError` for iOS's refusal), the Mac build and the simulator call smoke with synthetic audio (the real-audio check was skipped: the Mac's screen was locked). Not yet on a phone: the real check is the next silent call's `call_heal` unmute line and whether `audio_back` follows it
 - **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (2026-12-08, calls 03bf and 159b: exact zeros past the one reset, which left any mute on the microphone where it was; 159b came back 3.4 s after Igor tapped Mute, then Unmute). Steps 2 and 3 of the ladder (cycling the audio session, a rebuild without echo cancelling) wait for a silent call logged with these lines: bead `context-grabber-e8hi`
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *A mic held muted under the call*
 
@@ -2324,22 +2324,49 @@ Part of the [user stories](README.md); persona and format are described there.
 
 #### Acceptance Criteria:
 - **Scenario:** The mic is still silent after the reset
-- **Given:** a live call whose mic is still exact zeros a second after the call's one reset
-- **And:** I have not muted the call and it is not on hold
-- **When:** iOS or the echo canceller holds the microphone muted, or the call is on the iPhone's call screen
-- **Then:** the call lifts iOS's mute, the echo canceller's, and on the iPhone's call screen asks the iPhone to unmute the call, once per call, with no reset and no gap in Larry's voice
-- **And:** the call's log has one `call_heal` unmute line with each mute before and after and what was lifted
-- **And:** if the mic is still exact zeros a second later, the screen says *the microphone is delivering silence*, as before
+- **Given:** a live call I have not muted and is not on hold, whose mic is still exact zeros a second after the call's one reset, while iOS or the echo canceller holds the microphone muted or the call is on the iPhone's call screen
+- **When:** the call notices the zeros
+- **Then:** the call lifts iOS's mute, the echo canceller's, and on the iPhone's call screen asks the iPhone to unmute the call, once per call, with no reset and no gap in Larry's voice; the call's log has one `call_heal` unmute line with each mute before and after and what was lifted (and an `error` line when iOS refuses), and if the mic is still exact zeros a second later the screen says *the microphone is delivering silence*, as before
 
+---
+
+### User Story 1831:
+
+- **Summary:** A silent mic is never unmuted while Igor has muted the call
+- **Status:** implemented in [1cdfbcd0e](https://github.com/idvorkin/context-grabber/commit/1cdfbcd0e) (`CallReopenRules.unmute`, and Igor's mute checked again after the audio's answer); verified by `CallSessionUnmuteTests` `testNeverLiftsWhenIgorMuted` and `testIgorMutingDuringTheHopStopsTheIPhoneUnmute` (host). Not yet on a phone
+- **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (the lift of story 1829 must never undo the Mute Igor reached for on a silent call, as he did on 159b)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *A mic held muted under the call*
+
+#### Use Case:
+- **As** Igor, on a call I have muted
+- **I want** the call's own heal to leave my mute alone
+- **so that** nothing I say is sent to Larry until I unmute
+
+#### Acceptance Criteria:
 - **Scenario:** I muted the call
-- **Given:** I muted the call (in the app or on the iPhone's call screen)
-- **When:** the mic is exact zeros after the reset
+- **Given:** I muted the call, in the app or on the iPhone's call screen
+- **When:** the mic is still exact zeros after the call's one reset
 - **Then:** nothing is unmuted
 
+---
+
+### User Story 1832:
+
+- **Summary:** A silent mic with nothing holding it muted is said straight away
+- **Status:** implemented in [1cdfbcd0e](https://github.com/idvorkin/context-grabber/commit/1cdfbcd0e); verified by `CallSessionUnmuteTests` `testNothingHeldSaysTheSilenceAtOnce` (host). Not yet on a phone
+- **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (a lift that finds nothing is the evidence steps 2 and 3 of the ladder wait for, bead `context-grabber-e8hi`)
+- **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *A mic held muted under the call*
+
+#### Use Case:
+- **As** Igor, on a call whose mic is silent with no mute holding it
+- **I want** the screen to tell me at once, as it did before
+- **so that** I don't wait a second more for a heal that has nothing to lift
+
+#### Acceptance Criteria:
 - **Scenario:** Nothing holds the mic muted
-- **Given:** neither mute is set and the call is not on the iPhone's call screen
-- **When:** the mic is still exact zeros after the reset
-- **Then:** the log says nothing was held and the screen says *the microphone is delivering silence* straight away, as before
+- **Given:** neither iOS nor the echo canceller holds the mic muted and the call is not on the iPhone's call screen
+- **When:** the mic is still exact zeros after the call's one reset
+- **Then:** the call's log has a `call_heal` unmute line saying nothing was lifted, and the screen says *the microphone is delivering silence* straight away, as before
 
 ---
 

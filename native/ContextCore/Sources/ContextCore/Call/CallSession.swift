@@ -1216,6 +1216,9 @@ public final class CallSession {
       for (key, value) in before { fields["before_\(key)"] = value }
       for (key, value) in after { fields["after_\(key)"] = value }
       self.log("call_heal", fields)
+      if let message = after["message"] as? String {
+        self.log("error", ["where": "call_heal_unmute", "message": message])
+      }
       // Sound came back while the audio was asked: nothing more to watch.
       guard self.zeroRun > 0 else { return }
       guard !lifted.isEmpty else { return self.reportMicSilent() }

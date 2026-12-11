@@ -35,6 +35,30 @@ final class CallSessionUnmuteTests: XCTestCase {
     XCTAssertEqual(t.audio.restarts, 1)
   }
 
+  func testARefusedLiftIsLoggedAsAnError() throws {
+    let t = CallHarness()
+    t.audio.appInputMuted = true
+    t.audio.liftRefusal = "app input: refused (OSStatus 1)"
+    t.goLive()
+    zeros(t)
+    zeros(t)
+    let line = try XCTUnwrap(heals(t, "unmute").first)
+    XCTAssertEqual(line["after_message"] as? String, "app input: refused (OSStatus 1)")
+    XCTAssertEqual(line["after_app_input_muted"] as? Bool, true)
+    let error = try XCTUnwrap(t.events.first { $0.0 == "error" && $0.1["where"] as? String == "call_heal_unmute" })
+    XCTAssertEqual(error.1["message"] as? String, "app input: refused (OSStatus 1)")
+  }
+
+  func testAHeldMuteThatLiftsLogsNoError() {
+    let t = CallHarness()
+    t.audio.appInputMuted = true
+    t.goLive()
+    zeros(t)
+    zeros(t)
+    XCTAssertFalse(heals(t, "unmute").isEmpty)
+    XCTAssertFalse(t.events.contains { $0.0 == "error" })
+  }
+
   func testSoundAfterTheLiftIsAudioBack() {
     let t = CallHarness()
     t.audio.appInputMuted = true
