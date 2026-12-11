@@ -78,8 +78,6 @@ final class GymAudio: TimerAudio, @unchecked Sendable {
         }
       }
     }
-  }
-
     // context-grabber-42r: iOS restarting its audio system kills every player the timer made; logged, not yet healed,
     // so a workout gone silent says so.
     resetObserver = NotificationCenter.default.addObserver(
