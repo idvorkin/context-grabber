@@ -25,7 +25,7 @@ on its `Issues:` line.
 | [Roles and the journal](04-roles-and-journal.md) | Who I have been: the identity threads, time-since, the journal and its tags, gratitude, affirmations, mood. | 060–079, 4000–4999 |
 | [Calling Larry](05-call.md) | The native Call tab that survives the lock, the Cockpit page, voices, diagnostics that reach Larry. | 080–099, 200–219, 248, 320–339, 751–752, 829, 1070–1089, 1800–1899 |
 | [The Gym Timer](06-gym-timer.md) | Presets, cues in Igor's voice, the LED face and the turn, music that keeps playing, the accessory-work log. | 100–119, 180–199 |
-| [From the home screen](07-widgets-and-links.md) | Widgets, the memdeck card, deep links and Shortcuts; windows on the iPad; the Mac app. | 120–139, 220–239, 243–245, 247, 250, 460–479, 560–579, 580–589, 677–682, 684–685, 700, 720–727, 730–739, 826 |
+| [From the home screen](07-widgets-and-links.md) | Widgets, the memdeck card, deep links and Shortcuts; windows on the iPad; the Mac app. | 120–139, 220–239, 243–245, 247, 250, 460–479, 560–579, 580–589, 677–682, 684–685, 700, 720–727, 730–739, 826, 6000–6999 |
 | [Reporting problems](08-reporting-problems.md) | The native app beside this one: the session log, the shake, crashes, reports that become issues. | 140–159, 246, 251–255, 5000–5999 |
 | [Breathing](09-breathing.md) | The native app's box-breathing screen: the circle, the sliders, pause, tones and the voice. | 160–179, 240–242, 249, 256–259, 280–299 |
 | The whiteboard: [the board and the list](10-whiteboard-boards.md), [boards on paper](10-whiteboard-paper.md), [Larry's turn and the conversation](10-whiteboard-turn.md), [ghosts and Larry's marks](10-whiteboard-marks.md), [Larry changes the board](10-whiteboard-edits.md), [question cards](10-whiteboard-cards.md), [gestures](10-whiteboard-gestures.md), [headers, folds and the outline](10-whiteboard-outline.md), [storage, sync and the log](10-whiteboard-storage-and-log.md) | Drawing with the Pencil on a board bigger than the screen, Larry seeing it, and Claude drawing along. | 340–439, 520–539, 590–609, 610–629, 630–649, 650–669, 698, 746, 760–769, 771–779, 800–819, 825, 836–837, 840–859, 860–879, 880–889, 890–899, 900–909, 910–919, 920–929, 930–934, 940–949, 950–959, 960–969, 970–979, 990–1009, 1030–1049, 1050–1069, 1090–1119, 1140–1159, 1160–1499 |
@@ -38,8 +38,9 @@ free IDs, agents and pipeline phases stop and report the shortage (bead context-
 [reservation spec](../superpowers/specs/2026-11-22-story-id-reservations-design.md#reserving-an-id) describes how
 to extend a journey's allocation.
 
-On 2026-12-10 Igor explicitly approved the three blocks of 1,000 IDs each in the table as a one-time exception
-("make story ids like 1000 so there is no conflict", bead context-grabber-015u).
+On 2026-12-10 Igor explicitly approved blocks of 1,000 IDs ("make story ids like 1000 so there is no conflict"): the
+three for Places, Roles and the journal and Reporting problems (bead context-grabber-015u), and 6000–6999 for From the
+home screen once it had no free ID left (bead context-grabber-d0ui).
 
 The IDs column is the allocation: no two journeys hold the same ID,
 and `just test` fails on an ID used twice or outside its own journey's IDs (`scripts/native/test-story-ids.sh`,
