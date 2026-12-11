@@ -1,32 +1,11 @@
 {
  "reservations": [
   {
-   "id": 1373,
-   "journey": "10-whiteboard-boards.md",
-   "branch": "native/board-playback-wasm-2wyo",
-   "at": 1796913334.8577979,
-   "until": "2026-12-11T14:35:34Z"
-  },
-  {
-   "id": 1937,
+   "id": 1940,
    "journey": "11-building-and-testing.md",
-   "branch": "?",
-   "at": 1796958418.442704,
-   "until": "2026-12-12T03:06:58Z"
-  },
-  {
-   "id": 1938,
-   "journey": "11-building-and-testing.md",
-   "branch": "?",
-   "at": 1796958418.442704,
-   "until": "2026-12-12T03:06:58Z"
-  },
-  {
-   "id": 1939,
-   "journey": "11-building-and-testing.md",
-   "branch": "?",
-   "at": 1796958418.442704,
-   "until": "2026-12-12T03:06:58Z"
+   "branch": "native/faster-just-test-f36q",
+   "at": 1797020457.9516742,
+   "until": "2026-12-12T20:20:57Z"
   }
  ]
 }
