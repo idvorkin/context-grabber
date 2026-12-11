@@ -268,7 +268,7 @@ public struct BoardStoreCache: Equatable, Sendable, Codable {
     for op in gone {
       if let at = setAside.firstIndex(of: op) { setAside.remove(at: at) }
     }
-    if setAside.isEmpty { keptInto = nil }
+    keptInto = nil
   }
 
   // MARK: What the device shows

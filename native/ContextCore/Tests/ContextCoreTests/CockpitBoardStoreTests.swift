@@ -482,6 +482,44 @@ final class CockpitBoardStoreTests: XCTestCase {
     XCTAssertEqual(session.cache?.queue, [])
   }
 
+  // Story 1374: a Let it go while a pass sets aside new ink forgets the remembered board, so the next Keep makes a
+  // fresh one rather than finishing the board that held the ink let go.
+  @MainActor
+  func testLetGoDuringAPassThatSetsInkAsideForgetsTheRememberedBoard() async throws {
+    let session = CockpitBoardSession()
+    var cache = board()
+    cache.setAside = [addStroke("s3")]
+    cache.keptInto = "b-2"
+    session.open(cache)
+    let saveReply = HeldBoardReply<(Int, Data)>("source save requested")
+    let sync = recoverySync(saveReply)
+    session.enqueue([addStroke("s5")])
+    let save = Task { await session.sync(sync, save: { _ in }, finished: { _, _ in }) }
+    await fulfillment(of: [saveReply.requested], timeout: 5)
+
+    XCTAssertTrue(session.discardSetAside())
+    saveReply.send((200, deletedSaveAnswer))
+    await save.value
+
+    XCTAssertEqual(session.cache?.setAside, [addStroke("s5")])
+    XCTAssertNil(session.cache?.keptInto)
+    var created: [String] = []
+    var loaded: [String] = []
+    _ = try await session.keepInk(
+      newID: "b-3", device: "ipad-7c2e", syncSource: {}, save: { _ in },
+      load: { id in
+        loaded.append(id)
+        return nil
+      },
+      createBoard: { body in
+        created.append(body["id"]?.string ?? "")
+        return 200
+      })
+    XCTAssertEqual(created, ["b-3"])
+    XCTAssertEqual(loaded, ["b-3"], "the stale copy of the board let go is never read")
+    XCTAssertEqual(CockpitBoardEdit.strokes(try XCTUnwrap(session.cache)).map(\.id), ["s5"])
+  }
+
   @MainActor
   func testHeldReplyDeliversAResponseSentBeforeTheRequest() async {
     let reply = HeldBoardReply<Int>("late request")
