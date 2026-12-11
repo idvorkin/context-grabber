@@ -71,7 +71,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **And:** showing the microphone button before dictation starts leaves the microphone free
 - **When:** I tap the microphone and say "the timer skipped the rest", then tap it again
 - **Then:** the words appear in the note as I say them, after anything I had typed, and a pause adds the next words rather than replacing the earlier ones, and nothing I said appears twice; music that was playing keeps playing; the log has `dictation_start` and `dictation_stop`; and during a call or a chat recording the microphone button is off
-- **And:** starting dictation takes the microphone when it is free, possibly on a button redraw while permissions are pending. After recording, the check before handing audio back leaves the holder as it was
+- **And:** starting dictation takes the microphone once, just before it opens, when it is free; showing or redrawing the button, even while permissions are pending, only looks. After recording, the check before handing audio back leaves the holder as it was
 
 - **Scenario:** Speaking into AirPods
 - **Given:** AirPods are connected and the microphone picker says Automatic or the AirPods
