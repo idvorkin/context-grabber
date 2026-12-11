@@ -81,6 +81,11 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** a phone call, Siri or a dictation keyboard takes the microphone
 - **Then:** dictation stops with the note kept, *Mic taken by another app, tap to resume* shows and a tap on it dictates again, and no problem report is filed
 
+- **Scenario:** A call starts while I dictate
+- **Given:** I am dictating the note, or dictation is waiting for a new microphone after a route change
+- **When:** I start a call in the app
+- **Then:** dictation stops with the note kept (while it waited, with the copyable *The microphone is in use by this app*), it never takes the microphone from the call, the call's audio and microphone stay as the call set them, and the log has `dictation_restore_skipped`
+
 - **Scenario:** The saved microphone is gone
 - **Given:** I picked a microphone that is no longer connected
 - **When:** I tap the microphone
