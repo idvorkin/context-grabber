@@ -135,11 +135,12 @@ chmod +x "$tmp/simslim"
 : >"$MARKS/xcrun"
 with BUILD_LANES=1 BUILD_LANE=1 SIM_SLIM=1 SIMSLIM="$tmp/simslim" scripts/native/sim-boot.sh "$PAD" >"$out" 2>&1
 is "sim-boot with simslim: exit 0" "$?" 0
-# Story 1932: a booted simulator is first switched in place to the kit, the profile a caller that names none gets: the
-# kit turns nothing off, so it only enables. The fake's verify never matches, so it then falls back to the reboot.
+# Story 1932: a booted simulator is first switched in place to the profile a caller that names none gets, fully slim
+# since bead context-grabber-c7wt (the kit before): slim turns the kit off and nothing on, so it only disables. The
+# fake's verify never matches, so it then falls back to the reboot.
 is "it boots, switches in place, then slims with a reboot and waits for the boot again" \
   "$(sed -nE 's/^xcrun simctl (bootstatus) .*/\1/p; s/^simslim (verify|disable|enable|on) .*/\1/p' "$MARKS/xcrun" | tr '\n' ' ')" \
-  "bootstatus verify enable verify on bootstatus "
+  "bootstatus verify disable verify on bootstatus "
 has "and slims the simulator it booted" "$MARKS/xcrun" "simslim on $PAD --profile"
 
 recipe() {
