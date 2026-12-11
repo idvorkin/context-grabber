@@ -9,7 +9,11 @@ take_lane "$0" "$@"
 SMOKE_UDID=$("$(dirname "$0")/sim-udid.sh" "$(lane_target "$1")"); BUNDLE=$2; APP=$3  # one device, whatever runtimes share the name
 sim_lane_guard "$SMOKE_UDID" "sim-smoke" || exit
 # The one booted simulator, left booted after (story 980). It boots on a locked Mac too; the smoke then skips its audio
-# checks (story 827 below).
+# checks (story 827 below). Bead context-grabber-c7wt: with only the services the sections it runs declare
+# (sim-needs.txt's @smoke:<section> lines), unless the caller already said (the ladder passes its device's union).
+SIM_PROFILES=${SIM_PROFILES-$("$(dirname "$0")/sim-needs.py" profiles "@smoke:${SMOKE_ONLY:-}")} || exit 1
+export SIM_PROFILES
+echo "smoke: the simulator runs with: $SIM_PROFILES (scripts/native/sim-needs.txt)"
 "$(dirname "$0")/sim-boot.sh" "$SMOKE_UDID"
 xcrun simctl install "$SMOKE_UDID" "$APP"
 # BugKit's smoke-lib: launch freshness (wait only for a log newer than the launch), a timeout that fails the run,

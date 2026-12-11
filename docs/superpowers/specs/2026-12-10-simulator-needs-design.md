@@ -52,8 +52,8 @@ is tests that need none of them. Earlier measurements showed slimming doesn't ch
   that device's simulator to exactly that: services turned on or off in place when it is already booted, a reboot only
   when switching in place fails or the simulator has never been slimmed. It says which profile it used and how long
   the switch took. When a climb runs the phone's and the iPad's steps on the same simulator, it gets the union.
-- **Everyone else declares too.** The chat and whiteboard suites run with what their classes declare (today
-  nothing, so fully slim); the nightly ladder and the store walk climb the ladder, so they get the same. The
+- **Everyone else declares too.** The chat and whiteboard suites run with what their classes declare (the chat
+  suite's widget class keeps Widgets for it; the whiteboard suite's declare nothing, so it runs fully slim); the nightly ladder and the store walk climb the ladder, so they get the same. The
   standalone smoke works out its own from its sections. The Health recipe runs with what its Health class declares,
   the contracts with what theirs does. Hot reload keeps the full keep-list, declared as a group of its own: a person
   using the app by hand can reach any service.
@@ -76,7 +76,7 @@ is tests that need none of them. Earlier measurements showed slimming doesn't ch
 - A climb that runs a widget class turns widgets and the App Intents index on for it, and that class passes.
 - A climb that runs the smoke's every section keeps Health, iCloud and Widgets on for it; one whose smoke runs only
   sections that need nothing (the timer and Places, say), and no class that needs a service, runs fully slim.
-- The chat and whiteboard suites run fully slim, and pass.
+- The whiteboard suite runs fully slim, and the chat suite with Widgets only (its widget class), and both pass.
 - The standalone smoke of one section that needs nothing runs fully slim; of every section, with Health, iCloud and
   Widgets.
 - Hot reload's simulator keeps the full keep-list.

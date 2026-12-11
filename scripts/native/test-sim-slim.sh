@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Story 1627: sim-slim.sh slims a lane simulator with the profile it is given and never fails its caller. Story 1932: the
-# profile is the union of committed ones (sim-profiles/), the kit when none is named, and a booted simulator switches in
+# profile is the union of committed ones (sim-profiles/), fully slim when none is named (bead context-grabber-c7wt; the
+# kit before), and a booted simulator switches in
 # place, rebooting only when that doesn't reach the profile. A fake simslim and a fake xcrun record their calls.
 set -uo pipefail
 unset SIM_SLIM SIMSLIM SIM_PROFILES SIM_PROFILE_DIR
@@ -38,8 +39,12 @@ run() { : >"$CALLS"; rm -f "$CALLS.verified" "$PROFILE_COPY"; out=$(SIMSLIM=$tmp
 kept() { jq -c '[.except, .keep]' "$PROFILE_COPY"; }
 
 VERIFY=1 ON=0 run
-check "with no profile named, a stock simulator gets the kit, story 1627's keep-list" \
-  '[ "$(kept)" = "[[\"health\",\"icloud\",\"photos\",\"siri\",\"widgets\"],[\"com.apple.linkd\"]]" ] && grep -q "^on UDID-1 --profile " "$CALLS" && [ $status -eq 0 ] && [[ $out == *"slimmed UDID-1 to kit (rebooted)"* ]]'
+check "with no profile named, a stock simulator runs fully slim (bead context-grabber-c7wt)" \
+  '[ "$(kept)" = "[[],[]]" ] && grep -q "^on UDID-1 --profile " "$CALLS" && [ $status -eq 0 ] && [[ $out == *"slimmed UDID-1 to slim (rebooted)"* ]]'
+
+VERIFY=1 ON=0 run kit
+check "the kit, named, is story 1627's keep-list" \
+  '[ "$(kept)" = "[[\"health\",\"icloud\",\"photos\",\"siri\",\"widgets\"],[\"com.apple.linkd\"]]" ] && [[ $out == *"slimmed UDID-1 to kit (rebooted)"* ]]'
 check "the slim's reboot is waited for" '[ "$(tail -1 "$CALLS")" = "xcrun simctl bootstatus UDID-1 -b" ]'
 
 VERIFY=1 run slim

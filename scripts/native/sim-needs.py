@@ -4,19 +4,22 @@
 scripts/native/sim-needs.txt holds one line per test group that needs a system service, or that shows a sign of one
 and was reviewed as not needing it:
   <profile> <Class>        a UI test class
-  <profile> @<group>       a named set: @smoke is the launch smoke (sim-smoke.sh)
+  <profile> @<group>       a named set: @smoke:<section> is one section of the launch smoke (sim-smoke.sh's
+                           `want <section>`), @hot is hot reload (hot.py)
   slim:<service> <Class>   a class that shows <service>'s sign (a SIGNS key) and was reviewed as not needing it
 each with a `# why`. <profile> is a file in scripts/native/sim-profiles/. A review waives only the service it names; a
 bare `slim <Class>` is refused. A group with no line runs fully slim.
 
-`profiles <group>…` prints the profiles those groups need, space-separated (slim when none), for sim-slim.sh.
+`profiles <group>…` prints the profiles those groups need, space-separated (slim when none), for sim-slim.sh. A smoke
+group may name several sections as the smoke's SMOKE_ONLY does: `@smoke:timer,places`; `@smoke`, `@smoke:` and
+`@smoke:all` are every section, `@smoke:none` none (bead context-grabber-c7wt).
 `check` fails when a UI test class shows a sign of a service (SIGNS: the widget gallery, Health's access sheet, the
 photo picker, iCloud) and none of its lines keeps that service, when a listed class or group is gone, or when a profile
 is missing, isn't valid, names a service simslim doesn't know, or keeps something the kit (story 1627's keep-list,
 what sim-slim.sh switches in place) doesn't. It can't see a service the app reaches with no sign in the test: those
 were found by running every class fully slim.
 
-Usage: sim-needs.py check|profiles [group…] [--list FILE] [--tests DIR] [--profiles DIR]
+Usage: sim-needs.py check|profiles [group…] [--list FILE] [--tests DIR] [--profiles DIR] [--smoke FILE]
 """
 import argparse
 import json
@@ -36,7 +39,30 @@ SIGNS = {
     "photos": ["PHPicker", "photoLibrary", "\"Photo Library\""],
     "icloud": ["CloudKit", "CKContainer", "\"iCloud\""],
 }
-GROUPS = {"@smoke"}
+OTHER_GROUPS = {"@hot"}
+
+
+def smoke_sections(smoke):
+    """The launch smoke's sections: each `want <section>` in sim-smoke.sh."""
+    return sorted(set(re.findall(r"\bwant ([a-z][\w-]*)", code_sh(pathlib.Path(smoke).read_text()))))
+
+
+def code_sh(src):
+    """A shell script without its # comments."""
+    return re.sub(r"(?m)(^|\s)#.*$", r"\1", src)
+
+
+def expand(groups, sections):
+    """Groups with every smoke group as its sections' own groups."""
+    out = set()
+    for g in groups:
+        if g == "@smoke" or g.startswith("@smoke:"):
+            want = g.partition(":")[2]
+            names = sections if want in ("", "all") else [w for w in want.split(",") if w and w != "none"]
+            out.update(f"@smoke:{w}" for w in names)
+        else:
+            out.add(g)
+    return out
 
 
 def code(src):
@@ -80,11 +106,14 @@ def main():
     ap.add_argument("--list", default=str(here / "sim-needs.txt"))
     ap.add_argument("--tests", default=str(here.parent.parent / "native" / "UITests"))
     ap.add_argument("--profiles", default=str(here / "sim-profiles"))
+    ap.add_argument("--smoke", default=str(here / "sim-smoke.sh"))
     a = ap.parse_args()
     entries = read_list(a.list)
     shown = pathlib.Path(a.list).name
+    sections = smoke_sections(a.smoke)
+    groups = OTHER_GROUPS | {f"@smoke:{w}" for w in sections}
     if a.cmd == "profiles":
-        wanted = set(a.groups)
+        wanted = expand(a.groups, sections)
         names = sorted({p for p, g, _ in entries if g in wanted and not p.startswith("slim")})
         print(" ".join(names or ["slim"]))
         return 0
@@ -143,8 +172,12 @@ def main():
         if prof not in profiles:
             fail(f"{a.list}:{n}: no profile '{prof}' in {pdir}")
             continue
-        if group not in every and group not in GROUPS:
-            fail(f"{a.list}:{n}: {group} is no UI test class any more (or no group: {', '.join(sorted(GROUPS))})")
+        if group.startswith("@") and group not in groups:
+            fail(f"{a.list}:{n}: {group} is no group: the groups are {', '.join(sorted(OTHER_GROUPS))} and "
+                 f"@smoke:<section>, a section of the smoke ({', '.join(sections)})")
+            continue
+        if not group.startswith("@") and group not in every:
+            fail(f"{a.list}:{n}: {group} is no UI test class any more")
             continue
         kept.setdefault(group, set()).update(profiles[prof]["except"])
     for cls, src in sorted(every.items()):

@@ -4,13 +4,14 @@
 # acts on a simulator that isn't in the asked-for profile yet.
 # Story 1932 (bead context-grabber-w29m): each UI test group declares the services it needs (sim-needs.txt), and each
 # set of services is a committed simslim profile (sim-profiles/<name>.json). This brings the simulator to exactly the
-# union of the profiles it is given: `slim` keeps nothing; `kit`, story 1627's keep-list (Siri, Health, iCloud, Photos,
-# Widgets and com.apple.linkd), is what a caller that declares nothing gets.
+# union of the profiles it is given: `slim` keeps nothing, and is what a caller that declares nothing gets (bead
+# context-grabber-c7wt; the needs check and the simulator rung catch one that needed more); `kit` is story 1627's
+# keep-list (Siri, Health, iCloud, Photos, Widgets and com.apple.linkd).
 # Measured 2026-12-10 on lane 1's iPad Pro 11-inch (M5), idle a minute after each switch: 4.61 GB footprint with the
 # kit on, 2.87 GB fully slim. Slimming saves memory, not test time (story 1627's paired runs).
 # A booted simulator switches in place (simslim enable/disable, a few seconds, no reboot); a reboot (simslim on) only
 # when that doesn't reach the profile, as on a simulator never slimmed.
-# Usage: sim-slim.sh <udid> [profile…]; with no profile, SIM_PROFILES (names, space- or comma-separated), else kit.
+# Usage: sim-slim.sh <udid> [profile…]; with no profile, SIM_PROFILES (names, space- or comma-separated), else slim.
 # Run it where that lane's simulator is yours (inside its build lane; sim-boot.sh calls it).
 # Never fails the caller: no simslim, SIM_SLIM=0, an unknown profile or a failed slim each print one line and exit 0.
 # A reboot slim waits for the boot again (bootstatus -b), and exits 1 only if the simulator isn't back up.
@@ -23,7 +24,7 @@ bin=${SIMSLIM:-simslim}
 command -v "$bin" >/dev/null 2>&1 || exit 0
 dir=${SIM_PROFILE_DIR:-$(dirname "$0")/sim-profiles}
 names=("$@")
-[ ${#names[@]} -gt 0 ] || read -ra names <<<"$(tr ',' ' ' <<<"${SIM_PROFILES:-kit}")"
+[ ${#names[@]} -gt 0 ] || read -ra names <<<"$(tr ',' ' ' <<<"${SIM_PROFILES:-slim}")"
 [ ${#names[@]} -gt 0 ] || names=(slim)
 files=()
 for n in "${names[@]}"; do

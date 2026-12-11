@@ -1794,7 +1794,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** Every other caller declares its needs (bead context-grabber-c7wt)
 - **Given:** the chat or whiteboard suite, the nightly ladder, the store walk, `just native-test-sim`, `just native-sim-health` or the contracts
 - **When:** it boots its simulator
-- **Then:** the simulator runs with what that caller's classes or smoke sections declare: the suites and the contracts fully slim, the Health recipe with Health, a smoke of the timer alone fully slim and one of every section with Health, iCloud and Widgets
+- **Then:** the simulator runs with what that caller's classes or smoke sections declare: the whiteboard suite and the contracts fully slim, the chat suite with Widgets (its widget class), the Health recipe with Health, a smoke of the timer alone fully slim and one of every section with Health, iCloud and Widgets
 
 - **Scenario:** Hot reload
 - **Given:** `just hot` starts the app on a simulator for a person to use
