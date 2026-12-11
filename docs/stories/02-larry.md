@@ -5823,7 +5823,7 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 - **Summary:** A widget tap while a report is over Chat opens behind it
 - **Status:** built in 7b60789ee as a hint only; opens behind the report in d19a65156 (bead context-grabber-lsu3); verified by HomeStackTests, LarryWidgetUITests on the iPhone 17 (23 of 23) and iPad Pro 11-inch (25 of 25) simulators, including testALinkWhileAReportIsWrittenOverAChatOpensBehindIt with GRABBER_CHAT_DRAFTS=fresh, and just test; iPad own-window case is story 2033; not yet on a device
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
-- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-lsu3; bead context-grabber-hr13 (the iPad own-window case, story 2033)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-lsu3; bead context-grabber-hr13 (the iPad own-window case, story 2033); bead context-grabber-kih2 (the Settings case's test built Settings over Chat with a plain chat link, which story 738 now makes close Settings: bisected to PR #1719, the test rewritten for Settings over home)
 
 #### Use Case:
 - **As** Igor, part way through a problem report over a half-written chat
@@ -5837,6 +5837,11 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 - **Then:** the report and its words stay in front; when I close it, the chat I tapped is in front, and the first
   chat still holds its half-written words when I open it again. If Chat has its own iPad window, that window comes
   forward with the tapped chat once the report closes.
+- **Scenario:** A report is being written over Settings
+- **Given:** the home screen's Settings up, and a problem report with my words in it over it
+- **When:** I tap a chat on the widget
+- **Then:** the report and its words stay in front; Cancel shows Settings still up, and closing Settings shows the
+  chat I tapped, with no home screen or chat list on the way
 - **What's new:** a Larry widget tap while a problem report is being written now opens the chat behind the report
   and keeps both sets of words.
 
