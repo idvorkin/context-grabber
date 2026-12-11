@@ -114,14 +114,24 @@ out=$(need check)
 out=$(python3 scripts/native/sim-needs.py check)
 [ $? -eq 0 ] && ok "the real list: $out" || bad "the real list: $out"
 
-# Bead context-grabber-c7wt: the suites run with what their own -only-testing classes declare (the chat suite holds
-# LarryWidgetUITests, a widgets class; no whiteboard class needs anything).
-suite() {  # <suite script>: the profiles its classes need, as the script works them out
-  # shellcheck disable=SC2046  # one class a word
-  python3 scripts/native/sim-needs.py profiles $(grep -oE 'only-testing:[A-Za-z]+/[A-Za-z]+' "$1" | sed 's#.*/##' | sort -u)
-}
-[ "$(suite scripts/native/test-chat-ui.sh)" = widgets ] && [ "$(suite scripts/native/test-whiteboard-ui.sh)" = slim ] &&
+# Bead context-grabber-c7wt: a suite runs with what its own -only-testing classes declare, as `profiles --suite` reads
+# them from the script the suite runs (a class with a digit counts; one in a comment doesn't).
+cat >"$dir/suite.sh" <<'SH'
+xcodebuild -only-testing:GrabberNativeUITests/DrawUITests \
+  -only-testing:BoardLabUITests/Gallery2UITests test
+# -only-testing:GrabberNativeUITests/OldUITests
+SH
+printf 'widgets Gallery2UITests  # x\nicloud OldUITests  # x\n' >"$dir/list"
+out=$(python3 scripts/native/sim-needs.py profiles --suite "$dir/suite.sh" --list "$dir/list")
+[ "$out" = widgets ] && ok "a suite's profiles are its own classes', not a commented one's" || bad "a suite's profiles: $out"
+out=$(python3 scripts/native/sim-needs.py profiles @smoke:timer --suite "$dir/suite.sh" --list "$dir/list")
+[ "$out" = widgets ] && ok "a suite's classes join the groups named" || bad "a suite with a group: $out"
+
+# The real suites: the chat suite holds LarryWidgetUITests (widgets); no whiteboard class needs anything.
+chat=$(python3 scripts/native/sim-needs.py profiles --suite scripts/native/test-chat-ui.sh)
+board=$(python3 scripts/native/sim-needs.py profiles --suite scripts/native/test-whiteboard-ui.sh)
+[ "$chat" = widgets ] && [ "$board" = slim ] &&
   ok "the chat suite runs with widgets (LarryWidgetUITests), the whiteboard suite fully slim" ||
-  bad "suites: chat=$(suite scripts/native/test-chat-ui.sh) whiteboard=$(suite scripts/native/test-whiteboard-ui.sh)"
+  bad "suites: chat=$chat whiteboard=$board"
 
 [ "$fail" -eq 0 ] && echo "sim-needs: all passed" || { echo "sim-needs: failed"; exit 1; }

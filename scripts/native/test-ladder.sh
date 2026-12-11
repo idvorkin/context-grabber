@@ -613,15 +613,13 @@ simulator_steps() {
   # Story 981: a climb switches device at most once. The device already booted goes first, so a run after a whiteboard
   # run starts on the iPad it left booted, and one after any other on the phone.
   local groups=()
-  # Story 1932: what each device's steps declare they need. Bead context-grabber-c7wt: the suites (which the full climb
-  # runs as their scripts) declare by their classes too, and the smoke by the sections it will run.
+  # Story 1932: what each device's steps declare they need. Bead context-grabber-c7wt: the smoke by the sections it will
+  # run; the suites, which the full climb runs as their scripts, declare their own classes' needs when they start.
   local p=() i=()
-  if [ "$run_chat_classes" -gt 0 ] || { [ "$full" -eq 1 ] && [ "$n_chat" -gt 0 ]; }; then p+=(${chat[@]+"${chat[@]}"}); fi
+  if [ "$run_chat_classes" -gt 0 ]; then p+=(${chat[@]+"${chat[@]}"}); fi
   p+=(${places[@]+"${places[@]}"} ${other[@]+"${other[@]}"})
   [ "${LADDER_SMOKE:-1}" = 1 ] && p+=("@smoke:${SMOKE_ONLY-$(smoke_sections)}")
-  if [ "$run_whiteboard_classes" -gt 0 ] || { [ "$full" -eq 1 ] && [ "$n_whiteboard" -gt 0 ]; }; then
-    i+=(${whiteboard[@]+"${whiteboard[@]}"})
-  fi
+  if [ "$run_whiteboard_classes" -gt 0 ]; then i+=(${whiteboard[@]+"${whiteboard[@]}"}); fi
   i+=(${tablet[@]+"${tablet[@]}"})
   [ "$contracts" -eq 1 ] && i+=(PaperKitTouchContractUITests)
   phone_profiles=$(scripts/native/sim-needs.py profiles ${p[@]+"${p[@]}"}) || return

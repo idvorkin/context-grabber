@@ -1761,9 +1761,9 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1932:
 
 - **Summary:** Each simulator runs only the system services its climb's test groups declare, fully slim when none do
-- **Status:** implemented in cebeb85b; verified on the host (`scripts/native/test-sim-slim.sh`, `scripts/native/test-sim-needs.sh`, `scripts/native/test-ladder-map.sh`) and on the simulator rung, 2026-12-10. Paired on lane 1's iPad Pro 11-inch (M5), idle a minute after each switch: 4.61 GB footprint with story 1627's keep-list on, 2.87 GB fully slim, alike over two rounds; in-place switches took 4-8 s each way (slim, widgets, widgets and Health, the keep-list, slim), each verified with `simslim verify`. Fully slim, the Mac awake on AC: ten whiteboard classes (StoreMirror, RowDelete, TitleRename, OnPaper, Turn, QuietTap, TheirsTap, PaperGhosts, Review, GroupTap: 54 tests) passed on the iPad, and every chat class (68 tests, the mic test skipped on the locked Mac) and `EulogyUITests` on the iPhone 17; `IPadUITests` (4 of 4), the contract tests and Places passed fully slim in an earlier run. On Health, iCloud and Widgets, switched in place from slim: `TodaysHandUITests`, `UsageTileUITests` and `BreatheMindfulUITests` passed, and the whole smoke passed (its audio checks skipped on the locked Mac); fully slim the smoke had failed on CloudKit ("Error connecting to CloudKit daemon") and the call's Live Activity ('unavailable'). `LarryWidgetUITests`' report-over-Settings test failed on every profile, story 1627's keep-list included: a stale setup since story 738, rewritten as `testALinkWhileAReportIsWrittenOverSettingsOpensBehindIt` (bead context-grabber-kih2). On the iPhone 17 simulator with the widgets profile, 20 passed and 3 iPad-only tests were skipped. A first fully slim run of every class (2026-12-10 10:00-18:00) is withdrawn: the Mac slept with its lid closed throughout, and its tests stalled about 1000 s each. Slice 2 (the suites, the walk, hot reload, the smoke split): bead context-grabber-c7wt Slice 2 (bead context-grabber-c7wt), every other caller, the smoke by section and slim by default: implemented in 95dd3963c, with its tests in dcc1b933c and 13e9594be; verified on the host (`scripts/native/test-sim-needs.sh`, `test-sim-slim.sh`, `test-sim-lane.sh`, `test-ladder-map.sh`, `test-hot.sh`, in `just test`) and on the simulator rung, 2026-12-10, on lane 1's iPhone 17 with the Mac locked: `SMOKE_ONLY=places just native-test-sim` switched it to slim in place in 4 s and passed; `SMOKE_ONLY=all` to health+icloud+widgets in place in 6 s and passed (its three audio checks skipped, the Mac locked); the chat suite (`test-chat-ui.sh`) switched it to widgets in place in 5 s, and 107 of its 109 tests passed, 6 skipped; the 2 failures are one test failing on both tries, `LarryWidgetUITests.testALinkWhileAReportIsWrittenOverSettingsOverChatOpensBehindIt` at line 345, bead context-grabber-kih2, which fails on any profile. The whiteboard suite was not run: its classes run fully slim on every whiteboard climb since slice 1
+- **Status:** implemented in cebeb85b; verified on the host (`scripts/native/test-sim-slim.sh`, `scripts/native/test-sim-needs.sh`, `scripts/native/test-ladder-map.sh`) and on the simulator rung, 2026-12-10. Paired on lane 1's iPad Pro 11-inch (M5), idle a minute after each switch: 4.61 GB footprint with story 1627's keep-list on, 2.87 GB fully slim, alike over two rounds; in-place switches took 4-8 s each way (slim, widgets, widgets and Health, the keep-list, slim), each verified with `simslim verify`. Fully slim, the Mac awake on AC: ten whiteboard classes (StoreMirror, RowDelete, TitleRename, OnPaper, Turn, QuietTap, TheirsTap, PaperGhosts, Review, GroupTap: 54 tests) passed on the iPad, and every chat class (68 tests, the mic test skipped on the locked Mac) and `EulogyUITests` on the iPhone 17; `IPadUITests` (4 of 4), the contract tests and Places passed fully slim in an earlier run. On Health, iCloud and Widgets, switched in place from slim: `TodaysHandUITests`, `UsageTileUITests` and `BreatheMindfulUITests` passed, and the whole smoke passed (its audio checks skipped on the locked Mac); fully slim the smoke had failed on CloudKit ("Error connecting to CloudKit daemon") and the call's Live Activity ('unavailable'). `LarryWidgetUITests`' report-over-Settings test failed on every profile, story 1627's keep-list included: a stale setup since story 738, rewritten as `testALinkWhileAReportIsWrittenOverSettingsOpensBehindIt` (bead context-grabber-kih2). On the iPhone 17 simulator with the widgets profile, 20 passed and 3 iPad-only tests were skipped. A first fully slim run of every class (2026-12-10 10:00-18:00) is withdrawn: the Mac slept with its lid closed throughout, and its tests stalled about 1000 s each. Slice 2 (bead context-grabber-c7wt), slim by default once every other caller declares (stories 1937-1939): implemented in 95dd3963c, with its tests in dcc1b933c; verified on the host (`scripts/native/test-sim-slim.sh`, `scripts/native/test-sim-lane.sh`, in `just test`), 2026-12-10
 - **Spec:** [Each test group says what its simulator needs](../superpowers/specs/2026-12-10-simulator-needs-design.md)
-- **Issues:** bead `context-grabber-w29m`, bead `context-grabber-c7wt` (slice 2: every other caller, the smoke by section, slim by default); chop-conventions ios-codev skill, "Run each test on the slimmest simulator it can pass on" (Igor, 2026-11-30)
+- **Issues:** bead `context-grabber-w29m`, bead `context-grabber-c7wt` (slice 2: slim by default); chop-conventions ios-codev skill, "Run each test on the slimmest simulator it can pass on" (Igor, 2026-11-30)
 
 #### Use Case:
 - **As Igor,** running several build lanes, each with a booted simulator
@@ -1781,44 +1781,84 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** the ladder runs the phone's steps with every smoke section
 - **Then:** the phone's simulator runs with Health, iCloud, Widgets and `com.apple.linkd` on and the rest off, for the classes and the smoke alike
 
-- **Scenario:** A phone climb whose smoke needs nothing (bead context-grabber-c7wt)
-- **Given:** a change that touches only the Gym Timer and Places, and no phone class that needs a service
-- **When:** the ladder runs the phone's steps, the smoke running only its timer and Places sections
-- **Then:** the phone's simulator runs fully slim, and the smoke passes on it
-
 - **Scenario:** A simulator already in the profile
 - **Given:** `simslim verify` says it matches
 - **When:** a step asks for the same profile
 - **Then:** nothing is changed and nothing is printed
-
-- **Scenario:** Every other caller declares its needs (bead context-grabber-c7wt)
-- **Given:** the chat or whiteboard suite, the nightly ladder, the store walk, `just native-test-sim`, `just native-sim-health` or the contracts
-- **When:** it boots its simulator
-- **Then:** the simulator runs with what that caller's classes or smoke sections declare: the whiteboard suite and the contracts fully slim, the chat suite with Widgets (its widget class), the Health recipe with Health, a smoke of the timer alone fully slim and one of every section with Health, iCloud and Widgets
-
-- **Scenario:** Hot reload
-- **Given:** `just hot` starts the app on a simulator for a person to use
-- **When:** it boots the simulator
-- **Then:** the simulator keeps story 1627's whole keep-list, declared in the needs list as hot reload's own group
 
 - **Scenario:** A caller that declares nothing (bead context-grabber-c7wt)
 - **Given:** a new script that boots a simulator without saying what it needs
 - **When:** it calls `sim-boot.sh` with no profile
 - **Then:** the simulator runs fully slim; a test of it that needs a service fails there, on the simulator rung, or on the host rung when it shows the service's sign
 
-- **Scenario:** A smoke section that doesn't exist
-- **Given:** a line in `scripts/native/sim-needs.txt` for a smoke section the smoke doesn't have
-- **When:** the host rung runs the needs check
-- **Then:** it fails, naming the line and the smoke's sections
+---
+
+### User Story 1937:
+
+- **Summary:** A phone climb whose smoke runs only sections that need nothing runs fully slim
+- **Status:** implemented in 95dd3963c, with its tests in dcc1b933c; verified on the host (`scripts/native/test-sim-needs.sh`, `scripts/native/test-ladder-map.sh`, in `just test`) and on the simulator rung, 2026-12-10, on lane 1's iPhone 17 with the Mac locked: `SMOKE_ONLY=places just native-test-sim` switched it to slim in place in 4 s and passed; `SMOKE_ONLY=all` to health+icloud+widgets in place in 6 s and passed (its three audio checks skipped)
+- **Spec:** [Each test group says what its simulator needs](../superpowers/specs/2026-12-10-simulator-needs-design.md)
+- **Issues:** bead `context-grabber-c7wt`
+
+#### Use Case:
+- **As Igor,** climbing the ladder on a change to the Gym Timer or Places
+- **I want to** have the smoke ask only for what the sections it runs need
+- **so that** a climb with no Health, iCloud or widget section keeps its phone simulator fully slim
+
+#### Acceptance Criteria:
+- **Scenario:** A phone climb whose smoke needs nothing
+- **Given:** a change that touches only the Gym Timer and Places, and no phone class that needs a service
+- **When:** the ladder runs the phone's steps, the smoke running only its timer and Places sections
+- **Then:** the phone's simulator runs fully slim, and the smoke passes on it
+
+---
+
+### User Story 1938:
+
+- **Summary:** Every way onto a simulator besides the ladder's own steps declares what its simulator needs
+- **Status:** implemented in 95dd3963c, with its tests in dcc1b933c; verified on the host (`scripts/native/test-sim-needs.sh`: the real suites' profiles, in `just test`) and on the simulator rung, 2026-12-10, on lane 1's iPhone 17 with the Mac locked: the chat suite (`test-chat-ui.sh`) switched it to widgets in place in 5 s, and 107 of its 109 tests passed, 6 skipped; the 2 failures are one test on both tries, `LarryWidgetUITests.testALinkWhileAReportIsWrittenOverSettingsOverChatOpensBehindIt` at line 345, bead context-grabber-kih2, which fails on any profile. The whiteboard suite was not run: its classes run fully slim on every whiteboard climb since story 1932
+- **Spec:** [Each test group says what its simulator needs](../superpowers/specs/2026-12-10-simulator-needs-design.md)
+- **Issues:** bead `context-grabber-c7wt`
+
+#### Use Case:
+- **As Igor,** running the suites, the nightly ladder, the store walk and the recipes on build lanes
+- **I want to** have each boot its simulator with only what its own classes or smoke sections declare
+- **so that** no caller holds the whole keep-list on a simulator that doesn't need it
+
+#### Acceptance Criteria:
+- **Scenario:** Every other caller declares its needs
+- **Given:** the chat or whiteboard suite, the nightly ladder, the store walk, `just native-test-sim`, `just native-sim-health` or the contracts
+- **When:** it boots its simulator
+- **Then:** the simulator runs with what that caller's classes or smoke sections declare: the whiteboard suite and the contracts fully slim, the chat suite with Widgets (its widget class), the Health recipe with Health, a smoke of the timer alone fully slim and one of every section with Health, iCloud and Widgets
+
+---
+
+### User Story 1939:
+
+- **Summary:** Hot reload's simulator keeps the whole keep-list, declared in the needs list as its own group
+- **Status:** implemented in 95dd3963c, with its test in 13e9594be; verified on the host (`scripts/native/test-hot.sh`: hot reload asks the needs list for its group and boots with the kit it names, in `just test`), 2026-12-10
+- **Spec:** [Each test group says what its simulator needs](../superpowers/specs/2026-12-10-simulator-needs-design.md)
+- **Issues:** bead `context-grabber-c7wt`
+
+#### Use Case:
+- **As Igor,** trying a change by hand on a hot-reloaded simulator
+- **I want to** have it keep every service the app can reach
+- **so that** whatever I tap works as on a stock simulator, though slim is now the default
+
+#### Acceptance Criteria:
+- **Scenario:** Hot reload
+- **Given:** `just hot` starts the app on a simulator for a person to use
+- **When:** it boots the simulator
+- **Then:** the simulator keeps story 1627's whole keep-list, declared in the needs list as hot reload's own group
 
 ---
 
 ### User Story 1933:
 
 - **Summary:** A UI test that shows a system service fails the host rung until its group declares that service
-- **Status:** implemented in cebeb85b; verified by `scripts/native/test-sim-needs.sh` (host: an unlisted gallery class, a wrong profile, a gone class, an unknown profile, a profile outside the kit and an unknown category each fail; a `slim:<service>` review waives only that service, and a bare `slim` line fails; the real list passes, 8 groups needing a service and 1 reviewed slim), 2026-12-10
+- **Status:** implemented in cebeb85b; verified by `scripts/native/test-sim-needs.sh` (host: an unlisted gallery class, a wrong profile, a gone class, an unknown profile, a profile outside the kit and an unknown category each fail; a `slim:<service>` review waives only that service, and a bare `slim` line fails; the real list passes, 8 groups needing a service and 1 reviewed slim), 2026-12-10; 95dd3963c (bead context-grabber-c7wt): a line for a smoke section the smoke doesn't have, or a bare `@smoke`, fails naming the smoke's sections, verified by the same script, 2026-12-10
 - **Spec:** [Each test group says what its simulator needs](../superpowers/specs/2026-12-10-simulator-needs-design.md)
-- **Issues:** bead `context-grabber-w29m`
+- **Issues:** bead `context-grabber-w29m`, bead `context-grabber-c7wt` (the smoke's sections)
 
 #### Use Case:
 - **As** an agent adding a UI test
@@ -1840,6 +1880,11 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a listed class is deleted, a line names a profile that doesn't exist, or a profile keeps a service outside the keep-list or names a category simslim doesn't know
 - **When:** `just test` runs the check
 - **Then:** it fails and names the line or the file
+
+- **Scenario:** A smoke section that doesn't exist
+- **Given:** a line in `scripts/native/sim-needs.txt` for a smoke section the smoke doesn't have
+- **When:** the host rung runs the needs check
+- **Then:** it fails, naming the line and the smoke's sections
 
 ---
 

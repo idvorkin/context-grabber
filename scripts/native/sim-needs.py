@@ -12,14 +12,15 @@ bare `slim <Class>` is refused. A group with no line runs fully slim.
 
 `profiles <group>…` prints the profiles those groups need, space-separated (slim when none), for sim-slim.sh. A smoke
 group may name several sections as the smoke's SMOKE_ONLY does: `@smoke:timer,places`; `@smoke`, `@smoke:` and
-`@smoke:all` are every section, `@smoke:none` none (bead context-grabber-c7wt).
+`@smoke:all` are every section, `@smoke:none` none (bead context-grabber-c7wt). `--suite FILE` adds a suite script's
+own classes, its `-only-testing:<Target>/<Class>` arguments (comments aside), to the groups.
 `check` fails when a UI test class shows a sign of a service (SIGNS: the widget gallery, Health's access sheet, the
 photo picker, iCloud) and none of its lines keeps that service, when a listed class or group is gone, or when a profile
 is missing, isn't valid, names a service simslim doesn't know, or keeps something the kit (story 1627's keep-list,
 what sim-slim.sh switches in place) doesn't. It can't see a service the app reaches with no sign in the test: those
 were found by running every class fully slim.
 
-Usage: sim-needs.py check|profiles [group…] [--list FILE] [--tests DIR] [--profiles DIR] [--smoke FILE]
+Usage: sim-needs.py check|profiles [group…] [--list FILE] [--tests DIR] [--profiles DIR] [--smoke FILE] [--suite FILE]
 """
 import argparse
 import json
@@ -50,6 +51,11 @@ def smoke_sections(smoke):
 def code_sh(src):
     """A shell script without its # comments."""
     return re.sub(r"(?m)(^|\s)#.*$", r"\1", src)
+
+
+def suite_classes(suite):
+    """A suite script's own classes: each `-only-testing:<Target>/<Class>` in it."""
+    return sorted(set(re.findall(r"-only-testing:\w+/(\w+)", code_sh(pathlib.Path(suite).read_text()))))
 
 
 def expand(groups, sections):
@@ -107,13 +113,14 @@ def main():
     ap.add_argument("--tests", default=str(here.parent.parent / "native" / "UITests"))
     ap.add_argument("--profiles", default=str(here / "sim-profiles"))
     ap.add_argument("--smoke", default=str(here / "sim-smoke.sh"))
+    ap.add_argument("--suite")
     a = ap.parse_args()
     entries = read_list(a.list)
     shown = pathlib.Path(a.list).name
     sections = smoke_sections(a.smoke)
     groups = OTHER_GROUPS | {f"@smoke:{w}" for w in sections}
     if a.cmd == "profiles":
-        wanted = expand(a.groups, sections)
+        wanted = expand(a.groups + (suite_classes(a.suite) if a.suite else []), sections)
         names = sorted({p for p, g, _ in entries if g in wanted and not p.startswith("slim")})
         print(" ".join(names or ["slim"]))
         return 0
