@@ -158,6 +158,10 @@ final class CallModel: ObservableObject {
           self.phoneScreen.requestMute(false)
         }
       }
+      // Bead context-grabber-xb4i: a Mute on its way to the iPhone holds the heal's unmute off.
+      deps.muteRequestAgeMs = { [weak self] in
+        MainActor.assumeIsolated { self?.onPhoneScreen == true ? self?.phoneScreen.muteRequestAgeMs : nil }
+      }
     #endif
     session = CallSession(deps: deps, url: bridgeURL)
     session.onChange = { [weak self] snap in self?.onChange(snap) }

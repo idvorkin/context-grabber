@@ -216,6 +216,8 @@ final class CallHarness {
   /// Stories 1829-1830: whether the call is on the iPhone's call screen, and its unmutes asked of the iPhone.
   var callKit = false
   var callKitUnmutes = 0
+  /// Bead context-grabber-xb4i: how long ago a Mute went to the iPhone that hasn't landed; nil when none.
+  var muteRequestAgeMs: Double?
   var session: CallSession!
 
   init(build: String = "", diagnostics: Bool = false) {
@@ -241,6 +243,7 @@ final class CallHarness {
     deps.devices = { [unowned self] in self.devices }
     deps.callKit = { [unowned self] in self.callKit }
     deps.requestCallKitUnmute = { [unowned self] in self.callKitUnmutes += 1 }
+    deps.muteRequestAgeMs = { [unowned self] in self.muteRequestAgeMs }
     let s = CallSession(deps: deps, url: "wss://h/bridge")
     s.onChange = { [unowned self] in self.states.append($0) }
     s.onLevel = { [unowned self] in self.levels.append($0) }

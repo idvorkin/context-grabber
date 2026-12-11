@@ -232,4 +232,47 @@ final class CallSessionUnmuteTests: XCTestCase {
     XCTAssertNil(t.session.snapshot.problem)
     XCTAssertFalse(t.events.contains { $0.0 == "call_problem" && ($0.1["problem"] as? String ?? "") != "" })
   }
+
+  // MARK: bead context-grabber-xb4i — Igor's Mute on its way to the iPhone
+
+  /// He tapped Mute on the iPhone's call screen; the iPhone hasn't carried it out. The lift waits, says so once, and
+  /// once the Mute lands (the call muted) leaves it: the iPhone is never asked to unmute.
+  func testALiftWaitsForAMuteOnItsWayAndThenLeavesIt() {
+    let t = CallHarness()
+    t.callKit = true
+    t.goLive()
+    zeros(t)  // the reset
+    t.muteRequestAgeMs = 40
+    zeros(t, 20)
+    XCTAssertEqual(t.audio.lifts, [], "nothing lifted while his Mute is on its way")
+    XCTAssertEqual(heals(t, "unmute_wait").count, 1, "the wait is said once")
+    XCTAssertNil(t.session.snapshot.problem, "the silence waits too")
+    t.muteRequestAgeMs = nil
+    t.session.setMuted(true)  // the iPhone carried it out
+    zeros(t)
+    XCTAssertEqual(t.audio.lifts, [])
+    XCTAssertEqual(t.callKitUnmutes, 0)
+  }
+
+  /// A Mute that never lands stops holding the lift after 2 s.
+  func testAMuteThatNeverLandsStopsHoldingTheLift() {
+    let t = CallHarness()
+    t.callKit = true
+    t.goLive()
+    zeros(t)
+    t.muteRequestAgeMs = CallReopenRules.muteSettleMs
+    zeros(t)
+    XCTAssertEqual(t.audio.lifts.count, 1)
+  }
+
+  /// His Mute went out while the audio read the mutes: the iPhone isn't asked to unmute behind it.
+  func testAMuteSentDuringTheHopStopsTheIPhoneUnmute() {
+    let t = CallHarness()
+    t.callKit = true
+    liftPending(t)
+    t.muteRequestAgeMs = 10
+    t.audio.pendingLift?()
+    XCTAssertEqual(t.callKitUnmutes, 0)
+    XCTAssertEqual(heals(t, "unmute").first?["lifted"] as? String, "none")
+  }
 }

@@ -557,7 +557,11 @@ hold, the call first lifts those mutes, with no gap in Larry's voice: iOS's own
 microphone mute, the echo canceller's, and, on a call shown on the iPhone's
 call screen, the iPhone's mute for the call (so the iPhone and the app agree
 the call is unmuted). It does this once per call, and never when Igor has
-muted: his Mute always wins. It is not a reset and never counts as one: the
+muted: his Mute always wins. That includes a Mute he has just tapped on a
+call on the iPhone's call screen, which the iPhone takes a moment to carry
+out: while it is still on its way the call does not lift anything, and once
+the iPhone has settled it the call looks again (and, the call now being
+muted, leaves it). It is not a reset and never counts as one: the
 call still has exactly one reset, and the rules for when the audio reopens are
 unchanged. The call's log says what each mute was before and after, and what
 was lifted (or that nothing was held). The lift gets four seconds to work

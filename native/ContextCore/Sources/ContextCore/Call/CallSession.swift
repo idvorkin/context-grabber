@@ -225,6 +225,9 @@ public struct CallSessionDeps {
   public var callKit: () -> Bool = { false }
   /// Story 1829: ask the iPhone to unmute its call, so it and the app agree; only on a CallKit call Igor hasn't muted.
   public var requestCallKitUnmute: () -> Void = {}
+  /// Bead context-grabber-xb4i: how long ago a Mute was asked of the iPhone that it hasn't carried out yet; nil when
+  /// none is on its way.
+  public var muteRequestAgeMs: () -> Double? = { nil }
 
   public init(
     connect: @escaping (String) throws -> BridgeSocket, audio: CallAudio, scheduler: CallScheduler,
@@ -324,6 +327,8 @@ public final class CallSession {
   /// Story 1829: this call's mutes were lifted once (`unmuteTried`), and the audio has not answered yet (`Pending`).
   private var unmuteTried = false
   private var unmutePending = false
+  /// Bead context-grabber-xb4i: the lift's wait for a Mute on its way was logged this call.
+  private var liftWaitLogged = false
   /// Story 1829: when a lift that lifted something answered, on the elapsed clock; its grace runs from here.
   private var liftedAt: Double?
   /// #364: whether any mic buffer this call carried sound, so a zero-run heal says if the mic was ever live.
@@ -1181,12 +1186,22 @@ public final class CallSession {
       return
     }
     // Story 1829: what Igor's Mute, then Unmute did on 159b, before the silence is said; never over his own mute.
-    if CallReopenRules.liftsMutes(
-      restartSpent: micRestarted, alreadyTried: unmuteTried, muted: snapshot.muted, onHold: snapshot.onHold)
+    switch CallReopenRules.lift(
+      restartSpent: micRestarted, alreadyTried: unmuteTried, muted: snapshot.muted, onHold: snapshot.onHold,
+      muteRequestAgeMs: deps.muteRequestAgeMs())
     {
+    case .lift:
       unmuteTried = true
       liftMicMutes()
       return
+    case .wait:
+      // Bead context-grabber-xb4i: the next zero buffer looks again, once Igor's Mute has landed.
+      if !liftWaitLogged {
+        liftWaitLogged = true
+        log("call_heal", ["action": "unmute_wait", "why": "a Mute is on its way to the iPhone"])
+      }
+      return
+    case .no: break
     }
     if unmutePending { return }
     guard CallReopenRules.saysSilence(msSinceLift: liftedAt.map { deps.scheduler.elapsed - $0 }) else { return }
@@ -1209,8 +1224,12 @@ public final class CallSession {
       guard let self, call == self.generation, self.snapshot.state == .live else { return }
       self.unmutePending = false
       var lifted = lifted
-      // Igor muted while the audio read the mutes: his mute wins.
-      if self.snapshot.muted { lifted.callKit = false }
+      // Igor muted while the audio read the mutes, or his Mute is on its way to the iPhone: his mute wins.
+      if !CallReopenRules.asksCallKit(
+        lifted, muted: self.snapshot.muted, muteRequestAgeMs: self.deps.muteRequestAgeMs())
+      {
+        lifted.callKit = false
+      }
       if lifted.callKit { self.deps.requestCallKitUnmute() }
       var fields: [String: Any] = [
         "action": "unmute", "why": "still exact zeros after the call's one restart", "lifted": lifted.logValue,
@@ -1529,6 +1548,7 @@ public final class CallSession {
     micRestarted = false
     unmuteTried = false
     unmutePending = false
+    liftWaitLogged = false
     liftedAt = nil
     micHeard = false
     rearmHeld = false
