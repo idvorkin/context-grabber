@@ -37,26 +37,32 @@ is tests that need none of them. Earlier measurements showed slimming doesn't ch
 ## Behaviour
 
 - **The needs list.** One line per test group: the profile it needs, the group (a UI test class, or a named set such
-  as the smoke), and why. A group with no line needs nothing.
+  as the smoke), and why. A group with no line needs nothing. A class that shows a service's sign but was reviewed as
+  not needing it says so for that one service; the review covers no other service.
 - **Profiles.** Fully slim (nothing kept), widgets (widgets and the App Intents index a widget's tap needs), Health,
-  and the full keep-list of story 1627 for callers that declare nothing. A run that needs two profiles gets both.
+  iCloud, and the full keep-list of story 1627 for callers that declare nothing. A run that needs two profiles gets
+  both. Every profile stays within the full keep-list.
+- **The smoke** needs Health, iCloud and Widgets: fully slim it failed on CloudKit and on the call's Live Activity.
 - **On the ladder.** Before it runs a device's steps, the ladder works out what those steps' groups need and brings
   that device's simulator to exactly that: services turned on or off in place when it is already booted, a reboot only
   when switching in place fails or the simulator has never been slimmed. It says which profile it used and how long
   the switch took. When a climb runs the phone's and the iPad's steps on the same simulator, it gets the union.
 - **Everyone else** keeps the full keep-list, as before.
-- **Never fails the caller** in the ways story 1627 doesn't: no simslim, `SIM_SLIM=0`, or a failed slim still run.
+- **Never fails the caller** in the ways story 1627 doesn't: no simslim, slimming switched off for the run, or a
+  failed slim still run.
   A switch that leaves the simulator down fails the boot.
-- **The host check.** It fails when a UI test file shows a sign of a service (the widget gallery, Health's access
-  sheet, the photo picker, iCloud) and its class has no line for that service. It also fails for a line whose class is
-  gone, or whose profile doesn't exist or names a service simslim doesn't know. It can't see a service the app reaches
+- **The host check** (part of the host rung). It fails when a UI test file shows a sign of a service (the widget gallery, Health's access
+  sheet, the photo picker, iCloud) and its class has no line for that service, or reviews a different one. It also
+  fails for a review that names no service, a line whose class is gone, or whose profile doesn't exist, names a service
+  simslim doesn't know, or keeps something the full keep-list doesn't. It can't see a service the app reaches
   with no visible sign in the test. The run that set the list found those by running every class fully slim.
 
 ## Acceptance criteria
 
 - A climb of whiteboard classes alone leaves the iPad simulator fully slim, and they pass.
 - A climb that runs a widget class turns widgets and the App Intents index on for it, and that class passes.
-- A climb that runs the smoke keeps Health on for it.
+- A climb that runs the smoke keeps Health, iCloud and Widgets on for it.
 - A simulator already in the profile a climb needs is left alone.
-- Adding a test that opens the widget gallery without a line in the list fails `just test`, naming the class and the
+- Adding a test that opens the widget gallery without a line in the list fails the host rung, naming the class and the
   service.
+- A class reviewed as not needing Health that later opens the widget gallery fails the host rung.

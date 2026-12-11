@@ -1796,7 +1796,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1933:
 
 - **Summary:** A UI test that shows a system service fails the host rung until its group declares that service
-- **Status:** implemented in 0ddb5e767; verified by `scripts/native/test-sim-needs.sh` (host: an unlisted gallery class, a wrong profile, a gone class, an unknown profile, a profile outside the kit and an unknown category each fail; the real list passes, 8 groups needing a service and 1 reviewed slim), 2026-12-10
+- **Status:** implemented in 0ddb5e767; verified by `scripts/native/test-sim-needs.sh` (host: an unlisted gallery class, a wrong profile, a gone class, an unknown profile, a profile outside the kit and an unknown category each fail; a `slim:<service>` review waives only that service, and a bare `slim` line fails; the real list passes, 8 groups needing a service and 1 reviewed slim), 2026-12-10
 - **Spec:** [Each test group says what its simulator needs](../superpowers/specs/2026-12-10-simulator-needs-design.md)
 - **Issues:** bead `context-grabber-w29m`
 
@@ -1809,7 +1809,12 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** A new class opens the widget gallery unlisted
 - **Given:** a UI test taps SpringBoard's *Add Widget* and has no line in `scripts/native/sim-needs.txt`
 - **When:** `just test` runs `sim-needs.py check`
-- **Then:** it fails, naming the class, the sign and the service, and how to list it (or review it as `slim`)
+- **Then:** it fails, naming the class, the sign and the service, and how to list it (or review it as `slim:<service>`)
+
+- **Scenario:** A class reviewed as not needing one service shows another
+- **Given:** a class is listed as `slim:health <Class>` (it shows Health's sheet but passes fully slim) and later taps *Add Widget*
+- **When:** `just test` runs the check
+- **Then:** it fails for the widget gallery: a review waives only the service it names, and a bare `slim <Class>` line is refused
 
 - **Scenario:** The list or a profile goes stale
 - **Given:** a listed class is deleted, a line names a profile that doesn't exist, or a profile keeps a service outside the keep-list or names a category simslim doesn't know

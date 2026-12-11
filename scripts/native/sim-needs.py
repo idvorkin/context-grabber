@@ -5,8 +5,9 @@ scripts/native/sim-needs.txt holds one line per test group that needs a system s
 and was reviewed as not needing it:
   <profile> <Class>        a UI test class
   <profile> @<group>       a named set: @smoke is the launch smoke (sim-smoke.sh)
-each with a `# why`. <profile> is a file in scripts/native/sim-profiles/ (slim: reviewed, needs nothing). A group with
-no line runs fully slim.
+  slim:<service> <Class>   a class that shows <service>'s sign (a SIGNS key) and was reviewed as not needing it
+each with a `# why`. <profile> is a file in scripts/native/sim-profiles/. A review waives only the service it names; a
+bare `slim <Class>` is refused. A group with no line runs fully slim.
 
 `profiles <group>…` prints the profiles those groups need, space-separated (slim when none), for sim-slim.sh.
 `check` fails when a UI test class shows a sign of a service (SIGNS: the widget gallery, Health's access sheet, the
@@ -84,7 +85,7 @@ def main():
     shown = pathlib.Path(a.list).name
     if a.cmd == "profiles":
         wanted = set(a.groups)
-        names = sorted({p for p, g, _ in entries if g in wanted and p != "slim"})
+        names = sorted({p for p, g, _ in entries if g in wanted and not p.startswith("slim")})
         print(" ".join(names or ["slim"]))
         return 0
 
@@ -124,7 +125,21 @@ def main():
 
     every = classes(a.tests)
     kept = {}
+    waived = {}
     for prof, group, n in entries:
+        if prof == "slim":
+            fail(f"{a.list}:{n}: a bare 'slim {group}' waives nothing: name the service reviewed, "
+                 f"'slim:<service> {group}  # why', <service> one of {', '.join(sorted(SIGNS))}")
+            continue
+        if prof.startswith("slim:"):
+            service = prof.split(":", 1)[1]
+            if service not in SIGNS:
+                fail(f"{a.list}:{n}: '{service}' is no service the check knows ({', '.join(sorted(SIGNS))})")
+            elif group not in every:
+                fail(f"{a.list}:{n}: {group} is no UI test class any more")
+            else:
+                waived.setdefault(group, set()).add(service)
+            continue
         if prof not in profiles:
             fail(f"{a.list}:{n}: no profile '{prof}' in {pdir}")
             continue
@@ -132,19 +147,15 @@ def main():
             fail(f"{a.list}:{n}: {group} is no UI test class any more (or no group: {', '.join(sorted(GROUPS))})")
             continue
         kept.setdefault(group, set()).update(profiles[prof]["except"])
-    listed = {g for _, g, _ in entries}
     for cls, src in sorted(every.items()):
         for service, signs in SIGNS.items():
             hits = [s for s in signs if s in src]
-            if hits and service not in kept.get(cls, set()):
-                if cls in listed and service not in kept.get(cls, set()) and any(
-                        p == "slim" and g == cls for p, g, _ in entries):
-                    continue  # reviewed: it shows the sign but needs nothing
+            if hits and service not in kept.get(cls, set()) and service not in waived.get(cls, set()):
                 fail(f"{cls} shows {hits[0]} ({service}) and {shown} keeps no {service} for it: list it as "
-                     f"'<profile> {cls}  # why' with a profile that keeps {service}, or 'slim {cls}  # why' if it "
-                     "doesn't need it")
+                     f"'<profile> {cls}  # why' with a profile that keeps {service}, or 'slim:{service} {cls}  # why' "
+                     "if it doesn't need it")
     if not bad:
-        need = sum(1 for p, _, _ in entries if p != "slim")
+        need = sum(1 for p, _, _ in entries if not p.startswith("slim:"))
         print(f"ok   every UI test class that shows a service declares it ({need} need one, "
               f"{len(entries) - need} reviewed slim; the rest run fully slim)")
     return bad
