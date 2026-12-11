@@ -41,7 +41,7 @@ is tests that need none of them. Earlier measurements showed slimming doesn't ch
   as the smoke), and why. A group with no line needs nothing. A class that shows a service's sign but was reviewed as
   not needing it says so for that one service; the review covers no other service.
 - **Profiles.** Fully slim (nothing kept), widgets (widgets and the App Intents index a widget's tap needs), Health,
-  iCloud, and the full keep-list of story 1627 for callers that declare nothing. A run that needs two profiles gets
+  iCloud, and the full keep-list of story 1627 (hot reload's). A run that needs two profiles gets
   both. Every profile stays within the full keep-list.
 - **The smoke, by section.** Each section of the launch smoke is its own group: the mirror's needs Health (its
   HealthKit check reads the simulator's Health store), the whiteboard's needs iCloud (fully slim it failed on
