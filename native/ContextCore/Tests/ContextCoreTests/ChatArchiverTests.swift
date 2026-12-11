@@ -32,6 +32,7 @@ final class ChatArchiverTests: XCTestCase {
   /// Each request waits until the test answers it, in any order.
   @MainActor final class Cockpit {
     private(set) var requests: [URLRequest] = []
+    private let arrivals = Arrivals("requests")
     private var waiting: [CheckedContinuation<(Data, Int?), Error>] = []
     private var answered: Set<Int> = []
 
@@ -39,7 +40,13 @@ final class ChatArchiverTests: XCTestCase {
 
     func send(_ request: URLRequest) async throws -> (Data, Int?) {
       requests.append(request)
+      arrivals.note()
       return try await withCheckedThrowingContinuation { waiting.append($0) }
+    }
+
+    /// Returns once `n` requests have come in, each change's row already moved before its request.
+    func arrived(_ n: Int, file: StaticString = #filePath, line: UInt = #line) async {
+      await arrivals.wait(for: n, file: file, line: line)
     }
 
     func answer(_ index: Int, status: Int = 200, _ body: String = #"{"ok": true}"#) {
@@ -59,16 +66,58 @@ final class ChatArchiverTests: XCTestCase {
   @MainActor final class Clock {
     private(set) var asked: [Duration] = []
     private var waiting: [CheckedContinuation<Void, Never>?] = []
+    private let arrivals = Arrivals("sleeps")
 
     func sleep(_ duration: Duration) async {
       asked.append(duration)
+      arrivals.note()
       await withCheckedContinuation { waiting.append($0) }
+    }
+
+    /// Returns once `n` sleeps have begun: an offer's five seconds run in a task of their own.
+    func slept(_ n: Int, file: StaticString = #filePath, line: UInt = #line) async {
+      await arrivals.wait(for: n, file: file, line: line)
     }
 
     func end(_ index: Int) {
       guard index < waiting.count else { return XCTFail("no sleep \(index)") }
       waiting[index]?.resume()
       waiting[index] = nil
+    }
+  }
+
+  /// What a fake has been asked, and the tests waiting for the Nth, each woken by it (bead context-grabber-lzhm: a
+  /// count of yields ended before a loaded host had run the archiver's tasks). Fails only after `timeout` real seconds,
+  /// which a hang reaches and load does not.
+  @MainActor final class Arrivals {
+    private let what: String
+    private var count = 0
+    private var waiters: [(id: UUID, count: Int, wake: CheckedContinuation<Int?, Never>)] = []
+
+    init(_ what: String) { self.what = what }
+
+    func note() {
+      count += 1
+      let due = waiters.filter { $0.count <= count }.map(\.id)
+      for id in due { wake(id, returning: nil) }
+    }
+
+    func wait(for n: Int, timeout: Duration = .seconds(30), file: StaticString, line: UInt) async {
+      guard count < n else { return }
+      let id = UUID()
+      let alarm = Task { @MainActor in
+        try await Task.sleep(for: timeout)
+        self.wake(id, returning: self.count)
+      }
+      let had = await withCheckedContinuation { waiters.append((id, n, $0)) }
+      alarm.cancel()
+      if let had { XCTFail("only \(had) of \(n) \(what) came in \(timeout)", file: file, line: line) }
+    }
+
+    /// Wakes one waiter: `nil` when its count came, the count then when its time ran out.
+    private func wake(_ id: UUID, returning had: Int?) {
+      guard let index = waiters.firstIndex(where: { $0.id == id }) else { return }
+      waiters.remove(at: index).wake.resume(returning: had)
     }
   }
 
@@ -90,7 +139,8 @@ final class ChatArchiverTests: XCTestCase {
     return (list, cockpit, clock, archiver)
   }
 
-  /// Lets every task on the main actor run up to its next wait.
+  /// Lets the archiver's tasks run a while, only before a check that something did NOT happen: a busy host can make it
+  /// see less, never fail falsely. Anything a test waits FOR uses a fake's signal or `until`.
   private func settle() async {
     for _ in 0..<50 { await Task.yield() }
   }
@@ -110,16 +160,17 @@ final class ChatArchiverTests: XCTestCase {
   }
 
   private func finish(_ running: Running, file: StaticString = #filePath, line: UInt = #line) async {
-    await until(running.finished)
-    XCTAssertTrue(running.finished, "the change never finished", file: file, line: line)
+    await until(running.finished, "the change finishing", file: file, line: line)
   }
 
-  /// Waits for a state the archiver's tasks reach, up to five real seconds: a loaded machine can take more than
-  /// `settle`'s yields to schedule them (#844).
-  private func until(_ condition: @autoclosure () -> Bool) async {
-    let deadline = ContinuousClock.now + .seconds(5)
-    while !condition(), ContinuousClock.now < deadline {
-      await Task.yield()
+  /// Waits for a state the archiver's tasks reach (#844), failing after 30 real seconds, which only a hang reaches.
+  private func until(
+    _ condition: @autoclosure () -> Bool, _ what: String = "the state", file: StaticString = #filePath,
+    line: UInt = #line
+  ) async {
+    let deadline = ContinuousClock.now + .seconds(30)
+    while !condition() {
+      guard ContinuousClock.now < deadline else { return XCTFail("\(what): not within 30 s", file: file, line: line) }
       try? await Task.sleep(for: .milliseconds(1))
     }
   }
@@ -129,7 +180,7 @@ final class ChatArchiverTests: XCTestCase {
   func testASwipeArchivesAtOnceThenOnTheCockpit() async {
     let (list, cockpit, _, archiver) = make([row("a"), row("b")])
     let done = start { await archiver.setArchived("a", true, from: "swipe") }
-    await settle()
+    await cockpit.arrived(1)
     XCTAssertEqual(list.row("a")?.archived, true, "under Done before the Cockpit answers")
     XCTAssertEqual(list.row("a")?.done, true)
     XCTAssertEqual(list.undoArchive.map(\.key), ["a"])
@@ -150,7 +201,7 @@ final class ChatArchiverTests: XCTestCase {
   func testARefusalPutsTheRowBackAndSaysWhy() async {
     let (list, cockpit, _, archiver) = make([row("a")])
     let done = start { await archiver.setArchived("a", true, from: "swipe") }
-    await settle()
+    await cockpit.arrived(1)
     cockpit.answer(0, status: 409, #"{"ok": false, "error": "pinned threads stay"}"#)
     await finish(done)
     XCTAssertEqual(list.row("a"), row("a"), "back in the live list as it was")
@@ -163,7 +214,7 @@ final class ChatArchiverTests: XCTestCase {
   func testNoAnswerIsARefusalWithTheReason() async {
     let (list, cockpit, _, archiver) = make([row("a")])
     let done = start { await archiver.setArchived("a", true, from: "menu") }
-    await settle()
+    await cockpit.arrived(1)
     cockpit.fail(0)
     await finish(done)
     XCTAssertEqual(list.row("a")?.archived, false)
@@ -173,7 +224,7 @@ final class ChatArchiverTests: XCTestCase {
   func testAnUnarchiveTakenReadsTheListAgain() async {
     let (list, cockpit, _, archiver) = make([row("a", archived: true)])
     let done = start { await archiver.setArchived("a", false, from: "menu") }
-    await settle()
+    await cockpit.arrived(1)
     XCTAssertEqual(list.row("a")?.done, false, "live at once")
     XCTAssertEqual(cockpit.paths, ["/chat/a/unarchive"])
     cockpit.answer(0)
@@ -185,6 +236,7 @@ final class ChatArchiverTests: XCTestCase {
   func testTheMenuOffersNoUndo() async {
     let (list, cockpit, clock, archiver) = make([row("a")])
     let done = start { await archiver.setArchived("a", true, from: "menu") }
+    await cockpit.arrived(1)
     await settle()
     XCTAssertEqual(list.undoArchive, [])
     XCTAssertEqual(clock.asked, [], "no five seconds")
@@ -205,7 +257,7 @@ final class ChatArchiverTests: XCTestCase {
     let (list, cockpit, _, archiver) = make([row("a"), row("b")])
     list.archiveProblem = "Could not archive \"Ta\": HTTP 502"
     let done = start { await archiver.setArchived("b", true, from: "swipe") }
-    await settle()
+    await cockpit.arrived(1)
     XCTAssertNil(list.archiveProblem)
     cockpit.answer(0)
     await finish(done)
@@ -216,15 +268,16 @@ final class ChatArchiverTests: XCTestCase {
   func testAnUndoWhileTheArchiveIsUnansweredWaitsForItsAnswer() async {
     let (list, cockpit, _, archiver) = make([row("a")])
     let archive = start { await archiver.setArchived("a", true, from: "swipe") }
-    await settle()
+    await cockpit.arrived(1)
     let undo = start { await archiver.setArchived(list.undoArchive.map(\.key), false, from: "undo") }
+    await until(list.undoArchive.isEmpty, "the Undo line going")
     await settle()
     XCTAssertEqual(list.undoArchive, [], "the Undo line goes at once")
     XCTAssertEqual(cockpit.paths, ["/chat/a/archive"], "the unarchive waits for the archive's answer")
     XCTAssertEqual(list.row("a")?.archived, true)
     cockpit.answer(0)
     await finish(archive)
-    await settle()
+    await cockpit.arrived(2)
     XCTAssertEqual(cockpit.paths, ["/chat/a/archive", "/chat/a/unarchive"])
     XCTAssertEqual(list.row("a")?.archived, false, "live again at once")
     cockpit.answer(1)
@@ -236,9 +289,9 @@ final class ChatArchiverTests: XCTestCase {
   func testAnUndoAfterARefusedArchiveAsksNothing() async {
     let (list, cockpit, _, archiver) = make([row("a")])
     let archive = start { await archiver.setArchived("a", true, from: "swipe") }
-    await settle()
+    await cockpit.arrived(1)
     let undo = start { await archiver.setArchived("a", false, from: "undo") }
-    await settle()
+    await until(list.undoArchive.isEmpty, "the Undo taking the offer")
     cockpit.answer(0, status: 502, "")
     await finish(archive)
     await finish(undo)
@@ -250,11 +303,11 @@ final class ChatArchiverTests: XCTestCase {
   func testTwoThreadsGoTogetherAndAnswerInEitherOrder() async {
     let (list, cockpit, _, archiver) = make([row("a"), row("b"), row("c")])
     let done = start { await archiver.archiveSelected(["a", "b"]) }
-    await settle()
+    await cockpit.arrived(2)
     XCTAssertEqual(cockpit.paths, ["/chat/a/archive", "/chat/b/archive"], "different threads don't wait on each other")
     XCTAssertEqual(list.undoArchive.map(\.key), ["a", "b"], "one offer for the batch")
     cockpit.answer(1)
-    await settle()
+    await until(list.events.count == 1, "b's answer logged")
     XCTAssertEqual(list.row("b")?.archived, true)
     XCTAssertNil(list.archiveProblem, "nothing failed yet")
     cockpit.answer(0, status: 404, #"{"error": "no such thread"}"#)
@@ -269,7 +322,7 @@ final class ChatArchiverTests: XCTestCase {
   func testEveryThreadThatDidNotTakeIsNamedInOneProblem() async {
     let (list, cockpit, _, archiver) = make([row("a"), row("b")])
     let done = start { await archiver.archiveSelected(["a", "b"]) }
-    await settle()
+    await cockpit.arrived(2)
     cockpit.answer(0, status: 502, "")
     cockpit.fail(1, "timed out")
     await finish(done)
@@ -280,13 +333,13 @@ final class ChatArchiverTests: XCTestCase {
   func testUndoOfABatchBringsEveryThreadBack() async {
     let (list, cockpit, _, archiver) = make([row("a"), row("b")])
     let archive = start { await archiver.archiveSelected(["a", "b"]) }
-    await settle()
+    await cockpit.arrived(2)
     cockpit.answer(0)
     cockpit.answer(1)
     await finish(archive)
     XCTAssertEqual(ChatArchiver.undoLine(list.undoArchive), "Archived 2 chats")
     let undo = start { await archiver.setArchived(list.undoArchive.map(\.key), false, from: "undo") }
-    await settle()
+    await cockpit.arrived(4)
     XCTAssertEqual(cockpit.paths.suffix(2), ["/chat/a/unarchive", "/chat/b/unarchive"])
     XCTAssertEqual(list.threads.map(\.done), [false, false], "back in the live list at once")
     cockpit.answer(2)
@@ -300,14 +353,14 @@ final class ChatArchiverTests: XCTestCase {
   func testTheOfferLastsFiveSeconds() async {
     let (list, cockpit, clock, archiver) = make([row("a")])
     let done = start { await archiver.setArchived("a", true, from: "swipe") }
-    await until(cockpit.requests.count == 1)
+    await cockpit.arrived(1)
     cockpit.answer(0)
     await finish(done)
-    await until(clock.asked.count == 1)
+    await clock.slept(1)
     XCTAssertEqual(clock.asked, [.seconds(5)])
     XCTAssertEqual(ChatArchiver.undoLine(list.undoArchive), #"Archived "Ta""#)
     clock.end(0)
-    await until(list.undoArchive.isEmpty)
+    await until(list.undoArchive.isEmpty, "the offer ending")
     XCTAssertEqual(list.undoArchive, [], "gone after five seconds")
     XCTAssertEqual(list.row("a")?.archived, true, "and the archive stands")
   }
@@ -315,15 +368,17 @@ final class ChatArchiverTests: XCTestCase {
   func testANewSwipeStartsTheFiveSecondsAgainWithOnlyItself() async {
     let (list, cockpit, clock, archiver) = make([row("a"), row("b")])
     let first = start { await archiver.setArchived("a", true, from: "swipe") }
-    await settle()
+    await cockpit.arrived(1)
+    await clock.slept(1)
     let second = start { await archiver.setArchived("b", true, from: "swipe") }
-    await settle()
+    await cockpit.arrived(2)
+    await clock.slept(2)
     XCTAssertEqual(list.undoArchive.map(\.key), ["b"], "a swipe's offer replaces the last")
     clock.end(0)
     await settle()
     XCTAssertEqual(list.undoArchive.map(\.key), ["b"], "the first swipe's five seconds don't end the second's")
     clock.end(1)
-    await settle()
+    await until(list.undoArchive.isEmpty, "the second offer ending")
     XCTAssertEqual(list.undoArchive, [])
     cockpit.answer(0)
     cockpit.answer(1)
@@ -334,9 +389,9 @@ final class ChatArchiverTests: XCTestCase {
   func testSelectStartsAFreshOfferAndABatchGrowsIt() async {
     let (list, cockpit, _, archiver) = make([row("a"), row("b"), row("c")])
     let swipe = start { await archiver.setArchived("c", true, from: "swipe") }
-    await settle()
+    await cockpit.arrived(1)
     let batch = start { await archiver.archiveSelected(["a", "b"]) }
-    await settle()
+    await cockpit.arrived(3)
     XCTAssertEqual(list.undoArchive.map(\.key), ["a", "b"], "the swipe's offer is not part of the batch")
     for i in 0..<3 { cockpit.answer(i) }
     await finish(swipe)
@@ -355,7 +410,7 @@ final class ChatArchiverTests: XCTestCase {
     let before = archiver.epoch
     XCTAssertTrue(archiver.isCurrent(before))
     let done = start { await archiver.setArchived("a", true, from: "swipe") }
-    await settle()
+    await cockpit.arrived(1)
     XCTAssertFalse(archiver.isCurrent(before), "it would put the thread back where it was")
     let during = archiver.epoch
     cockpit.answer(0)
@@ -369,7 +424,7 @@ final class ChatArchiverTests: XCTestCase {
     defer { withExtendedLifetime(list) {} }
     let fromCockpit = [row("a"), row("b")]
     let done = start { await archiver.setArchived("a", true, from: "swipe") }
-    await settle()
+    await cockpit.arrived(1)
     XCTAssertEqual(archiver.overlaid(fromCockpit).map(\.archived), [true, false], "the change shows over it")
     cockpit.answer(0)
     await finish(done)
