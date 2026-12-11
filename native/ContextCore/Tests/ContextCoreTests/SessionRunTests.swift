@@ -463,6 +463,18 @@ final class TimerSessionTests: XCTestCase {
     XCTAssertEqual(host.now - t0, 4.7, accuracy: 0.001)
   }
 
+  func testAStallLandingOnACountWordTheTickHoldsBackStillLogsIt() {
+    _ = startedAt()
+    host.run(2.1)
+    host.jump(10)
+    host.run(0.1)
+    let gap = host.logged("timer_gap")
+    XCTAssertEqual(gap.count, 1)
+    XCTAssertEqual(
+      gap.first?["missed"] as? String, "two one go three", "work's three at 12 s is held back: prep's three was last")
+    XCTAssertEqual(audio.cues.map(\.cue), [.three], "only prep's three was heard")
+  }
+
   func testComingBackLogsTheBoundariesTheAwayTimeSkipped() {
     _ = startedAt()
     host.jump(15.05)

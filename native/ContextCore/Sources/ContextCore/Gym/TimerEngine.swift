@@ -132,14 +132,15 @@ public struct TimerEngine {
     return max(0, Int(((elapsed - elapsed.rounded(.down)) * 1000).rounded(.down)))
   }
 
-  /// The cues a tick at every whole second strictly between two looks would have said: what a clock that stalled
-  /// from `from` to `to` skipped (context-grabber-42r). Asked before the tick at `to`; changes nothing. A stall of
-  /// more than an hour is read for its first hour only.
-  public func cuesBetween(_ from: Double, _ to: Double) -> [TimerCue] {
+  /// The cues a tick at every whole second after `from`, through the one `to` falls in, would have said: what a
+  /// clock that stalled from `from` to `to` should have said, stopping at the workout's end (context-grabber-42r).
+  /// Asked before the tick at `to`; changes nothing.
+  public func cuesThrough(_ from: Double, _ to: Double) -> [TimerCue] {
     guard let startedAt, pausedAt == nil else { return [] }
     let base = startedAt + pausedAccum
+    let end = deriveTimerState(profile, elapsedSec: .max).totalElapsedSec
     let first = Int((from - base).rounded(.down)) + 1
-    let last = min(Int((to - base).rounded(.down)) - 1, first + 3600)
+    let last = min(Int((to - base).rounded(.down)), end)
     guard first <= last else { return [] }
     var probe = self
     var cues: [TimerCue] = []

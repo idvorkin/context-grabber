@@ -173,15 +173,18 @@ public final class TimerSession {
 
   private func tick(via: String = "clock") {
     let now = host.now
-    let skipped = lastLook.flatMap { now - $0 > Self.gapAfter ? (since: $0, cues: engine.cuesBetween($0, now)) : nil }
-    perform(engine.tick(now: now), now: now)
+    let since = lastLook.flatMap { now - $0 > Self.gapAfter ? $0 : nil }
+    var missed = since.map { engine.cuesThrough($0, now) } ?? []
+    let effects = engine.tick(now: now)
+    perform(effects, now: now)
     if ticking { lastLook = now }
-    guard let skipped else { return }
+    guard let since else { return }
+    for case .cue(let said) in effects.reversed() where missed.last == said { missed.removeLast() }
     host.log(
       "timer_gap",
       [
-        "gap_ms": Int(((now - skipped.since) * 1000).rounded()), "via": via,
-        "missed": skipped.cues.map(\.rawValue).joined(separator: " "), "phase": state.phase.rawValue,
+        "gap_ms": Int(((now - since) * 1000).rounded()), "via": via,
+        "missed": missed.map(\.rawValue).joined(separator: " "), "phase": state.phase.rawValue,
         "round": state.currentRound, "time_left": state.timeLeft,
       ])
   }

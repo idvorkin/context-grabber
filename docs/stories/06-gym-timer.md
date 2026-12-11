@@ -307,17 +307,10 @@ Part of the [user stories](README.md); persona and format are described there.
 - **so that** "the music stopped" is answered from evidence, the way a bad call is
 
 #### Acceptance Criteria:
-- **Scenario:** After a round with music
-- **Given:** a round ran with music playing
+- **Scenario:** Copy a round's audio diagnostics
+- **Given:** a round ran with music playing, and I may have locked the phone through a boundary
 - **When:** I tap *Log* at the top right of the timer and paste somewhere
-- **Then:** the paste opens with a build line, then the session going active with `[mixWithOthers]`, the duck window opening at four seconds, holding through the ticks and the cue, closing, the session letting go and coming back, the keepalive loop restarting — and nothing marked FAILED; the button read *Copied* for a moment
-
-- **Scenario:** A cue I never heard with the phone locked (context-grabber-42r)
-- **Given:** a round ran with the phone locked through a boundary, and a word did not come
-- **When:** I tap *Log* and paste it
-- **Then:** the paste shows the app going to the background, each word with whether the session was active, whether the keepalive was still playing and where the sound went, and each phase change with how late it was noticed
-- **And:** if the timer's clock stalled, one line says how long and which words the stall skipped; a call or Siri taking the session says why and whether iOS said to resume; the audio system restarting, or headphones coming or going, are lines of their own
-- **And:** nothing I hear or see changes, and a normal round still logs nothing failed
+- **Then:** the button reads *Copied* for a moment and the paste starts with a build line. In a normal round it shows the session going active with `[mixWithOthers]`, the duck window opening at four seconds, holding through the ticks and cue, closing, the session letting go and coming back, and the keepalive restarting, with no failures. The paste includes any background and keep-awake transitions, how late each phase change was noticed, and the session, keepalive and output route for each cue attempt, including held or failed attempts. A clock stall shows its duration and skipped words. Interruptions show any reason iOS supplied and whether iOS asked to resume when they end. Audio system resets, window releases without an active session, and headphones coming or going have their own lines. The workout sounds and behaves as before.
 
 ---
 

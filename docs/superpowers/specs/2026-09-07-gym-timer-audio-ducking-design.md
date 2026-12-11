@@ -141,15 +141,18 @@ suspend the app in the background.
 - **A missed or late cue says why** (context-grabber-42r). "I never heard
   *rest* with the phone locked" is answered from the log, not guessed: each
   phase change says how late it was noticed; a stretch where the timer's
-  clock stalled says how long it stalled and which words it skipped; each
-  word says whether the session was active, whether the keepalive was still
-  playing and where the sound went (speaker, AirPods); a phone call or Siri
-  taking the session says why and whether iOS asked to resume; the phone's
-  audio system restarting, and headphones coming or going mid-workout, are
-  lines of their own; and a window letting go of a session it no longer
-  held says so instead of saying nothing. The copied log also carries the
-  app going to the background and back and the lit screen being held and
-  let go, so a paste shows when the phone was locked. Logging only: nothing
+  clock stalled says how long it stalled and every word it skipped through
+  the first look back or the end of the workout. Each cue attempt, including
+  one that fails or is held, shows the timer's session, keepalive and output
+  route (speaker, AirPods). An interruption shows the reason when iOS gives
+  one and whether iOS asked to resume when it ends. An audio system restart
+  shows what the timer last knew about its session. After the restart, cue
+  diagnostics show the session as inactive until the timer activates it again.
+  Headphones coming or going show the outputs observed when the change arrived.
+  A window releasing without an active session records whether it still tried
+  to deactivate it, and any activation attempt is logged separately. The copied
+  log also carries the app going to the background and back and the lit screen
+  being held and let go, so a paste shows when the phone was locked. Logging only: nothing
   the lifter hears or sees changes, and a normal workout still logs nothing
   failed.
 
