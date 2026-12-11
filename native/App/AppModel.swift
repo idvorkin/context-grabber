@@ -746,7 +746,12 @@ final class AppModel: ObservableObject {
           }
         },
         // #239, #559: the microphone's floor; a call or a chat recording has it, so the dialog's mic stands down.
-        microphoneBusy: { [unowned self] in self.requestMic(.reportDictation) != nil },
+        // context-grabber-m4ug: only a starting dictation asks (and so takes the floor); the dialog's button, a
+        // rebuild's check and the stop's restore check (BugKit 0.4.6, 0.4.7) only look.
+        microphoneBusy: { [unowned self] in
+          self.reporter.dictation.starting
+            ? self.requestMic(.reportDictation) != nil : self.micHeld(otherThan: .reportDictation) != nil
+        },
         flushLog: { log.flush() }),
       options: options, delivery: delivery)
     reporterStatus = reporter.$lastStatus.compactMap { $0 }.receive(on: RunLoop.main)
