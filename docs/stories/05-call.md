@@ -2313,7 +2313,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1829:
 
 - **Summary:** A mic still silent after the call's one reset has its mutes lifted, never Igor's own
-- **Status:** implemented in [1cdfbcd0e](https://github.com/idvorkin/context-grabber/commit/1cdfbcd0e) (`CallReopenRules.liftsMutes`, `unmute`); verified by `CallReopenRulesUnmuteTests` and `CallSessionUnmuteTests` (host; both fail with the rule taken out; `testARefusedLiftIsLoggedAsAnError` for iOS's refusal), the Mac build and the simulator call smoke with synthetic audio (the real-audio check was skipped: the Mac's screen was locked). Not yet on a phone: the real check is the next silent call's `call_heal` unmute line and whether `audio_back` follows it
+- **Status:** implemented in [b29a6d1f8](https://github.com/idvorkin/context-grabber/commit/b29a6d1f8) (`CallReopenRules.liftsMutes`, `unmute`); verified by `CallReopenRulesUnmuteTests` and `CallSessionUnmuteTests` (host; both fail with the rule taken out; `testARefusedLiftIsLoggedAsAnError` for iOS's refusal), the Mac build and the simulator call smoke with synthetic audio (the real-audio check was skipped: the Mac's screen was locked). Not yet on a phone: the real check is the next silent call's `call_heal` unmute line and whether `audio_back` follows it
 - **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (2026-12-08, calls 03bf and 159b: exact zeros past the one reset, which left any mute on the microphone where it was; 159b came back 3.4 s after Igor tapped Mute, then Unmute). Steps 2 and 3 of the ladder (cycling the audio session, a rebuild without echo cancelling) wait for a silent call logged with these lines: bead `context-grabber-e8hi`
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *A mic held muted under the call*
 
@@ -2333,7 +2333,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1831:
 
 - **Summary:** A silent mic is never unmuted while Igor has muted the call
-- **Status:** implemented in [1cdfbcd0e](https://github.com/idvorkin/context-grabber/commit/1cdfbcd0e) (`CallReopenRules.unmute`, and Igor's mute checked again after the audio's answer); verified by `CallSessionUnmuteTests` `testNeverLiftsWhenIgorMuted` and `testIgorMutingDuringTheHopStopsTheIPhoneUnmute` (host). Not yet on a phone
+- **Status:** implemented in [b29a6d1f8](https://github.com/idvorkin/context-grabber/commit/b29a6d1f8) (`CallReopenRules.unmute`, and Igor's mute checked again after the audio's answer); verified by `CallSessionUnmuteTests` `testNeverLiftsWhenIgorMuted` and `testIgorMutingDuringTheHopStopsTheIPhoneUnmute` (host). Not yet on a phone
 - **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (the lift of story 1829 must never undo the Mute Igor reached for on a silent call, as he did on 159b)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *A mic held muted under the call*
 
@@ -2353,7 +2353,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1832:
 
 - **Summary:** A silent mic with nothing holding it muted is said straight away
-- **Status:** implemented in [1cdfbcd0e](https://github.com/idvorkin/context-grabber/commit/1cdfbcd0e); verified by `CallSessionUnmuteTests` `testNothingHeldSaysTheSilenceAtOnce` (host). Not yet on a phone
+- **Status:** implemented in [b29a6d1f8](https://github.com/idvorkin/context-grabber/commit/b29a6d1f8); verified by `CallSessionUnmuteTests` `testNothingHeldSaysTheSilenceAtOnce` (host). Not yet on a phone
 - **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (a lift that finds nothing is the evidence steps 2 and 3 of the ladder wait for, bead `context-grabber-e8hi`)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *A mic held muted under the call*
 
@@ -2373,7 +2373,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1830:
 
 - **Summary:** A call's first line says whether it is on the iPhone's call screen
-- **Status:** implemented in [1cdfbcd0e](https://github.com/idvorkin/context-grabber/commit/1cdfbcd0e); verified by `CallSessionUnmuteTests` (host), the Mac build and the simulator call smoke (synthetic audio; the simulator has no CallKit, so its calls say off). Not yet on a phone
+- **Status:** implemented in [b29a6d1f8](https://github.com/idvorkin/context-grabber/commit/b29a6d1f8); verified by `CallSessionUnmuteTests` (host), the Mac build and the simulator call smoke (synthetic audio; the simulator has no CallKit, so its calls say off). Not yet on a phone
 - **Issues:** [#1698](https://github.com/idvorkin/context-grabber/issues/1698) (the call log alone could not say whether the silent calls went through the iPhone's call screen, which changes who owns the call's audio and its mute)
 - **Spec:** [Native call screen](../superpowers/specs/2026-08-28-native-call-screen-design.md), *The first seconds, second by second*
 
