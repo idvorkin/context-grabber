@@ -110,4 +110,70 @@ final class CallSessionUnmuteTests: XCTestCase {
     on.goLive()
     XCTAssertEqual(on.last("call_start")?["callkit"] as? String, "on")
   }
+
+  func testARedialSaysCallKitAgain() {
+    let t = CallHarness()
+    t.callKit = true
+    t.goLive()
+    t.nextSocket()
+    t.clock.advance(CallSession.firstFrameMs)  // reset
+    t.clock.advance(CallSession.firstFrameMs)  // redial
+    let starts = t.events.filter { $0.0 == "call_start" }.map { $0.1["callkit"] as? String }
+    XCTAssertEqual(starts, ["on", "on"])
+  }
+
+  // MARK: the audio answers after a hop, as the real engine's queue does
+
+  private func liftPending(_ t: CallHarness) {
+    t.audio.deferLift = true
+    t.goLive()
+    zeros(t)
+    zeros(t)
+    XCTAssertNotNil(t.audio.pendingLift)
+  }
+
+  func testZerosDuringTheHopSayNothing() {
+    let t = CallHarness()
+    t.audio.appInputMuted = true
+    liftPending(t)
+    zeros(t, 30)
+    XCTAssertNil(t.session.snapshot.problem, "the lift's answer is waited for")
+    XCTAssertEqual(t.audio.lifts.count, 1)
+    t.audio.pendingLift?()
+    XCTAssertNil(t.session.snapshot.problem, "a second more after the lift")
+    zeros(t)
+    XCTAssertEqual(t.session.snapshot.problem, CallSession.micSilent)
+  }
+
+  func testIgorMutingDuringTheHopStopsTheIPhoneUnmute() {
+    let t = CallHarness()
+    t.callKit = true
+    liftPending(t)
+    t.session.setMuted(true)
+    t.audio.pendingLift?()
+    XCTAssertEqual(t.callKitUnmutes, 0, "his mute wins")
+    XCTAssertEqual(heals(t, "unmute").first?["lifted"] as? String, "none")
+  }
+
+  func testSoundDuringTheHopLeavesNothingToSay() {
+    let t = CallHarness()
+    t.audio.appInputMuted = true
+    liftPending(t)
+    t.audio.mic(480, value: 0.2)
+    t.audio.pendingLift?()
+    zeros(t, 3)
+    XCTAssertNil(t.session.snapshot.problem)
+    XCTAssertEqual(heals(t, "unmute").count, 1, "the line is still logged")
+  }
+
+  func testAnAnswerAfterTheHangUpIsIgnored() {
+    let t = CallHarness()
+    t.callKit = true
+    liftPending(t)
+    t.session.stop()
+    let before = t.events.count
+    t.audio.pendingLift?()
+    XCTAssertEqual(t.events.count, before)
+    XCTAssertEqual(t.callKitUnmutes, 0)
+  }
 }

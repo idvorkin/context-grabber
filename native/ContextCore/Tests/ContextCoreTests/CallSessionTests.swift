@@ -172,8 +172,12 @@ final class FakeAudio: CallAudio {
     let before: [String: Any] = ["app_input_muted": appInputMuted, "vp_input_muted": vpInputMuted as Any]
     if lifted.appInput { appInputMuted = false }
     if lifted.voiceProcessingInput { vpInputMuted = false }
-    done(lifted, before, ["app_input_muted": appInputMuted, "vp_input_muted": vpInputMuted as Any])
+    let after: [String: Any] = ["app_input_muted": appInputMuted, "vp_input_muted": vpInputMuted as Any]
+    if deferLift { pendingLift = { done(lifted, before, after) } } else { done(lifted, before, after) }
   }
+  /// Holds `liftMicMutes`' answer until a test calls `pendingLift`, as the real engine's audio queue hop does.
+  var deferLift = false
+  var pendingLift: (() -> Void)?
 
   /// The engine delivering one buffer.
   func mic(_ samples: Int = 480, rate: Double = 48000, value: Float = 0) {
