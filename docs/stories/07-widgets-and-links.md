@@ -2490,13 +2490,13 @@ drawn on the Cockpit's web ink page, and the app looked for it among its own boa
 
 - **Summary:** A chat link never closes a sheet holding something: the song's sheet, or Settings with the PaperKit board open, stays with the chat behind it
 - **Status:** native app only: in progress. The song's sheet as the app already did; the board's ink kept is this branch's change (context-grabber-qork); `HomeStackTests.testAChatLinkClosesSettingsButNeverASheetHoldingSomething` (host); `ChatLinkDirectUITests.testOverTheSongsSheetTheChatOpensBehindIt` (simulator, iPhone 17) and `testOverThePaperKitBoardItsInkStays` (simulator, the board on the iPad alone: iPad Pro 11-inch (M5)) pass on d24161dcc, 2026-12-08
-- **Issues:** context-grabber-qork
+- **Issues:** context-grabber-qork; context-grabber-urvl (a widget's tap spares the board too: story 2060)
 - **Spec:** [Links into Grabber Native — A link to an existing chat](../superpowers/specs/2026-10-06-native-links-design.md)
 
 #### Use Case:
 - **As** Igor listening to the eulogy song, or drawing on the PaperKit trial board from Settings, when a link to one of my chats arrives
 - **I want** what I'm in to stay up, with the chat waiting behind it
-- **so that** the song keeps playing and a chat link never throws away my ink: the trial board saves nothing (whether a widget's tap and other links spare it too is context-grabber-urvl)
+- **so that** the song keeps playing and a chat link never throws away my ink: the trial board saves nothing
 
 #### Acceptance Criteria:
 - **Scenario:** A chat link over a sheet holding something

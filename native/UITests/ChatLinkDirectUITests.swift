@@ -158,6 +158,50 @@ final class ChatLinkDirectUITests: XCTestCase {
     XCTAssertTrue(app.navigationBars[title].appears(within: 10), "the chat is behind it: \(app.debugDescription)")
   }
 
+  /// Story 739 (context-grabber-urvl): a link to another screen, the plain chat link and a Larry widget's tap keep the
+  /// PaperKit board and Settings up too, with the tapped chat behind them.
+  func testOverThePaperKitBoardAWidgetTapOrAnyLinkKeepsItsInk() throws {
+    let app = try launch(["GRABBER_HOME": "settings"])
+    XCTAssertTrue(app.navigationBars["Home screen"].appears(within: 15), app.debugDescription)
+    let row = app.buttons["home-paperkit-board"]
+    for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+    guard row.exists else { throw XCTSkip("the PaperKit board is on the iPad alone") }
+    row.tap()
+    let done = app.buttons["paperkit-board-done"]
+    XCTAssertTrue(done.appears(within: 10), app.debugDescription)
+    for link in ["grabbernative://timer", "grabbernative://chat", "grabbernative://larry?open=chat&id=igor2-88g.900"] {
+      openWarm(link)
+      sleep(3)
+      shot(app, "paperkit-kept \(link)")
+      XCTAssertTrue(done.isHittable, "the board stays in front after \(link): \(app.debugDescription)")
+    }
+    done.tap()
+    XCTAssertTrue(app.navigationBars["Home screen"].appears(within: 10), "Settings stays: \(app.debugDescription)")
+    app.buttons["home-settings-done"].tap()
+    XCTAssertTrue(app.navigationBars[title].appears(within: 10), "the chat is behind it: \(app.debugDescription)")
+  }
+
+  /// Story 739 (context-grabber-urvl): a link to another screen over the board is where Igor lands once he puts the
+  /// board and Settings away.
+  func testOverThePaperKitBoardATimerLinkWaitsBehindIt() throws {
+    let app = try launch(["GRABBER_HOME": "settings"])
+    XCTAssertTrue(app.navigationBars["Home screen"].appears(within: 15), app.debugDescription)
+    let row = app.buttons["home-paperkit-board"]
+    for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+    guard row.exists else { throw XCTSkip("the PaperKit board is on the iPad alone") }
+    row.tap()
+    let done = app.buttons["paperkit-board-done"]
+    XCTAssertTrue(done.appears(within: 10), app.debugDescription)
+    openWarm("grabbernative://timer?preset=10,10,2")
+    sleep(3)
+    XCTAssertTrue(done.isHittable, "the board stays in front: \(app.debugDescription)")
+    done.tap()
+    XCTAssertTrue(app.navigationBars["Home screen"].appears(within: 10), "Settings stays: \(app.debugDescription)")
+    app.buttons["home-settings-done"].tap()
+    XCTAssertTrue(app.buttons["STOP"].appears(within: 10), "the timer is behind it: \(app.debugDescription)")
+    shot(app, "paperkit-then-timer")
+  }
+
   /// Story 739: the eulogy song's sheet stays up, with the link's chat open behind it.
   func testOverTheSongsSheetTheChatOpensBehindIt() throws {
     let app = try launch()
