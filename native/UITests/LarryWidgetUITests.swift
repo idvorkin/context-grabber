@@ -336,20 +336,17 @@ final class LarryWidgetUITests: XCTestCase {
     XCTAssertEqual(again.value as? String, "half written", "the first chat kept its words")
   }
 
-  /// Story 2014: iOS opens Settings from Home, so open Settings first and use an ordinary chat link to put Chat
-  /// behind it. A widget link while the report is up must switch that chat and leave both sheets in place.
-  func testALinkWhileAReportIsWrittenOverSettingsOverChatOpensBehindIt() throws {
+  /// Story 2014: a widget tap while a report is written over the home screen's Settings opens the chat behind both,
+  /// and leaves Settings up. Bead context-grabber-kih2: this once put Chat under Settings with a plain chat link first,
+  /// but a chat link now closes Settings (story 738), so Settings is over home here.
+  func testALinkWhileAReportIsWrittenOverSettingsOpensBehindIt() throws {
     let app = try launch(cockpit(), ["GRABBER_HOME": "settings", "GRABBER_SHAKE_AFTER": "25"])
+    openLinkWhileWritingReport(app, lunchLink, screenshot: "link-report-over-settings-behind")
     let settings = app.navigationBars["Home screen"]
-    _ = trace(app, "grabbernative://chat?thread=igor2-88g.629", within: 4) { false }
-    XCTAssertTrue(settings.buttons["Done"].isHittable, "the ordinary link leaves Settings in front")
-
-    openLinkWhileWritingReport(app, lunchLink, screenshot: "link-report-over-settings-over-chat-behind")
     XCTAssertTrue(settings.buttons["Done"].isHittable, "Cancel reveals Settings")
     settings.buttons["Done"].tap()
     let path = watch(app) { app.navigationBars["Lunch on Friday"].isHittable }
     assertDirect(path, "closing Settings reveals the tapped chat")
-    XCTAssertFalse(app.navigationBars["Larry asks"].exists, "the chat under Settings switched")
   }
 
   /// Story 2033: the widget changes the chat in its own iPad window and saves what was being typed there.
