@@ -35,6 +35,10 @@ has it. A call beats everyone; anyone else waits for whoever got there first.
 - **The holder lets go when it stops**: chat's recording settling, the report dialog closing, the call ending, the
   board's mic closing. A recorder that never got going (a permission refused, a recognizer that would not start)
   holds nothing.
+- **The report requests the microphone during dictation startup** (context-grabber-m4ug). Every availability check
+  during startup requests the floor, so the mic button can take it on a redraw while permissions are still pending.
+  A call that holds the mic keeps it. Outside startup, drawing the mic button, checking before reopening the mic
+  after a headset change, and checking before handing audio back after recording all leave ownership as it was.
 - Playback (the timer's cues, the breathing's, the eulogy song, the card's voice) is not recording, and keeps its own
   rules: a call refuses or pauses each as before. Since context-grabber-2r55 a call also refuses the Gym Timer and
   box breathing the audio: started during a call they run silently, so they never take the call's microphone.

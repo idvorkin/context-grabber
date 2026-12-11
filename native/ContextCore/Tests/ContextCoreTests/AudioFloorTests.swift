@@ -265,6 +265,31 @@ final class AudioFloorTests: XCTestCase {
     XCTAssertNil(floor.heldByAnother(than: .reportDictation, stillHolding: nobodyElse), "its own hold")
   }
 
+  func testLookingAtTheFloorNeverTakesIt() {
+    var floor = MicFloor()
+    XCTAssertNil(floor.reportCheck(starting: false, stillHolding: nobodyElse))
+    XCTAssertNil(floor.holder, "a look at an empty floor takes nothing")
+    _ = floor.request(.call, stillHolding: nobodyElse)
+    XCTAssertEqual(floor.reportCheck(starting: false, stillHolding: nobodyElse), .call)
+    XCTAssertEqual(floor.holder, .call, "a look leaves the call holding it")
+    XCTAssertNil(floor.reportCheck(starting: false) { _ in false })
+    XCTAssertEqual(floor.holder, .call, "a look at a stale holder neither takes nor clears it")
+  }
+
+  func testReportDictationRequestsTheFloorDuringStartup() {
+    var floor = MicFloor()
+    XCTAssertNil(floor.reportCheck(starting: true, stillHolding: nobodyElse))
+    XCTAssertEqual(floor.holder, .reportDictation)
+    XCTAssertNil(floor.reportCheck(starting: true, stillHolding: nobodyElse))
+    XCTAssertNil(floor.reportCheck(starting: false, stillHolding: nobodyElse))
+    XCTAssertEqual(floor.holder, .reportDictation)
+    _ = floor.request(.call, stillHolding: nobodyElse)
+    XCTAssertEqual(floor.reportCheck(starting: true, stillHolding: nobodyElse), .call)
+    XCTAssertEqual(floor.holder, .call)
+    XCTAssertNil(floor.reportCheck(starting: true) { _ in false })
+    XCTAssertEqual(floor.holder, .reportDictation)
+  }
+
   /// Who enforces each row: the floor for the call and the two dictations; the board still checks the call for itself;
   /// and nobody yet for the board against either dictation, because the board's screen doesn't ask (#821 rewrites it).
   func testWhoEnforcesEachMicRow() {
