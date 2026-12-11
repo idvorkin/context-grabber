@@ -98,6 +98,9 @@ public struct BoardStoreCache: Equatable, Sendable, Codable {
   public var awaitingPull: [Batch] = []
   /// Ops refused because the board was deleted, until Igor keeps them as a new board or lets them go.
   public var setAside: [BoardStoreJSON] = []
+  /// The new board *Keep my ink* asked the Cockpit for, until the set-aside ink is handed to it and cleared here: a
+  /// retry finishes that board rather than making another (beads qbv7, hzgg). Optional, so older copies still load.
+  public var keptInto: String?
   public var notes: [Note] = []
   public var problems: [Problem] = []
   public var needsPull = false
@@ -239,7 +242,25 @@ public struct BoardStoreCache: Equatable, Sendable, Codable {
   public mutating func takeSetAside() -> [BoardStoreJSON] {
     let ink = setAside.filter { Self.adding.contains($0["op"]?.string ?? "") }
     setAside = []
+    keptInto = nil
     return ink
+  }
+
+  /// The ink in `ink` this copy doesn't hold yet, landed or waiting: a resumed *Keep my ink* adds nothing to the new
+  /// board twice.
+  public func missing(_ ink: [BoardStoreJSON]) -> [BoardStoreJSON] {
+    let held = Set(view.keys)
+    return ink.compactMap { op in
+      if op["op"]?.string == "add_strokes", let strokes = op["strokes"]?.array {
+        let missing = strokes.filter { !held.contains($0["id"]?.string ?? "") }
+        guard !missing.isEmpty else { return nil }
+        var op = op
+        op["strokes"] = .array(missing)
+        return op
+      }
+      let ids = Self.landings(of: op, things: things).map(\.id)
+      return !ids.isEmpty && ids.allSatisfy(held.contains) ? nil : op
+    }
   }
 
   /// Takes `gone` off the set-aside, one for one; anything set aside since stays offered (*Let it go*, bead qff6).
@@ -247,6 +268,7 @@ public struct BoardStoreCache: Equatable, Sendable, Codable {
     for op in gone {
       if let at = setAside.firstIndex(of: op) { setAside.remove(at: at) }
     }
+    if setAside.isEmpty { keptInto = nil }
   }
 
   // MARK: What the device shows

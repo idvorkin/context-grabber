@@ -1527,7 +1527,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 
 - **Summary:** Ink drawn on a deleted Cockpit board can be kept as a new board
 - **Status:** implemented in [20002d0e](https://github.com/idvorkin/context-grabber/commit/20002d0e), verified on the iPad Pro 11-inch (M5) simulator against the fake Cockpit (`WhiteboardCockpitBoardsUITests.testInkOnADeletedBoardIsKeptAsANewBoard`). Recovery during a save in flight was introduced in [588b547d](https://github.com/idvorkin/context-grabber/commit/588b547d). Host coverage lives in `CockpitBoardStoreTests`.
-- **Issues:** cockpit-8kh; bead context-grabber-t12b; bead context-grabber-qff6 (review of the drawing PR: ink refused while *Keep my ink* was on its way was dropped with no note)
+- **Issues:** cockpit-8kh; bead context-grabber-t12b; bead context-grabber-qff6 (review of the drawing PR: ink refused while *Keep my ink* was on its way was dropped with no note); bead context-grabber-qbv7 (a failed local write left the handoff half done: a retry made a second board, or the old board offered the ink again); bead context-grabber-hzgg (a stroke drawn while the new board was being made left an empty *(kept ink)* board on each retry)
 - **Spec:** [Boards live in the Cockpit](../superpowers/specs/2026-11-22-boards-in-the-cockpit-design.md), *Trying it before the rollout: Boards from the Cockpit (beta)*, Drawing on a Cockpit board
 
 #### Use Case:
@@ -1540,6 +1540,11 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **Given:** a Cockpit board deleted on another device after the iPad last saw it, and a stroke drawn on it on the iPad
 - **When:** the iPad hears the board is deleted
 - **Then:** the note lets me keep all the refused ink on a new *(kept ink)* board once pending saves settle and the new copy is saved on the device, or let go of the ink the note currently offers
+
+- **Scenario:** Keep my ink is cut short and tapped again
+- **Given:** I tapped *Keep my ink* and the Cockpit made the new board, but the handoff stopped before it opened: a stroke I drew meanwhile was still waiting to save, the new board's copy or the old board's copy couldn't be written, or the app closed
+- **When:** I tap *Keep my ink* again once the cause is gone
+- **Then:** the same new board opens with all the refused ink, each stroke once, the old board no longer offers it, and no second *(kept ink)* board is made
 
 ### User Story 1361:
 

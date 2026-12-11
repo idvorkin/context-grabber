@@ -145,19 +145,20 @@ final class CockpitBoardModel: ObservableObject {
     let newID = "b-" + UUID().uuidString.lowercased()
     keeping = true
     defer { keeping = false }
+    let disk = disk
     do {
       let source = try await session.keepInk(
-        newID: newID, device: device, syncSource: sync, saveReplacement: disk.save
-      ) { create in
-        let (_, response) = try await CockpitHTTP.data(
-          for: try CockpitBoardStore.createRequest(body: create, cockpit: target))
-        return (response as? HTTPURLResponse)?.statusCode ?? 0
-      }
-      guard let source, let replacement = cache else { return }
-      persist(source)
+        newID: newID, device: device, syncSource: sync, save: disk.save, load: disk.load(board:),
+        createBoard: { create in
+          let (_, response) = try await CockpitHTTP.data(
+            for: try CockpitBoardStore.createRequest(body: create, cockpit: target))
+          return (response as? HTTPURLResponse)?.statusCode ?? 0
+        })
+      guard source != nil, let replacement = cache else { return }
       let ops = replacement.queue.reduce(0) { $0 + $1.ops.count }
-      log.event("board_store", ["action": "kept_ink", "board": boardID, "new_board": newID, "ops": ops])
-      boardID = newID
+      log.event(
+        "board_store", ["action": "kept_ink", "board": boardID, "new_board": replacement.boardID, "ops": ops])
+      boardID = replacement.boardID
       shown = [:]
       show(forceRedraw: true)
       await sync()
@@ -171,6 +172,8 @@ final class CockpitBoardModel: ObservableObject {
       fail("the new board wasn't made (HTTP \(status))", operation: "keep_ink")
     } catch CockpitBoardSession.KeepError.replacementWriteFailed(let error) {
       fail("the new board's copy couldn't be written (\(error.localizedDescription))", operation: "keep_ink")
+    } catch CockpitBoardSession.KeepError.sourceWriteFailed(let error) {
+      fail("this board's copy couldn't be written (\(error.localizedDescription))", operation: "keep_ink")
     } catch {
       fail("the new board wasn't made (\(error.localizedDescription))", operation: "keep_ink")
     }
@@ -226,8 +229,8 @@ final class CockpitBoardModel: ObservableObject {
     }
   }
 
-  private func persist(_ copy: BoardStoreCache? = nil) {
-    guard let cache = copy ?? cache else { return }
+  private func persist() {
+    guard let cache else { return }
     do { try disk.save(cache) } catch {
       fail("the board's copy couldn't be written (\(error.localizedDescription))", operation: "save_copy")
     }
