@@ -426,7 +426,7 @@ final class LarryWidgetUITests: XCTestCase {
   func testTheLargeWidgetShowsDecisionsAndChatsAndEachTapLandsDirectly() throws {
     let app = try launch(cockpit())
     readTheCockpit(app)
-    XCUIDevice.shared.press(.home)
+    pressHome(app)
     if !link("larry-newest").appears(within: 3) { add(swipes: 4) }
     XCTAssertTrue(link("larry-newest").appears(within: 15), springboard.debugDescription)
     XCTAssertTrue(link("larry-newest").label.contains(askTitle), link("larry-newest").label)
@@ -438,19 +438,31 @@ final class LarryWidgetUITests: XCTestCase {
 
     link("larry-decisions").tap()
     assertDirect(watch(app) { app.navigationBars["Decisions"].isHittable }, "Decisions")
-    XCUIDevice.shared.press(.home)
+    pressHome(app)
     XCTAssertTrue(link("larry-newest").appears(within: 10))
     link("larry-newest").tap()
     assertDirect(watch(app) { app.navigationBars["Decision"].isHittable }, "the decision", from: "other")
-    XCUIDevice.shared.press(.home)
+    pressHome(app)
     XCTAssertTrue(chat("Lunch on Friday").appears(within: 10))
     chat("Lunch on Friday").tap()
     assertDirect(watch(app) { app.navigationBars["Lunch on Friday"].isHittable }, "that chat", from: "other")
-    XCUIDevice.shared.press(.home)
+    pressHome(app)
     XCTAssertTrue(link("larry-new-chat").appears(within: 10))
     link("larry-new-chat").tap()
     assertDirect(watch(app) { app.navigationBars["New chat"].isHittable }, "a new chat", from: "other")
     XCTAssertTrue(app.keyboards.firstMatch.appears(within: 5), "the keyboard is up")
+  }
+
+  /// Bead context-grabber-j1ls: the home button returns while SpringBoard is still closing the app, and the widget is
+  /// already in SpringBoard's tree, so a tap could go out with the app still in front. Under load that tap was lost
+  /// (the chat row's tap never reached the app: no `tap: chat` in its log, the path empty). Every tap after the home
+  /// button now waits until the app has left the front; it was still there at the chat row's tap in 15 of 15 runs.
+  private func pressHome(_ app: XCUIApplication) {
+    XCUIDevice.shared.press(.home)
+    let left = XCTNSPredicateExpectation(
+      predicate: NSPredicate { object, _ in (object as? XCUIApplication)?.state != .runningForeground }, object: app)
+    XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 10), .completed, "the app left the front after Home")
+    print("j1ls: home pressed, app state \(app.state.rawValue)")
   }
 
   func testTheMediumWidgetShowsTheCountAndTwoChats() throws {

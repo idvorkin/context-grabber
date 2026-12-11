@@ -5622,9 +5622,9 @@ from larry to give notifications only larry to Igor, not larry to the mac thread
 ### User Story 1782:
 
 - **Summary:** A chat on the widget opens that chat
-- **Status:** built in d1b1c4979; host-tested; the tap and its link tested on the iPhone simulator, the link on the iPad's (LarryWidgetUITests); not yet on a device
+- **Status:** built in d1b1c4979; host-tested; the tap and its link tested on the iPhone simulator, the link on the iPad's (LarryWidgetUITests); not yet on a device; the large widget's chat-tap flake fixed in 2117e1f49 (bead context-grabber-j1ls): `testTheLargeWidgetShowsDecisionsAndChatsAndEachTapLandsDirectly` passed 20 of 20 repeats on the iPhone 17 simulator at low load and 20 of 20 with two thirds of the Mac's cores kept busy, 2026-12-11
 - **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
-- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-j1ls (the UI test tapped the widget's chat while SpringBoard was still closing Grabber, and under load the tap was lost)
 
 #### Use Case:
 - **As** Igor, seeing a chat on the Larry widget
