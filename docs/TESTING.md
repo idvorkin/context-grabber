@@ -10,22 +10,24 @@ Maestro rungs, were removed 2026-10-17; [design spec](superpowers/specs/2026-10-
 |---|---|---|---|---|
 | 0 Lint | swift-format's lint over touched Swift files on the ladder's map, then SwiftLint over its configured paths (no force unwrap, cast or try, no implicitly unwrapped optional, unless a `swiftlint:disable:next` line gives the reason) | `just native-lint-touched` (`just native-format` fixes the layout) | ~2 s | the layout (`native/.swift-format`) of what changed; a new `!` or `try!` |
 | 1L Linux | off the Mac, the first rung: `ContextCore`'s XCTest under Linux Swift; the package and its tests cross-built for macOS, iOS and the simulator; the app's own sources (App and Shared, the widgets, the share extension, the UI tests) compiled for iOS against the real BugKit and ThinkACard pins; the [portable script checks](#off-the-mac-just-test-linux) | `just test-linux` | tests ~10 s once built; ~4 min with the cross-builds | the package's portable logic and script checks, plus type, concurrency and API errors in the app code it compiles. No app is linked, signed or launched, and Catalyst-only code isn't compiled |
-| 1 Host | `ContextCore` XCTest (`native/ContextCore`, the platform-free package), then the script checks, one line each in [The host rung's script checks](#the-host-rungs-script-checks). `just board-test [Class]` builds and runs the board's bundle alone, a few seconds an edit (Mac only). `just native-test`, or `just test`, lints its configured Swift paths and runs rung 1: what the gate runs | `just native-test-host` | ~25 s once built | everything pure: what a log line can carry, log retention; each ported module's logic |
+| 1 Host | `ContextCore` XCTest (`native/ContextCore`, the platform-free package) and the [script checks](#the-host-rungs-script-checks). `just board-test [Class]` builds and runs the board's bundle alone, a few seconds an edit (Mac only). `just native-test`, or `just test`, lints its configured Swift paths and runs rung 1: what the gate runs | `just native-test-host` | varies with load ([measured run](stories/11-building-and-testing.md#user-story-1940)) | everything pure: what a log line can carry, log retention; each ported module's logic |
 | 1.5 Mac | the Catalyst build, ad hoc; once open, driven by the same launch hooks (`open --env`), judged from the session log in its sandbox folder; `GRABBER_BUG=<note>` saves a report whose picture is the screen. It reaches Igor's real Cockpit unless named, so a test launch must name the stand-in or nowhere (`https://no-address.invalid`) on every route: `COCKPIT=` sets all three, and a hook-driven `open --env` launch sets `GRABBER_CHAT_URL`, `GRABBER_COCKPIT_URL` and `GRABBER_USAGE_URL` itself. Naming only the chat address leaves the page and the usage strip on the real Cockpit. A launch named anywhere but the real Cockpit has its own outbox (`Inbox-test`, beside `Inbox`), so what it leaves waiting stays among test launches | `just native-build-mac`; `just native-run-mac` opens it, `COCKPIT=<url>` to name a Cockpit | ~5 min | code under `#if targetEnvironment(macCatalyst)`, which the host cannot compile; with `native-run-mac`, it opens and every screen comes up. What a mouse can draw, what iCloud does and the keys (Enter sends, #683) on a Mac still take a person: `MacKeysUITests` presses them but waits for a signed run, as the ad hoc test runner refuses to load it |
 | 2 Simulator | the build with its UI tests; the UI test classes the change touches; `just native-test-sim`'s smoke, the app driven by launch hooks and judged from its session log; the areas' whole suites (`scripts/native/test-chat-ui.sh`, `test-whiteboard-ui.sh`) | `just test-ladder` for the build, the touched classes and then the smoke's touched sections on the same build and boot (story 755; `LADDER_SMOKE=0` leaves the smoke out), `--full` for the suites; `just native-test-sim` for the smoke alone | build ~5 min; a class ~30 s a test; smoke ~1 min; the whiteboard's suite ~18 min on one boot (an estimate from the 7 Nov per-class times, until the Mac times it; ~28 min with two boots before) | a real view, gesture or system service: it installs and launches, the log's first line names the build, a report is stored with its screenshot, no `error` event; the timer's and breathing's cues and Live Activity events, the card's deal and count |
 | 3 Phone | Grabber Native on the iPhone | `just native-run-device`, then `just pull-logs` | minutes + a person | the shake, and everything the phone-only rows below list |
 
 ## The host rung's script checks
 
-What the host rung runs beside `ContextCore`'s XCTest. `just native-test-host` hands them, one a line, to
-`scripts/native/host-checks.sh`, which runs them side by side, each in a host slot of its own (so all agents' checks
-together stay within the Mac's host slots; a check that takes a slot itself runs in the one it holds), the
-slowest of the last run first (their times are kept in `native/Build/logs/host-check-times.tsv`). Each check's output
-is printed whole when it ends, with its time; the run fails, naming each failed check last, if any one does, and a
-stopped run stops the checks it started (stories 1940-1942). `HOST_CHECK_JOBS=1` runs them one at a time. A new check is a
-line of its own here and in the recipe; `scripts/native/test-testing-lists.sh` fails when the two disagree (story 1502).
+`just native-test-host` passes ContextCore's XCTest and the script checks to `scripts/native/host-checks.sh`, one
+command per line. Each check runs in a [host slot](#climbing-just-test-ladder), and the runner queues
+the slowest checks from the last run first. It keeps timings in `native/Build/logs/host-check-times.tsv` by default.
+`HOST_CHECK_JOBS` defaults to the host slot count. Set it to `1` to run one check at a time in this invocation.
+When a check ends, the runner prints its result and duration with its full output, including any slot wait message.
+The runner finishes all checks and fails if any failed, listing failures at the end. Cancelling it stops its checks
+and their descendants, including processes that ignore the initial stop signal (stories 1940–1942). Put each new
+check on its own line here and in the recipe. `scripts/native/test-testing-lists.sh` fails when the lists disagree
+(story 1502).
 
-- `scripts/native/test-host-checks.sh`: the runner itself, on stand-in checks: never more at once than it is given, every check run and its output whole, the slowest of the last run first, a failure named at the end and failing the run, and a stopped run leaving none of its checks running (stories 1940-1942)
+- `scripts/native/test-host-checks.sh`: the host runner on stand-in checks (stories 1940–1942)
 - `scripts/native/test-signing-guard.sh`: the device build's signing path with fakes (BugKit's screen-lock guard and "No Accounts", bug-kit#53)
 - `scripts/native/test-breath-clips.py`: the breathing clips, each ending in silence, not on a click (#279)
 - `scripts/native/test-tile-art.sh`: the asset catalog compiled with actool with every home tile's art present and square (#304, #299)
@@ -52,7 +54,7 @@ line of its own here and in the recipe; `scripts/native/test-testing-lists.sh` f
 - `scripts/native/test-pen-latency.sh`: the board's Pencil-to-frame latency lines read off fake pulled logs, oldest session first (story 1311)
 - `scripts/native/test-render-preview.sh`: `render-preview.sh` names a file as Xcode's project does, asks for the iPad, and refuses a missing file, from its dry run (story 1625)
 - `scripts/native/test-ladder-report.sh`: the ladder report keeping a retry, a wrong-device skip and a missing deploy apart, on a fixture (#1038, story 1016)
-- `scripts/native/test-xcodebuild-log.sh`: the UI test run wrapper's time limit, retry, flake gate and quarantine (story 1017, after a hang too), hang stop (which waits for the result bundle to be written, story 790) start watchdog, a failure after the screen locked (story 1018), and on a locked screen the skip of the tests that open the mic and the mid-run stop while one is still to run (stories 1022, 1023, bead context-grabber-wm8y) against a fake xcodebuild
+- `scripts/native/test-xcodebuild-log.sh`: the UI test run wrapper's time limit, retry, flake gate and quarantine (story 1017, after a hang too), hang stop and result bundle wait (stories 790 and 1943), start watchdog, a failure after the screen locked (story 1018), and on a locked screen the skip of the tests that open the mic and the mid-run stop while one is still to run (stories 1022, 1023, bead context-grabber-wm8y) against a fake xcodebuild
 - `scripts/native/test-own-child.sh`: the wrapper stops a watchdog at the end of a run only while it is still the wrapper's own child, so a number a watchdog left long ago, since given to another process on a busy Mac, isn't killed (bead context-grabber-tne1)
 - `scripts/native/test-smoke-lock.sh`: the smoke's audio checks skipped, and said to be, on a locked Mac (story 827, #419)
 - `scripts/native/test-mic-tests.sh`: every UI test that touches a mic control or a call is listed in `scripts/native/mic-tests.txt`, as one that opens the mic (skipped on a locked Mac) or one reviewed as not, and a listed test still exists (bead context-grabber-wm8y)
@@ -284,18 +286,18 @@ both take lane 1 before starting work. From inside a lane, both use the current 
 for the grant and the smoke. The smoke reports a HealthKit skip if the fixture-completion event never arrives.
 The copy and refresh commands below explain how to carry lane 1's grant to other lanes.
 
-**Host builds and tests take a host slot** (stories 795, 797, 798; bead context-grabber-mkd0). Twenty agents' `just
-test` at once loaded the 18-core Mac to 281 (2026-11-22), and lanes only cover Xcode. So swift-format and SwiftLint
-(`just native-lint-format`, `just native-lint`, rung 0), ContextCore's `swift test` (`just native-test-host`, so
-`just test`, `just native-test` and the no-mistakes test step) and the Mac Catalyst build (`just native-build-mac`)
-each run in `scripts/native/host-lane.sh run <command…>`: one of `HOST_LANES` slots machine-wide, else a quarter of the
-cores, at most four and at least one (four on the M5 Pro). Slot N's lock is `~/tmp/agent/locks/host-N.lock`. While
-every slot is busy it says once that it is waiting for a host slot, polls, and after `HOST_LANE_WAIT` seconds (an hour)
-exits 75 having run nothing; the job gets `HOST_LANE` and `HOST_LANES`. The locks are lockf's, so a holder that dies,
-even by `kill -9`, frees its slot at once and a lock file left behind holds nothing (a killed `lockf` leaves its
-command running unseen by the slots, as a killed build lane's does). The slot is taken around one command at a time,
-never inside another slot, since a holder waiting for a second slot can deadlock; a build lane may take one inside
-it (the Mac rung's build does), never the reverse, and a slot wait inside the Mac rung counts in its time limit. The
+**Host builds and tests take a host slot.** Twenty agents running `just test` at once loaded the 18-core Mac to 281
+(2026-11-22), and build lanes only cover Xcode. So swift-format and SwiftLint
+(`just native-lint-format`, `just native-lint`, rung 0), every host check (`just native-test-host`) and the Mac Catalyst
+build (`just native-build-mac`) each run in `scripts/native/host-lane.sh run <command…>`. `HOST_LANES` sets the
+machine-wide slot count. The default is a quarter of the cores, at most four and at least one (four on the M5 Pro).
+Slot N's lock is `~/tmp/agent/locks/host-N.lock`. While every slot is busy the slot wrapper reports its wait once,
+polls, and gives up after `HOST_LANE_WAIT` seconds (an hour) with exit 75 (stories 795, 797 and 798). The job gets
+`HOST_LANE` and `HOST_LANES`. The locks are lockf's, so a holder that dies, even by `kill -9`, frees its slot at once
+and a lock file left behind holds nothing (a killed `lockf` leaves its command running unseen by the slots, as a
+killed build lane's does). A command that calls the slot wrapper again
+reuses its slot while that slot's lock is still held in the same lock directory (story 1940). When a job needs both a
+build lane and a host slot, acquire the build lane first. A slot wait inside the Mac rung counts in its time limit. The
 `swift` binary itself is not wrapped: a raw `swift test` takes no slot, so run a host test by hand as
 `../../scripts/native/host-lane.sh run swift test --filter <Tests>` from `native/ContextCore`. `test-linux` takes no slot
 (Linux has no `lockf`, and it runs only there). `scripts/native/test-host-lane.sh` checks it with real locks in a
@@ -369,7 +371,10 @@ because contention makes a test fail when it shouldn't, not pass.
 **Every UI test run has a time limit, one retry and a short hang wait** (story 689). The wrapper all test runs go
 through gives each case two minutes, runs a failed case once more on its own rather than the whole list again
 (`UI_TEST_RETRY=0` turns that off), and stops an xcodebuild that prints nothing for 10 s once the run's last suite has closed
-(`XCODEBUILD_IDLE_SECONDS`) and its result bundle is written (story 790), taking the result from the log's last closing suite line. A run of built tests
+(`XCODEBUILD_IDLE_SECONDS`) and its result bundle is written (story 790), taking the result from the log's last closing suite line.
+It polls for suite closure with one-second sleeps. After sending TERM, the wrapper polls for exit with tenth-second
+sleeps and continues as soon as it sees xcodebuild exit. It sends KILL after 50 unsuccessful polls, or after 20 for
+the screen-lock stop (story 1943). A run of built tests
 (`test-without-building`) whose first suite hasn't started within 180 s (`XCODEBUILD_START_SECONDS`; a healthy start,
 the simulator's boot included, is under a minute) is stopped and fails with exit 75, naming the dark or locked screen
 as the likely cause and saying whether the screen is locked now (story 783). A plain `test` compiles first, so it isn't

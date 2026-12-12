@@ -288,7 +288,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** A UI test run on the simulator
 - **Given:** a run where one case fails once and passes on a second try, one case runs past two minutes, and xcodebuild sits idle after the last suite closes
 - **When:** the run ends
-- **Then:** the failed case alone ran again and the run's timing summary names it as passed only on retry, and the run fails for it unless it is quarantined (story 1017), the long case failed at two minutes, and xcodebuild was stopped 10 s after the suite closed (once its result bundle is written, story 790) with the log's result kept
+- **Then:** the failed case alone ran again and the run's timing summary names it as passed only on retry, and the run fails for it unless it is quarantined (story 1017). The long case failed at two minutes. The wrapper began stopping xcodebuild once the log had been quiet for 10 s after suite closure and the result bundle wait was over (story 790), keeping the result from the log.
 
 ---
 
@@ -670,8 +670,8 @@ Part of the [user stories](README.md); persona and format are described there.
 #### Acceptance Criteria:
 - **Scenario:** Six host jobs on four slots
 - **Given:** an 18-core Mac with no `HOST_LANES` set, so four host slots (a quarter of the cores, at most four, at least one; `HOST_LANES` names any other number)
-- **When:** six agents start `just test` at once
-- **Then:** four run their host build and tests, the other two wait, and never more than four run at the same moment; all six finish
+- **When:** six agents start a host job each through the slot wrapper
+- **Then:** four jobs run and the other two wait for a slot. All six finish with at most four running at a time.
 
 ---
 
@@ -682,15 +682,15 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Issues:** context-grabber-mkd0 (2026-11-22: about twenty agents ran `swift build` and `swift test` at once, 27 swift-frontend processes, load 281 on the 18-core Mac, from Larry's five-minute check; the Xcode builds queued in build lanes, the host builds didn't); bead `context-grabber-9e5c` (2026-12-10, found in the srvp sweep: the wait read wall time, so a Mac asleep ended it at wake)
 
 #### Use Case:
-- **As** an agent whose `just test` is queued behind others
+- **As** an agent whose host job is queued behind others
 - **I want to** see that it is waiting for a host slot rather than hung
 - **so that** I wait for it instead of killing it or debugging a slow test
 
 #### Acceptance Criteria:
 - **Scenario:** Every slot busy
 - **Given:** every host slot is held by another job
-- **When:** I run `just test`
-- **Then:** it prints once that every host slot is busy and it is waiting for a host slot, runs as soon as one frees, and after an hour (`HOST_LANE_WAIT` seconds) exits 75 having run nothing
+- **When:** I start a host job through the slot wrapper
+- **Then:** the wrapper reports that it is waiting for a slot once. It runs the job when it acquires a slot or exits 75 after `HOST_LANE_WAIT` seconds (one hour by default) without running the job.
 
 ---
 
@@ -716,7 +716,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1940:
 
 - **Summary:** `just test` runs its host checks side by side and finishes well inside the gate's time
-- **Status:** implemented in [7f1dcd26](https://github.com/idvorkin/context-grabber/commit/7f1dcd26); verified on the host by `scripts/native/test-host-checks.sh` and `scripts/native/test-host-lane.sh` (part of `just test`) and by `just test` itself: 52 checks, 0 failed, in 204 s at load 15-25 (536 s before; one at a time they took 748 s at load 4-17); `test-xcodebuild-log.sh` 274 s to 140 s with the same 96 ok lines
+- **Status:** implemented in [2068e67f](https://github.com/idvorkin/context-grabber/commit/2068e67f). Verified on the host by `scripts/native/test-host-checks.sh`, `scripts/native/test-host-lane.sh` and `just test` end to end (52 checks, 0 failed, in 204 s at load 15–25, down from 536 s). One check at a time took 748 s at load 4–17.
 - **Issues:** bead `context-grabber-f36q` (2026-12-10: the no-mistakes test step stopped `just test` with exit 143 at about 540 s on PR #1757; the same head passed in 536 s by hand. Measured 2026-12-11 one at a time: the wrapper's check 270 s, the ladder's map 156 s, hot reload's 83 s, ContextCore's tests 36 s, every other check under 30 s)
 
 #### Use Case:
@@ -728,14 +728,14 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** The checks run side by side
 - **Given:** the host rung's checks and ContextCore's tests
 - **When:** I run `just test`
-- **Then:** each runs in a host slot of its own, so with every agent's checks together no more run than the Mac has host slots (one that takes a slot itself runs in the one it holds); the slowest from the last run start first; every check still runs, and each one's output is printed whole when it ends, with how long it took
+- **Then:** each runs in a host slot of its own, so with every agent's checks together no more run than the Mac has host slots (one that takes a slot itself runs in the one it holds). The slowest checks from the last run go to the front of the queue. Every check runs, and its full output and duration print together when it ends.
 
 ---
 
 ### User Story 1941:
 
 - **Summary:** When a check fails, `just test` still runs the rest and names the failures last
-- **Status:** implemented in [7f1dcd26](https://github.com/idvorkin/context-grabber/commit/7f1dcd26); verified on the host by `scripts/native/test-host-checks.sh` (part of `just test`)
+- **Status:** implemented in [2068e67f](https://github.com/idvorkin/context-grabber/commit/2068e67f). Verified on the host by `scripts/native/test-host-checks.sh` (part of `just test`).
 - **Issues:** bead `context-grabber-f36q` (split from story 1940)
 
 #### Use Case:
@@ -754,7 +754,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1942:
 
 - **Summary:** Stopping `just test` stops the checks it started
-- **Status:** implemented in [7f1dcd26](https://github.com/idvorkin/context-grabber/commit/7f1dcd26); verified on the host by `scripts/native/test-host-checks.sh` (part of `just test`)
+- **Status:** implemented in [2068e67f](https://github.com/idvorkin/context-grabber/commit/2068e67f) and verified on the host by `scripts/native/test-host-checks.sh` (part of `just test`). [79260a53](https://github.com/idvorkin/context-grabber/commit/79260a53) extends cancellation and its regression check to descendants that ignore TERM.
 - **Issues:** bead `context-grabber-f36q` (split from story 1940)
 
 #### Use Case:
@@ -773,7 +773,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1943:
 
 - **Summary:** The UI test wrapper goes on as soon as a stopped xcodebuild ends
-- **Status:** implemented in [7f1dcd26](https://github.com/idvorkin/context-grabber/commit/7f1dcd26); verified on the host by `scripts/native/test-xcodebuild-log.sh` (part of `just test`): the same 96 ok lines, 274 s to 140 s
+- **Status:** implemented in [2068e67f](https://github.com/idvorkin/context-grabber/commit/2068e67f). Verified on the host by `scripts/native/test-xcodebuild-log.sh` (part of `just test`), which reported the same 96 passing checks in 140 s, down from 274 s.
 - **Issues:** bead `context-grabber-f36q` (split from story 1940)
 
 #### Use Case:
@@ -784,8 +784,8 @@ Part of the [user stories](README.md); persona and format are described there.
 #### Acceptance Criteria:
 - **Scenario:** A stopped xcodebuild is let go as soon as it ends
 - **Given:** a UI test run whose xcodebuild the wrapper stops (a hang after the suite closed, or a lock with a mic test still to come)
-- **When:** xcodebuild ends on the polite stop
-- **Then:** the wrapper goes on at once instead of waiting out the whole grace period, which still ends in a forced stop when xcodebuild doesn't go; and the suite's close is seen within about a second
+- **When:** the wrapper asks xcodebuild to stop
+- **Then:** the wrapper goes on as soon as it detects that xcodebuild has exited, or forces it to stop when the grace period ends
 
 ---
 
@@ -3036,9 +3036,9 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** One assertion fails among thousands of passing tests
 - **Given:** ContextCore's host tests, with one test failing in a bundle followed by other bundles' passing totals
 - **When:** `just native-test-host` runs
-- **Then:** it fails as before, printing each test bundle's totals, then the failing test's name and its assertion line last, and where the whole output was kept (`native/Build/logs/host-tests.log`)
+- **Then:** the XCTest check fails and its output block shows each test bundle's totals, the failing test's name and assertion line, and the path to the whole log (`native/Build/logs/host-tests.log`)
 
-- A passing run prints only the bundles' totals. A compile error, a crashing test or a link failure shows its error line, colour or not, with where the whole output was kept; a run with no test totals at all also shows its last lines.
+- A passing XCTest summary prints only the bundles' totals. A compile error, a crashing test or a link failure shows its error line, colour or not, with where the whole output was kept; a run with no test totals at all also shows its last lines.
 
 ---
 

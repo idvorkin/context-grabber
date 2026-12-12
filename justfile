@@ -114,7 +114,7 @@ native-lint-touched:
 # What the gate runs: the whole tree's lint, then the host rung.
 native-test: native-lint-format native-lint native-test-host
 
-# Native rung 1: ContextCore's host tests on the Mac and the script checks (seconds)
+# Native rung 1: ContextCore's host tests on the Mac and the script checks
 native-test-host:
     #!/usr/bin/env bash
     # pipefail: a failing suite must fail the recipe instead of hiding behind the summary's exit 0; so must every script

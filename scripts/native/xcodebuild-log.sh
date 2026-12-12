@@ -223,7 +223,7 @@ stopped=$(mktemp -u) unstarted=$(mktemp -u) unfinished=$(mktemp -u) locked_at=$(
 lock_seen=$(mktemp -u)
 # Written in full: xcodebuild writes Info.plist and drops Staging last. No bundle to wait for (a build) counts as written.
 bundle_written() { [ -z "$bundle" ] || { [ -e "$bundle/Info.plist" ] && [ ! -e "$bundle/Staging" ]; }; }
-# Story 1940: the grace after the polite stop is up to <tenths> of a second, and over as soon as xcodebuild has gone,
+# Story 1943: the grace after the polite stop is up to <tenths> of a second, and over as soon as xcodebuild has gone,
 # which it usually does at once: a fixed 5 s added 5 s to every stopped run. 0 when it went, 1 when it is still there.
 # A count of short sleeps, never a clock (bead zmh3).
 xcodebuild_gone() {
@@ -240,8 +240,8 @@ stop_xcodebuild() {
   [ $? -eq 1 ] || return 0
   pkill -KILL -P $$ -f '/xcodebuild '
 }
-# Story 1022: at once, not after stop_xcodebuild's 5 s: the app is ended with xcodebuild, and again after, in case a
-# retry had launched it again meanwhile.
+# Story 1022: end the simulator apps when signalling xcodebuild and again after the grace period, in case a retry
+# relaunches an app during shutdown.
 stop_for_lock() {
   pkill -TERM -P $$ -f '/xcodebuild '
   end_sim_apps
@@ -279,7 +279,7 @@ if [ "$watch_start" -eq 1 ] && [ "$start_limit" -gt 0 ]; then
   start_watchdog=$!
 fi
 (
-  # Story 1940: looked for each second, not each 5: the idle count only starts once this has seen the close.
+  # Story 1943: poll once a second because the idle count starts only after the closing line appears.
   until grep -qE "^Test Suite '(All|Selected) tests' (passed|failed)" "$log"; do
     kill -0 $$ 2>/dev/null || exit
     sleep 1 || exit
