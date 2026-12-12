@@ -922,6 +922,27 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 
 ---
 
+### User Story 1375:
+
+- **Summary:** A refold that swallowed ink written past the section's end is a bug
+- **Status:** implemented in [8d2436f0](https://github.com/idvorkin/context-grabber/commit/8d2436f0) and [43667a7a](https://github.com/idvorkin/context-grabber/commit/43667a7a): host tests (`BoardReviewTests` with the `check5-past-end`, `check5-append-end` and `check5-far-blank` fixtures; `BoardReviewRecorderTests.testAFoldNamesItsHeadersRowAndARefoldPastTheSectionsEndIsABug`), the Mac build (rung 1.5) and `WhiteboardReviewUITests.testARefoldOfAnUnderlinedHeaderWithInkAddedAtItsEndIsClean` on the iPad Pro 11-inch (M5) simulator (rung 2, 4/4; its record named the header's three strokes, check 5 checked, no finding); the wasm build of it is with Larry; the web board judges by time until it records the header's row
+- **Issues:** bead context-grabber-8ao5.5 (the converse of story 1254: ink written open past the section's end, swallowed by a refold, was never reported)
+- **Spec:** [Reviewing each writing session](../superpowers/specs/2026-11-23-board-interaction-review-design.md), *The checks*, 5; stories 1254 and 856
+
+#### Use Case:
+- **As someone** who adds to a section while its header is open
+- **I want to** be told when folding again hid ink I wrote below where the section ends
+- **so that** a fold that took more than its section is caught, not only ink newer than the fold
+
+#### Acceptance Criteria:
+- **Scenario:** Refolding over ink written past the section's end
+- **Given:** a header refolded after I wrote, while it was open, below a line under it that the section doesn't take
+- **When:** the fold step hides what I wrote but leaves that line showing
+- **Then:** the review calls it a bug (story 856), naming what I wrote and the line it lies below
+- **And:** what I wrote at the section's end, or far below it across blank paper, joins the section and is no finding
+
+---
+
 ### User Story 1255:
 
 - **Summary:** An Undo that didn't put the board back is a bug

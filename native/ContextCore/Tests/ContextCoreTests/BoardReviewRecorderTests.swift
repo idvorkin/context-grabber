@@ -113,6 +113,48 @@ final class BoardReviewRecorderTests: XCTestCase {
     XCTAssertEqual(board.found, ["5 bug"])
   }
 
+  /// Bead context-grabber-8ao5.5: each fold step names the header's own strokes, so check 5 can judge where the folded
+  /// ink lies. A refold over a line written open past a line the fold left showing is a bug; the header's own words
+  /// and underline are never that line.
+  func testAFoldNamesItsHeadersRowAndARefoldPastTheSectionsEndIsABug() {
+    var board = Board()
+    let h = Box(60, 100, 80, 30)
+    let word = Box(150, 100, 100, 30)
+    let under = Box(55, 128, 200, 6)
+    let s = Box(80, 140, 300, 30)
+    let other = Box(40, 300, 300, 30)
+    let row = ["h", "u", "w"]
+    func folds(_ held: [String], _ folded: Bool) -> [BoardReviewRecorder.FoldNow] {
+      [.init(header: "h", held: held, folded: folded, row: row)]
+    }
+    var open = ["h": ("igor", h), "w": ("igor", word), "u": ("igor", under), "s": ("igor", s), "o": ("igor", other)]
+    board.event("paper_open", ink: ink(open), folds: folds([], false))
+    board.event("changed", ["label": "Fold"], ink: ink(open, hidden: ["s"]), folds: folds(["s"], true))
+    // Opened, the board hands the header over holding nothing, as `reviewFolds` does.
+    board.event("changed", ["label": "Unfold"], ink: ink(open), folds: folds([], false))
+    open["n"] = ("igor", Box(100, 400, 100, 20))
+    board.event("paper_ink", ["in_touch": true], ink: ink(open))
+    board.event("changed", ["label": "Fold"], ink: ink(open, hidden: ["s", "n"]), folds: folds(["s", "n"], true))
+    XCTAssertEqual(board.kinds, ["fold", "unfold", "ink", "fold"])
+    XCTAssertEqual(board.recorder.steps.compactMap(\.fold?.row), [row, row, row])
+    XCTAssertEqual(board.found, ["5 bug"])
+    XCTAssertEqual(board.review?.findings.first?.story, 856)
+  }
+
+  func testAFoldWithNoRowLeavesItOutOfTheRecord() throws {
+    var board = Board()
+    let h = Box(60, 100, 200, 30)
+    let s = Box(80, 140, 300, 30)
+    board.event("paper_open", ink: ink(["h": ("igor", h), "s": ("igor", s)]), folds: [])
+    board.event(
+      "changed", ["label": "Fold"], ink: ink(["h": ("igor", h), "s": ("igor", s)], hidden: ["s"]),
+      folds: [.init(header: "h", held: ["s"], folded: true)])
+    let fold = try XCTUnwrap(board.recorder.steps.first?.fold)
+    XCTAssertNil(fold.row)
+    let json = String(decoding: try JSONEncoder().encode(fold), as: UTF8.self)
+    XCTAssertFalse(json.contains("row"), json)
+  }
+
   func testAPasteAndItsRoomAreOneStepAndClean() {
     var board = Board()
     board.event("paper_open", ink: ink(["a": ("igor", a)]))

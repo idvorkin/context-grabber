@@ -73,6 +73,54 @@ final class WhiteboardReviewUITests: XCTestCase {
     XCTAssertFalse(note.exists, "story 1243: opened, the note goes")
   }
 
+  /// Story 1375 (bead context-grabber-8ao5.5): a real refold is no finding. A header of two words and an underline is
+  /// folded and opened, a line is added at its section's end, a line at the header's indent ends the section, and a
+  /// line under that is written; folding again takes the added line and leaves the rest, so the review is clean. The
+  /// fold steps name the header's own strokes, so its second word and underline are never read as ink under it.
+  func testARefoldOfAnUnderlinedHeaderWithInkAddedAtItsEndIsClean() {
+    let app = launch(["GRABBER_WHITEBOARD_REVIEW_IDLE": "20"])
+    let new = app.buttons["whiteboard-new"]
+    XCTAssertTrue(new.appears(within: 20), app.debugDescription)
+    new.tap()
+    let send = app.buttons["whiteboard-send"]
+    XCTAssertTrue(send.appears(within: 10), app.debugDescription)
+    let ghosts = app.buttons["whiteboard-ghosts"]
+    if ghosts.appears(within: 5), ghosts.label.hasPrefix("Ask at my pauses: on") { ghosts.tap() }
+    sleep(1)
+    let pen = app.buttons["Pen"]
+    if pen.appears(within: 5), !pen.isSelected { pen.tap() }
+    let at = { (x: CGFloat, y: CGFloat) in app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+    let line = { (x: CGFloat, to: CGFloat, y: CGFloat, dy: CGFloat) in
+      at(x, y).press(forDuration: 0.05, thenDragTo: at(to, y + dy))
+    }
+    let count = { (n: Int) in
+      self.waitUntil(NSPredicate(format: "label == %@", "Send to Larry, \(n) strokes"), send, timeout: 10)
+    }
+    line(0.15, 0.24, 0.30, 0.02)  // the header's two words, slanted so neither is an underline
+    line(0.27, 0.36, 0.30, 0.02)
+    line(0.22, 0.40, 0.38, 0.02)  // its section, indented
+    count(3)
+    line(0.14, 0.37, 0.33, 0)  // the underline that makes it a header
+    count(4)
+    let marks = { (label: String) in
+      app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+    XCTAssertTrue(marks("Header").appears(within: 5), "a ▾ in the margin: \(app.debugDescription)")
+    at(0.025, 0.31).tap()
+    XCTAssertTrue(marks("Folded header").appears(within: 5), "it folds: \(app.debugDescription)")
+    at(0.025, 0.31).tap()
+    XCTAssertTrue(marks("Header").appears(within: 5), "it opens: \(app.debugDescription)")
+    line(0.22, 0.38, 0.44, 0.02)  // added at the section's end, indented
+    line(0.10, 0.30, 0.52, 0.02)  // at the header's indent: the section ends here
+    line(0.22, 0.38, 0.60, 0.02)  // past the end
+    count(7)
+    at(0.025, 0.31).tap()
+    XCTAssertTrue(marks("Folded header").appears(within: 5), "it folds again: \(app.debugDescription)")
+    keep(app, "refolded: the added line inside, the rest outside")
+    let note = app.buttons["whiteboard-review-note"]
+    XCTAssertFalse(note.appears(within: 40), "story 1375: a refold the rules call for is no finding: \(note)")
+  }
+
   /// Stories 1240, 1242: a clean session reviewed after idle shows no note, and the Board menu has no review row.
   func testACleanReviewAfterIdleShowsNothingAndTheMenuHasNoReviewRow() {
     let app = launch(["GRABBER_WHITEBOARD_REVIEW_IDLE": "3"])

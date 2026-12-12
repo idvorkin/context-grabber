@@ -71,15 +71,19 @@ public struct BoardSessionRecord: Equatable, Sendable {
   }
 
   /// A fold: the header and the ink it holds hidden. `folded` false is a header open now, `held` what its last fold hid.
+  /// `row` is the header's own strokes (its words and the underline or #s that made it), so check 5 can tell ink under
+  /// the header from the header itself; absent where the surface doesn't record it (bead context-grabber-8ao5.5).
   public struct Fold: Equatable, Sendable, Codable {
     public var header: String
     public var held: [String]
     public var folded: Bool?
+    public var row: [String]?
 
-    public init(header: String, held: [String], folded: Bool? = nil) {
+    public init(header: String, held: [String], folded: Bool? = nil, row: [String]? = nil) {
       self.header = header
       self.held = held
       self.folded = folded
+      self.row = row
     }
   }
 

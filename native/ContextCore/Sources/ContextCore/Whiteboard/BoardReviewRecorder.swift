@@ -35,16 +35,23 @@ public struct BoardReviewRecorder: Sendable {
     }
   }
 
-  /// A header's fold as the board holds it now: the strokes it holds hidden while folded.
+  /// A header's fold as the board holds it now: the strokes it holds hidden while folded, and the header's own strokes.
   public struct FoldNow: Equatable, Sendable {
     public var header: String
     public var held: [String]
     public var folded: Bool
+    public var row: [String]
 
-    public init(header: String, held: [String], folded: Bool) {
+    public init(header: String, held: [String], folded: Bool, row: [String] = []) {
       self.header = header
       self.held = held.sorted()
       self.folded = folded
+      self.row = row.sorted()
+    }
+
+    /// As the record writes it: the row left out when the board didn't name it.
+    var record: BoardSessionRecord.Fold {
+      .init(header: header, held: held, folded: folded, row: row.isEmpty ? nil : row)
     }
   }
 
@@ -113,7 +120,7 @@ public struct BoardReviewRecorder: Sendable {
 
   private func foldSnapshot() -> [BoardSessionRecord.Fold]? {
     let all = folds.keys.sorted().compactMap { folds[$0] }
-      .map { BoardSessionRecord.Fold(header: $0.header, held: $0.held, folded: $0.folded) }
+      .map(\.record)
     return all.isEmpty ? nil : all
   }
 
@@ -161,7 +168,9 @@ public struct BoardReviewRecorder: Sendable {
     var out: [FoldNow] = []
     for header in Set(folds.keys).union(next.keys).sorted() {
       let was = folds[header]
-      let isNow = next[header] ?? FoldNow(header: header, held: was?.held ?? [], folded: false)
+      // An opened header the board hands over with nothing held: its last fold's ink, and its row as it is now.
+      let row = now.first { $0.header == header }?.row ?? was?.row ?? []
+      let isNow = next[header] ?? FoldNow(header: header, held: was?.held ?? [], folded: false, row: row)
       if (was?.folded ?? false) != isNow.folded || (isNow.folded && was?.held != isNow.held) { out.append(isNow) }
     }
     folds = next
@@ -319,7 +328,7 @@ public struct BoardReviewRecorder: Sendable {
       t: t, kind: label.kind, by: label.by, name: label.name, aim: label.aim,
       changes: changes.isEmpty ? nil : changes, room: label.room, seen: label.seen)
     if let first = folded.first {
-      step.fold = .init(header: first.header, held: first.held, folded: first.folded)
+      step.fold = first.record
       if label.kind == "outline" { step.kind = first.folded ? "fold" : "unfold" }
     }
     emit(step)
@@ -327,7 +336,7 @@ public struct BoardReviewRecorder: Sendable {
       emit(
         .init(
           t: t, kind: more.folded ? "fold" : "unfold", by: label.by, name: label.name,
-          fold: .init(header: more.header, held: more.held, folded: more.folded)))
+          fold: more.record))
     }
     open = label.stays
   }
@@ -356,7 +365,7 @@ public struct BoardReviewRecorder: Sendable {
     if ["ops", "outline"].contains(label.kind) || (label.kind == "room" && label.room == nil) {
       step.aim = .init(ids: joined.map(\.id))
     }
-    if let first = folded.first { step.fold = .init(header: first.header, held: first.held, folded: first.folded) }
+    if let first = folded.first { step.fold = first.record }
     steps[i] = step
   }
 
