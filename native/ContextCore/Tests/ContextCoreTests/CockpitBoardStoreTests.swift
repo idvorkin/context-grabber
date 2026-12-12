@@ -463,6 +463,40 @@ final class CockpitBoardStoreTests: XCTestCase {
     XCTAssertNil(session.cache?.keptInto)
   }
 
+  // Bead 70y5: the session alone owns "Keep is underway". A second Keep while one runs does nothing and leaves it on, so
+  // the buttons stay disabled until the first one ends.
+  @MainActor
+  func testASecondKeepWhileOneRunsLeavesTheFirstInCharge() async throws {
+    let session = recoverySession()
+    var changes: [Bool] = []
+    session.keepingChanged = { changes.append($0) }
+    let createReply = HeldBoardReply<Int>("replacement requested")
+    let first = Task {
+      try await session.keepInk(
+        newID: "b-2", device: "ipad-7c2e", syncSource: {}, save: { _ in }, load: { _ in nil },
+        createBoard: { _ in await createReply.receive() })
+    }
+    await fulfillment(of: [createReply.requested], timeout: 5)
+    XCTAssertTrue(session.keeping)
+
+    let second = try await session.keepInk(
+      newID: "b-3", device: "ipad-7c2e", syncSource: {}, save: { _ in XCTFail("The second Keep writes nothing") },
+      load: { _ in nil },
+      createBoard: { _ in
+        XCTFail("The second Keep asks for no board")
+        return 200
+      })
+    XCTAssertNil(second)
+    XCTAssertTrue(session.keeping, "the first Keep is still underway")
+    XCTAssertFalse(session.discardSetAside(), "Let it go waits too")
+
+    createReply.send(200)
+    _ = try await first.value
+    XCTAssertFalse(session.keeping)
+    XCTAssertEqual(changes, [true, false])
+    XCTAssertEqual(session.cache?.boardID, "b-2")
+  }
+
   @MainActor
   func testLetGoPreservesInkRefusedByTheReturningSave() async throws {
     let session = recoverySession()

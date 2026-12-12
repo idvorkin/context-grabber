@@ -12,7 +12,12 @@ public final class CockpitBoardSession {
   private var syncing = false
   private var again = false
   private var passWaiter: CheckedContinuation<Void, Never>?
-  private var keeping = false
+  /// *Keep my ink* is underway: the one owner of the rule that only one runs and that both recovery buttons wait for it
+  /// (bead 70y5). `keepingChanged` hears each change, so a view can show it.
+  public private(set) var keeping = false {
+    didSet { if keeping != oldValue { keepingChanged?(keeping) } }
+  }
+  public var keepingChanged: ((Bool) -> Void)?
   private var madeDuringPass: [(inout BoardStoreCache) -> Void] = []
 
   public init() {}
