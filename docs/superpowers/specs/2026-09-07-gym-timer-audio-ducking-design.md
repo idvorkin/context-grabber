@@ -138,6 +138,23 @@ suspend the app in the background.
   letting go, and each phase change — so "the music stopped" can be
   answered from the phone, the way the Call tab's log answers a bad call.
   It reads *Copied* for a moment.
+- **A missed or late cue says why** (context-grabber-42r). "I never heard
+  *rest* with the phone locked" is answered from the log, not guessed: each
+  phase change says how late it was noticed; a stretch where the timer's
+  clock stalled says how long it stalled and every word it skipped through
+  the first look back or the end of the workout. Each cue attempt, including
+  one that fails or is held, shows the timer's session, keepalive and output
+  route (speaker, AirPods). An interruption shows the reason when iOS gives
+  one and whether iOS asked to resume when it ends. An audio system restart
+  shows what the timer last knew about its session. After the restart, cue
+  diagnostics show the session as inactive until the timer activates it again.
+  Headphones coming or going show the outputs observed when the change arrived.
+  A window releasing without an active session records whether it still tried
+  to deactivate it, and any activation attempt is logged separately. The copied
+  log also carries the app going to the background and back and the lit screen
+  being held and let go, so a paste shows when the phone was locked. Logging only: nothing
+  the lifter hears or sees changes, and a normal workout still logs nothing
+  failed.
 
 ## Acceptance criteria
 
@@ -170,6 +187,11 @@ suspend the app in the background.
    opening at 4 with the duck options, held by each tick and the cue, closing, the session
    letting go and coming back, the loop restarting — and nothing marked
    FAILED.
+10. **A locked round explains itself.** Lock the phone through a boundary,
+   then *Log*: the background line, each word with the keepalive playing and
+   the route it went to, the phase change with how late it was noticed; and
+   if the clock ever stalled, one line naming the stall and the words it
+   skipped.
 
 ## Decisions
 

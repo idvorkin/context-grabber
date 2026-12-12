@@ -24,11 +24,15 @@ final class GymAudio: TimerAudio, @unchecked Sendable {
   /// context-grabber-2r55: a call held the session at the last ask, so the timer let go of nothing it did not own.
   private var heldByCall = false
   private var active = false
+  /// context-grabber-42r: iOS restarted its audio system since the last activation, so `active` is only cached.
+  private var mediaReset = false
   private var loop: AVAudioPlayer?
   private var cues: [TimerCue: AVAudioPlayer] = [:]
   private var voice = CountVoice.default
   private var sampler: AVAudioPlayer?
   private var interruptionObserver: NSObjectProtocol?
+  private var resetObserver: NSObjectProtocol?
+  private var routeObserver: NSObjectProtocol?
 
   /// Music and podcasts play on, untouched, while the timer runs.
   private static let baseOptions: AVAudioSession.CategoryOptions = [.mixWithOthers]
@@ -59,9 +63,16 @@ final class GymAudio: TimerAudio, @unchecked Sendable {
     ) { [weak self] note in
       let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt ?? 0
       let ended = AVAudioSession.InterruptionType(rawValue: raw) == .ended
+      // context-grabber-42r: why iOS took the session, and whether it said to resume.
+      let reason = (note.userInfo?[AVAudioSessionInterruptionReasonKey] as? UInt).map(TimerAudioLog.interruptionReason)
+      let options = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+      let shouldResume = AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume)
       self?.queue.async {
         guard let self else { return }
-        self.log.event("timer_interruption", ["kind": ended ? "ended" : "began", "wanted": self.wanted])
+        var fields: [String: Any] = ["kind": ended ? "ended" : "began", "wanted": self.wanted]
+        if let reason { fields["reason"] = reason }
+        if ended { fields["should_resume"] = shouldResume }
+        self.log.event("timer_interruption", fields)
         if ended, self.wanted, !self.held("interruption_ended") {
           self.active = false
           self.activateAndLoop()
@@ -70,10 +81,35 @@ final class GymAudio: TimerAudio, @unchecked Sendable {
         }
       }
     }
+    // context-grabber-42r: iOS restarting its audio system kills every player the timer made; logged, not yet healed,
+    // so a workout gone silent says so.
+    resetObserver = NotificationCenter.default.addObserver(
+      forName: AVAudioSession.mediaServicesWereResetNotification, object: session, queue: nil
+    ) { [weak self] _ in
+      self?.queue.async {
+        guard let self else { return }
+        self.mediaReset = true
+        self.log.event("timer_session", ["action": "media_reset", "wanted": self.wanted, "cached_active": self.active])
+      }
+    }
+    // context-grabber-42r: headphones coming or going mid-workout, not the category change each duck window makes.
+    routeObserver = NotificationCenter.default.addObserver(
+      forName: AVAudioSession.routeChangeNotification, object: session, queue: nil
+    ) { [weak self] note in
+      let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt ?? 0
+      guard AVAudioSession.RouteChangeReason(rawValue: raw) != .categoryChange, let self else { return }
+      let route = self.route()
+      self.queue.async {
+        guard self.wanted || self.active else { return }
+        self.log.event("timer_route", ["reason": AudioRouting.reasonName(raw), "route": route])
+      }
+    }
   }
 
   deinit {
-    if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }
+    for observer in [interruptionObserver, resetObserver, routeObserver].compactMap({ $0 }) {
+      NotificationCenter.default.removeObserver(observer)
+    }
   }
 
   /// Make every cue's player ahead of time, so the first count is not the first load.
@@ -156,19 +192,26 @@ final class GymAudio: TimerAudio, @unchecked Sendable {
 
   func play(_ cue: TimerCue) {
     queue.async { [self] in
+      // context-grabber-42r: whether the session and the keepalive were still up, and where the word went.
+      var fields: [String: Any] = [
+        "cue": cue.rawValue, "voice": voice.rawValue, "active": active && !mediaReset,
+        "keepalive": loop?.isPlaying ?? false, "route": route(),
+      ]
       if let holder = refuser() {
         standDown()
-        log.event("timer_cue", ["cue": cue.rawValue, "voice": voice.rawValue, "ok": false, "held_by": holder.rawValue])
+        fields.merge(["ok": false, "held_by": holder.rawValue]) { $1 }
+        log.event("timer_cue", fields)
         return
       }
       guard let player = cues[cue] ?? player(voice.fileName(for: cue)) else {
-        log.event("timer_cue", ["cue": cue.rawValue, "voice": voice.rawValue, "ok": false, "message": "no player"])
+        fields.merge(["ok": false, "message": "no player"]) { $1 }
+        log.event("timer_cue", fields)
         return
       }
       cues[cue] = player
       player.currentTime = 0
-      let ok = player.play()
-      log.event("timer_cue", ["cue": cue.rawValue, "voice": voice.rawValue, "ok": ok])
+      fields["ok"] = player.play()
+      log.event("timer_cue", fields)
     }
   }
 
@@ -184,6 +227,10 @@ final class GymAudio: TimerAudio, @unchecked Sendable {
   func release() {
     queue.async { [self] in
       guard !held("release") else { return }
+      // context-grabber-42r: a window letting go of a session the timer no longer held says so.
+      if !active || mediaReset {
+        log.event("timer_session", ["action": "release_idle", "wanted": wanted, "deactivation_attempted": active])
+      }
       deactivate()
       if wanted { activateAndLoop() }
     }
@@ -225,6 +272,11 @@ final class GymAudio: TimerAudio, @unchecked Sendable {
     activateAndLoop()
   }
 
+  /// The outputs sound goes to now, by port type.
+  private func route() -> String {
+    TimerAudioLog.route(session.currentRoute.outputs.map(\.portType.rawValue))
+  }
+
   private func player(_ name: String) -> AVAudioPlayer? {
     guard let url = Bundle.main.url(forResource: name, withExtension: "wav") else {
       log.event("error", ["where": "timer_audio", "message": "\(name).wav is not in the bundle"])
@@ -256,6 +308,7 @@ final class GymAudio: TimerAudio, @unchecked Sendable {
     do {
       try session.setActive(true)
       active = true
+      mediaReset = false
       log.event("timer_session", ["action": "active", "ok": true, "other_audio": session.isOtherAudioPlaying])
     } catch {
       log.event("timer_session", ["action": "active", "ok": false, "message": "\(error)"])

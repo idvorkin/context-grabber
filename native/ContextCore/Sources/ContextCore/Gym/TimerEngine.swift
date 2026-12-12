@@ -124,6 +124,32 @@ public struct TimerEngine {
     return startedAt + pausedAccum + Double(state.totalElapsed + state.timeLeft)
   }
 
+  /// How long after its true second `now` is, in milliseconds: how late a boundary called now was noticed
+  /// (context-grabber-42r). nil before START and while stopped.
+  public func lateMs(now: Double) -> Int? {
+    guard let startedAt, pausedAt == nil else { return nil }
+    let elapsed = now - startedAt - pausedAccum
+    return max(0, Int(((elapsed - elapsed.rounded(.down)) * 1000).rounded(.down)))
+  }
+
+  /// The cues a tick at every whole second after `from`, through the one `to` falls in, would have said: what a
+  /// clock that stalled from `from` to `to` should have said, stopping at the workout's end (context-grabber-42r).
+  /// Asked before the tick at `to`; changes nothing.
+  public func cuesThrough(_ from: Double, _ to: Double) -> [TimerCue] {
+    guard let startedAt, pausedAt == nil else { return [] }
+    let base = startedAt + pausedAccum
+    let end = deriveTimerState(profile, elapsedSec: .max).totalElapsedSec
+    let first = Int((from - base).rounded(.down)) + 1
+    let last = min(Int((to - base).rounded(.down)), end)
+    guard first <= last else { return [] }
+    var probe = self
+    var cues: [TimerCue] = []
+    for second in first...last {
+      for case .cue(let cue) in probe.tick(now: base + Double(second) + 0.5) { cues.append(cue) }
+    }
+    return cues
+  }
+
   /// A new preset. Ignored while a run is in progress: the chips and sliders are inert then. After the finish
   /// it clears the done face, as RESET does.
   public mutating func setProfile(_ next: TimerProfile) {

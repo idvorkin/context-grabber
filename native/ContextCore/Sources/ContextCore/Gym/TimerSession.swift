@@ -30,6 +30,8 @@ public final class TimerSession {
   /// The finish, once per workout: the app records it.
   private let finished: (TimerProfile) -> Void
   private var ticking = false
+  /// When the clock last looked while running, on the host's clock; nil while it is stopped (context-grabber-42r).
+  private var lastLook: Double?
   private lazy var duck = DuckWindow(
     session: audio, schedule: { [host] afterMs, block in host.after(afterMs, block) },
     log: { [host] action, holdMs in host.log("timer_duck", ["action": action, "hold_ms": holdMs]) })
@@ -37,6 +39,9 @@ public final class TimerSession {
   /// The clock looks ten times a second: a boundary is called within a tenth of its true time, and the engine only
   /// answers when the second changes.
   public static let lookEvery = 0.1
+  /// A look this long after the last one while running is a stall, logged as `timer_gap` with the words it skipped
+  /// (context-grabber-42r): ten missed looks, so a busy main thread's hiccup is not one.
+  public static let gapAfter = 1.0
 
   public init(
     profile: TimerProfile, host: SessionHost, audio: TimerAudio, finished: @escaping (TimerProfile) -> Void = { _ in }
@@ -90,7 +95,9 @@ public final class TimerSession {
         "resumed": state.isPaused,
       ])
     audio.start()
-    perform(engine.start(now: host.now))
+    let now = host.now
+    perform(engine.start(now: now), now: now)
+    lastLook = engine.state.isRunning ? now : nil
     ticking = true
     host.startClock(every: Self.lookEvery) { [weak self] in self?.tick() }
   }
@@ -121,7 +128,7 @@ public final class TimerSession {
   /// calls what is due this second (story 107).
   public func catchUp() {
     guard state.isRunning else { return }
-    tick()
+    tick(via: "catchup")
     host.log(
       "timer_catchup", ["phase": state.phase.rawValue, "round": state.currentRound, "time_left": state.timeLeft])
   }
@@ -136,7 +143,7 @@ public final class TimerSession {
     host.log(
       "keep_awake",
       ["on": true, "reason": "gym_timer", "mode": mode, "running": state.isRunning || stopwatchRunning])
-    if state.isRunning { tick() }
+    if state.isRunning { tick(via: "appear") }
   }
 
   /// The timer is closed: the lit screen goes back to the phone. A running workout carries on, cues, card and all,
@@ -164,17 +171,33 @@ public final class TimerSession {
 
   // MARK: - private
 
-  private func tick() {
-    perform(engine.tick(now: host.now))
+  private func tick(via: String = "clock") {
+    let now = host.now
+    let since = lastLook.flatMap { now - $0 > Self.gapAfter ? $0 : nil }
+    var missed = since.map { engine.cuesThrough($0, now) } ?? []
+    let effects = engine.tick(now: now)
+    perform(effects, now: now)
+    if ticking { lastLook = now }
+    guard let since else { return }
+    for case .cue(let said) in effects.reversed() where missed.last == said { missed.removeLast() }
+    host.log(
+      "timer_gap",
+      [
+        "gap_ms": Int(((now - since) * 1000).rounded()), "via": via,
+        "missed": missed.map(\.rawValue).joined(separator: " "), "phase": state.phase.rawValue,
+        "round": state.currentRound, "time_left": state.timeLeft,
+      ])
   }
 
-  private func perform(_ effects: [TimerEffect]) {
+  private func perform(_ effects: [TimerEffect], now: Double) {
     for effect in effects {
       switch effect {
       case .duckHold(let ms): duck.hold(ms)
       case .cue(let cue): audio.play(cue)
       case .phaseChanged(let from, let to, let round):
-        host.log("timer_phase", ["from": from.rawValue, "to": to.rawValue, "round": round])
+        host.log(
+          "timer_phase",
+          ["from": from.rawValue, "to": to.rawValue, "round": round, "late_ms": engine.lateMs(now: now) ?? 0])
       case .finished:
         stopClock()
         host.log("timer_finished", ["rounds": engine.profile.rounds])
@@ -197,6 +220,7 @@ public final class TimerSession {
 
   private func stopClock() {
     ticking = false
+    lastLook = nil
     host.stopClock()
   }
 
