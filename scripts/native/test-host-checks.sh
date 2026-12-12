@@ -39,8 +39,11 @@ status=$?
 is "six passing checks: exit 0" "$status" 0
 is "all six ran" "$(wc -l <"$run.starts" | tr -d ' ')" 6
 is "never more than two at once" "$(sort -n "$run.peaks" | tail -1)" 2
+# A host slot can be claimed after the availability probe. If lockf reports "already locked", host-lane retries.
+# Ignore that diagnostic when checking that both lines from the check appear together.
 is "each check's output whole, under its own line" \
-  "$(grep -A2 -F -- "── ok   $tmp/check c" <<<"$out" | tail -2 | tr '\n' '|')" "first line of c|second line of c|"
+  "$(grep -v '^lockf: .*: already locked$' <<<"$out" | grep -A2 -F -- "── ok   $tmp/check c" | tail -2 | tr '\n' '|')" \
+  "first line of c|second line of c|"
 grep -qE '^host-checks: 6 check\(s\), 0 failed, in [0-9]+ s \(2 at a time\)$' <<<"$out" && ok "and the totals said last" ||
   bad "the totals: $(tail -1 <<<"$out")"
 is "the times are kept, one a check" "$(cut -f2 "$tmp/times" | sort | tr '\n' ' ')" \
