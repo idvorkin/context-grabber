@@ -716,7 +716,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1940:
 
 - **Summary:** `just test` runs its host checks side by side and finishes well inside the gate's time
-- **Status:** in progress on `native/faster-just-test-f36q`
+- **Status:** implemented in [7f1dcd26](https://github.com/idvorkin/context-grabber/commit/7f1dcd26); verified on the host by `scripts/native/test-host-checks.sh` and `scripts/native/test-host-lane.sh` (part of `just test`) and by `just test` itself: 52 checks, 0 failed, in 204 s at load 15-25 (536 s before; one at a time they took 748 s at load 4-17); `test-xcodebuild-log.sh` 274 s to 140 s with the same 96 ok lines
 - **Issues:** bead `context-grabber-f36q` (2026-12-10: the no-mistakes test step stopped `just test` with exit 143 at about 540 s on PR #1757; the same head passed in 536 s by hand. Measured 2026-12-11 one at a time: the wrapper's check 270 s, the ladder's map 156 s, hot reload's 83 s, ContextCore's tests 36 s, every other check under 30 s)
 
 #### Use Case:
@@ -728,7 +728,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** The checks run side by side
 - **Given:** the host rung's checks and ContextCore's tests
 - **When:** I run `just test`
-- **Then:** they run at most as many at once as the Mac has host slots, the slowest from the last run starting first; every check still runs, and each one's output is printed whole when it ends, with how long it took
+- **Then:** each runs in a host slot of its own, so with every agent's checks together no more run than the Mac has host slots (one that takes a slot itself runs in the one it holds); the slowest from the last run start first; every check still runs, and each one's output is printed whole when it ends, with how long it took
 
 - **Scenario:** A check fails
 - **Given:** one check fails among the others

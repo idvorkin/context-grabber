@@ -18,7 +18,8 @@ Maestro rungs, were removed 2026-10-17; [design spec](superpowers/specs/2026-10-
 ## The host rung's script checks
 
 What the host rung runs beside `ContextCore`'s XCTest. `just native-test-host` hands them, one a line, to
-`scripts/native/host-checks.sh`, which runs them side by side, at most as many at once as the Mac has host slots, the
+`scripts/native/host-checks.sh`, which runs them side by side, each in a host slot of its own (so all agents' checks
+together stay within the Mac's host slots; a check that takes a slot itself runs in the one it holds), the
 slowest of the last run first (their times are kept in `native/Build/logs/host-check-times.tsv`). Each check's output
 is printed whole when it ends, with its time; the run fails, naming each failed check last, if any one does, and a
 stopped run stops the checks it started (story 1940). `HOST_CHECK_JOBS=1` runs them one at a time. A new check is a
