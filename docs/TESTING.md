@@ -22,10 +22,10 @@ What the host rung runs beside `ContextCore`'s XCTest. `just native-test-host` h
 together stay within the Mac's host slots; a check that takes a slot itself runs in the one it holds), the
 slowest of the last run first (their times are kept in `native/Build/logs/host-check-times.tsv`). Each check's output
 is printed whole when it ends, with its time; the run fails, naming each failed check last, if any one does, and a
-stopped run stops the checks it started (story 1940). `HOST_CHECK_JOBS=1` runs them one at a time. A new check is a
+stopped run stops the checks it started (stories 1940-1942). `HOST_CHECK_JOBS=1` runs them one at a time. A new check is a
 line of its own here and in the recipe; `scripts/native/test-testing-lists.sh` fails when the two disagree (story 1502).
 
-- `scripts/native/test-host-checks.sh`: the runner itself, on stand-in checks: never more at once than it is given, every check run and its output whole, the slowest of the last run first, a failure named at the end and failing the run, and a stopped run leaving none of its checks running (story 1940)
+- `scripts/native/test-host-checks.sh`: the runner itself, on stand-in checks: never more at once than it is given, every check run and its output whole, the slowest of the last run first, a failure named at the end and failing the run, and a stopped run leaving none of its checks running (stories 1940-1942)
 - `scripts/native/test-signing-guard.sh`: the device build's signing path with fakes (BugKit's screen-lock guard and "No Accounts", bug-kit#53)
 - `scripts/native/test-breath-clips.py`: the breathing clips, each ending in silence, not on a click (#279)
 - `scripts/native/test-tile-art.sh`: the asset catalog compiled with actool with every home tile's art present and square (#304, #299)

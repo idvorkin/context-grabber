@@ -730,16 +730,58 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** I run `just test`
 - **Then:** each runs in a host slot of its own, so with every agent's checks together no more run than the Mac has host slots (one that takes a slot itself runs in the one it holds); the slowest from the last run start first; every check still runs, and each one's output is printed whole when it ends, with how long it took
 
+---
+
+### User Story 1941:
+
+- **Summary:** When a check fails, `just test` still runs the rest and names the failures last
+- **Status:** implemented in [7f1dcd26](https://github.com/idvorkin/context-grabber/commit/7f1dcd26); verified on the host by `scripts/native/test-host-checks.sh` (part of `just test`)
+- **Issues:** bead `context-grabber-f36q` (split from story 1940)
+
+#### Use Case:
+- **As** an agent whose `just test` has a failing check
+- **I want to** have every other check still run and the failures named at the end
+- **so that** one failure doesn't hide another, and I find what failed without scrolling
+
+#### Acceptance Criteria:
 - **Scenario:** A check fails
 - **Given:** one check fails among the others
 - **When:** `just test` ends
 - **Then:** every other check still ran, the run fails, and its last lines name each failed check
 
+---
+
+### User Story 1942:
+
+- **Summary:** Stopping `just test` stops the checks it started
+- **Status:** implemented in [7f1dcd26](https://github.com/idvorkin/context-grabber/commit/7f1dcd26); verified on the host by `scripts/native/test-host-checks.sh` (part of `just test`)
+- **Issues:** bead `context-grabber-f36q` (split from story 1940)
+
+#### Use Case:
+- **As** an agent or gate that stops `just test` partway
+- **I want to** have the checks it started stop with it
+- **so that** no check is left running, holding a host slot, after the run is gone
+
+#### Acceptance Criteria:
 - **Scenario:** The run is stopped
 - **Given:** `just test` is stopped partway (the gate's time limit, or Ctrl-C)
 - **When:** it is stopped
 - **Then:** the checks it had started are stopped with it, not left running
 
+---
+
+### User Story 1943:
+
+- **Summary:** The UI test wrapper goes on as soon as a stopped xcodebuild ends
+- **Status:** implemented in [7f1dcd26](https://github.com/idvorkin/context-grabber/commit/7f1dcd26); verified on the host by `scripts/native/test-xcodebuild-log.sh` (part of `just test`): the same 96 ok lines, 274 s to 140 s
+- **Issues:** bead `context-grabber-f36q` (split from story 1940)
+
+#### Use Case:
+- **As** an agent whose UI test run's xcodebuild the wrapper stops
+- **I want to** have the wrapper go on the moment xcodebuild ends, not after a fixed wait
+- **so that** the wrapper's runs, and its own check, don't wait out grace periods for nothing
+
+#### Acceptance Criteria:
 - **Scenario:** A stopped xcodebuild is let go as soon as it ends
 - **Given:** a UI test run whose xcodebuild the wrapper stops (a hang after the suite closed, or a lock with a mic test still to come)
 - **When:** xcodebuild ends on the polite stop
