@@ -12,7 +12,8 @@
 #   host-lane.sh lock <slot>      that slot's lock file
 #   host-lane.sh busy <slot>      exits 0 when a job holds that slot's lock
 #   host-lane.sh run <command…>   runs the command in the first free slot, waiting up to HOST_LANE_WAIT seconds (an hour)
-#                                 while every slot is busy, then exit 75; exports HOST_LANE and HOST_LANES
+#                                 while every slot is busy, then exit 75; exports HOST_LANE, HOST_LANES and HOST_LANE_HELD
+#                                 (the slot's lock); inside a slot it still holds, it runs there instead (story 1940)
 set -uo pipefail
 self=$0
 # Story 1901: refuse branch work in the main checkout.
@@ -49,6 +50,13 @@ run() {
   [ $# -gt 0 ] || { echo "host-lane: run needs a command" >&2; exit 2; }
   main_checkout_guard host-lane
   local n wait poll start waited i status said=
+  # Story 1940: a job started inside a host slot (the host rung's checks each run in one) runs in that slot, not a
+  # second: waiting for another slot while holding one could deadlock. Only while that slot's lock, in this lock
+  # folder, is still held: a check with a lock folder of its own takes its slots there as before.
+  if [ -n "${HOST_LANE_HELD:-}" ] && [ -n "${HOST_LANE:-}" ] && [ "$HOST_LANE_HELD" = "$(lock "$HOST_LANE")" ] &&
+    ! free "$HOST_LANE"; then
+    exec "$@"
+  fi
   n=$(slots)
   wait=${HOST_LANE_WAIT:-3600} poll=${HOST_LANE_POLL:-3}
   mkdir -p "$locks"
@@ -80,6 +88,8 @@ run() {
 ran() {  # <marker> <command…>: inside the slot's lock
   : >"$1"
   shift
+  HOST_LANE_HELD=$(lock "$HOST_LANE")
+  export HOST_LANE_HELD
   # Stories 1927-1929: with BEAD set and a collector, the slot's job is a span in the bead's trace (else plain exec).
   span=$(dirname "$self")/span.py
   [ -n "${BEAD:-}" ] && [ -x "$span" ] && exec "$span" "$BEAD" host-slot -- "$@"
