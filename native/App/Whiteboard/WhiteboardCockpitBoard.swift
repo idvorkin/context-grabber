@@ -17,6 +17,7 @@ final class CockpitBoardModel: ObservableObject {
   @Published private(set) var notes: [BoardStoreCache.Note] = []
   @Published private(set) var problem: BugProblem?
   @Published private(set) var inkSetAside = false
+  /// The session's *Keep my ink is underway*, mirrored for the buttons; the session alone sets it.
   @Published private(set) var keeping = false
   /// Bumped when the canvas must take `drawing` (a load, or a stroke taken back), never on the canvas's own change.
   @Published private(set) var redraws = 0
@@ -44,6 +45,7 @@ final class CockpitBoardModel: ObservableObject {
       .appendingPathComponent("cockpit-boards", isDirectory: true)
     disk = CockpitBoardDisk(folder: folder)
     device = Self.deviceName()
+    session.keepingChanged = { [weak self] in self?.keeping = $0 }
   }
 
   func open() async {
@@ -141,10 +143,8 @@ final class CockpitBoardModel: ObservableObject {
 
   /// *Keep my ink as a new board*: a new Cockpit board named for this one plus *(kept ink)*, with the set-aside ink.
   func keepInk() async {
-    guard !keeping, inkSetAside, let target = writes else { return }
+    guard inkSetAside, let target = writes else { return }
     let newID = "b-" + UUID().uuidString.lowercased()
-    keeping = true
-    defer { keeping = false }
     let disk = disk
     do {
       let source = try await session.keepInk(
@@ -181,7 +181,7 @@ final class CockpitBoardModel: ObservableObject {
 
   /// Lets go of the ink the note offered; ink a pass that is out sets aside after stays offered (bead qff6).
   func letInkGo() {
-    guard !keeping, session.discardSetAside() else { return }
+    guard session.discardSetAside() else { return }
     persist()
     log.event("board_store", ["action": "let_ink_go", "board": boardID])
     show()
