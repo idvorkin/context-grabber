@@ -10,6 +10,24 @@
 # context-grabber-wm8y), in any of its test targets, not only the first (bead context-grabber-i5x4).
 set -uo pipefail
 cd "$(dirname "$0")/../.."
+# Story 1940 (bead context-grabber-f36q): two halves, each with its own fakes and folder, side by side: the plain runs,
+# then the simulator runs (story 1022 on). One after the other they were about 4 minutes, the host rung's longest
+# check. With no argument both run, the simulator half's output after the plain half's, and either failing fails this.
+part=${1:-}
+if [ -z "$part" ]; then
+  half=$(mktemp)
+  "$0" sim >"$half" 2>&1 &
+  sim_half=$!
+  trap 'kill "$sim_half" 2>/dev/null; rm -f "$half"' EXIT
+  "$0" plain
+  plain_status=$?
+  wait "$sim_half"
+  sim_status=$?
+  cat "$half"
+  [ "$plain_status" -eq 0 ] && [ "$sim_status" -eq 0 ]
+  exit
+fi
+case $part in plain | sim) ;; *) echo "usage: $0 [plain|sim]" >&2; exit 2 ;; esac
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 fail=0
@@ -128,6 +146,7 @@ chmod +x "$dir/bin/xcrun"
 run() { PATH="$dir/bin:$PATH" NATIVE_LOG_DIR="$dir/logs" FAKE_ARGS="$dir/args" UI_TIMINGS_JSONL="$dir/t.jsonl" \
   guard scripts/native/xcodebuild-log.sh fake "TEST SUCCEEDED" "$@" >/dev/null 2>&1; }
 
+if [ "$part" = plain ]; then
 run xcodebuild -scheme X test-without-building
 args=$(cat "$dir/args")
 case " $args " in *" -test-timeouts-enabled YES -default-test-execution-time-allowance 120 "*) ok "a test run gets a 2-minute limit per test";; *) bad "no time limit on a test run: $args";; esac
@@ -293,6 +312,9 @@ status=$?
 [ "$status" -ne 75 ] && [ "$status" -ne 0 ] && ok "a failed run with the screen never locked fails as before ($status)" ||
   bad "a failed unlocked run exited $status"
 case $out in *"screen locked"*) bad "an unlocked run blamed the lock: $out";; *) ok "and doesn't blame the lock";; esac
+fi
+
+if [ "$part" = sim ]; then
 # Story 1022: a simulator test run and a locked screen. The destination names a simulator and its id.
 sim=(-destination "platform=iOS Simulator,id=SIM-UDID-1022")
 simrun() {  # simrun [VAR=value...] -- <command...>
@@ -377,6 +399,7 @@ status=$?
 [ "$status" -eq 65 ] && ok "stopped by a lock after a case had failed, the run fails (65)" || bad "an early failure then a lock: $status $out"
 case $out in *"1 case(s) had already failed before that"*) ok "and says a case failed first";; *) bad "an early failure then a lock said: $out";; esac
 : >"$dir/lock"
+printf '\377\376\n' >"$dir/broken-quarantine"  # this half's own (story 1940): the plain half's is in its folder
 out=$(simrun FAKE_LOCK="$dir/lock" FAKE_LOCK_HOLD=30 FAKE_EARLY_FAIL=1 UI_QUARANTINE="$dir/broken-quarantine" \
   -- xcodebuild -scheme X "${sim[@]}" test-without-building)
 status=$?
@@ -468,4 +491,5 @@ rm -rf "$dir/logs/fake.session-logs"
 simrun FAKE_PASS_CASE=1 FAKE_CONTAINER="$box" LOCK_PROBE="echo unlocked" FAKE_SESSION_LOG="$box/Documents/logs/pass.jsonl" -- \
   xcodebuild -scheme X "${sim[@]}" test-without-building >/dev/null
 [ ! -e "$dir/logs/fake.session-logs" ] && ok "a passed run keeps none" || bad "a passed run kept $(ls "$dir/logs/fake.session-logs")"
+fi
 exit $fail

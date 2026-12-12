@@ -713,6 +713,40 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+### User Story 1940:
+
+- **Summary:** `just test` runs its host checks side by side and finishes well inside the gate's time
+- **Status:** in progress on `native/faster-just-test-f36q`
+- **Issues:** bead `context-grabber-f36q` (2026-12-10: the no-mistakes test step stopped `just test` with exit 143 at about 540 s on PR #1757; the same head passed in 536 s by hand. Measured 2026-12-11 one at a time: the wrapper's check 270 s, the ladder's map 156 s, hot reload's 83 s, ContextCore's tests 36 s, every other check under 30 s)
+
+#### Use Case:
+- **As** an agent whose PR goes through the gate's test step
+- **I want to** have `just test` run every check it ran before, in a fraction of the time
+- **so that** a loaded Mac doesn't push the run past the step's limit, and I hear the result sooner
+
+#### Acceptance Criteria:
+- **Scenario:** The checks run side by side
+- **Given:** the host rung's checks and ContextCore's tests
+- **When:** I run `just test`
+- **Then:** they run at most as many at once as the Mac has host slots, the slowest from the last run starting first; every check still runs, and each one's output is printed whole when it ends, with how long it took
+
+- **Scenario:** A check fails
+- **Given:** one check fails among the others
+- **When:** `just test` ends
+- **Then:** every other check still ran, the run fails, and its last lines name each failed check
+
+- **Scenario:** The run is stopped
+- **Given:** `just test` is stopped partway (the gate's time limit, or Ctrl-C)
+- **When:** it is stopped
+- **Then:** the checks it had started are stopped with it, not left running
+
+- **Scenario:** A stopped xcodebuild is let go as soon as it ends
+- **Given:** a UI test run whose xcodebuild the wrapper stops (a hang after the suite closed, or a lock with a mic test still to come)
+- **When:** xcodebuild ends on the polite stop
+- **Then:** the wrapper goes on at once instead of waiting out the whole grace period, which still ends in a forced stop when xcodebuild doesn't go; and the suite's close is seen within about a second
+
+---
+
 ### User Story 786:
 
 - **Summary:** A lane's simulator copies can be made again from lane 1's, after lane 1 gains Health access or new data

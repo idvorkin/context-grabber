@@ -7,7 +7,7 @@
 #   nothing; every slot held past HOST_LANE_WAIT is exit 75 with nothing run.
 set -uo pipefail
 # The slot settings come from each case, never from this shell or from a host slot this check runs in.
-unset HOST_LANES HOST_LANE HOST_LANE_WAIT HOST_LANE_POLL
+unset HOST_LANES HOST_LANE HOST_LANE_WAIT HOST_LANE_POLL HOST_LANE_HELD
 cd "$(dirname "$0")/../.."
 gate=$PWD/scripts/native/host-lane.sh
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/cg-host-lane-test.XXXXXX")
@@ -122,6 +122,23 @@ out=$(BASH_ENV=$tmp/slept.bash HOST_LANES=1 HOST_LANE_WAIT=60 HOST_LANE_POLL=0.1
 status=$?
 is "asleep while it waits: the job runs once the slot frees" "$out" ran
 is "asleep while it waits: exit 0, not 75" "$status" 0
+drop
+
+# Story 1940: a job inside a slot it holds runs there, not waiting on a second (one slot: a second would never come).
+out=$(HOST_LANES=1 HOST_LANE_WAIT=2 "$gate" run bash -c '"$0" run bash -c "echo inner \$HOST_LANE"' "$gate" 2>"$tmp/err-nested")
+is "inside its own slot: the nested job runs in it, exit 0" "$?" 0
+is "and in that slot" "$out" "inner 1"
+# A marker whose slot is no longer held (a job's leftover environment) is not a slot: the job takes one as usual.
+out=$(HOST_LANE=1 HOST_LANE_HELD="$("$gate" lock 1)" HOST_LANES=1 "$gate" run bash -c 'echo took $HOST_LANE' 2>/dev/null)
+is "a marker for a free slot: it takes the slot" "$out" "took 1"
+# A slot held by someone else, with a marker naming it, is not this job's: it waits, and gives up.
+rm -f "$tmp/held-pid"; hold
+until_ '"$gate" busy 1 && [ -s "$tmp/held-pid" ]' || bad "the other holder took slot 1"
+env -u HOST_LANE_HELD HOST_LANE=1 HOST_LANES=1 HOST_LANE_WAIT=1 "$gate" run touch "$tmp/should-not" 2>/dev/null
+is "no marker, another's slot busy: exit 75" "$?" 75
+HOST_LANE=1 HOST_LANE_HELD=/elsewhere/host-1.lock HOST_LANES=1 HOST_LANE_WAIT=1 "$gate" run touch "$tmp/should-not" 2>/dev/null
+is "a marker for another lock folder's slot: exit 75" "$?" 75
+[ -e "$tmp/should-not" ] && bad "neither ran" || ok "neither ran"
 drop
 
 exit "$fail"

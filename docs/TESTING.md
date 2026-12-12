@@ -17,9 +17,14 @@ Maestro rungs, were removed 2026-10-17; [design spec](superpowers/specs/2026-10-
 
 ## The host rung's script checks
 
-What the host rung runs after `ContextCore`'s XCTest, in the order `just native-test-host` runs them. A new check is a
+What the host rung runs beside `ContextCore`'s XCTest. `just native-test-host` hands them, one a line, to
+`scripts/native/host-checks.sh`, which runs them side by side, at most as many at once as the Mac has host slots, the
+slowest of the last run first (their times are kept in `native/Build/logs/host-check-times.tsv`). Each check's output
+is printed whole when it ends, with its time; the run fails, naming each failed check last, if any one does, and a
+stopped run stops the checks it started (story 1940). `HOST_CHECK_JOBS=1` runs them one at a time. A new check is a
 line of its own here and in the recipe; `scripts/native/test-testing-lists.sh` fails when the two disagree (story 1502).
 
+- `scripts/native/test-host-checks.sh`: the runner itself, on stand-in checks: never more at once than it is given, every check run and its output whole, the slowest of the last run first, a failure named at the end and failing the run, and a stopped run leaving none of its checks running (story 1940)
 - `scripts/native/test-signing-guard.sh`: the device build's signing path with fakes (BugKit's screen-lock guard and "No Accounts", bug-kit#53)
 - `scripts/native/test-breath-clips.py`: the breathing clips, each ending in silence, not on a click (#279)
 - `scripts/native/test-tile-art.sh`: the asset catalog compiled with actool with every home tile's art present and square (#304, #299)

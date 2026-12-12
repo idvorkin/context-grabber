@@ -117,13 +117,29 @@ native-test: native-lint-format native-lint native-test-host
 # Native rung 1: ContextCore's host tests on the Mac and the script checks (seconds)
 native-test-host:
     #!/usr/bin/env bash
-    # pipefail: a failing suite must fail the recipe instead of hiding behind tail's exit 0; -e: so must every script
-    # check, not only the last (the ladder's map check failed unseen from story 746 until 2026-11-10).
+    # pipefail: a failing suite must fail the recipe instead of hiding behind the summary's exit 0; so must every script
+    # check, not only the last (the ladder's map check failed unseen from story 746 until 2026-11-10): the runner fails
+    # when any one does.
     set -euo pipefail
+    # Story 1940 (bead context-grabber-f36q): ContextCore's tests and the script checks run side by side, as many at
+    # once as the Mac has host slots, the slowest of the last run first (scripts/native/host-checks.sh). One a line,
+    # each under its comment: scripts/native/test-testing-lists.sh holds docs/TESTING.md's list to these lines. The
+    # slowest come first here too, for a checkout with no times kept yet.
+    scripts/native/host-checks.sh <<'CHECKS'
     # Stories 795, 797, 798: in one of the host slots, whose waiting line stays outside the filtered pipe.
     # Story 1913 (context-grabber-h0ma): each bundle's totals, then every failing test's name and assertion lines last,
     # and where the whole output was kept (native/Build/logs/host-tests.log); a tail cut the failure off.
-    scripts/native/host-lane.sh run bash -c "set -o pipefail; cd native/ContextCore && swift test 2>&1 | ../../scripts/native/host-test-summary.sh" || exit 1
+    scripts/native/host-lane.sh run bash -c "set -o pipefail; cd native/ContextCore && swift test 2>&1 | ../../scripts/native/host-test-summary.sh"
+    # Story 689: a UI test run gets a time limit per case and one retry of a failed case; a hang after it is stopped.
+    # Story 790: the hang stop waits for the result bundle to be written, so failed tests' screenshots survive.
+    # Story 783: a run of built tests whose first suite never starts (a dark or locked Mac) is stopped, exit 75.
+    scripts/native/test-xcodebuild-log.sh
+    # Story 683: which rungs and UI test classes a change gets, from the real script's dry run.
+    scripts/native/test-ladder-map.sh
+    # Bead context-grabber-8eyz: hot reload's start, wait and stop, and the check on a built app, archive or package.
+    scripts/native/test-hot.sh
+    # Story 1940: the runner itself, on stand-in checks.
+    scripts/native/test-host-checks.sh
     # ContextCore's tests compiled for the iOS simulator, not run: an API iOS lacks (Process, 2026-12-04) fails here, not
     # first on the Linux rung's iOS cross-builds. Its own build folder, so it never waits on swift test's.
     scripts/native/test-ios-cross-build.sh
@@ -135,8 +151,6 @@ native-test-host:
     scripts/native/test-tile-art.sh
     # Story 1913: the host tests' summary names each failing test and its assertion, on a real failing run.
     scripts/native/test-host-test-summary.sh
-    # Story 683: which rungs and UI test classes a change gets, from the real script's dry run.
-    scripts/native/test-ladder-map.sh
     # Story 1626 (bead context-grabber-3rk): the daily full ladder starts only on an idle Mac, once a day.
     scripts/native/test-nightly-ladder.sh
     # Story 785 (#954): the build lanes, their locks and simulators, sim-boot and the xcodebuild wait per lane.
@@ -157,8 +171,6 @@ native-test-host:
     scripts/native/test-release-check.sh
     # Story 1629: pre-merge compiles the app on the branch merged onto main, catching two PRs that break the build together.
     scripts/native/test-merged-tip-check.sh
-    # Bead context-grabber-8eyz: hot reload's start, wait and stop, and the check on a built app, archive or package.
-    scripts/native/test-hot.sh
     # Bead context-grabber-8eyz: each way to a device or an upload stops at a build carrying hot reload.
     scripts/native/test-hot-delivery.sh
     # The board wasm's sources use no Foundation-only types (NSNumber broke the VM's wasm build, 2026-11-24).
@@ -178,10 +190,6 @@ native-test-host:
     scripts/native/test-pen-latency.sh
     # Story 1625 (context-grabber-7xme): render-preview names the file as Xcode's project does, without Xcode.
     scripts/native/test-render-preview.sh
-    # Story 689: a UI test run gets a time limit per case and one retry of a failed case; a hang after it is stopped.
-    # Story 790: the hang stop waits for the result bundle to be written, so failed tests' screenshots survive.
-    # Story 783: a run of built tests whose first suite never starts (a dark or locked Mac) is stopped, exit 75.
-    scripts/native/test-xcodebuild-log.sh
     # Bead context-grabber-tne1: the wrapper stops only watchdogs still its own, never a reused process number.
     scripts/native/test-own-child.sh
     # Story 827 (#419): the smoke's audio checks are skipped, and said to be, on a locked Mac.
@@ -228,7 +236,7 @@ native-test-host:
     scripts/native/test-board-tests-listed.sh
     # Story 1502 (bead 2b54): docs/TESTING.md's one-a-line lists match the host checks and the suites' classes.
     scripts/native/test-testing-lists.sh
-
+    CHECKS
 # The board's host tests alone (bead wq2j): builds ChatWireKit, BoardCore and BoardCoreTests, not the rest of ContextCore,
 # and runs that bundle. FILTER is a test class or class/test (`just board-test BoardRoomTests`). Mac only (xctest);
 # `just native-test` still runs every test, these included.

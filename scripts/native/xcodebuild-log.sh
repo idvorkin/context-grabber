@@ -223,9 +223,21 @@ stopped=$(mktemp -u) unstarted=$(mktemp -u) unfinished=$(mktemp -u) locked_at=$(
 lock_seen=$(mktemp -u)
 # Written in full: xcodebuild writes Info.plist and drops Staging last. No bundle to wait for (a build) counts as written.
 bundle_written() { [ -z "$bundle" ] || { [ -e "$bundle/Info.plist" ] && [ ! -e "$bundle/Staging" ]; }; }
+# Story 1940: the grace after the polite stop is up to <tenths> of a second, and over as soon as xcodebuild has gone,
+# which it usually does at once: a fixed 5 s added 5 s to every stopped run. 0 when it went, 1 when it is still there.
+# A count of short sleeps, never a clock (bead zmh3).
+xcodebuild_gone() {
+  local i
+  for ((i = 0; i < $1; i++)); do
+    pgrep -P $$ -f '/xcodebuild ' >/dev/null || return 0
+    sleep 0.1 || return 2
+  done
+  return 1
+}
 stop_xcodebuild() {
   pkill -TERM -P $$ -f '/xcodebuild '
-  sleep 5 || return
+  xcodebuild_gone 50
+  [ $? -eq 1 ] || return 0
   pkill -KILL -P $$ -f '/xcodebuild '
 }
 # Story 1022: at once, not after stop_xcodebuild's 5 s: the app is ended with xcodebuild, and again after, in case a
@@ -233,8 +245,8 @@ stop_xcodebuild() {
 stop_for_lock() {
   pkill -TERM -P $$ -f '/xcodebuild '
   end_sim_apps
-  sleep 2
-  pkill -KILL -P $$ -f '/xcodebuild '
+  xcodebuild_gone 20
+  [ $? -eq 1 ] && pkill -KILL -P $$ -f '/xcodebuild '
   end_sim_apps
 }
 # Story 1023 (bead context-grabber-i5x4): the tests are running until a closing suite line, and again whenever a target's
@@ -267,9 +279,10 @@ if [ "$watch_start" -eq 1 ] && [ "$start_limit" -gt 0 ]; then
   start_watchdog=$!
 fi
 (
+  # Story 1940: looked for each second, not each 5: the idle count only starts once this has seen the close.
   until grep -qE "^Test Suite '(All|Selected) tests' (passed|failed)" "$log"; do
     kill -0 $$ 2>/dev/null || exit
-    sleep 5 || exit
+    sleep 1 || exit
   done
   size=-1 quiet=0 waited=0
   until [ "$quiet" -ge "$idle" ] && { bundle_written || [ "$waited" -ge "$bundle_limit" ]; }; do
