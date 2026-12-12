@@ -261,7 +261,7 @@ final class CockpitBoardStoreTests: XCTestCase {
     var written: BoardStoreCache?
     let source = try await session.keepInk(
       newID: "b-2", device: "ipad-7c2e", syncSource: { XCTFail("The source queue is empty") },
-      saveReplacement: { written = $0 }, createBoard: { _ in 200 })
+      save: { if $0.boardID == "b-2" { written = $0 } }, load: { _ in nil }, createBoard: { _ in 200 })
     let replacement = try XCTUnwrap(written)
 
     XCTAssertEqual(source?.setAside, [])
@@ -294,6 +294,7 @@ final class CockpitBoardStoreTests: XCTestCase {
     XCTAssertEqual(source.queue.first?.ops, [addStroke("s5")])
     XCTAssertEqual(source.queue.first?.batchID, "batch-1")
     XCTAssertEqual(CockpitBoardEdit.strokes(source).map(\.id), ["s5"])
+    XCTAssertEqual(source.keptInto, "b-2", "the board the Cockpit made is remembered (bead hzgg)")
     XCTAssertTrue(problem?.contains("POST /boards/b-1/ops") == true)
 
     let offline = CockpitBoardSync(
@@ -303,7 +304,7 @@ final class CockpitBoardStoreTests: XCTestCase {
       _ = try await session.keepInk(
         newID: "b-3", device: "ipad-7c2e",
         syncSource: { await session.sync(offline, save: { _ in }, finished: { _, _ in }) },
-        saveReplacement: { _ in XCTFail("No replacement should be written") },
+        save: { XCTAssertEqual($0.boardID, "b-1", "No replacement should be written") }, load: { _ in nil },
         createBoard: { _ in
           XCTFail("The source is still waiting for a save")
           return 200
@@ -315,7 +316,8 @@ final class CockpitBoardStoreTests: XCTestCase {
   }
 
   @MainActor
-  func testKeepRetriesTheFrozenSourceSaveBeforeCreatingAnotherBoard() async throws {
+  // Bead hzgg: a stroke drawn while the new board was being made held the handoff; the retry finishes that board.
+  func testKeepRetriesTheFrozenSourceSaveThenFinishesTheSameBoard() async throws {
     let (session, _, _) = await keepDuringSave(status: 503)
     let recovered = FakeStore()
     await recovered.setRefuse([["op": 0, "id": "s5", "reason": "deleted", "rev": 5]])
@@ -323,8 +325,9 @@ final class CockpitBoardStoreTests: XCTestCase {
     let source = try await session.keepInk(
       newID: "b-3", device: "ipad-7c2e",
       syncSource: { await session.sync(pass, save: { _ in }, finished: { _, _ in }) },
-      saveReplacement: { _ in },
-      createBoard: { _ in
+      save: { _ in }, load: { _ in nil },
+      createBoard: { body in
+        XCTAssertEqual(body["id"]?.string, "b-2", "no second (kept ink) board")
         let asked = await recovered.asked
         let posted = await recovered.posted
         XCTAssertEqual(asked, ["GET /boards/b-1/ops?since=5", "POST /boards/b-1/ops"])
@@ -332,8 +335,9 @@ final class CockpitBoardStoreTests: XCTestCase {
         return 200
       })
     XCTAssertEqual(source?.setAside, [])
+    XCTAssertNil(source?.keptInto)
     let replacement = try XCTUnwrap(session.cache)
-    XCTAssertEqual(replacement.boardID, "b-3")
+    XCTAssertEqual(replacement.boardID, "b-2")
     XCTAssertEqual(CockpitBoardEdit.strokes(replacement).map(\.id), ["s3", "s5"])
   }
 
@@ -358,6 +362,107 @@ final class CockpitBoardStoreTests: XCTestCase {
     XCTAssertNil(written["b-2"])
   }
 
+  // Bead qbv7: the new board's copy couldn't be written; the retry finishes the same board with each stroke once.
+  @MainActor
+  func testKeepRetryAfterAFailedReplacementWriteFinishesTheSameBoard() async throws {
+    let disk = KeepDisk()
+    disk.failing = "b-2"
+    let (session, first, _) = await keepDuringSave(status: 200, saveCopy: disk.save, load: disk.load)
+    XCTAssertThrowsError(try first.get())
+    XCTAssertEqual(disk.copies["b-1"]?.keptInto, "b-2")
+    XCTAssertNil(disk.copies["b-2"])
+
+    disk.failing = nil
+    var created: [String] = []
+    let source = try await session.keepInk(
+      newID: "b-3", device: "ipad-7c2e", syncSource: {}, save: disk.save, load: disk.load,
+      createBoard: { body in
+        created.append(body["id"]?.string ?? "")
+        return 200
+      })
+    XCTAssertEqual(created, ["b-2"])
+    XCTAssertEqual(session.cache?.boardID, "b-2")
+    XCTAssertEqual(disk.copies["b-1"], source)
+    XCTAssertEqual(disk.copies["b-1"]?.setAside, [])
+    XCTAssertNil(disk.copies["b-1"]?.keptInto)
+    XCTAssertEqual(CockpitBoardEdit.strokes(try XCTUnwrap(disk.copies["b-2"])).map(\.id), ["s3", "s5"])
+  }
+
+  // Bead qbv7: the source's cleared copy couldn't be written. The old canvas stays, offering its ink, and the retry
+  // clears it without adding the ink to the new board twice.
+  @MainActor
+  func testKeepStaysOnSourceWhenItsClearFailsAndTheRetryAddsNothingTwice() async throws {
+    let disk = KeepDisk()
+    disk.failCleared = true
+    let (session, first, _) = await keepDuringSave(status: 200, saveCopy: disk.save, load: disk.load)
+    XCTAssertThrowsError(try first.get()) { error in
+      guard case CockpitBoardSession.KeepError.sourceWriteFailed = error else {
+        return XCTFail("Expected the source write to fail, got \(error)")
+      }
+    }
+    XCTAssertEqual(session.cache?.boardID, "b-1", "the canvas stays on the old board")
+    XCTAssertEqual(session.cache?.setAside, [addStroke("s3"), addStroke("s5")])
+    XCTAssertEqual(disk.copies["b-1"]?.setAside, [addStroke("s3"), addStroke("s5")])
+    let written = try XCTUnwrap(disk.copies["b-2"])
+    XCTAssertEqual(CockpitBoardEdit.strokes(written).map(\.id), ["s3", "s5"])
+
+    disk.failCleared = false
+    var created: [String] = []
+    _ = try await session.keepInk(
+      newID: "b-3", device: "ipad-7c2e", syncSource: {}, save: disk.save, load: disk.load,
+      createBoard: { body in
+        created.append(body["id"]?.string ?? "")
+        return 200
+      })
+    XCTAssertEqual(created, ["b-2"])
+    let replacement = try XCTUnwrap(session.cache)
+    XCTAssertEqual(replacement.boardID, "b-2")
+    XCTAssertEqual(replacement.queue, written.queue, "nothing queued twice")
+    XCTAssertEqual(disk.copies["b-1"]?.setAside, [])
+  }
+
+  // Beads qbv7, hzgg: the app closed after the Cockpit made the board, before the handoff; the copy on disk names the
+  // board, so the next Keep after a relaunch finishes it.
+  @MainActor
+  func testKeepAfterARelaunchFinishesTheBoardTheCockpitAlreadyMade() async throws {
+    let disk = KeepDisk()
+    let session = recoverySession()
+    do {
+      _ = try await session.keepInk(
+        newID: "b-2", device: "ipad-7c2e", syncSource: {}, save: disk.save, load: disk.load,
+        createBoard: { _ in throw URLError(.networkConnectionLost) })
+      XCTFail("Expected the create's answer to be lost")
+    } catch {}
+    let relaunched = CockpitBoardSession()
+    relaunched.open(try XCTUnwrap(disk.copies["b-1"]))
+    var created: [String] = []
+    _ = try await relaunched.keepInk(
+      newID: "b-9", device: "ipad-7c2e", syncSource: {}, save: disk.save, load: disk.load,
+      createBoard: { body in
+        created.append(body["id"]?.string ?? "")
+        return 200
+      })
+    XCTAssertEqual(created, ["b-2"])
+    XCTAssertEqual(relaunched.cache?.boardID, "b-2")
+    XCTAssertEqual(CockpitBoardEdit.strokes(try XCTUnwrap(relaunched.cache)).map(\.id), ["s3"])
+  }
+
+  // A copy written before the handoff was remembered still loads, and letting the ink go forgets the new board.
+  @MainActor
+  func testOlderCopiesLoadAndLettingGoForgetsTheNewBoard() throws {
+    let data = try JSONEncoder().encode(board())
+    XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("keptInto"))
+    XCTAssertEqual(try JSONDecoder().decode(BoardStoreCache.self, from: data), board())
+
+    var cache = board()
+    cache.setAside = [addStroke("s3")]
+    cache.keptInto = "b-2"
+    let session = CockpitBoardSession()
+    session.open(cache)
+    XCTAssertTrue(session.discardSetAside())
+    XCTAssertNil(session.cache?.keptInto)
+  }
+
   @MainActor
   func testLetGoPreservesInkRefusedByTheReturningSave() async throws {
     let session = recoverySession()
@@ -375,6 +480,44 @@ final class CockpitBoardStoreTests: XCTestCase {
     XCTAssertEqual(session.cache?.boardID, "b-1")
     XCTAssertEqual(session.cache?.setAside, [addStroke("s5")])
     XCTAssertEqual(session.cache?.queue, [])
+  }
+
+  // Story 1374: a Let it go while a pass sets aside new ink forgets the remembered board, so the next Keep makes a
+  // fresh one rather than finishing the board that held the ink let go.
+  @MainActor
+  func testLetGoDuringAPassThatSetsInkAsideForgetsTheRememberedBoard() async throws {
+    let session = CockpitBoardSession()
+    var cache = board()
+    cache.setAside = [addStroke("s3")]
+    cache.keptInto = "b-2"
+    session.open(cache)
+    let saveReply = HeldBoardReply<(Int, Data)>("source save requested")
+    let sync = recoverySync(saveReply)
+    session.enqueue([addStroke("s5")])
+    let save = Task { await session.sync(sync, save: { _ in }, finished: { _, _ in }) }
+    await fulfillment(of: [saveReply.requested], timeout: 5)
+
+    XCTAssertTrue(session.discardSetAside())
+    saveReply.send((200, deletedSaveAnswer))
+    await save.value
+
+    XCTAssertEqual(session.cache?.setAside, [addStroke("s5")])
+    XCTAssertNil(session.cache?.keptInto)
+    var created: [String] = []
+    var loaded: [String] = []
+    _ = try await session.keepInk(
+      newID: "b-3", device: "ipad-7c2e", syncSource: {}, save: { _ in },
+      load: { id in
+        loaded.append(id)
+        return nil
+      },
+      createBoard: { body in
+        created.append(body["id"]?.string ?? "")
+        return 200
+      })
+    XCTAssertEqual(created, ["b-3"])
+    XCTAssertEqual(loaded, ["b-3"], "the stale copy of the board let go is never read")
+    XCTAssertEqual(CockpitBoardEdit.strokes(try XCTUnwrap(session.cache)).map(\.id), ["s5"])
   }
 
   @MainActor
@@ -395,16 +538,17 @@ final class CockpitBoardStoreTests: XCTestCase {
   }
 
   @MainActor
-  private func keepDuringSave(status: Int, saveCopy: @escaping (BoardStoreCache) throws -> Void = { _ in }) async
-    -> (CockpitBoardSession, Result<BoardStoreCache?, Error>, String?)
-  {
+  private func keepDuringSave(
+    status: Int, saveCopy: @escaping (BoardStoreCache) throws -> Void = { _ in },
+    load: @escaping (String) -> BoardStoreCache? = { _ in nil }
+  ) async -> (CockpitBoardSession, Result<BoardStoreCache?, Error>, String?) {
     let session = recoverySession()
     let createReply = HeldBoardReply<Int>("replacement requested")
     let createAnswered = expectation(description: "create response delivered")
     let keep = Task {
       try await session.keepInk(
         newID: "b-2", device: "ipad-7c2e", syncSource: { XCTFail("The source starts with no waiting saves") },
-        saveReplacement: saveCopy
+        save: saveCopy, load: load
       ) { body in
         XCTAssertEqual(body, ["id": "b-2", "name": "Store trial (kept ink)", "device": "ipad-7c2e"])
         let status = await createReply.receive()
@@ -545,4 +689,23 @@ private final class IDs: @unchecked Sendable {
     defer { lock.unlock() }
     return ids.isEmpty ? UUID().uuidString : ids.removeFirst()
   }
+}
+
+/// The device's copies for the Keep tests, by board, with a write that can be made to fail.
+@MainActor
+private final class KeepDisk {
+  var copies: [String: BoardStoreCache] = [:]
+  /// Writes of this board fail.
+  var failing: String?
+  /// Writes of a copy whose set-aside ink was cleared by a handoff fail.
+  var failCleared = false
+
+  func save(_ copy: BoardStoreCache) throws {
+    if copy.boardID == failing || (failCleared && copy.setAside.isEmpty && copy.boardID == "b-1") {
+      throw CocoaError(.fileWriteOutOfSpace)
+    }
+    copies[copy.boardID] = copy
+  }
+
+  func load(_ board: String) -> BoardStoreCache? { copies[board] }
 }

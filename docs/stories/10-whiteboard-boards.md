@@ -2091,3 +2091,22 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **And:** a stroke that moved, was cut by an erase or changed ink is read afresh
 - **And:** the marks, the outline and what Larry gets are the same as before
 
+---
+
+### User Story 1374:
+
+- **Summary:** A cut-short *Keep my ink* tapped again finishes the same new board
+- **Status:** implemented in [4f5d10ea](https://github.com/idvorkin/context-grabber/commit/4f5d10ea) (*Let it go* forgetting the remembered board in [792b92cf](https://github.com/idvorkin/context-grabber/commit/792b92cf)), verified on the host (`CockpitBoardStoreTests`: a stroke drawn while the board is made, the new copy's write failing, the old copy's clear failing, a relaunch between create and switch, a *Let it go* forgetting the remembered board), the Mac build (rung 1.5) and the iPad Pro 11-inch (M5) simulator (`WhiteboardCockpitBoardsUITests`, 2026-12-11); a failed disk write on the iPad itself isn't reproducible by hand
+- **Issues:** bead context-grabber-qbv7 (a failed local write left the handoff half done: a retry made a second board, or the old board offered the ink again); bead context-grabber-hzgg (a stroke drawn while the new board was being made left an empty *(kept ink)* board on each retry)
+- **Spec:** [Boards live in the Cockpit](../superpowers/specs/2026-11-22-boards-in-the-cockpit-design.md), *Trying it before the rollout: Boards from the Cockpit (beta)*, Drawing on a Cockpit board
+
+#### Use Case:
+- **As someone** keeping ink from a Cockpit board another device deleted
+- **I want to** have a second tap of *Keep my ink* finish the board the first tap began
+- **so that** a handoff cut short never leaves an empty *(kept ink)* board or my ink offered twice
+
+#### Acceptance Criteria:
+- **Scenario:** Keep my ink is cut short and tapped again
+- **Given:** I tapped *Keep my ink* and the Cockpit made the new board, but the handoff stopped before it opened: a stroke I drew meanwhile was still waiting to save, the new board's copy or the old board's copy couldn't be written, or the app closed
+- **When:** I tap *Keep my ink* again once the cause is gone
+- **Then:** the same new board opens with all the refused ink, each stroke once, the old board no longer offers it, and no second *(kept ink)* board is made

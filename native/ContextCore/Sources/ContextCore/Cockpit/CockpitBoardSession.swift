@@ -4,6 +4,8 @@ public final class CockpitBoardSession {
     case createFailed(Int)
     case savesWaiting
     case replacementWriteFailed(Error)
+    /// The source's copy couldn't be written: before the Cockpit was asked (nothing made), or with its ink cleared.
+    case sourceWriteFailed(Error)
   }
 
   public private(set) var cache: BoardStoreCache?
@@ -57,15 +59,26 @@ public final class CockpitBoardSession {
     } while again
   }
 
+  /// *Keep my ink as a new board*. The new board's id is kept on the source copy, written before the Cockpit is asked,
+  /// so a retry after any stop finishes that board instead of making another (beads qbv7, hzgg); `newID` is used only
+  /// when no handoff is underway. The new board's copy is written before the source's ink is cleared, and the source's
+  /// cleared copy before the session takes the new board: a failed write leaves the source as it was. Gives the
+  /// cleared source, already written.
   public func keepInk(
     newID: String, device: String, syncSource: @MainActor () async -> Void,
-    saveReplacement: (BoardStoreCache) throws -> Void,
+    save: (BoardStoreCache) throws -> Void, load: (String) -> BoardStoreCache?,
     createBoard: @MainActor (BoardStoreJSON) async throws -> Int
   ) async throws -> BoardStoreCache? {
-    guard !keeping, let board = cache?.boardID, var create = cache?.keptInkBoard(newID: newID) else { return nil }
+    guard !keeping, let board = cache?.boardID else { return nil }
+    let id = cache?.keptInto ?? newID
+    guard var create = cache?.keptInkBoard(newID: id) else { return nil }
     keeping = true
     defer { keeping = false }
 
+    if cache?.keptInto == nil { edit { $0.keptInto = id } }
+    if let cache {
+      do { try save(cache) } catch { throw KeepError.sourceWriteFailed(error) }
+    }
     if cache?.queue.isEmpty == false {
       if !syncing { await syncSource() }
       guard try await settledSource(board: board) != nil else { return nil }
@@ -75,15 +88,13 @@ public final class CockpitBoardSession {
     guard status == 200 else { throw KeepError.createFailed(status) }
     guard var source = try await settledSource(board: board) else { return nil }
 
-    var replacement = CockpitBoardEdit.emptyBoard(id: newID, name: create["name"]?.string ?? "Board (kept ink)")
-    for save in CockpitBoardMirror.saves(source.takeSetAside()) {
-      replacement.enqueue(save)
+    var replacement =
+      load(id) ?? CockpitBoardEdit.emptyBoard(id: id, name: create["name"]?.string ?? "Board (kept ink)")
+    for ops in CockpitBoardMirror.saves(replacement.missing(source.takeSetAside())) {
+      replacement.enqueue(ops)
     }
-    do {
-      try saveReplacement(replacement)
-    } catch {
-      throw KeepError.replacementWriteFailed(error)
-    }
+    do { try save(replacement) } catch { throw KeepError.replacementWriteFailed(error) }
+    do { try save(source) } catch { throw KeepError.sourceWriteFailed(error) }
     cache = replacement
     return source
   }
