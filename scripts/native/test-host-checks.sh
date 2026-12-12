@@ -6,8 +6,17 @@ set -uo pipefail
 cd "$(dirname "$0")/../.."
 runner=$PWD/scripts/native/host-checks.sh
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/cg-host-checks-test.XXXXXX")
-bg=
-cleanup() { [ -z "$bg" ] || kill -9 "$bg" 2>/dev/null; [ ! -s "$tmp/grandchild" ] || kill -9 "$(cat "$tmp/grandchild")" 2>/dev/null; rm -rf "$tmp"; }
+bg= other=
+cleanup() {
+  local pidfile
+  for pidfile in "$tmp/grandchild" "$tmp/independent"; do
+    [ ! -s "$pidfile" ] || kill -KILL "$(cat "$pidfile")" 2>/dev/null
+  done
+  [ -z "$bg" ] || kill -TERM "$bg" 2>/dev/null
+  [ -z "$other" ] || kill -TERM "$other" 2>/dev/null
+  wait
+  rm -rf "$tmp"
+}
 trap cleanup EXIT
 unset HOST_CHECK_JOBS HOST_CHECK_TIMES HOST_LANES HOST_LANE HOST_LANE_HELD
 # Each check takes a host slot: these take theirs in a lock folder of their own, never this Mac's.
@@ -76,23 +85,48 @@ is "the last line names it and its exit" "$(tail -1 <<<"$out")" "FAIL $tmp/check
 grep -qF -- "── FAIL $tmp/check b 3 (exit 3," <<<"$out" && ok "and its output is under a FAIL line" || bad "no FAIL line over its output"
 [ ! -e off ] && ok "HOST_CHECK_TIMES=off keeps no times" || bad "HOST_CHECK_TIMES=off wrote times"
 
-# --- stopped: what it started is stopped too
-cat >"$tmp/hang" <<F
+# --- story 1942: cancellation stops even a child that ignores TERM, and leaves a second run alone.
+cat >"$tmp/hang" <<'F'
 #!/usr/bin/env bash
-sleep 3600 & echo \$! >"$tmp/grandchild"
+(
+  if [ "$2" = resistant ]; then trap '' TERM; fi
+  # Publish the PID only after setting the signal disposition. exec keeps that PID and an ignored TERM.
+  exec bash -c 'echo "$$" >"$1"; exec sleep 3600' _ "$1"
+) &
 wait
 F
 chmod +x "$tmp/hang"
-echo "$tmp/hang" | HOST_CHECK_JOBS=1 HOST_CHECK_TIMES=off "$runner" >/dev/null 2>"$tmp/stop-err" &
+HOST_LANES=2 HOST_CHECK_JOBS=1 HOST_CHECK_TIMES=off "$runner" >/dev/null 2>"$tmp/other-err" \
+  <<<"$tmp/hang $tmp/independent ordinary" &
+other=$!
+HOST_LANES=2 HOST_CHECK_JOBS=1 HOST_CHECK_TIMES=off "$runner" >/dev/null 2>"$tmp/stop-err" \
+  <<<"$tmp/hang $tmp/grandchild resistant" &
 bg=$!
-until_ '[ -s "$tmp/grandchild" ]' || bad "the hanging check started"
+until_ '[ -s "$tmp/grandchild" ] && [ -s "$tmp/independent" ]' || { bad "both hanging checks started"; exit 1; }
+grandchild=$(cat "$tmp/grandchild")
+independent=$(cat "$tmp/independent")
+alive() { ps -o stat= -p "$1" | awk '$1 !~ /^Z/ { live = 1 } END { exit !live }'; }
 kill -TERM "$bg"
 wait "$bg"
 is "a stopped run exits 143" "$?" 143
 bg=
-until_ '! kill -0 "$(cat "$tmp/grandchild")" 2>/dev/null' && ok "and what its check started is stopped" ||
-  bad "the check's child $(cat "$tmp/grandchild") still runs"
+for ((i = 0; i < 50; i++)); do
+  alive "$grandchild" || break
+  sleep 0.1
+done
+if alive "$grandchild"; then bad "the check's TERM-resistant child $grandchild still runs"
+else
+  ok "and the check's TERM-resistant child stopped"
+  rm -f "$tmp/grandchild"
+fi
+if kill -0 "$other" 2>/dev/null && alive "$independent"; then ok "the independent check is still running"
+else bad "cancellation stopped the independent check"; fi
 grep -q "host-checks: stopped" "$tmp/stop-err" && ok "and it says it stopped" || bad "nothing said on a stop"
+kill -TERM "$other" 2>/dev/null
+wait "$other"
+is "the independent run can be stopped separately" "$?" 143
+other=
+if ! alive "$independent"; then rm -f "$tmp/independent"; fi
 
 # --- what it refuses
 echo "$tmp/check a" | HOST_CHECK_JOBS=0 "$runner" >/dev/null 2>&1

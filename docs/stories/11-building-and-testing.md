@@ -766,7 +766,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** The run is stopped
 - **Given:** `just test` is stopped partway (the gate's time limit, or Ctrl-C)
 - **When:** it is stopped
-- **Then:** the checks it had started are stopped with it, not left running
+- **Then:** the checks it started and their descendants stop with it, including any that ignore the initial stop signal, while an independent run keeps going
 
 ---
 
