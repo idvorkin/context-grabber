@@ -15,7 +15,7 @@ has it. A call beats everyone; anyone else waits for whoever got there first.
 
 - **A call with Larry**, from the moment it starts to its end.
 - **Chat's dictation**: the mic in a thread's bar, from its tap until the words settle.
-- **The report's dictation**: the mic in the shake-to-report dialog, while the dialog is up.
+- **The report's dictation**: the mic in the shake-to-report dialog, from its tap until it stops.
 - **The board's mic**: the whiteboard's microphone, from its tap until it closes.
 
 ## Who wins
@@ -32,15 +32,20 @@ has it. A call beats everyone; anyone else waits for whoever got there first.
   board's last words still go.
 - **Otherwise the first one keeps it.** A second recorder asking while another records does not start, and says
   why; it never stops the one that was there first.
-- **The holder lets go when it stops**: chat's recording settling, the report dialog closing, the call ending, the
+- **The holder lets go when it stops**: chat's recording settling, the report's dictation stopping, the call ending, the
   board's mic closing. A recorder that never got going (a permission refused, a recognizer that would not start)
   holds nothing.
 - **Asking who has the microphone never takes it; only starting does** (context-grabber-m4ug, BugKit 0.4.8). The
   report's dictation takes the floor once, just before its microphone opens. Every other ask (drawing the mic
   button, the checks while dictation starts, checking before reopening the mic after a headset change, checking
   before handing the audio back after recording) only looks and leaves the holder as it was. A call that holds the
-  mic keeps it, and the report's dictation does not start. The report's dictation counts as holding the floor only
-  while it is busy, so a stopped or failed one gives it back at the next ask.
+  mic keeps it, and the report's dictation does not start.
+- **The report's dictation gives the microphone back the moment it ends** (context-grabber-z5hn, BugKit 0.4.10),
+  however it ends: tapping the mic again, a failure, the dialog closing, or a microphone that would not open just
+  after the floor was taken. The floor is free at once, with the dialog still up, and the session log says so
+  (`mic_floor`, `released`); it no longer stays on record until someone next asks. A refused dictation gives back
+  nothing, and a call that took the mic from the report's dictation keeps it when that dictation stops. As a
+  backstop, the report's dictation still counts as holding only while it is busy.
 - Playback (the timer's cues, the breathing's, the eulogy song, the card's voice) is not recording, and keeps its own
   rules: a call refuses or pauses each as before. Since context-grabber-2r55 a call also refuses the Gym Timer and
   box breathing the audio: started during a call they run silently, so they never take the call's microphone.
@@ -58,6 +63,8 @@ refused either. The rows above are what it will do.
   the call took the mic; the call's own mic works.
 - During a call, chat's mic and the report's mic each refuse with a line naming the call; neither records.
 - With chat's dictation recording, the report dialog's mic refuses to start, and chat keeps recording.
-- After chat's recording settles, or the report dialog closes, the next recorder to ask gets the mic.
+- After chat's recording settles, or the report's dictation stops (the dialog may still be up), the next recorder to
+  ask gets the mic.
+- A call that took the mic from the report's dictation still holds it after that dictation has stopped.
 - (After #821) on an iPad, with chat's dictation recording beside a board, the board's mic refuses to start, and
   the other way round.

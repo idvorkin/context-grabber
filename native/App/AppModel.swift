@@ -754,6 +754,13 @@ final class AppModel: ObservableObject {
           guard let holder = self.mic.reportTake(stillHolding: { self.isRecording($0) }) else { return true }
           self.logMicRefusal(.reportDictation, by: holder)
           return false
+        },
+        // context-grabber-z5hn (BugKit 0.4.10): the dictation that took the floor gives it back the moment it ends,
+        // by any stop, not at the next ask after the dialog closes. A call that took the mic from it keeps it.
+        releaseMicrophone: { [unowned self] in
+          if self.mic.reportGiveBack() {
+            log.event("mic_floor", ["action": "released", "by": AudioUser.reportDictation.rawValue])
+          }
         }),
       options: options, delivery: delivery)
     reporterStatus = reporter.$lastStatus.compactMap { $0 }.receive(on: RunLoop.main)
