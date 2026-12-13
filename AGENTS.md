@@ -119,8 +119,8 @@ Mac, never by hand: watch `~/tmp/agent/bugs/inbox.jsonl` (or its Herdr notificat
   feedback, because nobody gives it: the pipeline is the review.
 - **One pipeline run per train** (Igor, 2026-10-11). Finish the whole stack before the first push, and don't push
   while a run is in flight unless review or test asked for that fix. Never restart the no-mistakes daemon or reboot
-  while runs are active. Live simulator and device checks happen once, in your build turn, and go in the PR body;
-  the pipeline's test step is host-only.
+  while runs are active. Live simulator and device checks happen once, in your build turn, and go in the intent and the PR
+  body; the pipeline's test step is host-only.
 - **Merge a ready PR before anything that touches its files** (Igor, 2026-11-01, after #583 stalled). When a PR
   reaches `checks-passed`, run its simulator check right away and merge it. Never merge another PR into main ahead
   of it if that PR edits the same files (the smoke script, `AppModel`, `docs/TESTING.md`). A base change that
@@ -131,8 +131,23 @@ Mac, never by hand: watch `~/tmp/agent/bugs/inbox.jsonl` (or its Herdr notificat
   Copilot's PR reviewer and CodeRabbit to a push as checks. Once they are attached, no-mistakes' CI step waits for
   them. Once the run's review, test, document, lint, push and PR steps have all completed, and the only thing left
   is the CI step "waiting for results" on those bots, merge the PR. Don't wait for them.
-- **Review settles in one fix round.** In round 1, fix every error and warning together. In later rounds, fix errors
-  only and decide info findings in one pass. Cap review at two rounds; file the rest as beads.
+- **Review ends by round 3** (Igor, 2026-12-13; stories 1944, 1946, spec
+  `docs/superpowers/specs/2026-12-13-pipeline-speedups-design.md`). A round is one review pass: round 1 is the first,
+  each fix you ask for is followed by the next. Round 1: fix every error and warning together. Round 2: fix errors only
+  and decide info findings in one pass. Round 3: fix nothing; file everything it raised, of any severity, as beads
+  naming the run, and approve (`axi respond --action approve`). The gate's `review.max_fix_rounds: 2` holds the same
+  cap once no-mistakes is 1.109 or later; when it parks at the limit, file and approve the same way. This covers
+  ordinary findings: a protected-path refusal still stops for Igor's decision.
+  **A docs-or-pin change** (every changed file is Markdown, or a package's version line in `native/project.yml` with
+  nothing else in that file changed) gets one round: fix round 1's errors only, file its warnings and info as beads,
+  and approve round 2 whatever it raises, filing that too.
+- **Put the build turn's live evidence in the intent** (story 1945). The test step runs before the PR exists, so the
+  intent is all it reads: write the rung (the simulator or the phone; the Mac app alone doesn't count), what ran,
+  what it showed and the commit it ran on (`--intent-file`). Evidence stops counting once a later commit, a review
+  fix included, changes app or ContextCore code. With `just test` passed and either that evidence or no
+  host-testable code in the diff, the test step returns "go" with what is still outstanding as "to verify live"
+  instead of a turn of its own; an "inconclusive" or "no-surface" from it on such a change is the instructions
+  failing: report it to the lead with the run id.
 - **Architecture is discussed, not assumed**: propose with a trade-off table or a numeric plan, then one "do it".
   Prefer `just` recipes over raw commands — they carry the project generation, the signing lock and the build stamps.
 
