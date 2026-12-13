@@ -690,6 +690,13 @@ Igor, 2026-12-12 (relayed): the trainer's eyes-closed audio drill, in Grabber, s
 - **Given:** the drill is saying a question with music from another app dipped under it
 - **When:** an alarm or a phone call cuts the phrase short
 - **Then:** the music is not left dipped after the interruption, and the drill's next phrase speaks as usual
+- **Scenario:** Seeing the grade as I make it
+- **Given:** the drill is open and I can see the screen
+- **When:** I swipe or tap in the grading area
+- **Then:** the question and answer follow my finger and the bottom row stays put; after the reveal they tint red
+  and a large *Wrong* shows once the swipe is far enough to count, and letting go short of that springs back with
+  no grade; before the reveal a swipe shows no red and only reveals the answer; a tap that counts right flashes
+  green, the reveal tap does not; the buzzes are as before, and VoiceOver skips the red and green overlays
 
 ---
 

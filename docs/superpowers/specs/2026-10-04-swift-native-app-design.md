@@ -167,7 +167,7 @@ apps rather than copied, and it behaves as the trainer's phone stories say (its 
 - **A tap on the middle of the screen** switches the card at once, silently.
 - **A tap on the right third is the ask**: the card stays up with a small count at the side, three, two, one, then
   a new card face up, a light tap of the phone, and the card said aloud. The card screen uses the trainer's
-  [spectator voice rotation](https://github.com/idvorkin/think-a-card-trainer/blob/v0.3.14/docs/stories/03-voice.md#user-story-044)
+  [spectator voice rotation](https://github.com/idvorkin/think-a-card-trainer/blob/v0.3.15/docs/stories/03-voice.md#user-story-044)
   when those clips are bundled. Otherwise it uses Igor's clips. If the selected clip is missing and audio is
   available, the phone's own voice says the card. A tap during the count cancels it and the card stays.
 - **A tap on the left third** is the same ask, drawn only from the hard cards (clear of the breathers).
@@ -205,7 +205,10 @@ cuts off a card that is still sounding before covering the screen with the train
   it too. After the reveal, tapping the question, answer or empty part of the bottom row counts it **right**. Tapping
   the small *Wrong* button at the bottom right or swiping either way across the grading area counts it **wrong**.
   Before the reveal a swipe shows the answer, as a tap in that area does. A right answer
-  and a wrong one buzz differently. Music or a podcast from another app dips while the drill talks and comes back
+  and a wrong one buzz differently. The eyes are a bonus, never needed (the trainer's v0.3.15): during a swipe the question
+  and answer follow the finger while the bottom row stays put; after the reveal they tint red and a large *Wrong*
+  shows once the swipe has gone far enough to count, and letting go short of that springs back with no grade. A tap
+  that counts right flashes green; the reveal tap does not. Music or a podcast from another app dips while the drill talks and comes back
   between phrases. The drill's first phrase pauses the in-app Eulogy song where it is, and the song stays paused
   until Igor plays it again. If an alarm or phone call cuts a phrase short, the other app's audio returns to
   its usual volume when the interruption ends, and the next drill phrase speaks as usual.
