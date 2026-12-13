@@ -1136,20 +1136,20 @@ through the daemon's database, the pipeline's own checkouts, story 1949; `PIPELI
   command lines, prompts, diffs or file contents. A span waits at most 2 s on the collector and never changes the exit code.
 - The pipeline run, after the fact (story 1947, `scripts/native/pipeline-report.py`): `just pre-merge` starts it in the
   background with `--wait`; once the branch's no-mistakes run ends (at most an hour), it reads
-  `~/.no-mistakes/state.sqlite` read only and sends the run, each step, each round (`<step> round`), each agent turn
-  (`agent review`, `agent review-fix`, `agent test`, …), the part of a step before its first turn (`test command` is
-  `just test`), each `parked` spell (a round's end to the next round's start or the step's end: waiting on a decision;
-  not before a round the gate reran from the step's start) and the `merge` moment, under the bead's top span (sent once per bead). The CI step runs from checks passing to the
+  `~/.no-mistakes/state.sqlite` read only and sends the run, each step, each round, each agent turn, the part of a step
+  before its first turn (the test step's is `just test`), each parked spell (a round's end to the next round's start or
+  the step's end: waiting on a decision; not before a round the gate reran from the step's start) and the merge moment,
+  under the bead's top span (sent once per bead); their names are below. The CI step runs from checks passing to the
   merge. A run not ended within the hour is not sent; the next `just pre-merge` reports it once it ends. A branch with
-  no bead is reported in a trace named for the branch. A run is reported once
-  (`~/tmp/agent/spans/reported-<run>`); `pipeline-report.py --run <run id>` reports an old one (a backfill).
+  no bead is reported in a trace named "<repo>:<branch>". A run is reported once
+  (`~/tmp/agent/spans/reported2-<run>`); `pipeline-report.py --run <run id>` reports an old one (a backfill).
 - Installs (story 1950): `record-deploy.sh` with no `BEAD` puts the install as a moment in the trace of every PR merged
   since that device's previous install in the ledger, so a bead's trace ends on the device.
 - The names say what each part was (stories 1952-1955): the run is "#<PR> <title>", rounds their fixes, parked spells
   their gate, findings and who answered, agent turns their outcome and any codex → claude fallback, and inside a turn
   each tool call (from `~/.codex/sessions` and `~/.claude/projects`, by program only) with the model's time between.
   A host slot is "host slot: <what it ran>", after "waiting for a host slot". `pipeline-report.py --all [--days N]`
-  backfills every repo's ended runs once (a run with no bead goes to "<repo>:<branch>"); `reported2-<run>` marks a run sent.
+  backfills every repo's ended runs once.
 - To look: the trace viewer is Jaeger on Larry's VM, at https://c-5004.squeaker-teeth.ts.net:8686/trace/<trace id>
   (no `/jaeger/` prefix; its search page lists service `pipeline`). `printf %s <bead> | shasum -a 256 | cut -c1-32`
   gives the id. The API is `/api/v3/traces/<trace id>` there. Larry's deep links: a bead's traces at
