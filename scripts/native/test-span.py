@@ -232,6 +232,7 @@ with open(os.path.join(main, "scripts", "native", "pipeline-spans.local"), "w") 
 
 SECRET = "the intent text never leaves"
 ARG = "SECRETARG"  # an argument in a transcript's command: never sent
+LEAK = "leakedarg"  # an argument that looks like a program name: inside quotes or a heredoc, still never sent
 T = 1_800_000_000
 iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(t)) + ".000Z"  # noqa: E731
 run1_tree = os.path.join(fx, "nm", "worktrees", "RUN1")
@@ -269,6 +270,11 @@ with open(os.path.join(claude_dir, "s.jsonl"), "w") as f:
             {"type": "tool_use", "id": "u1", "name": "Bash", "input": {"command": "just test " + ARG}}]}},
         {"type": "user", "timestamp": iso(T + 800), "message": {"content": [
             {"type": "tool_result", "tool_use_id": "u1"}]}},
+        {"type": "assistant", "timestamp": iso(T + 820), "message": {"content": [
+            {"type": "tool_use", "id": "u2", "name": "Bash", "input": {"command":
+             f'rg "x|{LEAK}" src && git commit -m "fix; {LEAK}" && python3 - <<EOF\n{LEAK} = 1\nEOF'}}]}},
+        {"type": "user", "timestamp": iso(T + 830), "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "u2"}]}},
     ):
         f.write(json.dumps(line) + "\n")
 
@@ -440,7 +446,9 @@ check("report: a codex turn's tool calls from its transcript, by program, with t
           ("model", (52, 110))], [(x["name"], secs(x)) for x in s if parent_name(x) == "codex review → 2 findings"])
 check("report: a claude turn's tool calls from its transcript",
       sorted((x["name"], secs(x)) for x in s if parent_name(x) == "claude test → 0 findings (fallback from codex)")
-      == [("Bash: just test", (710, 800)), ("model", (700, 710)), ("model", (800, 880))], None)
+      == [("Bash: just test", (710, 800)), ("Bash: rg, git commit, python3", (820, 830)), ("model", (700, 710)),
+          ("model", (800, 820)), ("model", (830, 880))],
+      [(x["name"], secs(x)) for x in s if parent_name(x) == "claude test → 0 findings (fallback from codex)"])
 
 
 def gaps(parent):
@@ -460,7 +468,8 @@ check("report: no gap over 15 s unexplained inside a step, a round or a turn tha
 check("report: the merge, a moment at the CI step's end, under the run",
       placed("merged #42") == [("#42 Thing title", (1000, 1000))], sorted(by))
 check("report: no intent, findings' text or command argument in any span",
-      SECRET not in json.dumps(Collector.bodies) and ARG not in json.dumps(Collector.bodies), None)
+      SECRET not in json.dumps(Collector.bodies) and ARG not in json.dumps(Collector.bodies)
+      and LEAK not in json.dumps(Collector.bodies), None)
 check("report: one POST, nothing printed", len(Collector.bodies) == 1 and p.stdout == "" and p.returncode == 0,
       (len(Collector.bodies), p.stdout, p.stderr))
 p = tool([sys.executable, REPORT, "native/thing-ab12"], slot)

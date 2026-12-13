@@ -35,6 +35,7 @@ import json
 import os
 import re
 import secrets
+import shlex
 import signal
 import socket
 import sqlite3
@@ -278,7 +279,7 @@ def label(cmd):
     if len(cmd) >= 3 and os.path.basename(cmd[0]) in ("bash", "sh", "zsh") and cmd[1] == "-c":
         progs = agent_turns.programs(cmd[2])
     else:
-        progs = agent_turns.programs(" ".join(cmd[:2]))
+        progs = agent_turns.programs(shlex.join(cmd[:2]))
     return ", ".join(progs) or os.path.basename(cmd[0])
 
 

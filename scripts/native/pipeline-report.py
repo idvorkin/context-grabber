@@ -275,7 +275,7 @@ def build(run):
             turn_sid = run.add(name, sid(run.id, step, "agent", j), parent, t0, t1,
                                {"step": step, "round": rn, "purpose": purpose, "agent": agent, "model": model,
                                 "exit": ex, "fallback": "yes" if (fallback or fb) else None,
-                                "fallback_reason": fb, "input_tokens": tin, "output_tokens": tout,
+                                "input_tokens": tin, "output_tokens": tout,
                                 "tool_calls": tools, "findings_out": fcount, "active_ms": int((t1 - t0) * 1000)},
                                error=ex != "ok")
             turn_children(run, turn_sid, agent, t0, t1, n_turn)
