@@ -3256,7 +3256,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1959:
 
 - **Summary:** An agent call shows each model call with its tokens and each command with its exit code
-- **Status:** implemented in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b); host: `scripts/native/test-span.py` (a chat span per model call with its tokens, an execute_tool span per command with its exit code, from fixture codex and claude transcripts)
+- **Status:** implemented in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b); host: `scripts/native/test-span.py` (a chat span per model call with its tokens, an execute_tool span per command with its exit code, from fixture codex and claude transcripts); [8b9e9bebd](https://github.com/idvorkin/context-grabber/commit/8b9e9bebd): parallel tool calls in one codex response are one model call with one usage record
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
 
@@ -3275,7 +3275,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1960:
 
 - **Summary:** Each check of `just test` is its own span, after its wait for a slot
-- **Status:** implemented in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b); host: `scripts/native/test-span.py` (the gate-checkout parent for live checks, queue spans before slot jobs; test-host-lane.sh, test-build-lane.sh and test-host-checks.sh pass)
+- **Status:** implemented in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b); host: `scripts/native/test-span.py` (the gate-checkout parent for live checks, queue spans before slot jobs; test-host-lane.sh, test-build-lane.sh and test-host-checks.sh pass); [8b9e9bebd](https://github.com/idvorkin/context-grabber/commit/8b9e9bebd): a check run after a round or turn of its step finished nests under the step
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
 
@@ -3294,7 +3294,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1961:
 
 - **Summary:** A wait or an idle stretch says what it waited for and why
-- **Status:** implemented in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b); host: `scripts/native/test-span.py` (a fixture power log's lid-closed sleep inside a codex call, gates with finding ids, severities and who answered)
+- **Status:** implemented in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b); host: `scripts/native/test-span.py` (a fixture power log's lid-closed sleep inside a codex call, gates with finding ids, severities and who answered); [8b9e9bebd](https://github.com/idvorkin/context-grabber/commit/8b9e9bebd): a power-log line's own offset read, so a sleep logged in another time zone lands on its real time
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
 
