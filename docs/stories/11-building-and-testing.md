@@ -3386,6 +3386,45 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** it waits, runs and ends
 - **Then:** the Mac is held awake from its start until it ends, then let go
 
+### User Story 1964:
+
+- **Summary:** One page says where a week of PRs went and whether it is getting faster
+- **Status:** in progress on branch `native/pipeline-week-t2ea`
+- **Spec:** [The pipeline week](../superpowers/specs/2026-12-13-pipeline-week-design.md)
+- **Issues:** Igor, 2026-12-13 (a weekly page and a Cockpit tile), bead context-grabber-t2ea
+
+#### Use Case:
+- **As Igor,** who merges a hundred PRs a week across seven apps
+- **I want** a page with the week's median time to merge against work, where the hours went, a 14-day trend and the
+  slowest PRs with links to their traces
+- **so that** I can see what to fix in the pipeline without opening a single trace
+
+#### Acceptance Criteria:
+- **Scenario:** A week of merged runs
+- **Given:** the gate's records hold merged runs over the last fortnight, in two repos
+- **When:** the page is built
+- **Then:** it states the median start to merge and the median work, the slowest tenth, the codex failures, the hours
+  by kind, a trend by day, and the slowest PRs first, each linked to its trace
+- **And:** a PR merged more than seven days ago, one not merged, and one still running are not counted in the week
+
+### User Story 1965:
+
+- **Summary:** The Cockpit has the week's headline numbers for a tile
+- **Status:** in progress on branch `native/pipeline-week-t2ea`
+- **Spec:** [The pipeline week](../superpowers/specs/2026-12-13-pipeline-week-design.md)
+- **Issues:** Igor, 2026-12-13 (a weekly page and a Cockpit tile), bead context-grabber-t2ea
+
+#### Use Case:
+- **As Igor,** glancing at the Cockpit
+- **I want** the week's headline numbers on a tile that opens the page
+- **so that** I see if the pipeline got slower without looking for it
+
+#### Acceptance Criteria:
+- **Scenario:** The page is rebuilt after a merge
+- **Given:** the Cockpit is reachable
+- **When:** the page is built and published
+- **Then:** a small JSON file with the same headline numbers as the page sits beside it in the Cockpit's data folder
+
 ---
 
 ### User Story 1912:
