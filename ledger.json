@@ -1,32 +1,11 @@
 {
  "reservations": [
   {
-   "id": 1940,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/faster-just-test-f36q",
-   "at": 1797020457.9516742,
-   "until": "2026-12-12T20:20:57Z"
-  },
-  {
-   "id": 1941,
-   "journey": "11-building-and-testing.md",
-   "branch": "?",
-   "at": 1797037129.450628,
-   "until": "2026-12-13T00:58:49Z"
-  },
-  {
-   "id": 1942,
-   "journey": "11-building-and-testing.md",
-   "branch": "?",
-   "at": 1797037129.450628,
-   "until": "2026-12-13T00:58:49Z"
-  },
-  {
-   "id": 1943,
-   "journey": "11-building-and-testing.md",
-   "branch": "?",
-   "at": 1797037129.450628,
-   "until": "2026-12-13T00:58:49Z"
+   "id": 6000,
+   "journey": "07-widgets-and-links.md",
+   "branch": "native/drill-voice-079",
+   "at": 1797135253.718802,
+   "until": "2026-12-14T04:14:13Z"
   }
  ]
 }
