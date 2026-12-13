@@ -3351,7 +3351,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1966:
 
 - **Summary:** A trace leaves out what passed in under 5 seconds, and keeps the checks where they ran
-- **Status:** implemented in [9e8f06388](https://github.com/idvorkin/context-grabber/commit/9e8f06388); host: `scripts/native/test-span.py` (a short run counted on its parent, a failed one kept, a report folded with no gap, a check's fixture never reaching the collector); test-host-lane.sh, test-host-checks.sh, test-build-lane.sh pass
+- **Status:** implemented in [9e8f06388](https://github.com/idvorkin/context-grabber/commit/9e8f06388); host: `scripts/native/test-span.py` (a short run counted on its parent, a failed one kept, a report folded with no gap, a check's fixture never reaching the collector); test-host-lane.sh, test-host-checks.sh, test-build-lane.sh pass; then [7d5113be4](https://github.com/idvorkin/context-grabber/commit/7d5113be4) (a short command with a result but no exit code in a successful call folds; host: test-span.py's RUN7, which fails on the old code; on this Mac, 2026-12-13, j29i's own run reports 123 spans, 7 under 5 s, against 213 and 103)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor via the lead, 2026-12-13 (trace of #1788: 224 of 272 spans under 5 s, 18 checks under the bead's top
   span instead of the test step, and a test's fake ladder runs and deploy in the real store), bead context-grabber-j29i
@@ -3367,6 +3367,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** the steps run and the run is reported
 - **Then:** a passed step under 5 s is a count on its parent, short neighbours lasting 5 s together are one "quick
   steps" span, and failed or unconfirmed calls remain visible
+- **And:** a short command whose result has no exit code, in an agent call that succeeded, folds like a passed one
 - **And:** folding keeps the rows needed to explain gaps over 15 s, and queue spans appear once the wait reaches 5 s
 - **And:** each check or its count is under the "just test" span that ran it, even for a run under 5 s, and a check's
   own fixtures send nothing
