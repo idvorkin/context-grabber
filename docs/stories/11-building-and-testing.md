@@ -3236,7 +3236,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1956:
 
 - **Summary:** The Mac stays awake while a pipeline run runs
-- **Status:** in progress on branch `native/keep-awake-1rit`
+- **Status:** implemented in [f5c93f93c](https://github.com/idvorkin/context-grabber/commit/f5c93f93c); host: `scripts/native/test-keep-awake.sh` (a fixture run held and let go, a parked-a-day and a merge-waiting run hold nothing, a killed watcher leaves no hold). On this Mac, 2026-12-13: the watcher against the real database held caffeinate (`pmset -g assertions`: PreventUserIdleSystemSleep and PreventSystemSleep) and let go when stopped
 - **Spec:** [Keep the Mac awake](../superpowers/specs/2026-12-13-keep-awake-design.md)
 - **Issues:** Igor, 2026-12-13 (28 of 113 pipeline hours stalled, the largest the Mac asleep), bead context-grabber-1rit
 
@@ -3256,7 +3256,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1957:
 
 - **Summary:** A build lane or host slot job keeps the Mac awake for its own life
-- **Status:** in progress on branch `native/keep-awake-1rit`
+- **Status:** implemented in [f5c93f93c](https://github.com/idvorkin/context-grabber/commit/f5c93f93c); host: `scripts/native/test-keep-awake.sh` (a host slot's and a build lane's job held and let go)
 - **Spec:** [Keep the Mac awake](../superpowers/specs/2026-12-13-keep-awake-design.md)
 - **Issues:** Igor, 2026-12-13 (28 of 113 pipeline hours stalled, the largest the Mac asleep), bead context-grabber-1rit
 
