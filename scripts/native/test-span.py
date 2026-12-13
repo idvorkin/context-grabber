@@ -12,6 +12,7 @@ named for its check after its wait.
 
 import hashlib
 import http.server
+import importlib.util
 import json
 import os
 import re
@@ -123,7 +124,8 @@ if s:
     res = Collector.bodies[0][1]["resourceSpans"][0]["resource"]["attributes"]
     check("the trace id is the bead's", s[0]["traceId"] == trace, s[0]["traceId"])
     check("with no SPAN_PARENT the parent is the bead's top span", s[0].get("parentSpanId") == root, s[0])
-    check("service is pipeline", res == [{"key": "service.name", "value": {"stringValue": "pipeline"}}], res)
+    check("a test step is in the check service (story 1958)",
+          res == [{"key": "service.name", "value": {"stringValue": "check"}}], res)
     check("attributes: bead, step, lane, exit code, attempt, simulator",
           a.get("bead") == BEAD and a.get("step") == "test" and a.get("lane") == "build 3"
           and a.get("exit_code") == "3" and a.get("attempt") == "2" and a.get("simulator") == "iPhone 17", a)
@@ -133,7 +135,7 @@ if s:
 p, _ = run([BEAD, "build", "--", "true"], SPAN_PARENT="00112233aabbccdd")
 s = spans()
 check("SPAN_PARENT names the parent", len(s) == 1 and s[0].get("parentSpanId") == "00112233aabbccdd", s)
-check("a passed step is ok with exit 0", p.returncode == 0 and s and s[0]["status"]["code"] == 1, s)
+check("a passed step is not marked an error, with exit 0", p.returncode == 0 and s and s[0]["status"]["code"] == 0, s)
 
 p, _ = run([BEAD, "outer", "--", sys.executable, SPAN, BEAD, "inner", "--", "sh", "-c", "exit 0"])
 s = {x["name"]: x for x in spans()}
@@ -254,32 +256,48 @@ os.makedirs(codex_dir)
 with open(os.path.join(codex_dir, "rollout-1.jsonl"), "w") as f:
     for line in (
         {"timestamp": iso(T + 5), "type": "session_meta", "payload": {"cwd": run1_tree}},
+        {"timestamp": iso(T + 6), "type": "turn_context", "payload": {"model": "gpt-test"}},
         {"timestamp": iso(T + 20), "type": "response_item", "payload": {
             "type": "custom_tool_call", "name": "exec", "call_id": "c1",
-            "input": 'const r=await tools.exec_command({cmd:"git diff --stat ' + ARG + ' && rg foo"})'}},
-        {"timestamp": iso(T + 30), "type": "response_item", "payload": {"type": "custom_tool_call_output", "call_id": "c1"}},
+            "input": 'await tools.exec_command({cmd:"git diff --stat ' + ARG + '"}); await tools.exec_command({cmd:"rg foo"})'}},
+        {"timestamp": iso(T + 20), "type": "token_usage_record", "payload": {"usage": {
+            "input_tokens": 1000, "cached_input_tokens": 400, "output_tokens": 50, "reasoning_output_tokens": 7}}},
+        {"timestamp": iso(T + 30), "type": "response_item", "payload": {"type": "custom_tool_call_output", "call_id": "c1",
+            "output": [{"type": "input_text", "text": '{"exit_code":0,"wall_time_seconds":4} {"exit_code":1,'
+                                                      '"wall_time_seconds":2,"output":"' + ARG + '"}'}]}},
         {"timestamp": iso(T + 50), "type": "response_item", "payload": {
             "type": "function_call", "name": "exec_command", "call_id": "c2",
             "arguments": json.dumps({"cmd": "sed -n 1p " + ARG})}},
         {"timestamp": iso(T + 52), "type": "response_item", "payload": {"type": "function_call_output", "call_id": "c2"}},
+        {"timestamp": iso(T + 108), "type": "response_item", "payload": {"type": "message", "role": "assistant"}},
+        {"timestamp": iso(T + 395), "type": "response_item", "payload": {"type": "message", "role": "assistant"}},
     ):
         f.write(json.dumps(line) + "\n")
 claude_dir = os.path.join(fx, "claude", re.sub(r"[^A-Za-z0-9]", "-", run1_tree))
 os.makedirs(claude_dir)
 with open(os.path.join(claude_dir, "s.jsonl"), "w") as f:
     for line in (
-        {"type": "assistant", "timestamp": iso(T + 710), "message": {"content": [
+        {"type": "assistant", "timestamp": iso(T + 710), "message": {"id": "m1", "model": "claude-test", "usage": {
+            "input_tokens": 9, "output_tokens": 3, "cache_read_input_tokens": 500}, "content": [
             {"type": "tool_use", "id": "u1", "name": "Bash", "input": {"command": "just test " + ARG}}]}},
         {"type": "user", "timestamp": iso(T + 800), "message": {"content": [
             {"type": "tool_result", "tool_use_id": "u1"}]}},
-        {"type": "assistant", "timestamp": iso(T + 820), "message": {"content": [
+        {"type": "assistant", "timestamp": iso(T + 820), "message": {"id": "m2", "model": "claude-test", "content": [
             {"type": "tool_use", "id": "u2", "name": "Bash", "input": {"command":
              f'rg "x|{LEAK}" src && git commit -m "fix; {LEAK}" && python3 - <<EOF\n{LEAK} = 1\nEOF'}}]}},
         {"type": "user", "timestamp": iso(T + 830), "message": {"content": [
-            {"type": "tool_result", "tool_use_id": "u2"}]}},
+            {"type": "tool_result", "tool_use_id": "u2", "is_error": True, "content": "Exit code 2\n" + LEAK}]}},
     ):
         f.write(json.dumps(line) + "\n")
 
+pmset_log = os.path.join(fx, "pmset.log")
+loc = lambda t: time.strftime("%Y-%m-%d %H:%M:%S %z", time.localtime(t))  # noqa: E731
+with open(pmset_log, "w") as f:
+    f.write(f"{loc(T + 200)} Sleep               \tEntering Sleep state due to 'Clamshell Sleep':TCPKeepAlive\n"
+            f"{loc(T + 210)} Wake Requests       \t[process=dasd request=SleepService]\n"
+            f"{loc(T + 250)} DarkWake            \tDarkWake from Deep Idle [CDNP] : due to rtc/Maintenance\n"
+            f"{loc(T + 260)} Sleep               \tEntering Sleep state due to 'Maintenance Sleep'\n"
+            f"{loc(T + 300)} Wake                \tWake from Deep Idle [CDNVA] : due to lid\n")
 db = sqlite3.connect(db_path)
 db.executescript("""
 create table repos (id text primary key, working_path text, upstream_url text, default_branch text);
@@ -292,7 +310,8 @@ create table step_rounds (id text primary key, step_result_id text, round intege
   response_origin text);
 create table agent_invocations (id text primary key, run_id text, step_name text, round integer, purpose text,
   agent text, model text, started_at integer, completed_at integer, exit_status text, failure_category text,
-  fallback_reason text, input_tokens integer, output_tokens integer, tool_calls integer, finding_count integer);
+  fallback_reason text, input_tokens integer, output_tokens integer, tool_calls integer, finding_count integer,
+  duration_ms integer, session_key text);
 """)
 db.execute("insert into repos values ('0a1b2c3d4e5f', ?, 'https://github.com/o/r.git', 'main')", (main,))
 db.execute("insert into repos values ('bbbbbbbbbbbb', ?, 'https://github.com/o/kit.git', 'main')",
@@ -318,12 +337,14 @@ db.executemany("insert into step_rounds values (?,?,?,?,?,?,?,?,?,?)", [
     ("r2", "s1", 2, "auto_fix", 300_000, T + 490, fj(("f2", "warning")), "[]", "user_declined", "interactive"),
     ("r3", "s2", 1, "initial", 240_000, T + 880, '{"findings":null}', None, None, "unknown"),
     ("r4", "s3", 1, "initial", 50_000, T + 950, fj(("ci-1", "warning")), None, None, "unknown")])
-db.executemany("insert into agent_invocations values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [
-    ("a1", "RUN1", "review", 1, "review", "codex", None, T + 10, T + 110, "ok", None, None, 10, 2, 5, 2),
-    ("a2", "RUN1", "review", 2, "review-fix", "codex", None, T + 130, T + 400, "ok", None, None, 10, 2, 5, None),
-    ("a3", "RUN1", "review", 2, "review", "codex", None, T + 400, T + 490, "ok", None, None, 10, 2, 5, 1),
-    ("a4", "RUN1", "test", 1, "test", "codex", None, T + 560, T + 700, "error", "exit", None, None, None, None, None),
-    ("a5", "RUN1", "test", 1, "test", "claude", "opus", T + 700, T + 880, "ok", None, None, 7, 3, 1, 0)])
+db.executemany("insert into agent_invocations values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [
+    ("a1", "RUN1", "review", 1, "review", "codex", None, T + 10, T + 110, "ok", None, None, 10, 2, 5, 2, 60_000, "k1"),
+    ("a2", "RUN1", "review", 2, "review-fix", "codex", None, T + 130, T + 400, "ok", None, None, 10, 2, 5, None, None,
+     None),
+    ("a3", "RUN1", "review", 2, "review", "codex", None, T + 400, T + 490, "ok", None, None, 10, 2, 5, 1, None, None),
+    ("a4", "RUN1", "test", 1, "test", "codex", None, T + 560, T + 700, "error", "exit", None, None, None, None, None,
+     None, None),
+    ("a5", "RUN1", "test", 1, "test", "claude", "opus", T + 700, T + 880, "ok", None, None, 7, 3, 1, 0, None, None)])
 # RUN2, branch native/drill-0314 (no bead in its name), in the pipeline checkout; its intent names one.
 db.execute("insert into runs values ('RUN2','0a1b2c3d4e5f','native/drill-0314','running',?,0,"
            "'Bring the drill (context-grabber-cd34)',null,?,?,'open')", (nm_tree, T + 2000, T + 2000))
@@ -334,7 +355,13 @@ db.execute("insert into step_results values ('s90','RUN9','lint',1,'completed',0
 db.commit()
 
 fx_env = dict(NO_MISTAKES_STATE=db_path, SPAN_BD=fake_bd, SPAN_GH=fake_gh, CODEX_SESSIONS=os.path.join(fx, "codex"),
-              CLAUDE_PROJECTS=os.path.join(fx, "claude"))
+              CLAUDE_PROJECTS=os.path.join(fx, "claude"), PMSET_LOG=pmset_log)
+
+
+def services():
+    """{span id: the service it came under} for the last check's requests."""
+    return {x["spanId"]: next(a["value"]["stringValue"] for a in rs["resource"]["attributes"] if a["key"] == "service.name")
+            for _, b in Collector.bodies for rs in b["resourceSpans"] for ss in rs["scopeSpans"] for x in ss["spans"]}
 
 
 def tool(args, cwd, collector=UP, **env):
@@ -358,8 +385,9 @@ check("bead: BEAD wins", p.stdout.strip() == "context-grabber-zz99", p.stdout)
 
 p = tool(["bash", HOST_LANE, "run", "true"], slot, HOST_LANES="1", BUILD_LOCK_DIR=os.path.join(fx, "locks"))
 s = spans()
-check("a host slot with no BEAD lands in its branch's bead's trace, named for its command (story 1955)",
-      p.returncode == 0 and len(s) == 1 and s[0]["name"] == "host slot: true" and attrs(s[0]).get("step") == "host-slot"
+check("a host slot with no BEAD lands in its branch's bead's trace, named for its check, in the check service",
+      p.returncode == 0 and len(s) == 1 and s[0]["name"] == "true" and attrs(s[0]).get("step") == "host-slot"
+      and services().get(s[0]["spanId"]) == "check"
       and s[0]["traceId"] == hashlib.sha256(b"context-grabber-ab12").hexdigest()[:32], (p.returncode, p.stderr, s))
 locks = os.path.join(fx, "locks")
 holder = subprocess.Popen(["lockf", "-k", os.path.join(locks, "host-1.lock"), "sleep", "2"])
@@ -367,8 +395,9 @@ time.sleep(0.3)
 p = tool(["bash", HOST_LANE, "run", "true"], slot, HOST_LANES="1", BUILD_LOCK_DIR=locks, HOST_LANE_POLL="0.2")
 holder.wait()
 s = sorted(spans(), key=lambda x: int(x["startTimeUnixNano"]))
-check("a job that waited for its host slot: a 'waiting for a host slot' span, then its own",
-      p.returncode == 0 and [x["name"] for x in s] == ["waiting for a host slot", "host slot: true"]
+check("a job that waited for its host slot: a queue span in the wait service, then its own (story 1960)",
+      p.returncode == 0 and [x["name"] for x in s] == ["queue: host slot", "true"]
+      and services().get(s[0]["spanId"]) == "wait" and attrs(s[0]).get("wait.for") == "host-slot"
       and int(s[0]["endTimeUnixNano"]) - int(s[0]["startTimeUnixNano"]) >= 1_000_000_000, [x["name"] for x in s])
 
 # Story 1949: span.py inside the pipeline checkout, with no collector named, finds the main checkout's.
@@ -379,9 +408,29 @@ shutil.copy(os.path.join(os.path.dirname(SPAN), "agent_turns.py"), os.path.dirna
 p = tool([sys.executable, nm_span, "mark", "context-grabber-cd34", "probe"], nm_tree, collector=None)
 check("a pipeline checkout finds the main checkout's collector", len(spans()) == 1, (p.stderr, Collector.bodies))
 
-# Stories 1947, 1952, 1953: RUN1 reported, named for what each part was and broken down to its tool calls.
+# Story 1960: in the gate's checkout, a live step names the report's span for the step running now as its parent, and
+# `just test`'s checks the report's "just test" span; the ids are the ones the report gives those spans.
+spec = importlib.util.spec_from_file_location("span_mod", SPAN)
+span_mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(span_mod)
+w = sqlite3.connect(db_path)
+w.execute("insert into step_results values ('s20','RUN2','test',3,'running',null,null,?,null,null)", (T + 2001,))
+w.commit()
+p1 = tool([sys.executable, SPAN, "parent"], nm_tree)
+p2 = tool([sys.executable, SPAN, "parent", "command"], nm_tree)
+p3 = tool([sys.executable, SPAN, "parent"], slot)
+check("parent: the running step's report span in the gate's checkout, its command's for checks, none elsewhere",
+      p1.stdout.strip() == span_mod.report_sid("RUN2", "test")
+      and p2.stdout.strip() == span_mod.report_sid("RUN2", "test", "command") and p3.stdout.strip() == "",
+      (p1.stdout, p2.stdout, p3.stdout))
+w.execute("delete from step_results where id = 's20'")
+w.commit()
+
+# Stories 1947, 1952, 1953, 1958-1963: RUN1 reported: each span in the service of its kind and named for what it was,
+# each agent call broken into model calls and commands, the sleep inside one named from the power log.
 p = tool([sys.executable, REPORT, "native/thing-ab12"], slot)
 s = spans()
+svc = services()
 K = "context-grabber-ab12"
 by = {}
 for x in s:
@@ -402,55 +451,82 @@ def one(name):
 
 
 def placed(name):
-    return [(parent_name(x), secs(x)) for x in by.get(name, [])]
+    return [(parent_name(x), secs(x), svc.get(x.get("spanId"))) for x in by.get(name, [])]
 
 
+RUN = "#42 Thing title · 16m = 11m work + 1m merge wait + 2m idle"
 check("report: every span in the bead's trace",
       s and all(x["traceId"] == hashlib.sha256(K.encode()).hexdigest()[:32] for x in s), [x["traceId"] for x in s])
-check("report: the bead's top span, named for the bead and its PR, from the run's start to the CI step's end",
-      placed(K + ": #42 Thing title") == [(None, (0, 1000))]
-      and one(K + ": #42 Thing title").get("spanId") == hashlib.sha256((K + ":root").encode()).hexdigest()[:16],
+check("report: the bead's top span named for its PR, from the run's start to the CI step's end",
+      placed("#42 Thing title") == [(None, (0, 1000), "pipeline")]
+      and one("#42 Thing title").get("spanId") == hashlib.sha256((K + ":root").encode()).hexdigest()[:16],
       sorted(by))
-check("report: the run named for its PR, under the top span, tagged as the viewer searches",
-      placed("#42 Thing title") == [(K + ": #42 Thing title", (0, 1000))]
-      and {k: attrs(one("#42 Thing title")).get(k) for k in ("pr", "parked_ms", "bead", "branch", "step")}
-      == {"pr": "42", "parked_ms": "20000", "bead": K, "branch": "native/thing-ab12", "step": "pipeline run"},
-      attrs(one("#42 Thing title")))
-check("report: each finished step under the run, named for what it was; a skipped step not at all",
-      placed("review: 2 rounds") == [("#42 Thing title", (10, 500))] and placed("test") == [("#42 Thing title", (500, 900))]
-      and placed("ci: waiting for the merge (no CI)") == [("#42 Thing title", (900, 1000))]
-      and not [n for n in by if n.startswith("lint")], sorted(by))
-check("report: each review round named for its findings and the fixes it made",
-      placed("review round 1 (2 findings)") == [("review: 2 rounds", (10, 110))]
-      and placed("review round 2 (fix 1 findings, then 1 open)") == [("review: 2 rounds", (130, 490))], sorted(by))
-check("report: each parked spell names its gate, its findings, the answer and who gave it",
-      placed("parked: review gate, 2 findings (1 error, 1 warning) → fix 1, by agent") == [("review: 2 rounds", (110, 130))]
-      and placed("parked: review gate, 1 findings (1 warning) → declined, went on, by agent")
-      == [("review: 2 rounds", (490, 500))]
-      and placed("parked: test gate → went on") == [("test", (880, 900))]
-      and placed("parked: ci gate, 1 findings (1 warning) → went on") == [("ci: waiting for the merge (no CI)", (950, 1000))]
-      and attrs(one("parked: review gate, 2 findings (1 error, 1 warning) → fix 1, by agent")).get("finding_ids")
-      == "f1,f2", sorted(by))
-check("report: the test command named with its checks, and CI's watch before its gate",
-      placed("test: just test (2 checks, 1 failed)") == [("test", (500, 560))]
-      and placed("ci: watching the PR: checks, then the merge") == [("ci: waiting for the merge (no CI)", (900, 950))],
+check("report: the run's name is its verdict, under the top span (story 1958)",
+      placed(RUN) == [("#42 Thing title", (0, 1000), "pipeline")], [n for n in by if n.startswith("#42")])
+check("report: the run tagged as the viewer and OTel search it",
+      {k: attrs(one(RUN)).get(k) for k in ("pr", "parked_ms", "bead", "branch", "kind", "cicd.pipeline.name",
+                                            "cicd.pipeline.result", "cicd.pipeline.run.id")}
+      == {"pr": "42", "parked_ms": "20000", "bead": K, "branch": "native/thing-ab12", "kind": "run",
+          "cicd.pipeline.name": "no-mistakes", "cicd.pipeline.result": "success", "cicd.pipeline.run.id": "RUN1"},
+      attrs(one(RUN)))
+check("report: each finished step under the run, in its service; CI is the merge wait; a skipped step not at all",
+      placed("review: 2 rounds") == [(RUN, (10, 500), "pipeline")] and placed("test") == [(RUN, (500, 900), "pipeline")]
+      and placed("merge wait 1m") == [(RUN, (900, 1000), "wait")] and not [n for n in by if n.startswith("lint")],
       sorted(by))
-check("report: agent turns named for their outcome; a codex failure names its claude fallback",
-      placed("codex review → 2 findings") == [("review round 1 (2 findings)", (10, 110))]
-      and placed("codex review-fix") == [("review round 2 (fix 1 findings, then 1 open)", (130, 400))]
-      and placed("codex test → failed (exit), fell back to claude") == [("test round 1", (560, 700))]
-      and placed("claude test → 0 findings (fallback from codex)") == [("test round 1", (700, 880))]
-      and attrs(one("claude test → 0 findings (fallback from codex)")).get("fallback") == "yes"
-      and attrs(one("claude test → 0 findings (fallback from codex)")).get("model") == "opus", sorted(by))
-check("report: a codex turn's tool calls from its transcript, by program, with the model's time between",
-      sorted((x["name"], secs(x)) for x in s if parent_name(x) == "codex review → 2 findings")
-      == [("exec: git diff, rg", (20, 30)), ("exec_command: sed", (50, 52)), ("model", (10, 20)), ("model", (30, 50)),
-          ("model", (52, 110))], [(x["name"], secs(x)) for x in s if parent_name(x) == "codex review → 2 findings"])
-check("report: a claude turn's tool calls from its transcript",
-      sorted((x["name"], secs(x)) for x in s if parent_name(x) == "claude test → 0 findings (fallback from codex)")
-      == [("Bash: just test", (710, 800)), ("Bash: rg, git commit, python3", (820, 830)), ("model", (700, 710)),
-          ("model", (800, 820)), ("model", (830, 880))],
-      [(x["name"], secs(x)) for x in s if parent_name(x) == "claude test → 0 findings (fallback from codex)"])
+check("report: rounds named for their findings and fixes",
+      placed("round 1: 2 findings") == [("review: 2 rounds", (10, 110), "pipeline")]
+      and placed("round 2: fix 1, 1 open") == [("review: 2 rounds", (130, 490), "pipeline")], sorted(by))
+check("report: gates in the wait service, named for the decision, with findings and who answered as tags (story 1961)",
+      placed("gate: fix 1 of 2 (agent)") == [("review: 2 rounds", (110, 130), "wait")]
+      and placed("gate: declined 1, go on (agent)") == [("review: 2 rounds", (490, 500), "wait")]
+      and placed("gate: go on") == [("test", (880, 900), "wait")]
+      and placed("gate: go on (1 findings)") == [("merge wait 1m", (950, 1000), "wait")]
+      and {k: attrs(one("gate: fix 1 of 2 (agent)")).get(k) for k in ("finding_ids", "severities", "wait.answered_by",
+                                                                      "kind", "step")}
+      == {"finding_ids": "f1,f2", "severities": "1 error, 1 warning", "wait.answered_by": "interactive",
+          "kind": "gate", "step": "review"}, sorted(by))
+check("report: the test command in the check service with its checks; CI's watch in the wait service",
+      placed("just test: 2 checks, 1 failed") == [("test", (500, 560), "check")]
+      and placed("no CI, waiting for merge") == [("merge wait 1m", (900, 950), "wait")], sorted(by))
+check("report: agent calls in their own services, named for the outcome; a fallen-back call is not an error",
+      placed("codex review: 2 findings") == [("round 1: 2 findings", (10, 110), "codex")]
+      and placed("codex review-fix") == [("round 2: fix 1, 1 open", (130, 400), "codex")]
+      and placed("codex failed 2m → claude") == [("round 1", (560, 700), "codex")]
+      and one("codex failed 2m → claude").get("status", {}).get("code") == 0
+      and attrs(one("codex failed 2m → claude")).get("fallback") == "yes"
+      and placed("claude test: 0 findings") == [("round 1", (700, 880), "claude")], sorted(by))
+check("report: an agent call's active_ms is the gate's figure, idle_ms the rest (story 1963)",
+      attrs(one("codex review: 2 findings")).get("active_ms") == "60000"
+      and attrs(one("codex review: 2 findings")).get("idle_ms") == "40000"
+      and attrs(one("codex review: 2 findings")).get("gen_ai.operation.name") == "invoke_agent", None)
+review1 = sorted((x["name"], secs(x), svc.get(x["spanId"])) for x in s if parent_name(x) == "codex review: 2 findings")
+check("report: a codex call: one chat span per model call, one execute_tool span per command (story 1959)",
+      review1 == [("chat gpt-test #1", (10, 20), "codex"), ("chat gpt-test #2", (30, 50), "codex"),
+                  ("chat gpt-test #3", (52, 108), "codex"), ("execute_tool exec: git diff", (20, 24), "codex"),
+                  ("execute_tool exec: rg → exit 1", (20, 22), "codex"),
+                  ("execute_tool exec_command: sed", (50, 52), "codex")], review1)
+chat1 = attrs(one("chat gpt-test #1"))
+check("report: a model call carries its model and tokens as gen_ai.*",
+      {k: chat1.get(k) for k in ("gen_ai.request.model", "gen_ai.usage.input_tokens", "gen_ai.usage.output_tokens",
+                                 "gen_ai.usage.cache_read.input_tokens", "gen_ai.usage.reasoning.output_tokens")}
+      == {"gen_ai.request.model": "gpt-test", "gen_ai.usage.input_tokens": "1000", "gen_ai.usage.output_tokens": "50",
+          "gen_ai.usage.cache_read.input_tokens": "400", "gen_ai.usage.reasoning.output_tokens": "7"}, chat1)
+check("report: a command's exit code; red only when it failed",
+      attrs(one("execute_tool exec: rg → exit 1")).get("exit_code") == "1"
+      and one("execute_tool exec: rg → exit 1").get("status", {}).get("code") == 2
+      and attrs(one("execute_tool exec: git diff")).get("exit_code") == "0"
+      and one("execute_tool exec: git diff").get("status", {}).get("code") == 0, None)
+fix_kids = sorted((x["name"], secs(x), svc.get(x["spanId"])) for x in s if parent_name(x) == "codex review-fix")
+check("report: a silence with the Mac asleep is idle, named from the power log; the model gets what is left (story 1961)",
+      fix_kids == [("Mac asleep 1m (lid closed)", (200, 300), "idle"), ("chat gpt-test #1", (300, 395), "codex"),
+                   ("codex silent 1m", (130, 200), "idle")]
+      and attrs(one("Mac asleep 1m (lid closed)")).get("idle.cause") == "sleep", fix_kids)
+claude_kids = sorted((x["name"], secs(x)) for x in s if parent_name(x) == "claude test: 0 findings")
+check("report: a claude call: its model calls with tokens and its commands with exit codes",
+      claude_kids == [("chat claude-test #1", (700, 710)), ("chat claude-test #2", (800, 820)),
+                      ("chat claude-test #3", (830, 880)), ("execute_tool Bash: just test", (710, 800)),
+                      ("execute_tool Bash: rg → exit 2", (820, 830))]
+      and attrs(one("chat claude-test #1")).get("gen_ai.usage.cache_read.input_tokens") == "500", claude_kids)
 
 
 def gaps(parent):
@@ -464,12 +540,15 @@ def gaps(parent):
 
 
 parents = {x.get("parentSpanId") for x in s}
-check("report: no gap over 15 s unexplained inside a step, a round or a turn that has parts",
-      all(not gaps(x) for x in s if x["spanId"] in parents and parent_name(x) != K + ": #42 Thing title"),
+check("report: no gap over 15 s unexplained inside a step, a round or a call that has parts",
+      all(not gaps(x) for x in s if x["spanId"] in parents and x["name"] not in ("#42 Thing title", RUN)),
       [(x["name"], gaps(x)) for x in s if x["spanId"] in parents and gaps(x)])
+check("report: every parent is in the trace, and nothing ends before it starts (story 1963)",
+      all(x.get("parentSpanId") in ids for x in s if x.get("parentSpanId"))
+      and all(int(x["endTimeUnixNano"]) > int(x["startTimeUnixNano"]) for x in s), None)
 check("report: the merge, a moment at the CI step's end, under the run",
-      placed("merged #42") == [("#42 Thing title", (1000, 1000))], sorted(by))
-check("report: no intent, findings' text or command argument in any span",
+      placed("merged #42") == [(RUN, (1000, 1000), "pipeline")], sorted(by))
+check("report: no intent, findings' text, command argument or output in any span",
       SECRET not in json.dumps(Collector.bodies) and ARG not in json.dumps(Collector.bodies)
       and LEAK not in json.dumps(Collector.bodies), None)
 check("report: one POST, nothing printed", len(Collector.bodies) == 1 and p.stdout == "" and p.returncode == 0,
@@ -506,7 +585,7 @@ w.execute("insert into runs values ('RUN3','0a1b2c3d4e5f','native/rerun-ef56','r
 w.execute("insert into step_results values ('s10','RUN3','test',1,'completed',0,100000,?,?,null)", (T + 3100, T + 3150))
 w.executemany("insert into step_rounds values (?,?,?,?,?,?,null,null,null,'unknown')", [
     ("r10", "s10", 1, "initial", 50_000, T + 3050), ("r11", "s10", 2, "initial", 50_000, T + 3150)])
-w.executemany("insert into agent_invocations values (?,?,?,?,?,?,?,?,?,?,null,null,?,?,?,null)", [
+w.executemany("insert into agent_invocations values (?,?,?,?,?,?,?,?,?,?,null,null,?,?,?,null,null,null)", [
     ("a10", "RUN3", "test", 1, "test", "codex", "m", T + 3000, T + 3050, "ok", 1, 1, 1),
     ("a11", "RUN3", "test", 2, "test", "codex", "m", T + 3100, T + 3150, "ok", 1, 1, 1)])
 w.commit()
@@ -519,12 +598,13 @@ p = tool([sys.executable, REPORT, "native/rerun-ef56"], slot)
 s = spans()
 names = [x["name"] for x in s]
 ids = {x["spanId"]: x for x in s}
-check("report: a run the wait gave up on is reported once it ends", "native/rerun-ef56 (no PR)" in names, names)
+check("report: a run the wait gave up on is reported once it ends",
+      any(n.startswith("native/rerun-ef56 (no PR) · ") for n in names), names)
 check("report: a rerun step starts at its first round's turn, with no parked spell or command for the restart",
       [secs(x) for x in s if x["name"] == "test: 2 rounds"] == [(3000, 3150)]
-      and not [n for n in names if n.startswith(("parked", "test: the", "test: just"))]
-      and sorted(secs(x) for x in s if x["name"].startswith("test round")) == [(3000, 3050), (3100, 3150)]
-      and all(parent_name(x) == "test: 2 rounds" for x in s if x["name"].startswith("test round")),
+      and not [n for n in names if n.startswith(("gate", "the test command", "just test"))]
+      and sorted(secs(x) for x in s if x["name"].startswith("round ")) == [(3000, 3050), (3100, 3150)]
+      and all(parent_name(x) == "test: 2 rounds" for x in s if x["name"].startswith("round ")),
       [(n, secs(x)) for n, x in zip(names, s)])
 
 # Beads context-grabber-wj0u, -v9id: RUN4, PR 43, opened after the title cache was written; its turns ran a command
@@ -557,17 +637,21 @@ with open(os.path.join(claude4, "s.jsonl"), "w") as f:
 w.execute("insert into runs values ('RUN4','0a1b2c3d4e5f','native/more-ab12','completed',?,0,'',"
           "'https://github.com/o/r/pull/43',?,?,'open')", (run4_tree, T + 4000, T + 4100))
 w.execute("insert into step_results values ('s40','RUN4','review',1,'completed',0,90000,?,?,null)", (T + 4000, T + 4100))
-w.executemany("insert into agent_invocations values (?,?,?,?,?,?,?,?,?,?,null,null,1,1,1,0)", [
+w.executemany("insert into agent_invocations values (?,?,?,?,?,?,?,?,?,?,null,null,1,1,1,0,null,null)", [
     ("a40", "RUN4", "review", 1, "review", "codex", None, T + 4000, T + 4030, "ok"),
     ("a41", "RUN4", "review", 1, "review", "claude", None, T + 4030, T + 4100, "ok")])
 w.commit()
 p = tool([sys.executable, REPORT, "--run", "RUN4"], slot)
 s = spans()
-tools4 = sorted(x["name"] for x in s if attrs(x).get("step") == "tool")
+tools4 = sorted(x["name"] for x in s if attrs(x).get("gen_ai.operation.name") == "execute_tool")
 check("report: a PR newer than the title cache is still named for its title",
-      "#43 Newer title" in [x["name"] for x in s], sorted(x["name"] for x in s))
+      any(x["name"].startswith("#43 Newer title · ") for x in s), sorted(x["name"] for x in s))
+check("report: a model call with no model in its transcript is named for its agent, never left blank (story 1963)",
+      sorted(x["name"] for x in s if x["name"].startswith("chat ")) == ["chat claude #1", "chat claude #2", "chat codex #1", "chat codex #2"],
+      sorted(x["name"] for x in s))
 check("report: a continued command and an argv list name only their programs",
-      tools4 == ["Bash: gh pr", "exec: python3", "exec_command: rg"] and ARG not in json.dumps(Collector.bodies), tools4)
+      tools4 == ["execute_tool Bash: gh pr", "execute_tool exec: python3", "execute_tool exec_command: rg"]
+      and ARG not in json.dumps(Collector.bodies), tools4)
 titles_state = os.path.join(fx, "titles-state")
 os.makedirs(titles_state)
 with open(os.path.join(titles_state, "pr-titles-o_r.json"), "w") as f:
@@ -580,17 +664,25 @@ p = subprocess.run([sys.executable, "-c", (
 check("report: a failed refetch for a PR missing from a fresh cache keeps the cache's titles",
       p.stdout.split() == ["Thing", "title", "Thing", "title"], p.stdout + p.stderr)
 
-# Story 1954: the backfill: every ended run, every repo, once; a run with no bead under "<repo>:<branch>".
+# Story 1954: the backfill: every ended run, every repo, once; a run with no bead under "<repo>:<branch>". Story 1963:
+# RUN8, which the first, unversioned report sent, is not sent again.
+w.execute("insert into runs values ('RUN8','bbbbbbbbbbbb','old-thing','completed',null,0,'',null,?,?,'none')",
+          (T + 4900, T + 4950))
+w.execute("insert into step_results values ('s80','RUN8','lint',1,'completed',0,5000,?,?,null)", (T + 4900, T + 4905))
+w.commit()
+with open(os.path.join(state, "reported-RUN8"), "w") as f:
+    f.write("RUN8")
 p = tool([sys.executable, REPORT, "--all"], slot)
 s = spans()
-check("backfill: counts per repo, sending only what was not sent",
-      "bug-kit\t1 runs\t1 sent now" in p.stdout and "context-grabber\t4 runs\t0 sent now" in p.stdout, p.stdout)
+check("backfill: counts per repo, sending only what was not sent, and not a run the first report sent",
+      "bug-kit\t2 runs\t1 sent now" in p.stdout and "context-grabber\t4 runs\t0 sent now" in p.stdout
+      and not [x for x in s if attrs(x).get("run") == "RUN8"], p.stdout)
 check("backfill: a run with no bead under a trace named for its repo and branch",
       s and all(x["traceId"] == hashlib.sha256(b"bug-kit:fix-thing").hexdigest()[:32] for x in s), [x["name"] for x in s])
 p = tool([sys.executable, REPORT, "--all"], slot)
-check("backfill: run again, it sends nothing twice", not Collector.bodies and "bug-kit\t1 runs\t0 sent now" in p.stdout,
+check("backfill: run again, it sends nothing twice", not Collector.bodies and "bug-kit\t2 runs\t0 sent now" in p.stdout,
       p.stdout)
-# Story 1950: an install with no BEAD lands in the trace of each PR merged since the device's previous install.
+# Stories 1950, 1962: an install is its own trace, a span for each PR merged since the device's previous install.
 sh("git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "work", cwd=slot)
 tip = subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit-tree", "HEAD^{tree}", "-p",
                       "native/drill-0314", "-m", "drill"], cwd=main, capture_output=True, text=True).stdout.strip()
@@ -607,16 +699,19 @@ with open(ledger, "w") as f:
 p = tool(["bash", os.path.join(os.path.dirname(SPAN), "record-deploy.sh"), "phone", after[:9], "network"], main,
          LEAD_TIMES_DEPLOYS=ledger)
 s = spans()
-got = sorted((x["traceId"], attrs(x).get("pr"), x.get("parentSpanId")) for x in s if x["name"] == "install")
-want = sorted((hashlib.sha256(k.encode()).hexdigest()[:32], pr, hashlib.sha256((k + ":root").encode()).hexdigest()[:16])
-              for k, pr in (("context-grabber-ab12", "7"), ("context-grabber-cd34", "8")))
-check("install: a moment in each merged PR's bead's trace, under its top span", p.returncode == 0 and got == want,
-      (p.stderr, got))
-p = tool(["bash", os.path.join(os.path.dirname(SPAN), "record-deploy.sh"), "phone", after[:9], "network"], main,
-         LEAD_TIMES_DEPLOYS=ledger, BEAD="context-grabber-zz99")
-s = spans()
-check("install: BEAD set, one moment in its trace",
-      len(s) == 1 and s[0]["traceId"] == hashlib.sha256(b"context-grabber-zz99").hexdigest()[:32], s)
+svc = services()
+key = f"install phone {after[:9]}"
+tid = hashlib.sha256(key.encode()).hexdigest()[:32]
+top = [x for x in s if not x.get("parentSpanId")]
+prs = sorted((x["name"], attrs(x).get("pr"), attrs(x).get("bead"), [(lk["traceId"], lk["spanId"]) for lk in x.get("links", [])])
+             for x in s if x.get("parentSpanId"))
+want = sorted((f"#{pr} on phone", pr, b, [(hashlib.sha256(b.encode()).hexdigest()[:32],
+                                           hashlib.sha256((b + ":root").encode()).hexdigest()[:16])])
+              for b, pr in (("context-grabber-ab12", "7"), ("context-grabber-cd34", "8")))
+check("install: its own trace in the device service, a span per PR tagged and linked to its trace (story 1962)",
+      p.returncode == 0 and all(x["traceId"] == tid for x in s) and len(top) == 1
+      and top[0]["name"] == f"phone ← {after[:9]} (2 PRs)" and prs == want
+      and set(svc.values()) == {"device"} and len(top[0].get("links", [])) == 2, (p.stderr, [x["name"] for x in s], prs))
 shutil.rmtree(fx, ignore_errors=True)
 
 server.shutdown()

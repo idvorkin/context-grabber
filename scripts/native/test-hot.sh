@@ -3,6 +3,8 @@
 # log written here in its format. For start and stop, Xcode, swift and the simulator are stand-ins that keep an installed
 # app, its data and a running process. The build check runs on binaries linked here both ways. No simulator.
 set -uo pipefail
+# Bead context-grabber-19i4: no spans from this check's jobs to the real collector (empty is off; unset falls back).
+export PIPELINE_TRACES=
 here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(cd "$(mktemp -d)" && pwd -P) || exit
 owner='' session=''

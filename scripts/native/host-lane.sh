@@ -53,6 +53,9 @@ run() {
   main_checkout_guard host-lane
   # Story 1948: with no BEAD named, the branch's or its pipeline run's bead (nothing on main or without one).
   [ -n "${BEAD:-}" ] || { BEAD=$("$(dirname "$self")/span.py" bead 2>/dev/null) && [ -n "$BEAD" ] && export BEAD; } || true
+  # Story 1960: in the gate's checkout, under the report's span for the step running now.
+  [ -z "${BEAD:-}" ] || [ -n "${SPAN_PARENT:-}" ] ||
+    { SPAN_PARENT=$("$(dirname "$self")/span.py" parent 2>/dev/null) && [ -n "$SPAN_PARENT" ] && export SPAN_PARENT; } || true
   local n wait poll start waited i status said=
   # Story 1940: a job started inside a host slot (the host rung's checks each run in one) runs in that slot, not a
   # second: waiting for another slot while holding one could deadlock. Only while that slot's lock, in this lock
@@ -100,12 +103,14 @@ ran() {  # <marker> <command…>: inside the slot's lock
   export HOST_LANE_HELD
   # Stories 1927-1929: with BEAD set and a collector, the slot's job is a span in the bead's trace (else plain exec).
   span=$(dirname "$self")/span.py
-  # Story 1955: named for its check ("host slot: swift test"), after a "waiting for a host slot" span when it waited.
+  # Stories 1955, 1960: named for its check ("swift test", in the check service), after a "queue: host slot" span (the
+  # wait service) when it waited for one.
   if [ -n "${BEAD:-}" ] && [ -x "$span" ]; then
     asked=${HOST_LANE_ASKED_MS:-} now=$(now_ms)
     [[ $asked =~ ^[0-9]+$ ]] && [ $((now - asked)) -ge 1000 ] &&
-      "$span" mark "$BEAD" "waiting for a host slot" --start "$asked" --end "$now" step=host-slot-wait >/dev/null 2>&1
-    exec "$span" "$BEAD" "host slot:" step=host-slot -- "$@"
+      "$span" mark "$BEAD" "queue: host slot" --start "$asked" --end "$now" step=queue kind=queue \
+        wait.for=host-slot "wait.reason=every host slot busy" >/dev/null 2>&1
+    exec "$span" "$BEAD" ":" step=host-slot kind=check -- "$@"
   fi
   exec "$@"
 }

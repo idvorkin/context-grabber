@@ -1,30 +1,31 @@
 #!/usr/bin/env python3
-"""Stories 1947, 1952-1954 (beads context-grabber-vlnk, -ctcr): a no-mistakes run as spans in its bead's trace.
+"""Stories 1947, 1952-1954, 1958-1963 (beads context-grabber-vlnk, -ctcr, -19i4): a no-mistakes run as spans in its
+bead's trace.
 
 Usage:
   pipeline-report.py [--wait] [branch]       the branch's latest run in this repo (the current branch by default)
   pipeline-report.py --run <run id>          one run, any repo (a backfill)
   pipeline-report.py --all [--days N]        every ended run the daemon holds, every repo (a backfill; N limits it)
 
-A run is sent once it has ended: the run (named for its PR, "#1779 <title>"), each step, each round ("review round 2
-(fix 3 findings, then 5 open)"), each agent turn ("codex test → failed (exit), fell back to claude"), inside a turn each
-tool call ("exec: git diff, rg") and the model's time between them, from the agent's transcript (agent_turns.py), the
-part of a step before its first turn ("test: just test (52 checks)"), each parked spell ("parked: review gate, 4
-findings (1 error, 3 warning) → fix 2, by agent"), the CI step ("ci: waiting for the merge (no CI)") and the merge. With
---wait it first waits, at most SPAN_REPORT_WAIT seconds (3600), polling every SPAN_REPORT_POLL (30), for the run to end;
-`just pre-merge` starts it so, in the background, so every merge reports.
+A run is sent once it has ended. Every span is in the service of its kind, so Jaeger colours work, waiting and sleep
+apart (story 1958): `pipeline` the PR, run, steps and rounds; `codex` / `claude` an agent call and its model calls and
+commands; `check` a step's command ("just test: 87 checks"); `wait` a gate and the wait for the merge; `idle` a stretch
+with no agent output, the Mac asleep (from `pmset -g log`, PMSET_LOG for a file) or the agent silent. The run span's
+name is its verdict: "#1779 say the card stack drill aloud · 3h34 = 31m work + 1h36 merge wait + 58m idle + 29m gates".
+Inside an agent call, one `chat <model> #n` span per model call with its tokens, and one `execute_tool <tool>: <word>`
+per command with its exit code (story 1959), from the agent's transcript (agent_turns.py). A call that failed and fell
+back is not an error; a step or run that failed is. `active_ms` is the gate's figure, `idle_ms` the rest.
 
-The trace is the bead's (span.py's bead rules, story 1948, in the run's own repo), else "<repo>:<branch>". Spans hang
-under the bead's top span, sent once per bead. Span ids come from the run and the span's place in it, and a run is
-reported once (SPAN_STATE_DIR keeps reported2-<run>): a second report sends nothing twice, and a failed send is tried
-again by the next. Tags as Larry's viewer searches them: bead, pr, branch, step, round, attempt, active_ms, parked_ms,
-model, input_tokens, output_tokens. Reads NO_MISTAKES_STATE read only and PR titles through `gh pr list` (SPAN_GH).
-Sends names and numbers only: never the intent, findings' text, prompts, diffs or command lines. Prints nothing (but
---all's counts), always exits 0.
+The trace is the bead's (span.py's bead rules, story 1948, in the run's own repo), else "<repo>:<branch>". Span ids
+come from the run and the span's place in it (span.report_sid), and a run is reported once (SPAN_STATE_DIR keeps
+reported3-<run>); a run the first, unversioned report sent (reported-<run>) is skipped. Tags: the short ones the
+bookmarks use (kind, step, round, bead, pr, branch, repo) and the OTel cicd.* and gen_ai.* names beside them. Reads
+NO_MISTAKES_STATE read only and PR titles through `gh pr list` (SPAN_GH). Sends names and numbers only: never the
+intent, findings' text, prompts, diffs or command lines. Prints nothing (but --all's counts), always exits 0.
 """
 
+import bisect
 import fcntl
-import hashlib
 import json
 import os
 import re
@@ -40,23 +41,88 @@ import agent_turns  # noqa: E402
 import span  # noqa: E402
 
 ENDED = ("completed", "failed", "cancelled")
-VERSION = "2"
+VERSION = span.REPORT_VERSION
 RUN_COLS = "id, branch, status, created_at, parked_ms, intent, pr_url, pr_state, worktree_dir, repo_id"
 WHO = {"interactive": "agent", "auto_yes": "auto-yes", "auto_fix": "auto-fix"}
+PROVIDER = {"codex": "openai", "claude": "anthropic"}
+TASK_TYPE = {"test": "test", "lint": "test", "push": "deploy"}
+RESULT = {"completed": "success", "failed": "failure", "cancelled": "cancellation"}
+SILENT = 60  # a stretch with no agent output this long or longer is idle, never a model call
 
 
 def sid(*parts):
-    return hashlib.sha256((VERSION + ":" + ":".join(str(p) for p in parts)).encode()).hexdigest()[:16]
-
-
-def ns(seconds):
-    return int(round(seconds * 1_000_000_000))
+    return span.report_sid(*parts)
 
 
 def state_dir():
     d = os.environ.get("SPAN_STATE_DIR") or os.path.expanduser("~/tmp/agent/spans")
     os.makedirs(d, exist_ok=True)
     return d
+
+
+def dur(seconds):
+    """3h34, 46m, 12s."""
+    seconds = max(0, int(round(seconds)))
+    if seconds >= 3600:
+        return f"{seconds // 3600}h{seconds % 3600 // 60:02d}"
+    if seconds >= 60:
+        return f"{seconds // 60}m"
+    return f"{seconds}s"
+
+
+_sleeps = None
+
+
+def sleeps():
+    """The Mac's sleeps from `pmset -g log` (or PMSET_LOG): [(start, end, lid closed)], sorted."""
+    global _sleeps
+    if _sleeps is not None:
+        return _sleeps
+    try:
+        if os.environ.get("PMSET_LOG"):
+            with open(os.environ["PMSET_LOG"], errors="ignore") as f:
+                text = f.read()
+        else:
+            text = subprocess.run(["pmset", "-g", "log"], capture_output=True, text=True, timeout=60).stdout
+    except (OSError, subprocess.SubprocessError):
+        text = ""
+    out, began, lid = [], None, False
+    # The type column is exact ("Wake Requests" is not a wake); a DarkWake (a maintenance blink with the lid shut) is
+    # still asleep: a sleep ends at the next full Wake.
+    line_re = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d [+-]\d{4}) (Sleep|Wake|DarkWake)\s*\t")
+    for line in text.splitlines():
+        m = line_re.match(line)
+        if not m:
+            continue
+        t = time.mktime(time.strptime(m.group(1)[:19], "%Y-%m-%d %H:%M:%S"))
+        off = m.group(1)[20:]
+        t = t - (time.localtime(t).tm_gmtoff - (int(off[:3]) * 3600 + int(off[0] + off[3:]) * 60))
+        if m.group(2) == "Sleep" and "Entering Sleep" in line:
+            if began is None:
+                began, lid = t, "Clamshell" in line
+        elif m.group(2) == "Wake" and began is not None:
+            out.append((began, t, lid))
+            began = None
+    _sleeps = sorted(out)
+    return _sleeps
+
+
+def asleep(a, b):
+    """The parts of [a, b] the Mac slept: [(start, end, lid closed)]."""
+    sl = sleeps()
+    i = max(0, bisect.bisect_left(sl, (a, a, False)) - 1)
+    out = []
+    for s0, s1, lid in sl[i:]:
+        if s0 >= b:
+            break
+        if s1 > a:
+            out.append((max(a, s0), min(b, s1), lid))
+    return out
+
+
+def short_title(title):
+    t = re.sub(r"^\w+(\([^)]*\))?!?:\s*", "", title or "")
+    return re.sub(r"\s*\((story|stories) [^)]*\)\s*$", "", t).strip() or (title or "")
 
 
 _titles = {}
@@ -103,33 +169,57 @@ def pr_titles(upstream, pr=None):
 
 class Run:
     def __init__(self, row, repo):
-        (self.id, self.branch, self.status, self.created, self.parked_ms, self.intent, pr_url, self.pr_state,
+        (self.id, self.branch, self.status, self.created, self.parked_ms, self.intent, self.pr_url, self.pr_state,
          self.worktree, self.repo_id) = row
         self.repo_path, upstream = repo
         self.repo = os.path.basename(self.repo_path.rstrip("/"))
-        m = re.search(r"/pull/(\d+)", pr_url or "")
+        m = re.search(r"/pull/(\d+)", self.pr_url or "")
         self.pr = int(m.group(1)) if m else None
         self.title = pr_titles(upstream, self.pr).get(self.pr) if self.pr else None
         self.key = span.bead_for(self.branch, self.intent, self.repo_path) or f"{self.repo}:{self.branch}"
         self.root = span.root_id(self.key)
-        self.spans = []
+        self.spans = {}
+        self.host = socket.gethostname().split(".")[0]
 
     def name(self):
         if self.pr:
-            return f"#{self.pr} {self.title}" if self.title else f"#{self.pr} {self.branch}"
+            return f"#{self.pr} {short_title(self.title)}" if self.title else f"#{self.pr} {self.branch}"
         return f"{self.branch} (no PR)"
 
-    def add(self, name, span_id, parent, start, end, tags, error=False):
+    def add(self, service, name, span_id, parent, start, end, tags, error=False, links=None):
         tags = dict(tags, bead=self.key, branch=self.branch, pr=self.pr, run=self.id, attempt=1, repo=self.repo,
-                    host=socket.gethostname().split(".")[0])
+                    host=self.host, **{"cicd.worker.name": self.host, "vcs.ref.head.name": self.branch})
+        end = max(end, start + 0.001)  # never ending before it starts; a moment lasts a millisecond
         s = {"traceId": span.trace_id(self.key), "spanId": span_id, "name": name, "kind": 1,
-             "startTimeUnixNano": str(ns(start)), "endTimeUnixNano": str(ns(max(end, start))),
+             "startTimeUnixNano": str(int(round(start * 1e9))), "endTimeUnixNano": str(int(round(end * 1e9))),
              "attributes": [{"key": k, "value": span.value(v)} for k, v in tags.items() if v is not None],
-             "status": {"code": 2 if error else 1}}
+             "status": {"code": 2 if error else 0}}
+        if error:
+            s["status"]["message"] = str(tags.get("error.type") or "failed")
         if parent:
             s["parentSpanId"] = parent
-        self.spans.append(s)
+        if links:
+            s["links"] = links
+        self.spans.setdefault(service, []).append(s)
         return span_id
+
+    def total(self, service, kinds=None, skip_step=None):
+        """Seconds of this service's spans (of these kinds, not in skip_step), merged so overlaps count once."""
+        iv = []
+        for s in self.spans.get(service, []):
+            a = {x["key"]: next(iter(x["value"].values())) for x in s["attributes"]}
+            if (kinds and a.get("kind") not in kinds) or (skip_step and a.get("step") == skip_step):
+                continue
+            iv.append((int(s["startTimeUnixNano"]) / 1e9, int(s["endTimeUnixNano"]) / 1e9))
+        tot, cur = 0.0, None
+        for a, b in sorted(iv):
+            if cur is None or a > cur[1]:
+                if cur:
+                    tot += cur[1] - cur[0]
+                cur = [a, b]
+            else:
+                cur[1] = max(cur[1], b)
+        return tot + (cur[1] - cur[0] if cur else 0)
 
 
 def findings(raw):
@@ -138,14 +228,6 @@ def findings(raw):
     except (ValueError, AttributeError):
         f = None
     return [x for x in f if isinstance(x, dict)] if isinstance(f, list) else []
-
-
-def severities(fs):
-    counts = {}
-    for f in fs:
-        sev = f.get("severity") or "unrated"
-        counts[sev] = counts.get(sev, 0) + 1
-    return ", ".join(f"{n} {s}" for s, n in sorted(counts.items()))
 
 
 def selected(raw):
@@ -173,57 +255,87 @@ def command_name(step, log):
     bad = len(re.findall(r"^── FAIL", log, re.M))
     n = len(re.findall(r"^── ok ", log, re.M)) + bad
     if not n:
-        return f"test: {cmd}"
-    return f"test: {cmd} ({n} checks" + (f", {bad} failed)" if bad else ")")
+        return cmd
+    return f"{cmd}: {n} checks" + (f", {bad} failed" if bad else "")
 
 
-def ci_name(log, merged):
-    if "no_ci: true" in log or "declares no CI" in log:
-        what = "the merge (no CI)" if merged else "the merge (no CI), not merged"
-    else:
-        what = "checks and the merge"
-    errors = len(re.findall(r"could not check", log))
-    return f"ci: waiting for {what}" + (f", {errors} gh read errors" if errors else "")
+def gate_name(fs, fix, source):
+    if fix:
+        return f"gate: fix {len(fix)} of {len(fs)}"
+    if source == "user_declined" and fs:
+        return f"gate: declined {len(fs)}, go on"
+    return "gate: go on" + (f" ({len(fs)} findings)" if fs else "")
 
 
-def turn_children(run, parent, agent, t0, t1, n):
-    """A turn's tool calls and the model's time between them, from its transcript (story 1952)."""
-    cursor, k = t0, 0
-    for a, b, lab in agent_turns.turn_events(agent, run.worktree, t0, t1)[:400]:
-        if a - cursor >= 1:
-            run.add("model" if a - cursor < 300 else "model, no activity", sid(run.id, "turn", n, k), parent,
-                    cursor, a, {"step": "model"})
-            k += 1
-        run.add(lab, sid(run.id, "turn", n, k), parent, a, b, {"step": "tool"})
-        k += 1
-        cursor = max(cursor, b)
-    if k and t1 - cursor >= 1:
-        run.add("model" if t1 - cursor < 300 else "model, no activity", sid(run.id, "turn", n, k), parent,
-                cursor, t1, {"step": "model"})
+def idle_spans(run, parent, step, a, b, who, key):
+    """[a, b] with no agent output: the Mac's sleeps in it (story 1961), and stretches of a minute or more around them as
+    the agent silent (15 s or more between sleeps). Returns where the idle spans end, so the model call starts there."""
+    cur = a
+    for k, (s0, s1, lid) in enumerate(asleep(a, b)):
+        if s0 - cur >= 15:  # inside a long silence, the awake stretches between sleeps are named too
+            run.add("idle", f"{who} silent {dur(s0 - cur)}", sid(run.id, key, "silent", k), parent, cur, s0,
+                    {"kind": "idle", "step": step, "idle.cause": "silent"})
+        run.add("idle", f"Mac asleep {dur(s1 - s0)}" + (" (lid closed)" if lid else ""), sid(run.id, key, "sleep", k),
+                parent, s0, s1, {"kind": "idle", "step": step, "idle.cause": "sleep", "lid_closed": lid})
+        cur = s1
+    if b - cur >= SILENT:
+        run.add("idle", f"{who} silent {dur(b - cur)}", sid(run.id, key, "silent", "end"), parent, cur, b,
+                {"kind": "idle", "step": step, "idle.cause": "silent"})
+        cur = b
+    return cur
 
 
-def round_label(step, rn, trigger, fs, prev_fix):
-    label = f"{step} round {rn}"
-    if trigger in ("auto_fix", "fix_review") and prev_fix:
-        return label + f" (fix {prev_fix} findings, then {len(fs)} open)"
-    if trigger == "retry":
-        return label + f" (retry, {len(fs)} findings)"
-    return label + (f" ({len(fs)} findings)" if fs else "")
+def turn_children(run, parent, step, agent, t0, t1, n, model_hint=None):
+    """One model call, one span; one command, one span (story 1959). Long silences and sleeps are idle (story 1961)."""
+    events = agent_turns.turn_events(agent, run.worktree, t0, t1)[:1500]
+    if events:  # after the last output: the model writing its answer, or idle when a minute or more
+        tail = max(e["end"] for e in events)
+        if t1 - tail >= SILENT:
+            idle_spans(run, parent, step, tail, t1, agent, f"turn:{n}:tail")
+        elif t1 - tail >= 15:
+            chats = [e for e in events if e["kind"] == "chat"]
+            last = max([e["n"] for e in chats] or [0])
+            model_hint = next((e["model"] for e in reversed(chats) if e.get("model")), model_hint)
+            run.add(agent, f"chat {model_hint or agent} #{last + 1}", sid(run.id, f"turn:{n}:tail"), parent, tail, t1,
+                    {"kind": "work", "step": step, "gen_ai.operation.name": "chat", "gen_ai.provider.name":
+                     PROVIDER.get(agent), "gen_ai.request.model": model_hint, "turn": last + 1})
+    for k, e in enumerate(events):
+        key = f"turn:{n}:{k}"
+        if e["kind"] == "chat":
+            a, b = e["start"], e["end"]
+            if b - a >= SILENT:  # the stretch before the reply is idle; the model gets what is left, at least a minute
+                a = idle_spans(run, parent, step, a, b - SILENT, agent, key)
+            model = e.get("model") or model_hint or agent  # story 1963: a model call always names its model
+            run.add(agent, f"chat {model} #{e['n']}", sid(run.id, key), parent, a, b,
+                    {"kind": "work", "step": step, "gen_ai.operation.name": "chat", "gen_ai.provider.name":
+                     PROVIDER.get(agent), "gen_ai.request.model": e.get("model") or model_hint, "gen_ai.usage.input_tokens":
+                     e.get("input"), "gen_ai.usage.output_tokens": e.get("output"),
+                     "gen_ai.usage.cache_read.input_tokens": e.get("cache_read"),
+                     "gen_ai.usage.reasoning.output_tokens": e.get("reasoning"), "turn": e["n"]})
+        else:
+            word = e.get("word")
+            failed = e.get("exit") not in (None, 0)
+            run.add(agent, f"execute_tool {e['tool']}" + (f": {word}" if word else "") +
+                    (f" → exit {e['exit']}" if failed else ""), sid(run.id, key), parent, e["start"], e["end"],
+                    {"kind": "work", "step": step, "gen_ai.operation.name": "execute_tool",
+                     "gen_ai.tool.name": e["tool"], "gen_ai.tool.call.id": e.get("call_id"), "exit_code": e.get("exit"),
+                     "programs": ", ".join(e.get("words") or []) or None, "error.type": "exit" if failed else None},
+                    error=failed)
 
 
 def build(run):
     steps = span.query("select id, step_name, status, exit_code, duration_ms, started_at, completed_at, log_path"
                        " from step_results where run_id = ? order by step_order", (run.id,))
     run_sid = sid(run.id, "run")
-    last, n_turn = run.created, 0
-    for step_id, step, st, code, dur, s0, s1, log_path in steps:
+    last, n_turn, merge_wait = run.created, 0, 0.0
+    for step_id, step, st, code, dur_ms, s0, s1, log_path in steps:
         if not s0 or not s1:
             continue  # pending, skipped or never finished: nothing ran to time
         log = log_text(log_path)
         turns = span.query("select round, purpose, agent, model, started_at, completed_at, exit_status,"
                            " failure_category, fallback_reason, input_tokens, output_tokens, tool_calls,"
-                           " finding_count from agent_invocations where run_id = ? and step_name = ?"
-                           " order by started_at", (run.id, step))
+                           " finding_count, duration_ms, session_key from agent_invocations"
+                           " where run_id = ? and step_name = ? order by started_at", (run.id, step))
         rounds = span.query("select round, trigger_type, duration_ms, created_at, findings_json,"
                             " selected_finding_ids, selection_source, response_origin from step_rounds"
                             " where step_result_id = ? order by round", (step_id,))
@@ -234,90 +346,124 @@ def build(run):
             s0 = min(s0, rounds[0][3] - rounds[0][2] / 1000)
         last = max(last, s1)
         failed = st == "failed" or bool(code)
-        if step == "ci":
-            sname = ci_name(log, run.pr_state == "merged")
+        task = {"kind": "step", "step": step, "status": st, "exit_code": code, "active_ms": dur_ms,
+                "cicd.pipeline.task.name": step, "cicd.pipeline.task.type": TASK_TYPE.get(step),
+                "cicd.pipeline.task.run.result": "failure" if failed else "success"}
+        if step == "ci":  # no CI here: the step is the wait for someone to merge
+            gate_s = sum(max(0, s1 - r[3]) for r in rounds[-1:] if r[3])
+            merge_wait = s1 - s0
+            what = "merge wait" if run.pr_state == "merged" else "PR open, not merged"
+            step_sid = run.add("wait", f"{what} {dur(s1 - s0)}" + (f" ({dur(gate_s)} at gate)" if gate_s >= 60 else ""),
+                               sid(run.id, step), run_sid, s0, s1,
+                               dict(task, kind="merge-wait", **{"wait.for": "merge", "wait.reason": "no CI; the PR"
+                                                                " waits for someone to merge it"}))
         else:
             sname = f"{step}: {len(rounds)} rounds" if len(rounds) > 1 else step
-        step_sid = run.add(sname + (" → failed" if failed else ""), sid(run.id, step), run_sid, s0, s1,
-                           {"step": step, "status": st, "exit_code": code, "active_ms": dur}, error=failed)
+            step_sid = run.add("pipeline", sname + (" → failed" if failed else ""), sid(run.id, step), run_sid, s0, s1,
+                               task, error=failed)
         first = {}
         for t in turns:
             first.setdefault(t[0], t[4])
         if turns and turns[0][4] - s0 >= 5:
-            run.add(command_name(step, log), sid(run.id, step, "command"), step_sid, s0, turns[0][4],
-                    {"step": step, "round": turns[0][0]})
+            run.add("check", command_name(step, log), sid(run.id, step, "command"), step_sid, s0, turns[0][4],
+                    {"kind": "check", "step": step, "round": turns[0][0], "cicd.pipeline.task.type":
+                     TASK_TYPE.get(step)})
         detailed = len(rounds) > 1 or bool(turns)
-        if not turns and rounds and rounds[0][3] and rounds[0][3] - s0 >= 5 and len(rounds) == 1:
-            what = "watching the PR: checks, then the merge" if step == "ci" else "command"
-            run.add(f"{step}: {what}", sid(run.id, step, "command"), step_sid, s0, rounds[0][3], {"step": step})
+        if not turns and len(rounds) == 1 and rounds[0][3] and rounds[0][3] - s0 >= 5:
+            if step == "ci":
+                run.add("wait", "no CI, waiting for merge", sid(run.id, step, "command"), step_sid, s0, rounds[0][3],
+                        {"kind": "merge-wait", "step": step, "wait.for": "merge"})
+            else:
+                run.add("check", f"{step}: command", sid(run.id, step, "command"), step_sid, s0, rounds[0][3],
+                        {"kind": "check", "step": step})
         prev_end, prev_fix = s0, 0
         for i, (rn, trigger, rdur, rend, fj, sel, source, origin) in enumerate(rounds):
             fs, fix = findings(fj), selected(sel)
             rstart = first.get(rn) or (rend - rdur / 1000 if rdur and rend else prev_end)
             if detailed:
-                run.add(round_label(step, rn, trigger, fs, prev_fix), sid(run.id, step, "round", rn), step_sid,
-                        rstart, rend, {"step": step, "round": rn, "trigger": trigger, "active_ms": rdur,
-                                       "findings_count": len(fs)})
+                label = f"round {rn}" + (f": fix {prev_fix}, {len(fs)} open" if prev_fix and trigger != "initial"
+                                         else (f": {len(fs)} findings" if fs else ""))
+                run.add("pipeline", label, sid(run.id, step, "round", rn), step_sid, rstart, rend,
+                        {"kind": "round", "step": step, "round": rn, "trigger": trigger, "active_ms": rdur,
+                         "findings_count": len(fs)})
             nxt = s1
             if i + 1 < len(rounds):
                 nr = rounds[i + 1]
                 nxt = None if nr[1] == "initial" else (first.get(nr[0]) or (nr[3] - nr[2] / 1000 if nr[2] else None))
             if nxt and rend and nxt - rend >= 1:
-                answer = f"fix {len(fix)}" if fix else ("declined, went on" if source == "user_declined" else "went on")
                 who = WHO.get(origin)
-                head = f"parked: {step} gate" + (f", {len(fs)} findings ({severities(fs)})" if fs else "")
-                ids = ",".join(str(f.get("id")) for f in fs)[:300]
-                run.add(f"{head} → {answer}" + (f", by {who}" if who else ""), sid(run.id, step, "parked", rn),
-                        step_sid, rend, nxt,
-                        {"step": "parked", "gate": step, "round": rn, "parked_ms": int((nxt - rend) * 1000),
-                         "finding_ids": ids or None, "answered_by": origin, "selection": source})
+                sev = {}
+                for f in fs:
+                    sev[f.get("severity") or "unrated"] = sev.get(f.get("severity") or "unrated", 0) + 1
+                run.add("wait", gate_name(fs, fix, source) + (f" ({who})" if who else ""),
+                        sid(run.id, step, "parked", rn), step_sid, rend, nxt,
+                        {"kind": "gate", "step": step, "gate": step, "round": rn, "parked_ms": int((nxt - rend) * 1000),
+                         "finding_ids": ",".join(str(f.get("id")) for f in fs)[:300] or None,
+                         "severities": ", ".join(f"{n} {s}" for s, n in sorted(sev.items())) or None,
+                         "wait.for": "decision", "wait.reason": f"{step} gate", "wait.answered_by": origin,
+                         "selection": source})
             prev_end, prev_fix = rend or prev_end, len(fix)
-        for j, (rn, purpose, agent, model, t0, t1, ex, cat, fb, tin, tout, tools, fcount) in enumerate(turns):
+        for j, (rn, purpose, agent, model, t0, t1, ex, cat, fb, tin, tout, tools, fcount, active_ms,
+                session) in enumerate(turns):
             nxt = turns[j + 1] if j + 1 < len(turns) else None
             prev = turns[j - 1] if j else None
             fell = ex != "ok" and nxt is not None and nxt[0] == rn and nxt[1] == purpose and nxt[2] != agent
             fallback = (prev is not None and prev[6] != "ok" and prev[0] == rn and prev[1] == purpose
                         and prev[2] != agent)
-            name = f"{agent} {purpose}"
             if fell:
-                name += f" → failed ({cat or ex}), fell back to {nxt[2]}"
+                name = f"{agent} failed {dur(t1 - t0)} → {nxt[2]}"
             elif ex != "ok":
-                name += f" → {ex}" + (f" ({cat})" if cat else "")
-            elif fcount is not None:
-                name += f" → {fcount} findings"
-            if fallback:
-                name += f" (fallback from {prev[2]})"
+                name = f"{agent} {purpose} → {ex}" + (f" ({cat})" if cat else "")
+            else:
+                name = f"{agent} {purpose}" + (f": {fcount} findings" if fcount is not None else "")
             parent = sid(run.id, step, "round", rn) if detailed and any(r[0] == rn for r in rounds) else step_sid
-            turn_sid = run.add(name, sid(run.id, step, "agent", j), parent, t0, t1,
-                               {"step": step, "round": rn, "purpose": purpose, "agent": agent, "model": model,
-                                "exit": ex, "fallback": "yes" if (fallback or fb) else None,
-                                "input_tokens": tin, "output_tokens": tout,
-                                "tool_calls": tools, "findings_out": fcount, "active_ms": int((t1 - t0) * 1000)},
-                               error=ex != "ok")
-            turn_children(run, turn_sid, agent, t0, t1, n_turn)
+            active = active_ms if active_ms is not None else int((t1 - t0) * 1000)
+            turn_sid = run.add(agent, name, sid(run.id, step, "agent", j), parent, t0, t1,
+                               {"kind": "agent", "step": step, "round": rn, "purpose": purpose, "agent": agent,
+                                "model": model, "exit": ex, "fallback": "yes" if (fallback or fell or fb) else None,
+                                "fallback_reason": "quota" if fb else (cat if fell else None),
+                                "input_tokens": tin, "output_tokens": tout, "tool_calls": tools,
+                                "findings_out": fcount, "active_ms": active,
+                                "idle_ms": max(0, int((t1 - t0) * 1000) - active),
+                                "gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": agent,
+                                "gen_ai.provider.name": PROVIDER.get(agent), "gen_ai.request.model": model,
+                                "gen_ai.usage.input_tokens": tin, "gen_ai.usage.output_tokens": tout,
+                                "gen_ai.conversation.id": session, "error.type": None if ex == "ok" else (cat or ex)},
+                               error=ex != "ok" and not fell)  # a call covered by its fallback is not an error
+            turn_children(run, turn_sid, step, agent, t0, t1, n_turn, model)
             n_turn += 1
         if step == "ci" and run.pr_state == "merged":
-            run.add(f"merged #{run.pr}" if run.pr else "merged", sid(run.id, "merge"), run_sid, s1, s1,
-                    {"step": "merge"})
-    run.add(run.name() + ("" if run.status == "completed" else f" [{run.status}]"), run_sid, run.root,
-            run.created, last, {"step": "pipeline run", "status": run.status, "parked_ms": run.parked_ms},
-            error=run.status != "completed")
-    run.spans.insert(0, run.spans.pop())
+            run.add("pipeline", f"merged #{run.pr}" if run.pr else "merged", sid(run.id, "merge"), run_sid, s1, s1,
+                    {"kind": "merge", "step": "merge"})
+    total = last - run.created
+    idle = run.total("idle")
+    gates = run.total("wait", kinds=("gate",), skip_step="ci")  # CI's gate is inside the merge wait
+    work = max(0.0, total - idle - gates - merge_wait)
+    verdict = (f"{dur(total)} = {dur(work)} work" + (f" + {dur(merge_wait)} merge wait" if merge_wait >= 60 else "")
+               + (f" + {dur(idle)} idle" if idle >= 60 else "") + (f" + {dur(gates)} gates" if gates >= 60 else ""))
+    run.add("pipeline", f"{run.name()} · {verdict}" + ("" if run.status == "completed" else f" [{run.status}]"),
+            run_sid, run.root, run.created, last,
+            {"kind": "run", "step": "run", "status": run.status, "parked_ms": run.parked_ms,
+             "work_ms": int(work * 1000), "idle_ms": int(idle * 1000), "gate_ms": int(gates * 1000),
+             "merge_wait_ms": int(merge_wait * 1000), "cicd.pipeline.name": "no-mistakes",
+             "cicd.pipeline.run.id": run.id, "cicd.pipeline.result": RESULT.get(run.status),
+             "cicd.pipeline.run.url.full": run.pr_url},
+            error=run.status == "failed")
     return last
 
 
-def send(spans):
+def send(by_service):
     address = span.collector()
     if not address:
         return False
     body = {"resourceSpans": [{
-        "resource": {"attributes": [{"key": "service.name", "value": span.value("pipeline")}]},
+        "resource": {"attributes": [{"key": "service.name", "value": span.value(service)}]},
         "scopeSpans": [{"scope": {"name": "pipeline-report", "version": VERSION}, "spans": spans}],
-    }]}
+    } for service, spans in by_service.items() if spans]}
     try:
         req = urllib.request.Request(address, data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json"}, method="POST")
-        urllib.request.urlopen(req, timeout=float(os.environ.get("SPAN_REPORT_TIMEOUT", "20"))).read()
+        urllib.request.urlopen(req, timeout=float(os.environ.get("SPAN_REPORT_TIMEOUT", "30"))).read()
         return True
     except Exception:  # noqa: BLE001 - unsent, a later report tries again
         return False
@@ -327,20 +473,21 @@ def report_run(row):
     """Sends one ended run unless it was sent before. True when sent."""
     if row[2] not in ENDED:
         return False
-    done = os.path.join(state_dir(), f"reported{VERSION}-{row[0]}")
-    if os.path.exists(done):
-        return False
+    sd = state_dir()
+    done = os.path.join(sd, f"reported{VERSION}-{row[0]}")
+    if os.path.exists(done) or os.path.exists(os.path.join(sd, f"reported-{row[0]}")):
+        return False  # sent already, by this version or the first (its spans wait for Larry's purge)
     repo = span.query("select working_path, upstream_url from repos where id = ?", (row[9],))
     if not repo:
         return False
     run = Run(row, repo[0])
     last = build(run)
-    root_done = os.path.join(state_dir(), f"root{VERSION}-" + re.sub(r"[^A-Za-z0-9._-]", "_", run.key))
+    root_done = os.path.join(sd, f"root{VERSION}-" + re.sub(r"[^A-Za-z0-9._-]", "_", run.key))
     if not os.path.exists(root_done):
         first = span.query("select min(created_at) from runs where repo_id = ? and branch = ?",
                            (run.repo_id, run.branch))
         start = first[0][0] if first and first[0][0] else run.created
-        run.add(f"{run.key}: {run.name()}", run.root, None, start, last, {"step": "bead"})
+        run.add("pipeline", run.name(), run.root, None, start, last, {"kind": "pr", "step": "pr-trace"})
     if not send(run.spans):
         return False
     for path in (done, root_done):

@@ -3152,8 +3152,9 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** An install of main after two merges
 - **Given:** a collector is set, no bead is named, and two PRs merged since that device's previous install
 - **When:** the install is recorded
-- **Then:** each PR's trace (its bead's, else its branch's) holds the install as a moment under its top span
-- **And:** with a bead named, the install is one moment in that bead's trace, as before
+- **Then:** the install is its own trace (story 1962), with one span for each PR, tagged with the PR and linked to
+  its trace (its bead's, else its repo and branch's)
+- **And:** a PR's own trace ends at its merge
 
 ### User Story 1952:
 
@@ -3232,6 +3233,120 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a bead is found and every host slot is busy
 - **When:** a check takes a slot once one frees
 - **Then:** a "waiting for a host slot" span covers the wait, and the check's span is named "host slot: <what it ran>"
+
+### User Story 1958:
+
+- **Summary:** A PR's trace says its verdict, and work, waiting and idle draw in different colours
+- **Status:** in progress on branch `native/spans-v3-19i4`
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
+
+#### Use Case:
+- **As Igor,** opening a slow PR's trace
+- **I want** the run named with where its time went, and waiting, idle and work in their own colours
+- **so that** I see the answer before I click anything
+
+#### Acceptance Criteria:
+- **Scenario:** A PR's trace says its verdict, and work, waiting and idle draw in different colours
+- **Given:** PR #1779's run, 214 minutes with a long merge wait and the Mac asleep
+- **When:** its run is reported
+- **Then:** the run's name is "#1779 <title> · <total> = <work> work + <merge wait> merge wait + <idle> idle + <gates> gates"
+- **And:** gates, the merge wait and queues are in the wait service, sleeps and silences in idle, agent calls in codex or claude, commands and checks in check
+
+### User Story 1959:
+
+- **Summary:** An agent call shows each model call with its tokens and each command with its exit code
+- **Status:** in progress on branch `native/spans-v3-19i4`
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
+
+#### Use Case:
+- **As Igor,** looking inside a review round
+- **I want** one span per model call with its model and tokens, and one per command with its exit code
+- **so that** I can see which turn burned the tokens and which command failed
+
+#### Acceptance Criteria:
+- **Scenario:** An agent call shows each model call with its tokens and each command with its exit code
+- **Given:** a codex call that ran an exec script of three commands, and a claude call with two replies
+- **When:** the run is reported
+- **Then:** the codex call holds `chat <model> #n` spans with input, output and cache-read tokens, and one `execute_tool` span per command with its exit code
+- **And:** a command that exited non-zero is red, and no argument, prompt or output text is in any span
+
+### User Story 1960:
+
+- **Summary:** Each check of `just test` is its own span, after its wait for a slot
+- **Status:** in progress on branch `native/spans-v3-19i4`
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
+
+#### Use Case:
+- **As Igor,** asking why the test step took four minutes
+- **I want** each check as its own span under the test command, and the wait for a slot or lane as its own span before the job
+- **so that** I can tell a slow check from a busy Mac
+
+#### Acceptance Criteria:
+- **Scenario:** Each check of `just test` is its own span, after its wait for a slot
+- **Given:** the gate runs `just test` in its checkout of a run, with a bead found
+- **When:** each check takes a host slot
+- **Then:** each check is a span named for what it ran, under the report's "just test" span, in the check service
+- **And:** a job that waited for a slot or lane has a "queue: host slot" or "queue: build lane" span before it, in the wait service
+
+### User Story 1961:
+
+- **Summary:** A wait or an idle stretch says what it waited for and why
+- **Status:** in progress on branch `native/spans-v3-19i4`
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
+
+#### Use Case:
+- **As Igor,** seeing an hour of nothing in a review
+- **I want** each gate to say its findings and who answered, and each silence to say whether the Mac slept
+- **so that** a closed lid and a slow agent look different
+
+#### Acceptance Criteria:
+- **Scenario:** A wait or an idle stretch says what it waited for and why
+- **Given:** a codex call 45 minutes long while the Mac's power log shows it asleep with the lid closed
+- **When:** the run is reported
+- **Then:** "Mac asleep 42m (lid closed)" covers the sleep, the agent's silence before it is "codex silent", and the model gets only its last minute
+- **And:** a gate says "gate: fix 5 of 7 (agent)", with the finding ids, severities and who answered as tags, and CI's step says it waited for the merge
+
+### User Story 1962:
+
+- **Summary:** An install is its own trace, linked to every PR it brought
+- **Status:** in progress on branch `native/spans-v3-19i4`
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
+
+#### Use Case:
+- **As Igor,** reading lead time to the phone
+- **I want** an install as its own short trace linked to each PR's
+- **so that** a PR's trace ends at its merge and still leads to the phone
+
+#### Acceptance Criteria:
+- **Scenario:** An install is its own trace, linked to every PR it brought
+- **Given:** two PRs merged since the phone's last install
+- **When:** the install is recorded
+- **Then:** one trace "phone ← <sha> (2 PRs)" in the device service holds a span per PR, tagged with the PR and linked to its trace
+- **And:** a search for pr=<n> finds both the PR's run and the install
+
+### User Story 1963:
+
+- **Summary:** The trace store holds only real, well-formed spans
+- **Status:** in progress on branch `native/spans-v3-19i4`
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
+
+#### Use Case:
+- **As Igor,** trusting the viewer
+- **I want** no test data, no span ending before it starts, no fallback marked as an error, and codex's model named
+- **so that** a red span means something failed
+
+#### Acceptance Criteria:
+- **Scenario:** The trace store holds only real, well-formed spans
+- **Given:** a codex call that failed and fell back to claude, a merge moment, and a lane test run with a bead found
+- **When:** they are reported or run
+- **Then:** the fallen-back call is not an error (fallback=yes), the moment lasts a millisecond, the codex spans name their model, and the test's fake jobs send nothing
+- **And:** an agent call's active_ms is the gate's own figure, with idle_ms the rest of its wall time
 
 ### User Story 1956:
 

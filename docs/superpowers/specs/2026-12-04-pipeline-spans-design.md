@@ -21,7 +21,8 @@ Igor 2026-12-13: "yes, both").
   in hex, the first 16 characters. It spans from the worker's start to its finish.
 - A step names its parent through an environment setting holding the parent span's id. A step run with none is a
   child of the bead's top span. A wrapped step names itself as the parent of everything it runs, so steps nest.
-- Every span is under the service name `pipeline`.
+- Every span is in the service of its kind (stories 1958–1963 changed this from one `pipeline` service): see
+  "Read at a glance" below.
 
 ## What a span carries
 - The step's name, its start and end, and whether it failed (a non-zero exit is an error).
@@ -76,9 +77,9 @@ remembering to name a bead.
   id; never the intent, findings, prompts or diffs.
 - **The gate's own checkouts find the collector**, through the repo's main checkout, so the host tests and builds the
   pipeline's test step runs send their spans too when a bead is found.
-- **The merge and the install.** The run's merge is a moment in its trace. An install on a device, with no bead
-  named, is a moment in the trace of every PR merged since that device's previous install, so a bead's trace runs from
-  its first step to the device and lead time reads in the same viewer.
+- **The merge and the install.** The run's merge is a moment in its trace. An install is its own trace (story 1962,
+  below), with a span per PR merged since that device's previous install, linked to each PR's trace, so lead time to
+  the device reads in the same viewer while a PR's trace ends at its merge.
 - **Down to about 15 seconds, named for what it was (stories 1952–1955, bead context-grabber-ctcr; Igor 2026-12-13,
   after the first traces were too coarse).** No gap over about 15 seconds inside a step goes unexplained, and the
   waterfall reads without clicking:
@@ -102,6 +103,42 @@ remembering to name a bead.
 - **Seeing it.** The trace viewer (Jaeger, Larry's VM, its tailnet door on port 8686) at `/trace/<trace id>`, and its
   search page for service `pipeline`.
 
+## Read at a glance (stories 1958–1963, bead context-grabber-19i4)
+
+Igor, 2026-12-13, after a design review of the real viewer (`~/tmp/agent/notes/analytics-ux/design.md`): about 31 of
+PR #1779's 214 minutes were work, and the other 183 were waiting, drawn in the same blue as work. The viewer colours
+by service and nothing else, so the kinds of time are services.
+
+- **Services by kind.** `pipeline`: the PR, its run, steps and rounds. `codex`, `claude`: an agent call and its
+  model calls and commands. `check`: a step's command (`just test`, lint, push) and each check, lane and build job.
+  `wait`: a gate, the wait for the merge, and a queue for a lane, slot or simulator. `idle`: nobody working, the Mac
+  asleep or an agent silent. `device`: installs. A search on service `pipeline` still finds every PR.
+- **The verdict is the run's name**, PR number first: "#1779 say the card stack drill aloud · 3h34 = 31m work + 1h54
+  merge wait + 56m idle + 10m gates". The title drops its conventional prefix ("feat(native):") and "(story N)". The
+  top span is "#1779 <title>". Names carry their meaning in their first 25 characters: "round 2: fix 5, 9 open",
+  "gate: fix 5 of 7 (agent)", "gate: declined 8, go on", "merge wait 1h54 (18m at gate)", "codex failed 13m →
+  claude", "claude test: 0 findings", "just test: 87 checks".
+- **One leaf, one thing, with its numbers.** Inside an agent call: one `chat <model> #<n>` span per model call with
+  its tokens (input, output, cache read, reasoning), and one `execute_tool <tool>: <program>` span per command with
+  its exit code, red only when the command failed. Each check `just test` runs is its own span under it, named for
+  the check, with its exit code, sent as it runs.
+- **Waits and idle say why.** A gate says the decision it waited for, the findings it showed and who answered. The
+  wait for the merge says there is no CI. A stretch of a minute or more with no agent output is idle, never model
+  time: "Mac asleep 42m (lid closed)" when the Mac's power log shows it asleep (a maintenance blink with the lid shut
+  is still asleep; a sleep ends at a full wake), else "codex silent 9m".
+- **Queue time is its own span** before a lane, slot or simulator job: "queue: host slot", "queue: build lane".
+- **Installs are their own trace**, in service `device`, named for the device and commit ("phone ← 457ad9a46 (3
+  PRs)"), with one span per PR it brought, tagged with that PR and linked to its trace. A PR's trace ends at its merge.
+- **Red means failed.** A step or run that failed is an error; an agent call that failed and was covered by its
+  fallback is not ("fallback=yes" says it). An agent call's `active_ms` is the gate's own figure, and `idle_ms` the
+  rest of its wall time.
+- **Tags for searching and for other tools.** Every span has a `kind` (pr, run, step, round, agent, work, check,
+  gate, merge-wait, queue, idle, merge, install) and the pipeline `step` it belongs to, beside the OpenTelemetry names:
+  `cicd.pipeline.*`, `cicd.worker.name`, `vcs.ref.head.name`, `gen_ai.operation.name`, `gen_ai.request.model`,
+  `gen_ai.usage.*`, `gen_ai.tool.name`, `wait.for`, `wait.reason`, `wait.answered_by`, `idle.cause`.
+- **No stray spans.** A test's own jobs never reach the real store; no span ends before it starts; codex's model is
+  named. Runs the first, unversioned report sent are not resent (their spans wait for a purge on Larry's side).
+
 ## Acceptance
 - Two steps for one bead, one on the Mac and one on another machine, land in one trace.
 - A step run inside another is its child.
@@ -111,6 +148,8 @@ remembering to name a bead.
 - After a merge, its bead's trace holds the run's steps, rounds, agent turns and parked spells, each once, timed as
   the gate ran them; a branch with no bead gets a trace named for the branch.
 - A step in a branch's slot or in the gate's checkout lands in the branch's bead's trace with no bead named.
-- An install with no bead named lands in the trace of each PR it brought to the device.
+- Work, waiting and idle draw in different colours; the run's name is its verdict; every leaf is one model call, one
+  command, one check or one wait with its cause; an install is its own trace linked to its PRs (stories 1958-1963).
+- An install lands in its own trace, with a span for each PR it brought to the device, tagged and linked to that PR.
 - A reported run has no gap over about 15 seconds unexplained inside a step, round or agent turn, and each span's
   name says what it was; a backfill sends every repo's runs once.
