@@ -1,39 +1,18 @@
 {
  "reservations": [
   {
-   "id": 1951,
+   "id": 1956,
    "journey": "11-building-and-testing.md",
-   "branch": "native/selective-test-cbwk",
-   "at": 1797183229.377501,
-   "until": "2026-12-14T17:33:49Z"
+   "branch": "native/keep-awake-1rit",
+   "at": 1797194686.133239,
+   "until": "2026-12-14T20:44:46Z"
   },
   {
-   "id": 1952,
+   "id": 1957,
    "journey": "11-building-and-testing.md",
-   "branch": "native/pipeline-detail-ctcr",
-   "at": 1797184095.2680268,
-   "until": "2026-12-14T17:48:15Z"
-  },
-  {
-   "id": 1953,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/pipeline-detail-ctcr",
-   "at": 1797184095.2680268,
-   "until": "2026-12-14T17:48:15Z"
-  },
-  {
-   "id": 1954,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/pipeline-detail-ctcr",
-   "at": 1797184095.2680268,
-   "until": "2026-12-14T17:48:15Z"
-  },
-  {
-   "id": 1955,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/pipeline-detail-ctcr",
-   "at": 1797184095.2680268,
-   "until": "2026-12-14T17:48:15Z"
+   "branch": "native/keep-awake-1rit",
+   "at": 1797194686.133239,
+   "until": "2026-12-14T20:44:46Z"
   }
  ]
 }
