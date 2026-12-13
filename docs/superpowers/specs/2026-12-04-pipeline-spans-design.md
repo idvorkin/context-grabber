@@ -65,7 +65,9 @@ remembering to name a bead.
   bead's top span: the run, each step (intent, rebase, review, test, document, lint, push, PR, CI), each round of a
   step, each agent turn in a round (review, review fix, the test turn, document, PR), the part of a step before its
   first agent turn (the test command), and each spell the run sat parked between a round's end and the next round's
-  start or the step's end (waiting on a decision). The CI step ends when the PR merges, so its span shows the time from
+  start or the step's end (waiting on a decision; a step the gate reran from its start, as after a rebase, was not
+  parked, and its earlier rounds stay inside its span). A run still going after the hour is not sent, partial or
+  otherwise; the next merge check reports it once it ends. The CI step ends when the PR merges, so its span shows the time from
   checks passing to the merge. A branch with no bead is reported under a trace named for the branch.
 - **Once per run.** Running the merge check again starts no second report while one waits, and a run already
   reported is not sent again. The bead's top span is sent once, from its first pipeline run's start to the end of the

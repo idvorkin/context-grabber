@@ -1138,9 +1138,10 @@ through the daemon's database, the pipeline's own checkouts, story 1949; `PIPELI
   background with `--wait`; once the branch's no-mistakes run ends (at most an hour), it reads
   `~/.no-mistakes/state.sqlite` read only and sends the run, each step, each round (`<step> round`), each agent turn
   (`agent review`, `agent review-fix`, `agent test`, …), the part of a step before its first turn (`test command` is
-  `just test`), each `parked` spell (a round's end to the next round's start or the step's end: waiting on a decision)
-  and the `merge` moment, under the bead's top span (sent once per bead). The CI step runs from checks passing to the
-  merge. A branch with no bead is reported in a trace named for the branch. A run is reported once
+  `just test`), each `parked` spell (a round's end to the next round's start or the step's end: waiting on a decision;
+  not before a round the gate reran from the step's start) and the `merge` moment, under the bead's top span (sent once per bead). The CI step runs from checks passing to the
+  merge. A run not ended within the hour is not sent; the next `just pre-merge` reports it once it ends. A branch with
+  no bead is reported in a trace named for the branch. A run is reported once
   (`~/tmp/agent/spans/reported-<run>`); `pipeline-report.py --run <run id>` reports an old one (a backfill).
 - Installs (story 1950): `record-deploy.sh` with no `BEAD` puts the install as a moment in the trace of every PR merged
   since that device's previous install in the ledger, so a bead's trace ends on the device.
