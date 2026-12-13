@@ -653,6 +653,43 @@ a color heat map by how many practiced. Maybe I can flip to right and wrong."*
 
 ---
 
+### User Story 6000:
+
+- **Summary:** Drill the stack by ear, eyes closed: the drill says the question, I answer aloud, a tap is right and a swipe is wrong
+- **Status:** native app only: comes with think-a-card-trainer's story 079 (the Voice menu, the speech, the tap and swipe grading, the haptics and the awake screen are the library's, verified there by its host tests); wired here with Grabber's clips, its kept choice and its audio floor; the clips' bundling and the pin not yet; the voice, the swipe, the haptics, the awake screen and the silence during a call on the phone not yet
+- **Issues:** context-grabber-gu6n (a missing voice folder fell back to the phone's voice without a word), context-grabber-riki (the screen's lock is shared: a Cockpit call that starts or ends under the drill, accepted for now)
+- **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
+
+Igor, 2026-12-12 (relayed): the trainer's eyes-closed audio drill, in Grabber, so it comes over the air.
+
+#### Use Case:
+- **As a** man drilling his stack with his eyes closed
+- **I want to** hear each question in my own voice, answer aloud, and grade myself with a tap or a swipe anywhere
+- **so that** I can drill without looking at the screen, and it still counts in my ledger
+
+#### Acceptance Criteria:
+- **Scenario:** The drill by ear
+- **Given:** the build has my stack and my recorded clips, and no call is live
+- **When:** I open *Drill the stack*, pick *Say both* in the *Voice* menu, and drill with my eyes closed
+- **Then:** the menu offers *Silent*, *Say question* and *Say both*; each question is said aloud in my voice (a card,
+  or a position); a tap reveals the answer and says it; then a tap anywhere counts it right with one buzz and a swipe
+  either way over the question, the answer or the bottom row counts it wrong with another; the next question is
+  said; music dips only while it talks; the screen does not lock; and the next drill opens on *Say both*
+
+- **Scenario:** Silent during a call
+- **Given:** a call with Larry is live and the drill's voice is on
+- **When:** I drill
+- **Then:** nothing is said and the call keeps its audio; the drill still deals, shows and grades
+
+- **Scenario:** Back to silent
+- **Given:** the drill is talking and the screen is kept awake
+- **When:** I pick *Silent* or press *Done*
+- **Then:** it stops mid-phrase, the screen's lock goes back to what it was when the voice came on, and the music
+  comes back up. Known gap: a Cockpit call that starts or ends while the drill is open can leave the lock wrong
+  until the next screen that keeps it (context-grabber-riki)
+
+---
+
 ### User Story 238:
 
 - **Summary:** The drill's Stats pairs with Larry's box, from a pasted link or a code

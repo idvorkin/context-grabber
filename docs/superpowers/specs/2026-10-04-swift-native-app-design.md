@@ -197,6 +197,16 @@ covers the screen with the trainer's own drill, the same one as in the trainer a
   has seen missed, worst first, then the never-graded ones, then the rest (trainer #32, story 073, v0.3.7). If the
   ledger cannot be read, the drill stays shuffled and says so.
 - It follows *Skip easy cards* as it was when the drill opened: on, only the hard positions are drilled.
+- **By ear, eyes closed** (Igor, 2026-12-12; the trainer's story 079): a **Voice** menu at the top offers *Silent*
+  (the default), *Say question* and *Say both*. With a voice on, the drill says each question aloud in Igor's own
+  recorded voice (the card, or the position), and Igor answers aloud. A tap shows the answer and, in *Say both*, says
+  it too. After the reveal a tap anywhere counts it **right** and a swipe either way across the question, the answer
+  or the bottom row counts it **wrong**; before the reveal a swipe shows the answer, as *Wrong* does. A right answer
+  and a wrong one buzz differently. Music or a podcast dips while the drill talks and comes back between phrases.
+  The screen does not lock while a voice is on; when the drill closes or goes silent it puts the screen's lock back
+  as it found it. The last choice is kept for the next drill. **During a live call the drill never speaks**, as the
+  card never does: it still deals, shows and grades, silently, so the call keeps the audio. A clip missing from the
+  build is said by the phone's own voice instead.
 - **Every graded answer goes to Igor's practice ledger**, the same one the trainer and Card Picker write to. Offline,
   answers wait on the phone and go when the ledger can be reached; nothing is lost by closing the app.
 - **Stats**, at the top of the drill, shows what the ledger knows from every source as a difficulty

@@ -46,8 +46,13 @@ struct CardView: View {
             if let deck {
               StackDrillScreen(
                 session: DrillSession(
-                  deck: deck, log: app.log, ledger: GrabberLedger.shared(log: app.log), mode: drillMode,
-                  skippingEasy: session.skipsEasyCards),
+                  deck: deck, log: app.log, ledger: GrabberLedger.shared(log: app.log),
+                  // Story 6000: *Voice* says the drill aloud in Igor's clips, silent during a call; the choice is
+                  // kept with the card screen's settings.
+                  voice: GrabberDrillVoice(
+                    voice: DrillVoice(voice: .main, log: app.log), log: app.log,
+                    maySpeak: { [app] in app.mayTheCardSpeak() }),
+                  defaults: TrainerDeck.defaults, mode: drillMode, skippingEasy: session.skipsEasyCards),
                 // A failed Stats load is a copyable error, its state in extra (#563).
                 showLedgerFailure: { failure in
                   var extra = failure.state.mapValues(JSONValue.int)
