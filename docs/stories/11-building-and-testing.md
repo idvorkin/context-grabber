@@ -3000,7 +3000,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1947:
 
 - **Summary:** After a merge, its bead's trace shows where the PR's minutes went
-- **Status:** in progress on branch `native/pipeline-report-vlnk`
+- **Status:** implemented in [77f1c3354](https://github.com/idvorkin/context-grabber/commit/77f1c3354); host: `scripts/native/test-span.py` (a fixture run reported as nested steps, rounds, agent turns, the test command, parked spells and the merge, once, with no intent text; `--wait` sends once the run ends). On this Mac, 2026-12-13: the runs since 12-10 backfilled, e.g. bead context-grabber-riki's (PR #1779) trace in the viewer with its three review rounds, test command and turns, parked spells, CI and installs
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor, 2026-12-13 ("yes, both"), bead context-grabber-vlnk
 
@@ -3022,7 +3022,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1948:
 
 - **Summary:** A step finds its bead from the branch or the pipeline run
-- **Status:** in progress on branch `native/pipeline-report-vlnk`
+- **Status:** implemented in [77f1c3354](https://github.com/idvorkin/context-grabber/commit/77f1c3354); host: `scripts/native/test-span.py` (the branch's tail known to bd, a pipeline checkout's run's intent, nothing on main, a host slot traced with no `BEAD`)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** bead context-grabber-vlnk (no spans reached the store from 2026-12-10 10:41: the bead was only ever named
   by hand, `export BEAD=…`, and from that day the lanes stopped naming it)
@@ -3043,7 +3043,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1949:
 
 - **Summary:** The gate's own checkouts find the collector
-- **Status:** in progress on branch `native/pipeline-report-vlnk`
+- **Status:** implemented in [77f1c3354](https://github.com/idvorkin/context-grabber/commit/77f1c3354); host: `scripts/native/test-span.py` (span.py in a fixture pipeline checkout sends to the main checkout's collector)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** bead context-grabber-vlnk (the pipeline's checkouts under its own folder found no collector file, so its
   test step's host slots sent nothing)
@@ -3062,7 +3062,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1950:
 
 - **Summary:** An install lands in the trace of every PR it brought to the device
-- **Status:** in progress on branch `native/pipeline-report-vlnk`
+- **Status:** implemented in [77f1c3354](https://github.com/idvorkin/context-grabber/commit/77f1c3354); host: `scripts/native/test-span.py` (two merges since the device's last install: one moment in each PR's trace; with `BEAD`, one in its). On this Mac, 2026-12-13: the 16:13 phone and iPad installs of 457ad9a46 landed in context-grabber-riki's trace
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor, 2026-12-13 (merges and installs in the same tool, so lead time reads there), bead context-grabber-vlnk
 
