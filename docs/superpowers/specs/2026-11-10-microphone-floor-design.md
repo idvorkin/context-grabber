@@ -42,9 +42,10 @@ has it. A call beats everyone; anyone else waits for whoever got there first.
   mic keeps it, and the report's dictation does not start.
 - **The report's dictation gives the microphone back the moment it ends** (context-grabber-z5hn, BugKit 0.4.10),
   however it ends: tapping the mic again, a failure, the dialog closing, or a microphone that would not open just
-  after the floor was taken. The floor is free at once, with the dialog still up, and the session log says so
-  (`mic_floor`, `released`); it no longer stays on record until someone next asks. A refused dictation gives back
-  nothing, and a call that took the mic from the report's dictation keeps it when that dictation stops. As a
+  after the floor was taken. The floor is free at once (the dialog still up, unless closing it was the stop), and
+  the session log says so (`mic_floor`, `released`); it no longer stays on record until someone next asks. A refused
+  dictation gives back nothing, and a call that took the mic from the report's dictation keeps it when that
+  dictation stops, with no `released` logged. As a
   backstop, the report's dictation still counts as holding only while it is busy.
 - Playback (the timer's cues, the breathing's, the eulogy song, the card's voice) is not recording, and keeps its own
   rules: a call refuses or pauses each as before. Since context-grabber-2r55 a call also refuses the Gym Timer and

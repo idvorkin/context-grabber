@@ -108,13 +108,14 @@ public struct MicFloor: Equatable, Sendable {
   /// `reportTake` let in ends, by any stop. True when it freed the floor; a call that took the mic from the report
   /// keeps it (false), as does anyone else on record.
   public mutating func reportGiveBack() -> Bool {
-    guard holder == .reportDictation else { return false }
-    holder = nil
-    return true
+    release(.reportDictation)
   }
 
-  /// `user` stopped recording. Only the holder's letting go frees the microphone.
-  public mutating func release(_ user: AudioUser) {
-    if holder == user { holder = nil }
+  /// `user` stopped recording. Only the holder's letting go frees the microphone: true when it did.
+  @discardableResult
+  public mutating func release(_ user: AudioUser) -> Bool {
+    guard holder == user else { return false }
+    holder = nil
+    return true
   }
 }
