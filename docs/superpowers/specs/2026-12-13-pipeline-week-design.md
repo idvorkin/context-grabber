@@ -1,42 +1,52 @@
 # The pipeline week: where a week of PRs went, on one page
 
-Igor, 2026-12-13 (bead context-grabber-t2ea; stories 1964, 1965). The trace viewer answers "why did this PR take three
-hours", but not "where does time go across all PRs this week" or "is the pipeline getting faster": it has no sums
-across traces. A static page built from the gate's own records answers both, and a Cockpit tile shows its headline.
+Igor, 2026-12-13 (bead context-grabber-t2ea; stories 1964, 1965). The trace viewer explains why one PR took three
+hours. A static page built from the gate's records shows where time went across the week's PRs and whether the
+pipeline is getting faster. A Cockpit tile can use the page's headline numbers.
 The design review's mock of a weekly roll-up is the model.
 
 ## Goals
-- One page Igor can open on the laptop or the phone that says, for the last seven days of merged PRs, in every repo
-  the gate serves on this Mac:
+
+- One page Igor can open on the laptop or the phone, covering the rolling seven days before it was built across
+  every repo the gate serves on this Mac:
   - a one-sentence verdict: what a typical PR took and how much of it was work;
-  - four headline numbers: median start to merge, median work, the slowest tenth, and codex calls that failed (each
-    falls back to Claude);
+  - four headline numbers: median start to merge compared with the previous week, median work, the cutoff for the
+    slowest tenth, and how many Codex calls failed out of all Codex calls started during the week;
   - where the hours went, as one bar: agents working, checks and commands, parked at a gate, waiting for the merge,
     and stalled (the agent's clock running while it did nothing, mostly the Mac asleep);
-  - a 14-day trend of median start to merge against median work, by day (days with fewer than five merges left out);
-  - the slowest PRs, each with a split bar, its biggest part named, its review rounds, and a link to its trace;
-  - medians by repo;
+  - a 14-day trend of median start to merge against median work in 24-hour windows, leaving out windows with fewer
+    than five merges;
+  - up to ten slowest PRs, each with a split bar, its biggest part named, its review rounds, and a link to its trace;
+  - merge counts and median start to merge by repo;
   - what the page cannot see (other Macs, lanes, simulators, installs).
 - A small JSON file with the headline numbers beside the page, for a Cockpit tile.
-- Both are rebuilt after every merge and can be rebuilt by hand.
+- They refresh in the background after the run report. If the wait for a run ends before its PR merges, the refresh
+  covers the merges recorded so far. Both files can also be rebuilt by hand.
 
 ## Definitions (from the gate's records)
-- A PR is a pipeline run that ended with its PR merged; its start is the run's start, its merge the end of the CI step.
-- Agents working: the gate's own active time for each agent call. Stalled: each call's wall time minus that.
-- Parked at a gate: from a round's end to the next round's start, or to the step's end, outside the CI step.
-- Waiting for merge: the CI step (this gate has no CI, so it waits for someone to merge).
-- Checks and commands: the rest of the run's steps.
-- Work: agents working plus checks and commands. Medians throughout, since one PR can take a day.
+
+- A PR counts once its pipeline run has completed and its PR has merged. Start to merge is measured from the start
+  of the run to the end of its CI step.
+- Agents working is the gate's recorded active time, capped at the call's elapsed time. The remaining time counts
+  as stalled, so a recorded zero makes the entire call stalled. If the gate recorded no active time value, all
+  elapsed time counts as work.
+- Parked at a gate is the wait after a round until the next round starts or the step ends, outside the CI step.
+  A step rerun from its start does not count as time parked at a gate.
+- Waiting for merge is the time spent in the CI step, which waits for someone to merge on this gate.
+- Checks and commands are the rest of the time measured in the run's steps.
+- Work is agents working plus checks and commands. The PR timings and time breakdown use merged runs. The Codex
+  failure count also includes calls from runs that have yet to merge or ended without a merge.
 
 ## Non-goals
 - Live data, other Macs' runs, or anything only the trace store knows.
 
 ## Where it lives
-- The page and the JSON are written on this Mac and copied to the Cockpit's analytics data, from where the
-  Cockpit serves them and Larry's tile reads the JSON. Until the Cockpit serves that folder, the files are on this Mac.
+
+- The files are available locally as soon as they are built. Publishing copies both to the Cockpit's analytics data.
+  Serving the files and reading the JSON from a tile are handled by the Cockpit.
 
 ## Acceptance
-- From a fixture of runs: the medians, the slowest tenth, the hours by kind, the codex failures and the trend match
-  what the runs say; the slowest PR is first, with a working trace link; a PR merged eight days ago is not in the week.
+
+- The medians, the slowest tenth, the hours by kind, the Codex failures and the trend match the run records. The
+  slowest PR appears first and links to its trace. A PR merged eight days ago is outside the weekly totals.
 - The JSON holds the same headline numbers as the page.
-- A run not merged, or still running, is not counted.

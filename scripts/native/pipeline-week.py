@@ -6,12 +6,10 @@ Usage:
       Writes DIR/pipeline-week.html and DIR/pipeline-week.json (DIR: ~/tmp/agent/pipeline-week) for the seven days
       before now, from every repo in NO_MISTAKES_STATE (~/.no-mistakes/state.sqlite, read only). With --publish, copies
       both to the Cockpit's data folder, PIPELINE_WEEK_DEST (developer@c-5004:gits/igor2/cockpit-data/analytics), over
-      scp; a copy that fails says so and exits 0. Spec: docs/superpowers/specs/2026-12-13-pipeline-week-design.md.
+      scp. A copy that fails says so and exits 0.
 
-A PR is a run that ended with its PR merged: start is the run's start, merge the CI step's end. Agents working is the
-gate's active time per agent call, stalled the rest of that call's wall time, parked a round's end to the next round's
-start (or the step's end) outside CI, waiting for merge the CI step, checks and commands the rest. Work is agents plus
-checks. Medians throughout. Trace links are the bead's trace (span.py's rules), else "<repo>:<branch>".
+Report definitions: docs/superpowers/specs/2026-12-13-pipeline-week-design.md.
+Trace links follow the run reporter's naming so both tools point to the same trace.
 """
 
 import html

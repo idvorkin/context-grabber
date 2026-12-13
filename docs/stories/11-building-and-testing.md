@@ -3389,7 +3389,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1964:
 
 - **Summary:** One page says where a week of PRs went and whether it is getting faster
-- **Status:** implemented in [cebb89372](https://github.com/idvorkin/context-grabber/commit/cebb89372); host: `scripts/native/test-pipeline-week.py` (a fixture fortnight in two repos). On this Mac, 2026-12-13: built from the real records, 130 PRs in 7 repos, median 28 min to merge against 19 min of work
+- **Status:** implemented in [cebb89372](https://github.com/idvorkin/context-grabber/commit/cebb89372). Host rung on that commit used `scripts/native/test-pipeline-week.py` with a fixture fortnight in two repos. On the Mac, 2026-12-13, the real records gave 130 PRs in 7 repos, with a median of 28 min to merge and 19 min of work. [647ee8759](https://github.com/idvorkin/context-grabber/commit/647ee8759) corrected how zero active time is counted.
 - **Spec:** [The pipeline week](../superpowers/specs/2026-12-13-pipeline-week-design.md)
 - **Issues:** Igor, 2026-12-13 (a weekly page and a Cockpit tile), bead context-grabber-t2ea
 
@@ -3403,14 +3403,14 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** A week of merged runs
 - **Given:** the gate's records hold merged runs over the last fortnight, in two repos
 - **When:** the page is built
-- **Then:** it states the median start to merge and the median work, the slowest tenth, the codex failures, the hours
-  by kind, a trend by day, and the slowest PRs first, each linked to its trace
-- **And:** a PR merged more than seven days ago, one not merged, and one still running are not counted in the week
+- **Then:** it shows the weekly summary and fortnight trend described in the spec, with repo medians and the slowest
+  PRs listed first and linked to their traces
+- **And:** the weekly PR totals use only completed merges from the last seven days
 
 ### User Story 1965:
 
 - **Summary:** The Cockpit has the week's headline numbers for a tile
-- **Status:** implemented in [cebb89372](https://github.com/idvorkin/context-grabber/commit/cebb89372); on this Mac, 2026-12-13: `pipeline-week.py --publish` copied the page and its JSON to the Cockpit's cockpit-data/analytics; serving them and the tile are Larry's
+- **Status:** implemented in [cebb89372](https://github.com/idvorkin/context-grabber/commit/cebb89372). On the Mac, 2026-12-13, a manual publish from that commit copied both files to the Cockpit. [647ee8759](https://github.com/idvorkin/context-grabber/commit/647ee8759) made each local file replacement atomic. Larry owns serving the files and building the tile.
 - **Spec:** [The pipeline week](../superpowers/specs/2026-12-13-pipeline-week-design.md)
 - **Issues:** Igor, 2026-12-13 (a weekly page and a Cockpit tile), bead context-grabber-t2ea
 
@@ -3420,9 +3420,9 @@ Part of the [user stories](README.md); persona and format are described there.
 - **so that** I see if the pipeline got slower without looking for it
 
 #### Acceptance Criteria:
-- **Scenario:** The page is rebuilt after a merge
+- **Scenario:** The weekly report is published
 - **Given:** the Cockpit is reachable
-- **When:** the page is built and published
+- **When:** the report refreshes after the pipeline run report or I publish it by hand
 - **Then:** a small JSON file with the same headline numbers as the page sits beside it in the Cockpit's data folder
 
 ---

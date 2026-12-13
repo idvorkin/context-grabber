@@ -64,8 +64,8 @@ keep-awake-install:
 keep-awake-uninstall:
     scripts/native/keep-awake.sh uninstall
 
-# Stories 1964, 1965 (bead context-grabber-t2ea): the pipeline week, a page and its headline JSON from the gate's records
-# (~/tmp/agent/pipeline-week); --publish copies both to the Cockpit's data folder. `just pre-merge` rebuilds it after each merge.
+# Build the weekly pipeline report and optionally publish it to the Cockpit.
+# See docs/TESTING.md (stories 1964, 1965).
 pipeline-week *args:
     scripts/native/pipeline-week.py {{args}}
 
