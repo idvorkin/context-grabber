@@ -79,6 +79,26 @@ remembering to name a bead.
 - **The merge and the install.** The run's merge is a moment in its trace. An install on a device, with no bead
   named, is a moment in the trace of every PR merged since that device's previous install, so a bead's trace runs from
   its first step to the device and lead time reads in the same viewer.
+- **Down to about 15 seconds, named for what it was (stories 1952–1955, bead context-grabber-ctcr; Igor 2026-12-13,
+  after the first traces were too coarse).** No gap over about 15 seconds inside a step goes unexplained, and the
+  waterfall reads without clicking:
+  - the run is named for its PR ("#1779 <title>"); the bead's top span for the bead and its PR;
+  - a step for what it was ("review: 3 rounds", "test", "ci: waiting for the merge (no CI)"); the part before its first
+    agent turn for its command ("test: just test (52 checks, 1 failed)"); CI's watch before its gate;
+  - a round for its findings and fixes ("review round 2 (fix 3 findings, then 5 open)");
+  - a parked spell for its gate, the findings it showed (ids and severities), the answer and who gave it ("parked:
+    review gate, 4 findings (1 error, 3 warning) → fix 2, by agent");
+  - an agent turn for its agent, purpose and outcome, with a fallback plain ("codex test → failed (exit), fell back to
+    claude"; "claude test → 0 findings (fallback from codex)"), tagged with its model, tokens and findings;
+  - inside a turn, each tool call from the agent's own transcript by the programs it ran, never their arguments
+    ("exec: git diff, rg"; "Bash: just test"), and the model's time between them ("model"; "model, no activity" past
+    five minutes);
+  - a host slot's job for its check ("host slot: swift test"), after a "waiting for a host slot" span when it waited.
+  Step, round, gate and agent stay tags for searching, with Larry's: bead, pr, branch, attempt, active_ms, parked_ms,
+  model and tokens.
+- **Backfill, every repo.** Every ended run the daemon still holds, in every repo it serves, is sent once: under its
+  bead's trace when one is found in that repo, else a trace named "<repo>:<branch>". Running it again sends nothing
+  twice.
 - **Seeing it.** The trace viewer (Jaeger, Larry's VM, its tailnet door on port 8686) at `/trace/<trace id>`, and its
   search page for service `pipeline`.
 
@@ -92,3 +112,5 @@ remembering to name a bead.
   the gate ran them; a branch with no bead gets a trace named for the branch.
 - A step in a branch's slot or in the gate's checkout lands in the branch's bead's trace with no bead named.
 - An install with no bead named lands in the trace of each PR it brought to the device.
+- A reported run has no gap over about 15 seconds unexplained inside a step, round or agent turn, and each span's
+  name says what it was; a backfill sends every repo's runs once.

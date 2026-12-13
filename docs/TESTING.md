@@ -65,7 +65,7 @@ check on its own line here and in the recipe. `scripts/native/test-testing-lists
 - `scripts/native/test-testflight.sh`: what `just testflight` refuses before it builds, from its dry run (stories 1012, 1013)
 - `scripts/native/test-ota.sh`: `just ota`'s arguments and dry run; ota-watch's batch rule and post (stories 1027–1029)
 - `scripts/native/test-stamp-build-number.sh`: every build's "Stamp the build number" phase writes the commit count and the commit over the project's placeholders, leaves passed-in values alone, and never fails a build (shallow clone, missing plist), including under `/bin/bash` 3.2 (story 1903, #1585)
-- `scripts/native/test-span.py`: the pipeline's span emitter against a local collector: the trace id from the bead, the parent from `SPAN_PARENT` or the bead's top span, a nested wrap under its parent, the command's output and exit code through with the collector up, down or slow (about 2 s at most), a stopped command, the bead's top span and a span after the fact, and nothing sent without a bead or a collector (stories 1927-1929; a fixture no-mistakes database and checkouts: the bead from the branch or the run's intent, a host slot traced with no `BEAD`, the collector from a pipeline checkout, a run reported as nested steps, rounds, agent turns, parked spells and the merge, once, with no intent text, and an install in each merged PR's trace (stories 1947-1950))
+- `scripts/native/test-span.py`: the pipeline's span emitter against a local collector: the trace id from the bead, the parent from `SPAN_PARENT` or the bead's top span, a nested wrap under its parent, the command's output and exit code through with the collector up, down or slow (about 2 s at most), a stopped command, the bead's top span and a span after the fact, and nothing sent without a bead or a collector (stories 1927-1929; a fixture no-mistakes database and checkouts: the bead from the branch or the run's intent, a host slot traced with no `BEAD`, the collector from a pipeline checkout, a run reported as nested steps, rounds, agent turns, parked spells and the merge, once, with no intent text, and an install in each merged PR's trace (stories 1947-1950); named spans, agent turns from fixture transcripts, no gap over 15 s, a backfill of two repos once, a host slot named after its wait (stories 1952-1955))
 - `scripts/native/test-linux-imports.sh`: Apple-only imports checked against Linux branches, including `#if canImport` and `#if os` (#943, bead context-grabber-cmk); every ContextCore source and test that names a URL-loading type imports FoundationNetworking on Linux (tests since 2026-12-04)
 - `scripts/native/test-wasm-imports.sh`: Swift's import prescan rejects Foundation imports active in the board's essentials-only WASI release targets, including the pre-#1728 BoardPlaybackTicker import (story 1930, bead context-grabber-nidy)
 - `scripts/native/test-board-wasm-skip.sh`: `just wasm-test` with no wasm SDK, or a Swift toolchain that fails to start, reports SKIP and exits 3. The skip exits 0 with `WASM_TEST_SKIP_OK=1` (story 1931)
@@ -1145,9 +1145,17 @@ through the daemon's database, the pipeline's own checkouts, story 1949; `PIPELI
   (`~/tmp/agent/spans/reported-<run>`); `pipeline-report.py --run <run id>` reports an old one (a backfill).
 - Installs (story 1950): `record-deploy.sh` with no `BEAD` puts the install as a moment in the trace of every PR merged
   since that device's previous install in the ledger, so a bead's trace ends on the device.
+- The names say what each part was (stories 1952-1955): the run is "#<PR> <title>", rounds their fixes, parked spells
+  their gate, findings and who answered, agent turns their outcome and any codex → claude fallback, and inside a turn
+  each tool call (from `~/.codex/sessions` and `~/.claude/projects`, by program only) with the model's time between.
+  A host slot is "host slot: <what it ran>", after "waiting for a host slot". `pipeline-report.py --all [--days N]`
+  backfills every repo's ended runs once (a run with no bead goes to "<repo>:<branch>"); `reported2-<run>` marks a run sent.
 - To look: the trace viewer is Jaeger on Larry's VM, at https://c-5004.squeaker-teeth.ts.net:8686/trace/<trace id>
   (no `/jaeger/` prefix; its search page lists service `pipeline`). `printf %s <bead> | shasum -a 256 | cut -c1-32`
-  gives the id. The API is `/api/v3/traces/<trace id>` there.
+  gives the id. The API is `/api/v3/traces/<trace id>` there. Larry's deep links: a bead's traces at
+  `https://c-5004.squeaker-teeth.ts.net:8686/search?service=pipeline&tags=%7B%22bead%22%3A%22<bead>%22%7D&lookback=7d`,
+  a PR's with `pr=<number>` in the search page's Tags. Tags: bead, pr, branch, step, round, attempt, active_ms,
+  parked_ms, model, input_tokens, output_tokens.
 
 ## Walking the store: `just walk` (story 1628)
 
