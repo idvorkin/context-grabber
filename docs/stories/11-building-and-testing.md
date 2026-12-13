@@ -3389,7 +3389,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1964:
 
 - **Summary:** One page says where a week of PRs went and whether it is getting faster
-- **Status:** in progress on branch `native/pipeline-week-t2ea`
+- **Status:** implemented in [68afb7131](https://github.com/idvorkin/context-grabber/commit/68afb7131); host: `scripts/native/test-pipeline-week.py` (a fixture fortnight in two repos). On this Mac, 2026-12-13: built from the real records, 130 PRs in 7 repos, median 28 min to merge against 19 min of work
 - **Spec:** [The pipeline week](../superpowers/specs/2026-12-13-pipeline-week-design.md)
 - **Issues:** Igor, 2026-12-13 (a weekly page and a Cockpit tile), bead context-grabber-t2ea
 
@@ -3410,7 +3410,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1965:
 
 - **Summary:** The Cockpit has the week's headline numbers for a tile
-- **Status:** in progress on branch `native/pipeline-week-t2ea`
+- **Status:** implemented in [68afb7131](https://github.com/idvorkin/context-grabber/commit/68afb7131); on this Mac, 2026-12-13: `pipeline-week.py --publish` copied the page and its JSON to the Cockpit's cockpit-data/analytics; serving them and the tile are Larry's
 - **Spec:** [The pipeline week](../superpowers/specs/2026-12-13-pipeline-week-design.md)
 - **Issues:** Igor, 2026-12-13 (a weekly page and a Cockpit tile), bead context-grabber-t2ea
 
