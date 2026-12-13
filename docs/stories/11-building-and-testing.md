@@ -973,6 +973,60 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** the pipeline's lint step runs the story ID claim check
 - **Then:** it fails naming N, that PR and its branch, and says to take a new ID from `story-ids.py reserve` and renumber; it passes when the only open PR adding N is this branch's own, found by a shared commit subject even after a rebase, and fails rather than guess when it can't fetch main or list the open PRs
 
+### User Story 1944:
+
+- **Summary:** A change that is only documents or a version bump gets one review round, held only by errors
+- **Status:** implemented on branch `native/pipeline-speed-l722` (bead context-grabber-l722): the review's instructions for documents and the app's package pins, and the driver rule in AGENTS.md; configuration and instructions only, checked by reading the merged instructions (no host test reads them). The first small run after it merged is the measurement
+- **Issues:** bead context-grabber-l722 (Igor, 2026-12-13: a pin bump with its story line took three review rounds, 1,002 s, on 2026-12-13; 38 of 134 findings in 60 runs were raised in round 2 or later about the fix itself)
+- **Spec:** [Pipeline speedups](../superpowers/specs/2026-12-13-pipeline-speedups-design.md)
+
+#### Use Case:
+- **As Igor,** waiting on a PR that only changes words or moves a package to its next version
+- **I want to** have its review raise only what is wrong, fixed in one turn, with the rest filed for later
+- **so that** a story line or a pin bump reaches main in minutes, not after three rounds of rewording
+
+#### Acceptance Criteria:
+- **Scenario:** A pin bump and its story line are reviewed
+- **Given:** every file the branch changes is a document or a package's version line
+- **When:** the pipeline's review raises one error and two warnings in round 1
+- **Then:** the error is fixed in one fix turn, the warnings and anything round 2 raises become beads, and the review is approved without a third pass
+
+### User Story 1945:
+
+- **Summary:** The test step answers "go" when `just test` and the build turn have shown all the host can
+- **Status:** implemented on branch `native/pipeline-speed-l722` (bead context-grabber-l722): the test step's instructions; configuration only, checked by reading the merged instructions (no host test reads them). The first small run after it merged is the measurement
+- **Issues:** bead context-grabber-l722 (2026-12-13: a pin bump's test turn spent 330 s after `just test` and came back "inconclusive", which needed an approved exception, though the build turn had already run the host checks, the Mac build and the UI test class)
+- **Spec:** [Pipeline speedups](../superpowers/specs/2026-12-13-pipeline-speedups-design.md)
+
+#### Use Case:
+- **As Igor,** whose build turn already verifies a change live before the pipeline runs
+- **I want to** have the test step stop after `just test` when there's nothing more the host can show, and say what is left for the simulator or the phone
+- **so that** a run doesn't spend minutes on a turn that can only end "inconclusive" and park for an exception
+
+#### Acceptance Criteria:
+- **Scenario:** A documents-only change passes `just test`
+- **Given:** `just test` passed and the change has no code the host tests can exercise, or the run's intent records the build turn's live evidence
+- **When:** the test step's turn runs
+- **Then:** it runs nothing more, returns "go", and lists each thing only the simulator or the phone can show as "to verify live"
+
+### User Story 1946:
+
+- **Summary:** No review runs a third fix round
+- **Status:** implemented on branch `native/pipeline-speed-l722` (bead context-grabber-l722): the driver rule in AGENTS.md, and the gate's own fix-round limit set to two, which the installed no-mistakes (1.106.1) ignores until it is updated to 1.109 or later (that limit stops the run for a decision rather than approving, so the driver still files and approves). Checked by reading the merged rule and configuration
+- **Issues:** bead context-grabber-l722 (Igor, 2026-12-13; 7 of 60 runs took three review rounds and 2 took four or more)
+- **Spec:** [Pipeline speedups](../superpowers/specs/2026-12-13-pipeline-speedups-design.md)
+
+#### Use Case:
+- **As Igor,** with lanes driving many PRs through the pipeline at once
+- **I want to** have every review end by its third pass, with whatever that pass raises filed as beads
+- **so that** a review never loops on findings about its own fixes
+
+#### Acceptance Criteria:
+- **Scenario:** The third pass still has findings
+- **Given:** a review has had two fix rounds
+- **When:** round 3 raises an error and a warning
+- **Then:** both are filed as beads naming the run, and the review is approved without another fix
+
 ---
 
 ### User Story 796:

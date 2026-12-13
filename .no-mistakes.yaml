@@ -23,7 +23,31 @@ protected_paths:
   - "native/Info.plist"
 
 review:
+  # Story 1946 (bead context-grabber-l722): no review runs a third fix round. no-mistakes 1.109 added this limit (the
+  # installed 1.106.1 ignores the key; repo parsing skips unknown keys). At the limit the tool parks rather than
+  # approves; the driver then files what round 3 raised as beads and approves (AGENTS.md, "Review ends by round 3").
+  max_fix_rounds: 2
   path_instructions:
+    # Story 1944 (bead context-grabber-l722): a change that is only documents or a version bump is read for errors.
+    # One entry per file kind: a docs file matching two entries would carry this paragraph twice.
+    - path: "*.md"
+      instructions: |
+        Docs-or-pin rule. If EVERY file this change touches is a document (a Markdown file, in docs/ or anywhere) or a
+        package version line in native/project.yml moving to another released version with nothing else in that
+        file changed, review it for errors only: a false statement about what the app does, a broken link or
+        anchor, a story ID not taken from `scripts/native/story-ids.py reserve`, a version or tag that does not
+        exist, a Status line naming a commit or test that is not there. Wording, tone, length and phrasing you would
+        write differently are not findings; anything else worth saying is info at most. If any other file changed,
+        ignore this paragraph and review as usual.
+    - path: "native/project.yml"
+      instructions: |
+        Docs-or-pin rule. If EVERY file this change touches is a document (a Markdown file, in docs/ or anywhere) or a
+        package version line in native/project.yml moving to another released version with nothing else in that
+        file changed, review it for errors only: a false statement about what the app does, a broken link or
+        anchor, a story ID not taken from `scripts/native/story-ids.py reserve`, a version or tag that does not
+        exist, a Status line naming a commit or test that is not there. Wording, tone, length and phrasing you would
+        write differently are not findings; anything else worth saying is info at most. If any other file changed,
+        ignore this paragraph and review as usual.
     - path: "docs/stories/*.md"
       instructions: |
         These files are the spec of what the app does now. Mike Cohn use case plus Gherkin, exactly one
@@ -70,18 +94,26 @@ document:
 
 test:
   instructions: |
-    Host rung only: run the touched module's host tests in a host slot
-    (`../../scripts/native/host-lane.sh run swift test --filter <Tests>` in native/ContextCore; never a raw `swift test`)
-    and read the diff. Do not build for, create,
-    or boot a simulator, and do not run xcodebuild against a simulator or device: the driving
-    session owns live evidence under the build turn and records it in the PR body (only one simulator may run on
-    this Mac at a time). Do not run `just native-run-device`, `just native-test-sim`, `just native-sim-health`,
-    `just setup` or `just timer-cues` (they need a device or a simulator, install tools, or rewrite committed
-    files). Do not re-run `just test`: the gate already ran it. Report which rung verified the change,
-    and list what only the simulator or the phone can show (HealthKit, GPS, the audio session, widgets, Live
-    Activities, Shortcuts, the voice bridge, iCloud delivery) as "to verify live".
-    A finding the host rung can't fix (it needs the simulator, the phone or Igor) is reported as "to verify live"
-    or as a question, never sent to a fix round: 13 of 23 test fix rounds up to 2026-11-10 changed nothing.
+    Host rung only. `just test` (lint and every host check) already passed before this turn: do not re-run it.
+    Story 1945 (bead context-grabber-l722): first decide whether this turn can add anything. Read the diff and the
+    intent. If the change has no code a host test can exercise (only documents, a version bump, configuration the
+    host tests don't read, or app code that only the simulator or the phone can run), or the intent records the
+    build turn's live evidence (the rung, what ran and what it showed), run nothing more: return verdict "go", with
+    every scenario the simulator or the phone would show listed as "untested", live false, its reason starting "to
+    verify live:" and naming what shows it and where (the build turn's evidence, or the simulator or the phone).
+    Never return "inconclusive" or "no-surface" only because this step may not use the simulator or the phone: both
+    park the run for a person, and the build turn owns live evidence.
+    Otherwise (pure logic in native/ContextCore the diff changes and the intent does not cover live): run the
+    touched module's host tests in a host slot (`../../scripts/native/host-lane.sh run swift test --filter <Tests>` in
+    native/ContextCore; never a raw `swift test`), then return "go" if they pass, with the same "to verify live" list.
+    A failing host test is "no-go".
+    Do not build for, create, or boot a simulator, and do not run xcodebuild against a simulator or device. Do not
+    run `just native-run-device`, `just native-test-sim`, `just native-sim-health`, `just setup` or
+    `just timer-cues` (they need a device or a simulator, install tools, or rewrite committed files). Report which
+    rung verified the change. What only the simulator or the phone can show (HealthKit, GPS, the audio session,
+    widgets, Live Activities, Shortcuts, the voice bridge, iCloud delivery) is always "to verify live".
+    A finding the host rung can't fix (it needs the simulator, the phone or Igor) is reported as "to verify live" or
+    as a question, never sent to a fix round: 13 of 23 test fix rounds up to 2026-11-10 changed nothing.
     If a simulator is ever used despite the above: only one simulator on this Mac at a time, so before booting,
     check `xcrun simctl list devices booted` and wait until it is empty. When done, pass or fail, run
     `xcrun simctl shutdown` on every device you or your `xcodebuild` booted, `xcrun simctl delete` on every device
