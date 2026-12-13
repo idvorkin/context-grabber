@@ -337,46 +337,57 @@ def fold_short(run, live_counts):
     drop, add, counts = set(), [], dict(live_counts)
     gap_limit = 15_000_000_000
 
-    def flush(parent, group, end, covered, next_start):
+    def flush(group, end, short_groups, retained):
         if not group:
-            return covered
+            return
         start, _, svc, first = group[0]
         if (end - start) / 1e6 < span.SHORT_MS:
-            if next_start - covered > gap_limit:
-                return max(covered, end)
-            counts[parent] = counts.get(parent, 0) + len(group)
-        else:
-            words = list(dict.fromkeys("chat" if x["name"].startswith("chat ") else
-                                       x["name"].split(": ")[-1].split(" → ")[0] for _, _, _, x in group))
-            add.append((svc, {**first, "spanId": sid(run.id, "quick", first["spanId"]),
-                              "name": f"{len(group)} quick steps: {', '.join(words[:4])}",
-                              "startTimeUnixNano": str(start), "endTimeUnixNano": str(end),
-                              "attributes": [a for a in first["attributes"]
-                                             if a["key"] in ("bead", "branch", "pr", "run", "repo", "host",
-                                                             "step", "attempt")]
-                              + [{"key": "kind", "value": span.value("work")},
-                                 {"key": "folded", "value": span.value(len(group))}]}))
-            covered = max(covered, end)
+            short_groups.append((start, end, group))
+            return
+        words = list(dict.fromkeys("chat" if x["name"].startswith("chat ") else
+                                   x["name"].split(": ")[-1].split(" → ")[0] for _, _, _, x in group))
+        add.append((svc, {**first, "spanId": sid(run.id, "quick", first["spanId"]),
+                          "name": f"{len(group)} quick steps: {', '.join(words[:4])}",
+                          "startTimeUnixNano": str(start), "endTimeUnixNano": str(end),
+                          "attributes": [a for a in first["attributes"]
+                                         if a["key"] in ("bead", "branch", "pr", "run", "repo", "host",
+                                                         "step", "attempt")]
+                          + [{"key": "kind", "value": span.value("work")},
+                             {"key": "folded", "value": span.value(len(group))}]}))
+        retained.append((start, end))
         drop.update(x["spanId"] for _, _, _, x in group)
-        return covered
 
     if not os.environ.get("SPAN_KEEP_SHORT"):
         for parent, kids in children.items():
-            covered = int(by_id[parent]["startTimeUnixNano"])
-            group, group_end = [], covered
+            group, short_groups, retained = [], [], []
+            group_end = 0
             for start, end, svc, x in sorted(kids, key=lambda row: row[0]):
                 span_id = x["spanId"]
                 short = (span_id in run.passed and span_id not in children and span_id not in live_counts
                          and (end - start) / 1e6 < span.SHORT_MS)
-                if not short or (group and start - group_end > gap_limit):
-                    covered = flush(parent, group, group_end, covered, start)
+                if group and (not short or start - group_end > gap_limit):
+                    flush(group, group_end, short_groups, retained)
                     group = []
                 if short:
                     group_end = max(group_end, end) if group else end
                     group.append((start, end, svc, x))
                 else:
-                    covered = max(covered, end)
-            flush(parent, group, group_end, covered, int(by_id[parent]["endTimeUnixNano"]))
+                    retained.append((start, end))
+            flush(group, group_end, short_groups, retained)
+
+            covered = int(by_id[parent]["startTimeUnixNano"])
+            parent_end = int(by_id[parent]["endTimeUnixNano"])
+            gaps = []
+            for start, end in (*retained, (parent_end, parent_end)):
+                start = min(start, parent_end)
+                if start - covered > gap_limit:
+                    gaps.append((covered, start))
+                covered = max(covered, end)
+            for start, end, rows in short_groups:
+                if any(start < right and end > left for left, right in gaps):
+                    continue
+                counts[parent] = counts.get(parent, 0) + len(rows)
+                drop.update(x["spanId"] for _, _, _, x in rows)
     for svc in run.spans:
         run.spans[svc] = [x for x in run.spans[svc] if x["spanId"] not in drop]
     for svc, x in add:

@@ -139,8 +139,9 @@ by service and nothing else, so the kinds of time are services.
 - **Under 5 seconds is not a row (story 1966, bead context-grabber-j29i; Igor 2026-12-13, reviewing #1788's trace).**
   A step, build, lane or slot job, command, model call or tool call that passed in under 5 seconds is not its own span:
   its parent counts it (`short_children`). Short neighbours that together last 5 seconds or more become one "N quick
-  steps: …" span. Folding keeps the rows needed to explain any stretch over 15 seconds. Failed calls and calls
-  without a confirmed outcome stay visible. A queue gets a row once the wait reaches 5 seconds.
+  steps: …" span. Folding keeps the rows needed to explain any stretch over 15 seconds, including when calls
+  overlap and at the end of a parent span. Failed calls and calls without a confirmed outcome stay visible.
+  A queue gets a row once the wait reaches 5 seconds.
 - **Checks nest where they ran.** In the gate, each check of `just test` sits under the report's "just test" span; in a
   lane's own `just test`, under a "just test" span of its own. Parents with live children or their counts stay visible
   even when they finish quickly. A check's own fixtures (fake lanes, fake deploys) never reach the real store.

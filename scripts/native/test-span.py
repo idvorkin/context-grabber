@@ -784,21 +784,30 @@ with open(os.path.join(codex_dir, "rollout-5.jsonl"), "w") as f:
         if end:
             events.append((end, "response_item", {"type": "function_call_output", "call_id": word,
                                                  "output": json.dumps({"exit_code": 0, "wall_time_seconds": wall})}))
+    for start, passed, failed_tool in ((6170, "uname", "stat"), (6220, "date", "ls")):
+        for begin, result, word, wall, code in ((1, 19, passed, 3.5, 0), (2, 3, failed_tool, 1, 1)):
+            events.append((start + begin, "response_item", {"type": "function_call", "name": "exec_command",
+                           "call_id": word, "arguments": json.dumps({"cmd": word})}))
+            events.append((start + result, "response_item", {"type": "function_call_output", "call_id": word,
+                           "output": json.dumps({"exit_code": code, "wall_time_seconds": wall})}))
+    events.append((6198, "response_item", {"type": "message", "role": "assistant"}))
     for offset, event_type, payload in events:
         f.write(json.dumps({"timestamp": iso(T + offset), "type": event_type, "payload": payload}) + "\n")
 w.executemany("insert into runs values (?,'0a1b2c3d4e5f',?,'completed',?,0,'',null,?,?,'none')", [
-    ("RUN5", "native/fold-ab12", run5_tree, T + 6000, T + 6160),
+    ("RUN5", "native/fold-ab12", run5_tree, T + 6000, T + 6239),
     ("RUN6", "native/no-agent-cd34", nm_tree, T + 6200, T + 6204)])
 test_log = os.path.join(logs, "test.log")
 w.executemany("insert into step_results values (?,?,?,?,?,?,?,?,?,?)", [
     ("s50", "RUN5", "test", 1, "completed", 0, 8000, T + 6000, T + 6008, test_log),
-    ("s51", "RUN5", "review", 2, "completed", 0, 60000, T + 6100, T + 6160, None),
+    ("s51", "RUN5", "review", 2, "completed", 0, 109000, T + 6100, T + 6239, None),
     ("s60", "RUN6", "test", 1, "completed", 0, 4000, T + 6200, T + 6204, test_log)])
 w.execute("insert into step_rounds values ('r60','s60',1,'initial',4000,?,null,null,null,'unknown')", (T + 6204,))
 w.executemany("insert into agent_invocations values (?,?,?,?,?,?,?,?,?,?,null,null,1,1,1,0,null,null)", [
     ("a50", "RUN5", "test", 1, "test", "codex", None, T + 6004, T + 6006, "error"),
     ("a51", "RUN5", "test", 1, "test", "claude", None, T + 6006, T + 6008, "ok"),
-    ("a52", "RUN5", "review", 1, "review", "codex", None, T + 6100, T + 6160, "ok")])
+    ("a52", "RUN5", "review", 1, "review", "codex", None, T + 6100, T + 6160, "ok"),
+    ("a53", "RUN5", "review", 1, "review-overlap", "codex", "overlap", T + 6170, T + 6200, "ok"),
+    ("a54", "RUN5", "review", 1, "review-tail", "codex", "tail", T + 6220, T + 6239, "ok")])
 w.commit()
 for run_id, key in (("RUN5", "context-grabber-ab12"), ("RUN6", "context-grabber-cd34")):
     command_sid = span_mod.report_sid(run_id, "test", "command")
@@ -834,6 +843,13 @@ for run_id, key in (("RUN5", "context-grabber-ab12"), ("RUN6", "context-grabber-
               "execute_tool exec_command: pwd" in by and "codex review: 0 findings" in by
               and secs(one("execute_tool exec_command: pwd")) == (6130, 6134)
               and not gaps(one("codex review: 0 findings")), sorted(by))
+        for word, purpose, start in (("uname", "review-overlap", 6170), ("date", "review-tail", 6220)):
+            turn = one(f"codex {purpose}: 0 findings")
+            success = one(f"execute_tool exec_command: {word}")
+            check(f"report: overlapping tools preserve the 14.5 s gap in {purpose}",
+                  bool(turn and success) and success.get("parentSpanId") == turn["spanId"]
+                  and int(success["endTimeUnixNano"]) == (T + start + 4) * 10**9 + 500_000_000
+                  and not gaps(turn), gaps(turn) if turn else sorted(by))
         check("report: a recovered failure stays neutral and a tool with no result stays visible",
               one("codex failed 2s → claude").get("status") == {"code": 0} and "execute_tool exec_command: id" in by,
               sorted(by))
