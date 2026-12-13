@@ -3,10 +3,10 @@
 # effect once merged.
 
 commands:
-  # Every host check (TESTING.md rung 1): swift-format and SwiftLint, ContextCore's
-  # XCTest, the signing-guard, breath-clip and tile-art checks. The simulator
-  # (rung 2) is the driving session's, in its build turn. Nothing to prepare:
-  # SwiftPM resolves ContextCore itself.
+  # The host checks (TESTING.md rung 1) the branch's change needs, from its diff against
+  # main (story 1951: it prints which and why; scripts, the justfile, this file or an
+  # unmapped path run every one). The simulator (rung 2) is the driving session's, in its
+  # build turn. Nothing to prepare: SwiftPM resolves ContextCore itself.
   test: "just test"
   # Story 1515 (bead context-grabber-6p52): the lint step runs after review and document, so it catches a story ID
   # either step picked by hand that another open PR adds, before the push. The review and document steps' fix
@@ -95,7 +95,8 @@ document:
 
 test:
   instructions: |
-    Host rung only. The gate ran `just test` (lint and every host check) before this turn: do not re-run it. If it
+    Host rung only. The gate ran `just test` before this turn: do not re-run it. It ran the host checks
+    the change needs (its log names each, and the ones left out, story 1951). If it
     failed in this run, the verdict is "no-go", whatever else holds.
     Story 1945 (bead context-grabber-l722): when it passed, first decide whether this turn can add anything. Read the
     diff and the intent. Take the shortcut when the change has no code a host test can exercise (only documents, a

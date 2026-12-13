@@ -789,6 +789,24 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+### User Story 1951:
+
+- **Summary:** `just test` runs only the host checks the branch's change needs, and says which and why
+- **Status:** implemented on branch `native/selective-test-cbwk` (bead context-grabber-cbwk); verified on the host rung by `scripts/native/test-test-select.py` in `just test`: against the real justfile, a story edit runs the three story checks with no lint, ContextCore or app code runs lint, ContextCore's tests, the iOS cross-build and the story checks, scripts, the justfile, the gate's config, the project spec and an unmapped path run everything naming the file, `--full` and `TEST_SELECT=full` run everything, and every check the map names is on the host-check list; in a throwaway repository, a commit, an unstaged edit, an untracked file and both names of a rename are the change, main itself and a missing origin/main run everything, lint runs before the chosen checks, and a failure in either fails the run
+- **Issues:** bead context-grabber-cbwk (Igor, 2026-12-13: `just test` ran all 52 checks, about 205 to 260 s, for a story line or a pin bump)
+- **Spec:** [Selective `just test`](../superpowers/specs/2026-12-13-selective-just-test-design.md)
+
+#### Use Case:
+- **As Igor,** waiting on the pipeline's test step for a small change
+- **I want to** have `just test` run only the host checks that change can affect, print which it chose and why, and run everything when it can't tell or I ask
+- **so that** a story line doesn't wait on the build scripts' own checks, and nothing is skipped without a word
+
+#### Acceptance Criteria:
+- **Scenario:** A branch that changes only a story
+- **Given:** the branch's only change against main is a story file
+- **When:** `just test` runs
+- **Then:** it runs the story checks and no lint, printing the file's rule, the checks it chose and the ones it left out; a change under scripts, the justfile, the gate's config or a path its map doesn't cover, main itself, or `just test --full` runs everything
+
 ### User Story 786:
 
 - **Summary:** A lane's simulator copies can be made again from lane 1's, after lane 1 gains Health access or new data
