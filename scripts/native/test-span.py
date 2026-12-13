@@ -244,7 +244,9 @@ for name, text in (("test.log", "running tests: just test\n── ok   a (1 s)\n
         f.write(text)
 fake_gh = os.path.join(fx, "gh")
 with open(fake_gh, "w") as f:  # gh pr list -R o/r ...: the repo's PR titles
-    f.write('#!/bin/sh\n[ "$4" = o/r ] && echo \'[{"number":42,"title":"Thing title"}]\' || echo []\n')
+    f.write('#!/bin/sh\n[ "$4" = o/r ] && cat "$(dirname "$0")/titles.json" || echo []\n')
+with open(os.path.join(fx, "titles.json"), "w") as f:
+    f.write('[{"number":42,"title":"Thing title"}]\n')
 os.chmod(fake_gh, 0o755)
 # Story 1952: the agents' transcripts. Codex: a rollout whose cwd is RUN1's checkout. Claude: a project folder for it.
 codex_dir = os.path.join(fx, "codex", "2027", "01", "15")
@@ -525,11 +527,53 @@ check("report: a rerun step starts at its first round's turn, with no parked spe
       and all(parent_name(x) == "test: 2 rounds" for x in s if x["name"].startswith("test round")),
       [(n, secs(x)) for n, x in zip(names, s)])
 
+# Beads context-grabber-wj0u, -v9id: RUN4, PR 43, opened after the title cache was written; its turns ran a command
+# continued over lines and a codex command given as an argv list. Neither puts an argument in a name.
+with open(os.path.join(fx, "titles.json"), "w") as f:
+    f.write('[{"number":42,"title":"Thing title"},{"number":43,"title":"Newer title"}]\n')
+run4_tree = os.path.join(fx, "nm", "worktrees", "RUN4")
+with open(os.path.join(codex_dir, "rollout-4.jsonl"), "w") as f:
+    for line in (
+        {"timestamp": iso(T + 4005), "type": "session_meta", "payload": {"cwd": run4_tree}},
+        {"timestamp": iso(T + 4010), "type": "response_item", "payload": {
+            "type": "function_call", "name": "exec_command", "call_id": "d1",
+            "arguments": json.dumps({"cmd": ["rg", ARG, "src"]})}},
+        {"timestamp": iso(T + 4012), "type": "response_item", "payload": {"type": "function_call_output", "call_id": "d1"}},
+        {"timestamp": iso(T + 4020), "type": "response_item", "payload": {
+            "type": "custom_tool_call", "name": "exec", "call_id": "d2",
+            "input": 'await tools.exec_command({cmd:"python3 tool.py \\\\\\n  ' + ARG + ' \\\\\\n  --x"})'}},
+        {"timestamp": iso(T + 4022), "type": "response_item", "payload": {"type": "custom_tool_call_output", "call_id": "d2"}},
+    ):
+        f.write(json.dumps(line) + "\n")
+claude4 = os.path.join(fx, "claude", re.sub(r"[^A-Za-z0-9]", "-", run4_tree))
+os.makedirs(claude4)
+with open(os.path.join(claude4, "s.jsonl"), "w") as f:
+    for line in (
+        {"type": "assistant", "timestamp": iso(T + 4040), "message": {"content": [
+            {"type": "tool_use", "id": "v1", "name": "Bash", "input": {"command": "gh pr create \\\n  --title t \\\n  " + ARG}}]}},
+        {"type": "user", "timestamp": iso(T + 4045), "message": {"content": [{"type": "tool_result", "tool_use_id": "v1"}]}},
+    ):
+        f.write(json.dumps(line) + "\n")
+w.execute("insert into runs values ('RUN4','0a1b2c3d4e5f','native/more-ab12','completed',?,0,'',"
+          "'https://github.com/o/r/pull/43',?,?,'open')", (run4_tree, T + 4000, T + 4100))
+w.execute("insert into step_results values ('s40','RUN4','review',1,'completed',0,90000,?,?,null)", (T + 4000, T + 4100))
+w.executemany("insert into agent_invocations values (?,?,?,?,?,?,?,?,?,?,null,null,1,1,1,0)", [
+    ("a40", "RUN4", "review", 1, "review", "codex", None, T + 4000, T + 4030, "ok"),
+    ("a41", "RUN4", "review", 1, "review", "claude", None, T + 4030, T + 4100, "ok")])
+w.commit()
+p = tool([sys.executable, REPORT, "--run", "RUN4"], slot)
+s = spans()
+tools4 = sorted(x["name"] for x in s if attrs(x).get("step") == "tool")
+check("report: a PR newer than the title cache is still named for its title",
+      "#43 Newer title" in [x["name"] for x in s], sorted(x["name"] for x in s))
+check("report: a continued command and an argv list name only their programs",
+      tools4 == ["Bash: gh pr", "exec: python3", "exec_command: rg"] and ARG not in json.dumps(Collector.bodies), tools4)
+
 # Story 1954: the backfill: every ended run, every repo, once; a run with no bead under "<repo>:<branch>".
 p = tool([sys.executable, REPORT, "--all"], slot)
 s = spans()
 check("backfill: counts per repo, sending only what was not sent",
-      "bug-kit\t1 runs\t1 sent now" in p.stdout and "context-grabber\t3 runs\t0 sent now" in p.stdout, p.stdout)
+      "bug-kit\t1 runs\t1 sent now" in p.stdout and "context-grabber\t4 runs\t0 sent now" in p.stdout, p.stdout)
 check("backfill: a run with no bead under a trace named for its repo and branch",
       s and all(x["traceId"] == hashlib.sha256(b"bug-kit:fix-thing").hexdigest()[:32] for x in s), [x["name"] for x in s])
 p = tool([sys.executable, REPORT, "--all"], slot)
