@@ -1,60 +1,39 @@
 {
  "reservations": [
   {
-   "id": 1944,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/pipeline-speed-l722",
-   "at": 1797182502.83225,
-   "until": "2026-12-14T17:21:42Z"
-  },
-  {
-   "id": 1945,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/pipeline-speed-l722",
-   "at": 1797182502.83225,
-   "until": "2026-12-14T17:21:42Z"
-  },
-  {
-   "id": 1946,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/pipeline-speed-l722",
-   "at": 1797182502.83225,
-   "until": "2026-12-14T17:21:42Z"
-  },
-  {
-   "id": 1947,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/pipeline-report-vlnk",
-   "at": 1797182627.025533,
-   "until": "2026-12-14T17:23:47Z"
-  },
-  {
-   "id": 1948,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/pipeline-report-vlnk",
-   "at": 1797182627.025533,
-   "until": "2026-12-14T17:23:47Z"
-  },
-  {
-   "id": 1949,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/pipeline-report-vlnk",
-   "at": 1797182627.025533,
-   "until": "2026-12-14T17:23:47Z"
-  },
-  {
-   "id": 1950,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/pipeline-report-vlnk",
-   "at": 1797182994.586189,
-   "until": "2026-12-14T17:29:54Z"
-  },
-  {
    "id": 1951,
    "journey": "11-building-and-testing.md",
    "branch": "native/selective-test-cbwk",
    "at": 1797183229.377501,
    "until": "2026-12-14T17:33:49Z"
+  },
+  {
+   "id": 1952,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/pipeline-detail-ctcr",
+   "at": 1797184095.2680268,
+   "until": "2026-12-14T17:48:15Z"
+  },
+  {
+   "id": 1953,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/pipeline-detail-ctcr",
+   "at": 1797184095.2680268,
+   "until": "2026-12-14T17:48:15Z"
+  },
+  {
+   "id": 1954,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/pipeline-detail-ctcr",
+   "at": 1797184095.2680268,
+   "until": "2026-12-14T17:48:15Z"
+  },
+  {
+   "id": 1955,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/pipeline-detail-ctcr",
+   "at": 1797184095.2680268,
+   "until": "2026-12-14T17:48:15Z"
   }
  ]
 }
