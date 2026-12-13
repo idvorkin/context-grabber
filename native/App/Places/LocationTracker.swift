@@ -287,9 +287,9 @@ final class LocationTracker: NSObject, ObservableObject, CLLocationManagerDelega
     lastErrorCode = nil
     // Story 3000: while still, one fix per two minutes.
     let points = thinWhileStill(fixes)
-    if !points.isEmpty, let store {
+    if !points.isEmpty {
       do {
-        try store.insert(points)
+        try store?.insert(points)
         onPoints?(points)
         pointsThisLaunch += points.count
         pointsSinceLog += points.count
