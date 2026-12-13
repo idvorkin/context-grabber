@@ -26,10 +26,13 @@ notes, `~/tmp/agent/notes/pipeline-speed/findings.md`). Stories 1944–1946.
 ## Words
 - A **review round** is one review pass. Round 1 is the first review of the branch; each fix the driver asks for is
   followed by another pass, round 2, then round 3.
-- A **docs-or-pin change** is one whose every changed file is a document (anything under `docs/`, or any Markdown file)
-  or a package's version line moving from one released version to another, with nothing else in that file changed.
-- **Live evidence** is what the build turn saw on the simulator or the Mac app (the rung, what ran, what it showed),
-  written into the run's intent, which is the only place the test step can read it.
+- A **docs-or-pin change** is one whose every changed file is a Markdown document, or the app's project spec where
+  only a package's version line changed. Whether that version exists is something review checks, not part of what
+  makes a change docs-or-pin.
+- **Live evidence** is what the build turn saw on the simulator or the phone (the rung, what ran, what it showed and
+  the commit it ran on), written into the run's intent, which is the only place the test step can read it. What the
+  Mac app showed is context, not live evidence. Evidence covers the current behaviour only while no later commit,
+  a review fix included, has changed the app's or its core library's code.
 
 ## A. Lighter review for a docs-or-pin change
 - Review reads a docs-or-pin change for errors: something wrong (a false statement about what the app does, a broken
@@ -39,19 +42,25 @@ notes, `~/tmp/agent/notes/pipeline-speed/findings.md`). Stories 1944–1946.
 - A change that also touches code, scripts or configuration is reviewed as before.
 
 ## B. The test step's turn returns "go" when there's nothing more it can show
-- When `just test` passed and either the change has no code the host tests can exercise (documents, a version bump,
-  configuration the host tests don't read, app code only the simulator or the phone can run), or the intent records
-  live evidence for it, the test step does no further runs: it reads the diff, returns "go", and lists each thing
-  still to see on the simulator or the phone as "to verify live", untested, with the reason.
+- When `just test` passed in the run and either the change has no code the host tests can exercise (documents, a
+  version bump, configuration the host tests don't read, app code only the simulator or the phone can run), or the
+  intent records live evidence that covers the current behaviour, the test step does no further runs: it reads the
+  diff and returns "go". Its summary says which checks the build turn already ran; only what is still to see is
+  listed, each as "to verify live", untested, with a reason naming the simulator or the phone that can show it and
+  nothing copied from the intent (no links, no paths). There is always at least one such item; for a docs-only
+  change it is reading the rendered document.
 - It never returns "inconclusive" or "no-surface" only because it may not use the simulator: both of those stop the
-  run for a person.
-- A change with pure logic the host tests can reach still gets the focused host tests it did before.
-- A failed `just test`, or a host test the turn runs that fails, is "no-go" as before.
+  run for a person. A docs-only change returns "go" here, not "no-surface".
+- Any other change gets the focused host check for what it changed (the core library's tests for its code, a
+  script's own check for a script), and then the usual verdict.
+- A failed `just test`, or a host check the turn runs that fails, is "no-go" as before.
 
 ## D. A hard cap of two fix rounds
 - Round 1's errors and warnings are fixed together; round 2's errors only, and its info findings are decided in one
   pass. Whatever round 3 raises, of any severity, is filed as a bead naming the run, and the review is approved
   without another fix.
+- The cap covers ordinary findings. A fix that the gate refuses because it touched a protected file still stops for
+  Igor's decision.
 - The driver keeps this cap whatever the tool allows. Where the installed tool can count fix rounds itself, it is set
   to stop at two, so a third fix round can't start by accident.
 

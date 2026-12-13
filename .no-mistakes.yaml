@@ -25,7 +25,8 @@ protected_paths:
 review:
   # Story 1946 (bead context-grabber-l722): no review runs a third fix round. no-mistakes 1.109 added this limit (the
   # installed 1.106.1 ignores the key; repo parsing skips unknown keys). At the limit the tool parks rather than
-  # approves; the driver then files what round 3 raised as beads and approves (AGENTS.md, "Review ends by round 3").
+  # approves; the driver then files what round 3 raised as beads and approves (AGENTS.md, "Review ends by round 3"),
+  # unless the last fix hit a protected path: that still stops for a decision.
   max_fix_rounds: 2
   path_instructions:
     # Story 1944 (bead context-grabber-l722): a change that is only documents or a version bump is read for errors.
@@ -33,8 +34,8 @@ review:
     - path: "*.md"
       instructions: |
         Docs-or-pin rule. If EVERY file this change touches is a document (a Markdown file, in docs/ or anywhere) or a
-        package version line in native/project.yml moving to another released version with nothing else in that
-        file changed, review it for errors only: a false statement about what the app does, a broken link or
+        package version line in native/project.yml with nothing else in that file changed, review it for errors
+        only: a false statement about what the app does, a broken link or
         anchor, a story ID not taken from `scripts/native/story-ids.py reserve`, a version or tag that does not
         exist, a Status line naming a commit or test that is not there. Wording, tone, length and phrasing you would
         write differently are not findings; anything else worth saying is info at most. If any other file changed,
@@ -42,8 +43,8 @@ review:
     - path: "native/project.yml"
       instructions: |
         Docs-or-pin rule. If EVERY file this change touches is a document (a Markdown file, in docs/ or anywhere) or a
-        package version line in native/project.yml moving to another released version with nothing else in that
-        file changed, review it for errors only: a false statement about what the app does, a broken link or
+        package version line in native/project.yml with nothing else in that file changed, review it for errors
+        only: a false statement about what the app does, a broken link or
         anchor, a story ID not taken from `scripts/native/story-ids.py reserve`, a version or tag that does not
         exist, a Status line naming a commit or test that is not there. Wording, tone, length and phrasing you would
         write differently are not findings; anything else worth saying is info at most. If any other file changed,
@@ -94,24 +95,33 @@ document:
 
 test:
   instructions: |
-    Host rung only. `just test` (lint and every host check) already passed before this turn: do not re-run it.
-    Story 1945 (bead context-grabber-l722): first decide whether this turn can add anything. Read the diff and the
-    intent. If the change has no code a host test can exercise (only documents, a version bump, configuration the
-    host tests don't read, or app code that only the simulator or the phone can run), or the intent records the
-    build turn's live evidence (the rung, what ran and what it showed), run nothing more: return verdict "go", with
-    every scenario the simulator or the phone would show listed as "untested", live false, its reason starting "to
-    verify live:" and naming what shows it and where (the build turn's evidence, or the simulator or the phone).
-    Never return "inconclusive" or "no-surface" only because this step may not use the simulator or the phone: both
-    park the run for a person, and the build turn owns live evidence.
-    Otherwise (pure logic in native/ContextCore the diff changes and the intent does not cover live): run the
-    touched module's host tests in a host slot (`../../scripts/native/host-lane.sh run swift test --filter <Tests>` in
-    native/ContextCore; never a raw `swift test`), then return "go" if they pass, with the same "to verify live" list.
-    A failing host test is "no-go".
+    Host rung only. The gate ran `just test` (lint and every host check) before this turn: do not re-run it. If it
+    failed in this run, the verdict is "no-go", whatever else holds.
+    Story 1945 (bead context-grabber-l722): when it passed, first decide whether this turn can add anything. Read the
+    diff and the intent. Take the shortcut when the change has no code a host test can exercise (only documents, a
+    version bump, configuration the host tests don't read, or app code that only the simulator or the phone can
+    run), or when the intent records live evidence from the simulator or the phone that covers the current
+    behaviour: it names the rung, what ran, what it showed and the commit it was taken on, and no commit after that
+    one (a review fix included) changed app or ContextCore code. Evidence from the Mac app alone is context, never a
+    reason to take the shortcut.
+    In the shortcut, run nothing more and return verdict "go". Say in the testing summary which checks the build
+    turn already ran, and do not list them again as scenarios. List only what is still outstanding, each as
+    "untested", live false, its reason starting "to verify live:" and naming the rung that can run it (the
+    simulator or the phone), never a link or a path taken from the intent. Always list at least one named untested
+    scenario; for a docs-only change it is reading the rendered document. This repo overrides the default that
+    steers a docs-only change to "no-surface": in the shortcut the verdict is "go". Never return "inconclusive" or
+    "no-surface" only because this step may not use the simulator or the phone: both park the run for a person, and
+    the build turn owns live evidence.
+    Otherwise run the focused host check for the changed surface in a host slot: for native/ContextCore,
+    `../../scripts/native/host-lane.sh run swift test --filter <Tests>` there (never a raw `swift test`); for a
+    changed script, its matching `scripts/native/test-*` check. A failing host check is "no-go"; otherwise decide
+    the verdict by the usual rules.
     Do not build for, create, or boot a simulator, and do not run xcodebuild against a simulator or device. Do not
     run `just native-run-device`, `just native-test-sim`, `just native-sim-health`, `just setup` or
     `just timer-cues` (they need a device or a simulator, install tools, or rewrite committed files). Report which
     rung verified the change. What only the simulator or the phone can show (HealthKit, GPS, the audio session,
-    widgets, Live Activities, Shortcuts, the voice bridge, iCloud delivery) is always "to verify live".
+    widgets, Live Activities, Shortcuts, the voice bridge, iCloud delivery) is never verified by this step; what of
+    it is still outstanding is "to verify live".
     A finding the host rung can't fix (it needs the simulator, the phone or Igor) is reported as "to verify live" or
     as a question, never sent to a fix round: 13 of 23 test fix rounds up to 2026-11-10 changed nothing.
     If a simulator is ever used despite the above: only one simulator on this Mac at a time, so before booting,

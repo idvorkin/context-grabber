@@ -136,15 +136,18 @@ Mac, never by hand: watch `~/tmp/agent/bugs/inbox.jsonl` (or its Herdr notificat
   each fix you ask for is followed by the next. Round 1: fix every error and warning together. Round 2: fix errors only
   and decide info findings in one pass. Round 3: fix nothing; file everything it raised, of any severity, as beads
   naming the run, and approve (`axi respond --action approve`). The gate's `review.max_fix_rounds: 2` holds the same
-  cap once no-mistakes is 1.109 or later; when it parks at the limit, file and approve the same way.
+  cap once no-mistakes is 1.109 or later; when it parks at the limit, file and approve the same way. This covers
+  ordinary findings: a protected-path refusal still stops for Igor's decision.
   **A docs-or-pin change** (every changed file is Markdown, or a package's version line in `native/project.yml` with
   nothing else in that file changed) gets one round: fix round 1's errors only, file its warnings and info as beads,
   and approve round 2 whatever it raises, filing that too.
 - **Put the build turn's live evidence in the intent** (story 1945). The test step runs before the PR exists, so the
-  intent is all it reads: write the rung, what ran and what it showed (`--intent-file`). With `just test` passed and
-  either that evidence or no host-testable code in the diff, the test step returns "go" with a "to verify live" list
+  intent is all it reads: write the rung (the simulator or the phone; the Mac app alone doesn't count), what ran,
+  what it showed and the commit it ran on (`--intent-file`). Evidence stops counting once a later commit, a review
+  fix included, changes app or ContextCore code. With `just test` passed and either that evidence or no
+  host-testable code in the diff, the test step returns "go" with what is still outstanding as "to verify live"
   instead of a turn of its own; an "inconclusive" or "no-surface" from it on such a change is the instructions
-  failing: approve with that as the reason and file a bead naming the run.
+  failing: report it to the lead with the run id.
 - **Architecture is discussed, not assumed**: propose with a trade-off table or a numeric plan, then one "do it".
   Prefer `just` recipes over raw commands — they carry the project generation, the signing lock and the build stamps.
 

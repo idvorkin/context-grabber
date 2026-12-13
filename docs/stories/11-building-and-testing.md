@@ -976,7 +976,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1944:
 
 - **Summary:** A change that is only documents or a version bump gets one review round, held only by errors
-- **Status:** implemented on branch `native/pipeline-speed-l722` (bead context-grabber-l722): the review's instructions for documents and the app's package pins, and the driver rule in AGENTS.md; configuration and instructions only, checked by reading the merged instructions (no host test reads them). The first small run after it merged is the measurement
+- **Status:** implemented in [00ff3b76c](https://github.com/idvorkin/context-grabber/commit/00ff3b76c) on branch `native/pipeline-speed-l722` (bead context-grabber-l722): the review's instructions for documents and the app's package pins, and the driver rule in AGENTS.md; configuration and instructions only, checked by reading the merged instructions (no host test reads them). The first small run after it merged is the measurement
 - **Issues:** bead context-grabber-l722 (Igor, 2026-12-13: a pin bump with its story line took three review rounds, 1,002 s, on 2026-12-13; 38 of 134 findings in 60 runs were raised in round 2 or later about the fix itself)
 - **Spec:** [Pipeline speedups](../superpowers/specs/2026-12-13-pipeline-speedups-design.md)
 
@@ -987,14 +987,14 @@ Part of the [user stories](README.md); persona and format are described there.
 
 #### Acceptance Criteria:
 - **Scenario:** A pin bump and its story line are reviewed
-- **Given:** every file the branch changes is a document or a package's version line
+- **Given:** every file the branch changes is a Markdown document, or the app's project spec with only a package's version line changed
 - **When:** the pipeline's review raises one error and two warnings in round 1
 - **Then:** the error is fixed in one fix turn, the warnings and anything round 2 raises become beads, and the review is approved without a third pass
 
 ### User Story 1945:
 
 - **Summary:** The test step answers "go" when `just test` and the build turn have shown all the host can
-- **Status:** implemented on branch `native/pipeline-speed-l722` (bead context-grabber-l722): the test step's instructions; configuration only, checked by reading the merged instructions (no host test reads them). The first small run after it merged is the measurement
+- **Status:** implemented in [00ff3b76c](https://github.com/idvorkin/context-grabber/commit/00ff3b76c) on branch `native/pipeline-speed-l722` (bead context-grabber-l722): the test step's instructions; configuration only, checked by reading the merged instructions (no host test reads them). The first small run after it merged is the measurement
 - **Issues:** bead context-grabber-l722 (2026-12-13: a pin bump's test turn spent 330 s after `just test` and came back "inconclusive", which needed an approved exception, though the build turn had already run the host checks, the Mac build and the UI test class)
 - **Spec:** [Pipeline speedups](../superpowers/specs/2026-12-13-pipeline-speedups-design.md)
 
@@ -1005,14 +1005,19 @@ Part of the [user stories](README.md); persona and format are described there.
 
 #### Acceptance Criteria:
 - **Scenario:** A documents-only change passes `just test`
-- **Given:** `just test` passed and the change has no code the host tests can exercise, or the run's intent records the build turn's live evidence
+- **Given:** `just test` passed in the run, and the change has no code the host tests can exercise, or the run's intent records the build turn's simulator or phone evidence, naming the commit it ran on, with no app or core code changed since
 - **When:** the test step's turn runs
-- **Then:** it runs nothing more, returns "go", and lists each thing only the simulator or the phone can show as "to verify live"
+- **Then:** it runs nothing more, returns "go", says which checks the build turn already ran, and lists only what is still outstanding as "to verify live", naming the simulator or the phone that can show it; a docs-only change lists reading the rendered document
+
+- **Scenario:** `just test` failed
+- **Given:** the gate's `just test` failed in the run
+- **When:** the test step's turn runs
+- **Then:** it returns "no-go"
 
 ### User Story 1946:
 
 - **Summary:** No review runs a third fix round
-- **Status:** implemented on branch `native/pipeline-speed-l722` (bead context-grabber-l722): the driver rule in AGENTS.md, and the gate's own fix-round limit set to two, which the installed no-mistakes (1.106.1) ignores until it is updated to 1.109 or later (that limit stops the run for a decision rather than approving, so the driver still files and approves). Checked by reading the merged rule and configuration
+- **Status:** implemented in [00ff3b76c](https://github.com/idvorkin/context-grabber/commit/00ff3b76c) on branch `native/pipeline-speed-l722` (bead context-grabber-l722): the driver rule in AGENTS.md, and the gate's own fix-round limit set to two, which the installed no-mistakes (1.106.1) ignores until it is updated to 1.109 or later (that limit stops the run for a decision rather than approving, so the driver still files and approves). Checked by reading the merged rule and configuration
 - **Issues:** bead context-grabber-l722 (Igor, 2026-12-13; 7 of 60 runs took three review rounds and 2 took four or more)
 - **Spec:** [Pipeline speedups](../superpowers/specs/2026-12-13-pipeline-speedups-design.md)
 
@@ -1025,7 +1030,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** The third pass still has findings
 - **Given:** a review has had two fix rounds
 - **When:** round 3 raises an error and a warning
-- **Then:** both are filed as beads naming the run, and the review is approved without another fix
+- **Then:** both are filed as beads naming the run, and the review is approved without another fix; a fix the gate refused for touching a protected file still stops for Igor's decision
 
 ---
 
