@@ -3140,7 +3140,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1952:
 
 - **Summary:** An agent turn in the trace shows its tool calls and the model's time between them
-- **Status:** in progress on branch `native/pipeline-detail-ctcr`
+- **Status:** implemented in [662b03135](https://github.com/idvorkin/context-grabber/commit/662b03135); host: `scripts/native/test-span.py` (fixture codex and claude transcripts: tool calls by program, model time between, the fallback named, no argument sent). On this Mac, 2026-12-13: PR #1779's run in context-grabber-riki's trace, no gap over 15 s inside a step
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor, 2026-12-13 (the first traces were too coarse and too generically named), bead context-grabber-ctcr
 
@@ -3160,7 +3160,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1953:
 
 - **Summary:** Every span in a run's trace is named for what it was
-- **Status:** in progress on branch `native/pipeline-detail-ctcr`
+- **Status:** implemented in [662b03135](https://github.com/idvorkin/context-grabber/commit/662b03135); host: `scripts/native/test-span.py` (the run, rounds, parked spells, test command, CI and merge by name). On this Mac, 2026-12-13: PR #1779's run in the viewer
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor, 2026-12-13 (the first traces were too coarse and too generically named), bead context-grabber-ctcr
 
@@ -3181,7 +3181,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1954:
 
 - **Summary:** Every repo's past pipeline runs are in the trace store, once
-- **Status:** in progress on branch `native/pipeline-detail-ctcr`
+- **Status:** implemented in [662b03135](https://github.com/idvorkin/context-grabber/commit/662b03135); host: `scripts/native/test-span.py` (two repos, a second backfill sends nothing)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor, 2026-12-13 (the first traces were too coarse and too generically named), bead context-grabber-ctcr
 
@@ -3200,7 +3200,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1955:
 
 - **Summary:** A host slot's span names its check and its wait for a slot
-- **Status:** in progress on branch `native/pipeline-detail-ctcr`
+- **Status:** implemented in [662b03135](https://github.com/idvorkin/context-grabber/commit/662b03135); host: `scripts/native/test-span.py` (a slot held by another job: the wait, then "host slot: true")
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor, 2026-12-13 (the first traces were too coarse and too generically named), bead context-grabber-ctcr
 
