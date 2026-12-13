@@ -64,6 +64,11 @@ keep-awake-install:
 keep-awake-uninstall:
     scripts/native/keep-awake.sh uninstall
 
+# Build the weekly pipeline report and optionally publish it to the Cockpit.
+# See docs/TESTING.md (stories 1964, 1965).
+pipeline-week *args:
+    scripts/native/pipeline-week.py {{args}}
+
 # New story IDs come from `scripts/native/story-ids.py reserve <journey> [n]` (story 791). This, story 793, runs
 # right before `gh pr merge`: the story IDs on the branch as pushed, merged with origin/main as it is now. Story 1519:
 # then ContextCore compiled in Release, as an archive compiles it, when the branch changes it (release-check.sh). Story
@@ -74,7 +79,7 @@ pre-merge *branch:
     set -uo pipefail
     [ -z "${BEAD:-}" ] || [ -n "${SPAN_PRE_MERGE:-}" ] || SPAN_PRE_MERGE=1 exec scripts/native/span.py "$BEAD" pre-merge -- bash "$0"
     b=$(scripts/native/pr-branch.sh pre-merge {{branch}}) || exit 1
-    (scripts/native/pipeline-report.py --wait "$b" </dev/null >/dev/null 2>&1 &) # story 1947: the run as spans once it ends
+    (scripts/native/pipeline-report.py --wait "$b"; scripts/native/pipeline-week.py --publish) </dev/null >/dev/null 2>&1 & # stories 1947, 1964: the run as spans once it ends, then the week's page
     scripts/native/story-commits-pre-merge.sh "$b" &&
       scripts/native/pre-merge.sh "$b" &&
       scripts/native/release-check.sh "$b" &&
@@ -227,6 +232,8 @@ native-test-host:
     # Stories 1927-1929 (bead 30h7): the pipeline's span emitter against a local collector: the bead's trace, nesting,
     # the exit code and output through with the collector down or slow, nothing without a bead.
     scripts/native/test-span.py
+    # Stories 1964, 1965 (context-grabber-t2ea): the pipeline week's page and JSON on a fixture of the gate's records.
+    scripts/native/test-pipeline-week.py
     # #943: URL loading on Linux needs FoundationNetworking. Bead cmk: check Apple-only imports against Linux branches,
     # including #if canImport and #if os, on the Mac host rung.
     scripts/native/test-linux-imports.sh

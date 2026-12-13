@@ -3386,6 +3386,45 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** it waits, runs and ends
 - **Then:** the Mac is held awake from its start until it ends, then let go
 
+### User Story 1964:
+
+- **Summary:** One page says where a week of PRs went and whether it is getting faster
+- **Status:** implemented in [cebb89372](https://github.com/idvorkin/context-grabber/commit/cebb89372). Host rung on that commit used `scripts/native/test-pipeline-week.py` with a fixture fortnight in two repos. On the Mac, 2026-12-13, the real records gave 130 PRs in 7 repos, with a median of 28 min to merge and 19 min of work. [647ee8759](https://github.com/idvorkin/context-grabber/commit/647ee8759) corrected how zero active time is counted.
+- **Spec:** [The pipeline week](../superpowers/specs/2026-12-13-pipeline-week-design.md)
+- **Issues:** Igor, 2026-12-13 (a weekly page and a Cockpit tile), bead context-grabber-t2ea
+
+#### Use Case:
+- **As Igor,** who merges a hundred PRs a week across seven apps
+- **I want** a page with the week's median time to merge against work, where the hours went, a 14-day trend and the
+  slowest PRs with links to their traces
+- **so that** I can see what to fix in the pipeline without opening a single trace
+
+#### Acceptance Criteria:
+- **Scenario:** A week of merged runs
+- **Given:** the gate's records hold merged runs over the last fortnight, in two repos
+- **When:** the page is built
+- **Then:** it shows the weekly summary and fortnight trend described in the spec, with repo medians and the slowest
+  PRs listed first and linked to their traces
+- **And:** the weekly PR totals use only completed merges from the last seven days
+
+### User Story 1965:
+
+- **Summary:** The Cockpit has the week's headline numbers for a tile
+- **Status:** implemented in [cebb89372](https://github.com/idvorkin/context-grabber/commit/cebb89372). On the Mac, 2026-12-13, a manual publish from that commit copied both files to the Cockpit. [647ee8759](https://github.com/idvorkin/context-grabber/commit/647ee8759) made each local file replacement atomic. Larry owns serving the files and building the tile.
+- **Spec:** [The pipeline week](../superpowers/specs/2026-12-13-pipeline-week-design.md)
+- **Issues:** Igor, 2026-12-13 (a weekly page and a Cockpit tile), bead context-grabber-t2ea
+
+#### Use Case:
+- **As Igor,** glancing at the Cockpit
+- **I want** the week's headline numbers on a tile that opens the page
+- **so that** I see if the pipeline got slower without looking for it
+
+#### Acceptance Criteria:
+- **Scenario:** The weekly report is published
+- **Given:** the Cockpit is reachable
+- **When:** the report refreshes after the pipeline run report or I publish it by hand
+- **Then:** a small JSON file with the same headline numbers as the page sits beside it in the Cockpit's data folder
+
 ---
 
 ### User Story 1912:
