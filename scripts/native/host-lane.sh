@@ -41,6 +41,8 @@ slots() {
   echo "$n"
 }
 
+now_ms() { perl -MTime::HiRes=time -e 'printf "%d\n", time * 1000'; }
+
 lock() { echo "$locks/host-$1.lock"; }
 
 # Free when the lock can be taken at once (and let go).
@@ -60,6 +62,8 @@ run() {
     exec "$@"
   fi
   n=$(slots)
+  # Story 1955: when the job asked for a slot, so its span can say how long it waited for one.
+  export HOST_LANE_ASKED_MS=$(now_ms)
   wait=${HOST_LANE_WAIT:-3600} poll=${HOST_LANE_POLL:-3}
   mkdir -p "$locks"
   export HOST_LANES=$n
@@ -94,7 +98,13 @@ ran() {  # <marker> <command…>: inside the slot's lock
   export HOST_LANE_HELD
   # Stories 1927-1929: with BEAD set and a collector, the slot's job is a span in the bead's trace (else plain exec).
   span=$(dirname "$self")/span.py
-  [ -n "${BEAD:-}" ] && [ -x "$span" ] && exec "$span" "$BEAD" host-slot -- "$@"
+  # Story 1955: named for its check ("host slot: swift test"), after a "waiting for a host slot" span when it waited.
+  if [ -n "${BEAD:-}" ] && [ -x "$span" ]; then
+    asked=${HOST_LANE_ASKED_MS:-} now=$(now_ms)
+    [[ $asked =~ ^[0-9]+$ ]] && [ $((now - asked)) -ge 1000 ] &&
+      "$span" mark "$BEAD" "waiting for a host slot" --start "$asked" --end "$now" step=host-slot-wait >/dev/null 2>&1
+    exec "$span" "$BEAD" "host slot:" step=host-slot -- "$@"
+  fi
   exec "$@"
 }
 

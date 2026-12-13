@@ -3155,6 +3155,84 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Then:** each PR's trace (its bead's, else its branch's) holds the install as a moment under its top span
 - **And:** with a bead named, the install is one moment in that bead's trace, as before
 
+### User Story 1952:
+
+- **Summary:** An agent turn in the trace shows its tool calls and the model's time between them
+- **Status:** implemented in [662b03135](https://github.com/idvorkin/context-grabber/commit/662b03135); host: `scripts/native/test-span.py` (fixture codex and claude transcripts: tool calls by program, model time between, the fallback named, no argument sent). On this Mac, 2026-12-13: PR #1779's run in context-grabber-riki's trace, no gap over 15 s inside a step
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** Igor, 2026-12-13 (the first traces were too coarse and too generically named), bead context-grabber-ctcr
+
+#### Use Case:
+- **As Igor,** looking at a 20-minute review round
+- **I want** each agent turn broken into its tool calls and thinking time, with a quota fallback plain
+- **so that** no stretch over about 15 seconds is a mystery
+
+#### Acceptance Criteria:
+- **Scenario:** A codex turn that ran commands, and a codex turn that failed and fell back to claude
+- **Given:** the agents' transcripts are on the Mac
+- **When:** the run is reported
+- **Then:** each turn holds its tool calls, named by the programs they ran, and the model's time between them
+- **And:** the failed turn's name says it fell back to claude, and claude's says it was the fallback
+- **And:** no command argument, prompt or finding text is in any span
+
+### User Story 1953:
+
+- **Summary:** Every span in a run's trace is named for what it was
+- **Status:** implemented in [662b03135](https://github.com/idvorkin/context-grabber/commit/662b03135); host: `scripts/native/test-span.py` (the run, rounds, parked spells, test command, CI and merge by name). On this Mac, 2026-12-13: PR #1779's run in the viewer
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** Igor, 2026-12-13 (the first traces were too coarse and too generically named), bead context-grabber-ctcr
+
+#### Use Case:
+- **As Igor,** reading the waterfall
+- **I want** the run named for its PR, rounds for their fixes, parked spells for their gate, findings and who answered
+- **so that** the trace reads without clicking each span
+
+#### Acceptance Criteria:
+- **Scenario:** A run with two review rounds, a test command, a fallback and a CI wait
+- **Given:** the run's PR has a title
+- **When:** the run is reported
+- **Then:** the run is "#<n> <title>", the rounds say how many findings they fixed and left, each parked spell names
+  its gate, its findings' severities, the answer and who gave it, the test command its check count, and CI what it
+  waited on
+- **And:** step, round and gate are tags too, so a search still finds them
+
+### User Story 1954:
+
+- **Summary:** Every repo's past pipeline runs are in the trace store, once
+- **Status:** implemented in [662b03135](https://github.com/idvorkin/context-grabber/commit/662b03135); host: `scripts/native/test-span.py` (two repos, a second backfill sends nothing)
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** Igor, 2026-12-13 (the first traces were too coarse and too generically named), bead context-grabber-ctcr
+
+#### Use Case:
+- **As Igor,** who wants to look back right away
+- **I want** every run the gate still remembers, in every repo, sent once
+- **so that** I can compare PRs across my apps without waiting for new ones
+
+#### Acceptance Criteria:
+- **Scenario:** A backfill run twice
+- **Given:** the gate holds ended runs in two repos, one with no bead
+- **When:** the backfill runs, then runs again
+- **Then:** each run is sent once, under its bead's trace or one named for its repo and branch, with a count per repo
+- **And:** the second backfill sends nothing
+
+### User Story 1955:
+
+- **Summary:** A host slot's span names its check and its wait for a slot
+- **Status:** implemented in [662b03135](https://github.com/idvorkin/context-grabber/commit/662b03135); host: `scripts/native/test-span.py` (a slot held by another job: the wait, then "host slot: true")
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** Igor, 2026-12-13 (the first traces were too coarse and too generically named), bead context-grabber-ctcr
+
+#### Use Case:
+- **As Igor,** looking at `just test` inside a pipeline run
+- **I want** each check's span named for what it ran, after the time it waited for a host slot
+- **so that** I can tell slow checks from a busy Mac
+
+#### Acceptance Criteria:
+- **Scenario:** A check waits for a busy slot
+- **Given:** a bead is found and every host slot is busy
+- **When:** a check takes a slot once one frees
+- **Then:** a "waiting for a host slot" span covers the wait, and the check's span is named "host slot: <what it ran>"
+
 ---
 
 ### User Story 1912:

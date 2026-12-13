@@ -35,6 +35,7 @@ import json
 import os
 import re
 import secrets
+import shlex
 import signal
 import socket
 import sqlite3
@@ -270,6 +271,18 @@ def parent_span(bead):
     return p if HEX16.match(p) and p != "0" * 16 else root_id(bead)
 
 
+def label(cmd):
+    """What a wrapped command runs, by program and script name only (never its arguments): story 1955."""
+    sys.path.insert(0, HERE)
+    import agent_turns  # noqa: PLC0415 - only a labelled span needs it
+
+    if len(cmd) >= 3 and os.path.basename(cmd[0]) in ("bash", "sh", "zsh") and cmd[1] == "-c":
+        progs = agent_turns.programs(cmd[2])
+    else:
+        progs = agent_turns.programs(shlex.join(cmd[:2]))
+    return ", ".join(progs) or os.path.basename(cmd[0])
+
+
 def run(bead, name, rest):
     if "--" not in rest:
         raise SystemExit("span: usage: span.py <bead> <name> [key=value ...] -- <command ...>")
@@ -277,6 +290,8 @@ def run(bead, name, rest):
     extra, cmd = pairs(rest[:i]), rest[i + 1:]
     if not cmd:
         raise SystemExit("span: no command after --")
+    if name.endswith(":"):  # story 1955: "host slot:" becomes "host slot: swift test", named for what it runs
+        name = f"{name} {label(cmd)}"
     address = collector() if bead else None
     if not address:
         try:
