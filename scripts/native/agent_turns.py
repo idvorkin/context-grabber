@@ -112,10 +112,13 @@ def codex_commands(payload):
     return " ; ".join(out)
 
 
-def read_lines(path):
+def read_lines(path, needles):
+    """The file's JSON lines that contain one of the needles (checked before parsing: transcripts run to megabytes)."""
     try:
         with open(path, errors="ignore") as f:
             for line in f:
+                if not any(n in line for n in needles):
+                    continue
                 try:
                     yield json.loads(line)
                 except ValueError:
@@ -125,6 +128,8 @@ def read_lines(path):
 
 
 _codex_index = {}
+_parsed = {}
+CWD = re.compile(r'"cwd"\s*:\s*"((?:[^"\\]|\\.)*)"')
 
 
 def codex_files(worktree):
@@ -135,57 +140,83 @@ def codex_files(worktree):
         for path in glob.glob(os.path.join(root, "**", "rollout-*.jsonl"), recursive=True):
             try:
                 with open(path, errors="ignore") as f:
-                    first = json.loads(f.readline() or "{}")
-            except (OSError, ValueError):
+                    head = f.readline(65536)
+            except OSError:
                 continue
-            cwd = (first.get("payload") or {}).get("cwd") if isinstance(first, dict) else None
-            if isinstance(cwd, str):
-                index.setdefault(cwd, []).append(path)
+            m = CWD.search(head)
+            if m:
+                try:
+                    index.setdefault(json.loads(f'"{m.group(1)}"'), []).append(path)
+                except ValueError:
+                    continue
     return _codex_index[root].get(worktree, [])
 
 
-def codex_events(worktree, t0, t1):
+def codex_file_events(path):
+    """A rollout's tool calls and results, [(t, "call"|"end", call id, label)], parsed once per process."""
+    if path in _parsed:
+        return _parsed[path]
+    out = []
+    for d in read_lines(path, ('"response_item"',)):
+        p = d.get("payload")
+        if d.get("type") != "response_item" or not isinstance(p, dict):
+            continue
+        t, kind, cid = ts(d.get("timestamp")), p.get("type"), p.get("call_id")
+        if t is None or not cid:
+            continue
+        if kind in ("function_call", "custom_tool_call", "local_shell_call"):
+            name = p.get("name") or "shell"
+            shell = name in ("exec", "exec_command", "shell", "local_shell") or kind == "local_shell_call"
+            out.append((t, "call", cid, label(name, codex_commands(p) if shell else "")))
+        elif kind in ("function_call_output", "custom_tool_call_output", "local_shell_call_output"):
+            out.append((t, "end", cid, None))
+    _parsed[path] = out
+    return out
+
+
+def claude_file_events(path):
+    if path in _parsed:
+        return _parsed[path]
+    out = []
+    for d in read_lines(path, ('"tool_use"', '"tool_result"')):
+        t = ts(d.get("timestamp"))
+        content = (d.get("message") or {}).get("content") if isinstance(d.get("message"), dict) else None
+        if t is None or not isinstance(content, list):
+            continue
+        for c in content:
+            if not isinstance(c, dict):
+                continue
+            if d.get("type") == "assistant" and c.get("type") == "tool_use" and c.get("id"):
+                name = c.get("name") or "tool"
+                cmd = (c.get("input") or {}).get("command") if name == "Bash" else ""
+                out.append((t, "call", c["id"], label(name, cmd if isinstance(cmd, str) else "")))
+            elif d.get("type") == "user" and c.get("type") == "tool_result" and c.get("tool_use_id"):
+                out.append((t, "end", c["tool_use_id"], None))
+    _parsed[path] = out
+    return out
+
+
+def window(files, parse, t0, t1):
     calls, ends = {}, {}
-    for path in codex_files(worktree):
-        for d in read_lines(path):
-            p = d.get("payload")
-            if d.get("type") != "response_item" or not isinstance(p, dict):
+    for path in files:
+        for t, kind, cid, lab in parse(path):
+            if t < t0 - 2 or t > t1 + 2:
                 continue
-            t = ts(d.get("timestamp"))
-            if t is None or t < t0 - 2 or t > t1 + 2:
-                continue
-            kind, cid = p.get("type"), p.get("call_id")
-            if kind in ("function_call", "custom_tool_call", "local_shell_call") and cid:
-                name = p.get("name") or "shell"
-                shell = name in ("exec", "exec_command", "shell", "local_shell") or kind == "local_shell_call"
-                calls[cid] = (t, label(name, codex_commands(p) if shell else ""))
-            elif kind in ("function_call_output", "custom_tool_call_output", "local_shell_call_output") and cid:
+            if kind == "call":
+                calls[cid] = (t, lab)
+            else:
                 ends[cid] = t
     return [(t, ends.get(cid, t), lab) for cid, (t, lab) in calls.items()]
+
+
+def codex_events(worktree, t0, t1):
+    return window(codex_files(worktree), codex_file_events, t0, t1)
 
 
 def claude_events(worktree, t0, t1):
     root = os.environ.get("CLAUDE_PROJECTS") or os.path.expanduser("~/.claude/projects")
     folder = os.path.join(root, re.sub(r"[^A-Za-z0-9]", "-", worktree))
-    calls, ends = {}, {}
-    for path in glob.glob(os.path.join(folder, "*.jsonl")):
-        for d in read_lines(path):
-            t = ts(d.get("timestamp"))
-            if t is None or t < t0 - 2 or t > t1 + 2:
-                continue
-            content = (d.get("message") or {}).get("content") if isinstance(d.get("message"), dict) else None
-            if not isinstance(content, list):
-                continue
-            for c in content:
-                if not isinstance(c, dict):
-                    continue
-                if d.get("type") == "assistant" and c.get("type") == "tool_use" and c.get("id"):
-                    name = c.get("name") or "tool"
-                    cmd = (c.get("input") or {}).get("command") if name == "Bash" else ""
-                    calls[c["id"]] = (t, label(name, cmd if isinstance(cmd, str) else ""))
-                elif d.get("type") == "user" and c.get("type") == "tool_result" and c.get("tool_use_id"):
-                    ends[c["tool_use_id"]] = t
-    return [(t, ends.get(cid, t), lab) for cid, (t, lab) in calls.items()]
+    return window(glob.glob(os.path.join(folder, "*.jsonl")), claude_file_events, t0, t1)
 
 
 def turn_events(agent, worktree, t0, t1):
