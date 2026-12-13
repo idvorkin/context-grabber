@@ -17,6 +17,12 @@ set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 # Story 1960: in the gate's checkout, each check hangs under the report's "just test: N checks" span.
 [ -n "${SPAN_PARENT:-}" ] || { SPAN_PARENT=$("$here/span.py" parent command 2>/dev/null) && [ -n "$SPAN_PARENT" ] && export SPAN_PARENT; } || true
+# Story 1966: elsewhere (a lane's own `just test`), with a bead found and no parent named, the run is a "just test" span
+# of its own that the checks nest under.
+if [ -z "${SPAN_PARENT:-}" ] && [ -z "${HOST_CHECKS_SPAN:-}" ] && [ -x "$here/span.py" ]; then
+  b=${BEAD:-$("$here/span.py" bead 2>/dev/null)}
+  [ -z "$b" ] || HOST_CHECKS_SPAN=1 BEAD=$b exec "$here/span.py" "$b" "just test" step=test kind=check -- "$0" "$@"
+fi
 jobs=${HOST_CHECK_JOBS:-$("$here/host-lane.sh" count)}
 [[ $jobs =~ ^[0-9]+$ ]] && [ "$jobs" -ge 1 ] || { echo "host-checks: HOST_CHECK_JOBS=$jobs is not a count" >&2; exit 2; }
 times=${HOST_CHECK_TIMES:-$here/../../native/Build/logs/host-check-times.tsv}
@@ -104,7 +110,8 @@ while [ "$done_count" -lt "$n" ]; do
   while [ "$running" -lt "$jobs" ] && [ "$next" -lt "$n" ]; do
     i=${order[next]}
     started[i]=$SECONDS
-    "$here/host-lane.sh" run bash -c "${cmds[i]}" </dev/null >"$tmp/$i.out" 2>&1 &
+    # Story 1966: the check is traced, its own fixtures (fake lanes, fake deploys) never are.
+    SPAN_CHILDREN_OFF=1 "$here/host-lane.sh" run bash -c "${cmds[i]}" </dev/null >"$tmp/$i.out" 2>&1 &
     pids[i]=$!
     next=$((next + 1)) running=$((running + 1))
   done

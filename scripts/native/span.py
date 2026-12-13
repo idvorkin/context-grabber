@@ -36,6 +36,7 @@ SPAN_STATE_DIR (~/tmp/agent/spans) holds start's times.
 
 import hashlib
 import json
+import math
 import os
 import re
 import secrets
@@ -329,6 +330,48 @@ def label(cmd):
     return ", ".join(progs) or os.path.basename(cmd[0])
 
 
+def short_threshold():
+    try:
+        ms = float(os.environ.get("SPAN_SHORT_MS", "5000"))
+    except ValueError:
+        return 5000
+    return ms if math.isfinite(ms) and ms >= 0 else 5000
+
+
+SHORT_MS = short_threshold()
+
+
+def short_dir():
+    return os.path.join(os.environ.get("SPAN_STATE_DIR") or os.path.expanduser("~/tmp/agent/spans"), "short")
+
+
+def short(parent, n):
+    """Story 1966: a passed step under 5 s isn't sent; its parent counts it (short_children) when it ends."""
+    try:
+        d = short_dir()
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, parent), "a") as f:
+            if n:
+                f.write(f"{n}\n")
+    except OSError:
+        pass
+
+
+def short_count(span_id, *, consume=False):
+    path = os.path.join(short_dir(), span_id)
+    try:
+        with open(path) as f:
+            n = sum(int(x) for x in f.read().split())
+    except (OSError, ValueError):
+        return None
+    if consume:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+    return n
+
+
 def run(bead, name, rest):
     if "--" not in rest:
         raise SystemExit("span: usage: span.py <bead> <name> [key=value ...] -- <command ...>")
@@ -339,15 +382,18 @@ def run(bead, name, rest):
     if name.endswith(":"):  # stories 1955, 1960: "build lane:" becomes "build lane: xcodebuild"; ":" alone the label
         name = label(cmd) if name == ":" else f"{name} {label(cmd)}"
     address = collector() if bead else None
+    env = dict(os.environ)
+    if env.pop("SPAN_CHILDREN_OFF", None):
+        env["PIPELINE_TRACES"] = ""
     if not address:
         try:
-            os.execvp(cmd[0], cmd)
+            os.execvpe(cmd[0], cmd, env)
         except OSError as e:
             print(f"span: {cmd[0]}: {e.strerror}", file=sys.stderr)
             sys.exit(127 if isinstance(e, FileNotFoundError) else 126)
     span_id = secrets.token_hex(8)
     start = time.time_ns()
-    env = dict(os.environ, SPAN_PARENT=span_id)
+    env["SPAN_PARENT"] = span_id
     # Bead context-grabber-qzxq: the handlers go in before the command starts. Installed after, a stop in between
     # ended the wrapper by the signal's default (-15, no span) and left the command running. A signal that comes
     # before the command exists is passed on as soon as it does.
@@ -369,13 +415,21 @@ def run(bead, name, rest):
     except OSError as e:
         print(f"span: {cmd[0]}: {e.strerror}", file=sys.stderr)
         code = 127 if isinstance(e, FileNotFoundError) else 126
-        send(address, payload(bead, name, span_id, parent_span(bead), start, time.time_ns(), code, extra))
-        sys.exit(code)
-    for signum in early:
-        forward(signum, None)
-    rc = child.wait()
-    code = 128 - rc if rc < 0 else rc
-    send(address, payload(bead, name, span_id, parent_span(bead), start, time.time_ns(), code, extra))
+    else:
+        for signum in early:
+            forward(signum, None)
+        rc = child.wait()
+        code = 128 - rc if rc < 0 else rc
+    end = time.time_ns()
+    parent = parent_span(bead)
+    n = short_count(span_id, consume=True)
+    if n is None and code == 0 and (end - start) / 1e6 < SHORT_MS and not os.environ.get("SPAN_KEEP_SHORT"):
+        short(parent, 1)
+    else:
+        short(parent, 0)
+        if n:
+            extra["short_children"] = n
+        send(address, payload(bead, name, span_id, parent, start, end, code, extra))
     sys.exit(code)
 
 
@@ -402,7 +456,9 @@ def finish(bead, rest):
         began = now
     code = int(rest[0]) if rest and rest[0].lstrip("-").isdigit() else 0
     if address:
-        send(address, payload(bead, bead, root_id(bead), None, began, now, code, {}))
+        span_id = root_id(bead)
+        n = short_count(span_id, consume=True)
+        send(address, payload(bead, bead, span_id, None, began, now, code, {"short_children": n} if n else {}))
     try:
         os.remove(path)
     except OSError:
@@ -430,7 +486,9 @@ def mark(bead, name, rest):
     address = collector()
     if address:
         ended = ended or now
-        send(address, payload(bead, name, secrets.token_hex(8), parent_span(bead), began or ended, ended, code, extra))
+        parent = parent_span(bead)
+        short(parent, 0)
+        send(address, payload(bead, name, secrets.token_hex(8), parent, began or ended, ended, code, extra))
 
 
 def run_intent(main, branch):

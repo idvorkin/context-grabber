@@ -7,10 +7,9 @@ alias run := native-run-mac
 
 # The host checks this branch's change needs (story 1951, scripts/native/test-select.py): it prints what it chose and
 # why, and runs everything (just native-test) for scripts, the justfile, the gate's config, a path its map doesn't
-# cover, main itself, or `just test --full`. With BEAD set, a span in the bead's trace (stories 1927-1929,
-# scripts/native/span.py); without, the selection as it is.
+# cover, main itself, or `just test --full`.
 test *args:
-    if [ -n "${BEAD:-}" ]; then exec scripts/native/span.py "$BEAD" test -- scripts/native/test-select.py {{args}}; else exec scripts/native/test-select.py {{args}}; fi
+    @scripts/native/test-select.py {{args}}
 
 # The ladder, cheapest rung first, stopping at the first failure (docs/TESTING.md, story 683):
 # --dry-run prints the rungs and classes, --full runs the touched areas' suites, --all every UI test class.

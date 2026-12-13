@@ -3,6 +3,8 @@
 # check which rungs and UI test classes a change gets; the rest run it with fake just, xcodebuild, xcrun, lockf, pgrep and
 # uv, so nothing builds, nothing boots and nothing takes the real lock.
 set -uo pipefail
+# Story 1966: this check's fake ladder runs and deploys never reach the real collector (empty is off; unset falls back).
+export PIPELINE_TRACES=
 # The lane settings come from each run, never from this shell: ~/.zshenv may set BUILD_LANES (#1008), and a run inside a
 # lane carries BUILD_LANE and its port offset.
 unset BUILD_LANES BUILD_LANE BUILD_LANE_PORT_OFFSET

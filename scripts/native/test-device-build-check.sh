@@ -3,6 +3,8 @@
 # logs (a match, the night's mismatch, no session since the install, a build posted over the air, nothing recorded),
 # and deploy.sh with a fake BugKit deploy-all and log puller: each installed device in the ledger, then checked.
 set -uo pipefail
+# Story 1966: this check's fake ladder runs and deploys never reach the real collector (empty is off; unset falls back).
+export PIPELINE_TRACES=
 here=$(cd "$(dirname "$0")" && pwd)
 dir=$(mktemp -d "${TMPDIR:-/tmp}/cg-device-build.XXXXXX")
 trap 'rm -rf "$dir"' EXIT

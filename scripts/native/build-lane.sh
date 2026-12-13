@@ -54,6 +54,8 @@ lock() {  # <lane>
   if [ "$1" -le 1 ]; then echo "$locks/build.lock"; else echo "$locks/build-$1.lock"; fi
 }
 
+now_ms() { perl -MTime::HiRes=time -e 'printf "%d\n", time * 1000'; }
+
 # Free when the lock can be taken at once (and let go). Anything but a clean take counts as busy, so a failed probe
 # never lets a job shut down another's simulator.
 free() { lockf -k -t 0 "$(lock "$1")" true 2>/dev/null; }
@@ -66,7 +68,7 @@ run() {
   # Story 1960: in the gate's checkout, under the report's span for the step running now; and when it asked for a lane.
   [ -z "${BEAD:-}" ] || [ -n "${SPAN_PARENT:-}" ] ||
     { SPAN_PARENT=$("$here/span.py" parent 2>/dev/null) && [ -n "$SPAN_PARENT" ] && export SPAN_PARENT; } || true
-  export BUILD_LANE_ASKED_MS=$(($(date +%s) * 1000))
+  export BUILD_LANE_ASKED_MS=$(now_ms)
   local n wait poll start waited i status said=
   n=$(lanes)
   # Story 1957: the Mac stays awake (no idle sleep, no system sleep on power) for as long as this job waits and runs.
@@ -77,8 +79,6 @@ run() {
   if [ "$n" -eq 1 ]; then
     # One lane: the lock as it always was.
     export BUILD_LANE=1 BUILD_LANE_PORT_OFFSET=0
-    # Stories 1927-1929, 1960: with BEAD set and a collector, the lane's job is a span in the bead's trace.
-    [ -n "${BEAD:-}" ] && [ -x "$here/span.py" ] && set -- "$here/span.py" "$BEAD" "build lane:" step=build-lane kind=check -- "$@"
     exec lockf -k -t "$wait" "$(lock 1)" "$self" _held "$@"
   fi
   # The command's own exit status can be 75, as lockf's is for a busy lock: the marker says the command ran.
@@ -109,15 +109,6 @@ ran() {  # <marker> <command…>: inside the lane's lock
   : >"$1"
   shift
   echo "build lane $BUILD_LANE of $BUILD_LANES"
-  # Stories 1927-1929, 1960: with BEAD set and a collector, the lane's job is a span in the bead's trace (else plain
-  # exec), after a "queue: build lane" span when it waited for a lane.
-  if [ -n "${BEAD:-}" ] && [ -x "$here/span.py" ]; then
-    local asked=${BUILD_LANE_ASKED_MS:-} now=$(($(date +%s) * 1000))
-    [[ $asked =~ ^[0-9]+$ ]] && [ $((now - asked)) -ge 2000 ] &&
-      "$here/span.py" mark "$BEAD" "queue: build lane" --start "$asked" --end "$now" step=queue kind=queue \
-        wait.for=build-lane "wait.reason=every build lane busy" >/dev/null 2>&1
-    set -- "$here/span.py" "$BEAD" "build lane:" step=build-lane kind=check -- "$@"
-  fi
   held "$@"
 }
 
@@ -125,6 +116,15 @@ ran() {  # <marker> <command…>: inside the lane's lock
 sim_lock() { printf '%s/sim-%s.lock' "$locks" "$(printf '%s' "$1" | tr -c 'A-Za-z0-9._-' '_')"; }
 
 held() {  # <command…>: inside the lane's lock, runs it holding the lane's simulators' shared locks
+  # Stories 1927-1929, 1960: with BEAD set and a collector, the lane's job is a span in the bead's trace (else plain
+  # exec), after a "queue: build lane" span when it waited for a lane.
+  if [ -n "${BEAD:-}" ] && [ -x "$here/span.py" ]; then
+    local asked=${BUILD_LANE_ASKED_MS:-} now=$(now_ms)
+    [[ $asked =~ ^[0-9]+$ ]] && [ $((now - asked)) -ge 5000 ] &&
+      "$here/span.py" mark "$BEAD" "queue: build lane" --start "$asked" --end "$now" step=queue kind=queue \
+        wait.for=build-lane "wait.reason=every build lane busy" >/dev/null 2>&1
+    set -- "$here/span.py" "$BEAD" "build lane:" step=build-lane kind=check -- "$@"
+  fi
   local base name copy wait=${SIM_HOLD_WAIT:-600} seen=$'\n' args=()
   while IFS= read -r base; do
     [ -n "$base" ] || continue
