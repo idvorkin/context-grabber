@@ -31,6 +31,9 @@ def ts(value):
 
 
 def without_heredocs(command):
+    # Bead context-grabber-wj0u: a backslash-newline continues the command; read as a separator, the next argument
+    # would be taken for a program.
+    command = re.sub(r"\\\r?\n", " ", command)
     out, end = [], None
     for line in command.split("\n"):
         if end is not None:
@@ -91,11 +94,22 @@ def codex_commands(payload):
         args = json.loads(text)
         if isinstance(args, dict):
             cmd = args.get("cmd") or args.get("command")
-            return " ; ".join(cmd) if isinstance(cmd, list) else (cmd or "")
+            if isinstance(cmd, list):  # bead context-grabber-wj0u: one argv, not one command per element
+                words = [str(w) for w in cmd]
+                if len(words) >= 3 and os.path.basename(words[0]) in ("bash", "sh", "zsh") and words[1] in ("-c", "-lc"):
+                    return words[2]
+                return shlex.join(words)
+            return cmd or ""
     except (TypeError, ValueError):
         pass
     found = re.findall(r'cmd\s*:\s*"((?:[^"\\]|\\.)*)"', text) + re.findall(r'\["[^"]*","((?:[^"\\]|\\.)*)"\]', text)
-    return " ; ".join(found)
+    out = []
+    for f in found:  # the script's string literals, unescaped as JSON reads them (a "\\n" is a newline)
+        try:
+            out.append(json.loads(f'"{f}"'))
+        except ValueError:
+            out.append(f)
+    return " ; ".join(out)
 
 
 def read_lines(path):

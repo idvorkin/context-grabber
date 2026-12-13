@@ -3158,9 +3158,9 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1952:
 
 - **Summary:** An agent turn in the trace shows its tool calls and the model's time between them
-- **Status:** implemented in [662b03135](https://github.com/idvorkin/context-grabber/commit/662b03135); host: `scripts/native/test-span.py` (fixture codex and claude transcripts: tool calls by program, model time between, the fallback named, no argument sent). On this Mac, 2026-12-13: PR #1779's run in context-grabber-riki's trace, no gap over 15 s inside a step
+- **Status:** implemented in [662b03135](https://github.com/idvorkin/context-grabber/commit/662b03135); host: `scripts/native/test-span.py` (fixture codex and claude transcripts: tool calls by program, model time between, the fallback named, no argument sent). On this Mac, 2026-12-13: PR #1779's run in context-grabber-riki's trace, no gap over 15 s inside a step; then [e2394b814](https://github.com/idvorkin/context-grabber/commit/e2394b814) (bead context-grabber-wj0u; host: an argv list and a continued command name only their programs)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
-- **Issues:** Igor, 2026-12-13 (the first traces were too coarse and too generically named), bead context-grabber-ctcr
+- **Issues:** Igor, 2026-12-13 (the first traces were too coarse and too generically named), bead context-grabber-ctcr; bead context-grabber-wj0u (an argv-list or continued command put an argument in a tool call's name)
 
 #### Use Case:
 - **As Igor,** looking at a 20-minute review round
@@ -3178,9 +3178,9 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1953:
 
 - **Summary:** Every span in a run's trace is named for what it was
-- **Status:** implemented in [662b03135](https://github.com/idvorkin/context-grabber/commit/662b03135); host: `scripts/native/test-span.py` (the run, rounds, parked spells, test command, CI and merge by name). On this Mac, 2026-12-13: PR #1779's run in the viewer
+- **Status:** implemented in [662b03135](https://github.com/idvorkin/context-grabber/commit/662b03135); host: `scripts/native/test-span.py` (the run, rounds, parked spells, test command, CI and merge by name). On this Mac, 2026-12-13: PR #1779's run in the viewer; then [e2394b814](https://github.com/idvorkin/context-grabber/commit/e2394b814) (bead context-grabber-v9id; host: a PR newer than the cache keeps its title)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
-- **Issues:** Igor, 2026-12-13 (the first traces were too coarse and too generically named), bead context-grabber-ctcr
+- **Issues:** Igor, 2026-12-13 (the first traces were too coarse and too generically named), bead context-grabber-ctcr; bead context-grabber-v9id (a PR opened after the hour's title cache was named for its branch)
 
 #### Use Case:
 - **As Igor,** reading the waterfall

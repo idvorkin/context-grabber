@@ -59,24 +59,40 @@ def state_dir():
     return d
 
 
-def pr_titles(upstream):
-    """{number: title} for the repo's PRs, through gh, kept an hour in SPAN_STATE_DIR."""
+_titles = {}
+
+
+def pr_titles(upstream, pr=None):
+    """{number: title} for the repo's PRs, through gh, kept an hour in SPAN_STATE_DIR. Bead context-grabber-v9id: a PR
+    missing from a cache it is newer than refetches it, once per process, and a failed gh is not asked again."""
     m = re.search(r"github\.com[:/]([^/]+/[^/.]+)", upstream or "")
     if not m:
         return {}
-    path = os.path.join(state_dir(), "pr-titles-" + m.group(1).replace("/", "_") + ".json")
+    repo = m.group(1)
+    if repo in _titles and (pr is None or pr in _titles[repo][0] or _titles[repo][1]):
+        return _titles[repo][0]
+    path = os.path.join(state_dir(), "pr-titles-" + repo.replace("/", "_") + ".json")
+    known = _titles.get(repo, ({}, True))[0]
+    if repo not in _titles:
+        try:
+            if time.time() - os.stat(path).st_mtime < 3600:
+                with open(path) as f:
+                    known = {int(k): v for k, v in json.load(f).items()}
+                if pr is None or pr in known:
+                    _titles[repo] = (known, False)
+                    return known
+        except (OSError, ValueError):
+            pass
     try:
-        if time.time() - os.stat(path).st_mtime < 3600:
-            with open(path) as f:
-                return {int(k): v for k, v in json.load(f).items()}
-    except (OSError, ValueError):
-        pass
-    try:
-        out = subprocess.run([os.environ.get("SPAN_GH", "gh"), "pr", "list", "-R", m.group(1), "--state", "all",
+        out = subprocess.run([os.environ.get("SPAN_GH", "gh"), "pr", "list", "-R", repo, "--state", "all",
                               "--limit", "3000", "--json", "number,title"], capture_output=True, text=True, timeout=60)
         titles = {int(p["number"]): p["title"] for p in json.loads(out.stdout or "[]")}
     except (OSError, ValueError, subprocess.SubprocessError, KeyError, TypeError):
-        return {}
+        titles = None
+    if not titles:
+        _titles[repo] = (known, True)  # failed or empty: not asked again this process
+        return _titles[repo][0]
+    _titles[repo] = (titles, True)  # fresh this process: a PR still missing is not refetched
     try:
         with open(path, "w") as f:
             json.dump(titles, f)
@@ -93,7 +109,7 @@ class Run:
         self.repo = os.path.basename(self.repo_path.rstrip("/"))
         m = re.search(r"/pull/(\d+)", pr_url or "")
         self.pr = int(m.group(1)) if m else None
-        self.title = pr_titles(upstream).get(self.pr) if self.pr else None
+        self.title = pr_titles(upstream, self.pr).get(self.pr) if self.pr else None
         self.key = span.bead_for(self.branch, self.intent, self.repo_path) or f"{self.repo}:{self.branch}"
         self.root = span.root_id(self.key)
         self.spans = []
