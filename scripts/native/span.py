@@ -9,6 +9,13 @@ Usage:
   span.py finish <bead> [exit code]         sends the bead's top span, from start (or now) to now
   span.py mark <bead> <name> [--start <unix ms>] [--end <unix ms>] [--exit <code>] [key=value ...]
       sends a span after the fact: a review round the pipeline ran, say. Without --start it is a moment.
+  span.py installed <device> <kind> <sha>   an install as a moment (story 1950): in BEAD's trace when set; else in the
+      trace of each PR merged since the device's previous install in the deploys ledger (LEAD_TIMES_DEPLOYS), its bead's
+      or, with none, its branch's, so a bead's trace runs from its first step to the device. At most 40 PRs.
+  span.py bead                              prints the bead this checkout's work is for, or nothing (story 1948):
+      BEAD if set; else the bead the branch name ends with, when `bd show` knows it (SPAN_BD names bd); else the first
+      bead the branch's latest pipeline run's intent names. A pipeline checkout (detached) is matched to its run. On
+      main, or with none of these, it prints nothing. Lanes call it when BEAD is unset.
 
 The contract (Larry's VM emits into the same traces):
   trace id      sha256(bead id's UTF-8 bytes, no newline) in hex, the first 32 characters
@@ -17,7 +24,8 @@ The contract (Larry's VM emits into the same traces):
   service       "pipeline"; attributes bead, step, lane, host, exit_code, attempt (SPAN_ATTEMPT, default 1), and the
                 key=value pairs given. Never command lines, prompts, diffs or file contents.
 The collector: PIPELINE_TRACES (its base address; empty means off), else the first line of the gitignored
-scripts/native/pipeline-spans.local here, else the main checkout's copy. Spans are OTLP/JSON POSTed to
+scripts/native/pipeline-spans.local here, else the main checkout's copy. A no-mistakes checkout's main checkout is the
+working path its repo has in NO_MISTAKES_STATE (~/.no-mistakes/state.sqlite, read only; story 1949). Spans are OTLP/JSON POSTed to
 <base>/v1/traces. Sending takes at most SPAN_TIMEOUT seconds (2), prints nothing and never changes the exit code.
 SPAN_STATE_DIR (~/tmp/agent/spans) holds start's times.
 """
@@ -29,6 +37,7 @@ import re
 import secrets
 import signal
 import socket
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -54,15 +63,9 @@ def collector():
     else:
         candidates = []
         files = [os.path.join(HERE, "pipeline-spans.local")]
-        try:
-            common = subprocess.run(
-                ["git", "-C", HERE, "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                capture_output=True, text=True, timeout=2,
-            ).stdout.strip()
-            if common:
-                files.append(os.path.join(os.path.dirname(common), "scripts", "native", "pipeline-spans.local"))
-        except (OSError, subprocess.SubprocessError):
-            pass
+        main = main_checkout(HERE)
+        if main:
+            files.append(os.path.join(main, "scripts", "native", "pipeline-spans.local"))
         for path in files:
             try:
                 with open(path) as f:
@@ -75,6 +78,121 @@ def collector():
         if ADDRESS.match(address):
             return address if address.endswith("/v1/traces") else address + "/v1/traces"
     return None
+
+
+def git(cwd, *args):
+    try:
+        return subprocess.run(["git", "-C", cwd] + list(args), capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def state_db():
+    """The no-mistakes daemon's database, read only (the daemon owns it), or None."""
+    path = os.environ.get("NO_MISTAKES_STATE") or os.path.expanduser("~/.no-mistakes/state.sqlite")
+    if not os.path.exists(path):
+        return None
+    try:
+        return sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5)
+    except sqlite3.Error:
+        return None
+
+
+def query(sql, args=()):
+    db = state_db()
+    if db is None:
+        return []
+    try:
+        return db.execute(sql, args).fetchall()
+    except sqlite3.Error:
+        return []
+    finally:
+        db.close()
+
+
+def main_checkout(cwd):
+    """The repo's main checkout: the common git dir's parent, or for a no-mistakes checkout (whose common dir is the
+    daemon's bare repos/<id>.git) the working path the daemon has for that repo (story 1949)."""
+    common = git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    if not common:
+        return None
+    if os.path.basename(common) == ".git":
+        return os.path.dirname(common)
+    m = re.fullmatch(r"([0-9a-f]+)\.git", os.path.basename(common))
+    if m and os.path.basename(os.path.dirname(common)) == "repos":
+        rows = query("select working_path from repos where id = ?", (m.group(1),))
+        if rows:
+            return rows[0][0]
+    return None
+
+
+def known_bead(bead, main):
+    """Whether the bead tracker knows the bead. A yes is remembered; a no for ten minutes (bd takes ~0.6 s)."""
+    d = os.environ.get("SPAN_STATE_DIR") or os.path.expanduser("~/tmp/agent/spans")
+    memo = os.path.join(d, "beads", re.sub(r"[^A-Za-z0-9._-]", "_", bead))
+    try:
+        st = os.stat(memo)
+        with open(memo) as f:
+            if f.read().strip() == "yes":
+                return True
+        if time.time() - st.st_mtime < 600:
+            return False
+    except OSError:
+        pass
+    try:
+        ok = subprocess.run([os.environ.get("SPAN_BD", "bd"), "show", bead, "--json"], cwd=main,
+                            capture_output=True, timeout=20).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+    try:
+        os.makedirs(os.path.dirname(memo), exist_ok=True)
+        with open(memo, "w") as f:
+            f.write("yes" if ok else "no")
+    except OSError:
+        pass
+    return ok
+
+
+def bead_for(branch, intent, main):
+    """Story 1948: the bead the branch name ends with when the tracker knows it, else the first one the intent names."""
+    if not branch or not main:
+        return None
+    prefix = os.path.basename(main.rstrip("/"))
+    tail = branch.rsplit("/", 1)[-1].rsplit("-", 1)[-1]
+    if "-" in branch.rsplit("/", 1)[-1] and re.fullmatch(r"[0-9a-z]{2,8}(\.\d+)*", tail):
+        if known_bead(f"{prefix}-{tail}", main):
+            return f"{prefix}-{tail}"
+    m = re.search(r"(?<![\w-])" + re.escape(prefix) + r"-[0-9a-z]{2,8}(?:\.\d+)*(?![\w-])", intent or "")
+    return m.group(0) if m else None
+
+
+def repo_id(main):
+    rows = query("select id, default_branch from repos where working_path = ?", (main,))
+    return rows[0] if rows else (None, "main")
+
+
+def checkout_bead(cwd):
+    """Story 1948: BEAD, else the bead found from this checkout's branch or its pipeline run, else None."""
+    if os.environ.get("BEAD"):
+        return os.environ["BEAD"]
+    main = main_checkout(cwd)
+    if not main:
+        return None
+    rid, default = repo_id(main)
+    branch, intent = git(cwd, "branch", "--show-current"), None
+    if not branch:
+        top = git(cwd, "rev-parse", "--show-toplevel")
+        rows = query("select branch, intent from runs where worktree_dir = ? order by created_at desc limit 1", (top,))
+        if not rows:
+            return None
+        branch, intent = rows[0]
+    elif rid:
+        rows = query("select intent from runs where repo_id = ? and branch = ? order by created_at desc limit 1",
+                     (rid, branch))
+        intent = rows[0][0] if rows else None
+    if branch in (default, "main", "master"):
+        return None
+    return bead_for(branch, intent, main)
 
 
 def value(v):
@@ -254,11 +372,65 @@ def mark(bead, name, rest):
         send(address, payload(bead, name, secrets.token_hex(8), parent_span(bead), began or ended, ended, code, extra))
 
 
+def run_intent(main, branch):
+    rid, _ = repo_id(main)
+    rows = query("select intent from runs where repo_id = ? and branch = ? order by created_at desc limit 1",
+                 (rid, branch)) if rid else []
+    return rows[0][0] if rows else None
+
+
+def installed(device, kind, sha):
+    """Story 1950: an install as a moment in the trace of every PR it brought to the device."""
+    address = collector()
+    if not address:
+        return
+    extra = {"device": device, "kind": kind, "sha": sha}
+    if os.environ.get("BEAD"):
+        mark(os.environ["BEAD"], "install", [f"{k}={v}" for k, v in extra.items()])
+        return
+    ledger = os.environ.get("LEAD_TIMES_DEPLOYS") or os.path.expanduser("~/tmp/agent/notes/lead-times/deploys.jsonl")
+    prev = None
+    try:
+        with open(ledger) as f:
+            rows = [json.loads(line) for line in f if line.strip()]
+    except (OSError, ValueError):
+        return
+    for row in reversed(rows):
+        if row.get("device") == device and row.get("sha") and not sha.startswith(row["sha"][:7]) \
+                and not row["sha"].startswith(sha[:7]):
+            prev = row["sha"]
+            break
+    main = main_checkout(os.getcwd()) or main_checkout(HERE)
+    if not prev or not main:
+        return
+    log = git(main, "log", "--merges", "--first-parent", "--format=%s", f"{prev}..{sha}")
+    now = time.time_ns()
+    spans = []
+    for subject in log.splitlines()[:40]:
+        m = re.match(r"Merge pull request #(\d+) from [^/\s]+/(\S+)", subject)
+        if not m:
+            continue
+        branch = m.group(2)
+        key = bead_for(branch, run_intent(main, branch), main) or branch
+        body = payload(key, "install", secrets.token_hex(8), root_id(key), now, now, None,
+                       dict(extra, pr=int(m.group(1))))
+        spans += body["resourceSpans"][0]["scopeSpans"][0]["spans"]
+    if spans:
+        body["resourceSpans"][0]["scopeSpans"][0]["spans"] = spans
+        send(address, body)
+
+
 def main(argv):
     if len(argv) >= 2 and argv[0] in ("start", "finish"):
         bead = argv[1]
         if bead:
             (start(bead) if argv[0] == "start" else finish(bead, argv[2:]))
+        return
+    if len(argv) == 4 and argv[0] == "installed":
+        installed(*argv[1:])
+        return
+    if argv == ["bead"]:
+        print(checkout_bead(os.getcwd()) or "")
         return
     if len(argv) >= 3 and argv[0] == "mark":
         if argv[1]:

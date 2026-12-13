@@ -10,6 +10,8 @@
 #   Stories 1934-1936: a lane job holds its simulators' shared locks, and sim-boot leaves another app's simulator booted,
 #   counts it, and boots under the shared gate lock.
 set -uo pipefail
+# Story 1948: the lanes find a bead from the branch; these fake jobs send nothing to a real collector.
+export PIPELINE_TRACES=
 # The lane settings come from each case, never from this shell: ~/.zshenv may set BUILD_LANES (#1008), and a run inside a
 # lane carries BUILD_LANE and its port offset. Nor the simulator names, waits or lock folder: every ladder run sets SIM to
 # the iPad (AGENTS.md), and a caller's SIM failed 14 checks here (bead context-grabber-2l07; scripts/native/test-lane-env.sh).

@@ -4,6 +4,8 @@
 # a script test that read those from its caller failed 14 checks under SIM="iPad Pro 11-inch (M5)". Each test here
 # runs with a hostile environment and must pass exactly as it does clean.
 set -uo pipefail
+# Story 1948: the lanes find a bead from the branch; these fake jobs send nothing to a real collector.
+export PIPELINE_TRACES=
 cd "$(dirname "$0")/../.."
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/cg-lane-env-test.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT

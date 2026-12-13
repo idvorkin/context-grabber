@@ -64,6 +64,7 @@ pre-merge *branch:
     set -uo pipefail
     [ -z "${BEAD:-}" ] || [ -n "${SPAN_PRE_MERGE:-}" ] || SPAN_PRE_MERGE=1 exec scripts/native/span.py "$BEAD" pre-merge -- bash "$0"
     b=$(scripts/native/pr-branch.sh pre-merge {{branch}}) || exit 1
+    (scripts/native/pipeline-report.py --wait "$b" </dev/null >/dev/null 2>&1 &) # story 1947: the run as spans once it ends
     scripts/native/story-commits-pre-merge.sh "$b" &&
       scripts/native/pre-merge.sh "$b" &&
       scripts/native/release-check.sh "$b" &&

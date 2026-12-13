@@ -3056,6 +3056,87 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** a step runs with no bead named
 - **Then:** nothing is sent and the step runs as it would unwrapped
 
+### User Story 1947:
+
+- **Summary:** After a merge, its bead's trace shows where the PR's minutes went
+- **Status:** implemented in [77f1c3354](https://github.com/idvorkin/context-grabber/commit/77f1c3354); host: `scripts/native/test-span.py` (a fixture run reported as nested steps, rounds, agent turns, the test command, parked spells and the merge, once, with no intent text; `--wait` sends once the run ends). On this Mac, 2026-12-13: the runs since 12-10 backfilled, e.g. bead context-grabber-riki's (PR #1779) trace in the viewer with its three review rounds, test command and turns, parked spells, CI and installs
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** Igor, 2026-12-13 ("yes, both"), bead context-grabber-vlnk
+
+#### Use Case:
+- **As Igor,** who wants to know why a PR takes 25 minutes
+- **I want** each merged PR's pipeline run in its bead's trace: every step, every review round, every agent turn and
+  every spell parked on a decision, timed as they ran
+- **so that** I can see whether review, the test command, the test turn, the document step or waiting on me ate the time
+
+#### Acceptance Criteria:
+- **Scenario:** A PR merges after a two-round review
+- **Given:** a collector is set and the pipeline run for a branch ending in a known bead had two review rounds, a test
+  command then a test turn, and a parked wait between the rounds
+- **When:** the merge check runs and the run then ends
+- **Then:** the bead's trace holds the run, its steps, both rounds, each agent turn, the test command and the parked
+  wait, each under the one it ran in and each once, even when the merge check runs twice
+- **And:** no span carries the intent, findings, prompts or diffs
+
+### User Story 1948:
+
+- **Summary:** A step finds its bead from the branch or the pipeline run
+- **Status:** implemented in [77f1c3354](https://github.com/idvorkin/context-grabber/commit/77f1c3354); host: `scripts/native/test-span.py` (the branch's tail known to bd, a pipeline checkout's run's intent, nothing on main, a host slot traced with no `BEAD`)
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** bead context-grabber-vlnk (no spans reached the store from 2026-12-10 10:41: the bead was only ever named
+  by hand, `export BEAD=…`, and from that day the lanes stopped naming it)
+
+#### Use Case:
+- **As Igor,** watching the trace viewer
+- **I want** a lane's builds and host tests traced to the bead its branch is for, with no one naming the bead
+- **so that** the traces don't stop when an agent forgets a line
+
+#### Acceptance Criteria:
+- **Scenario:** No bead named
+- **Given:** a collector is set and no bead is named
+- **When:** a host slot's job runs on a branch ending in a bead the tracker knows, or in the gate's checkout of a run
+  whose intent names a bead
+- **Then:** its span is in that bead's trace
+- **And:** on main, or on a branch with no bead in its name or its run's intent, nothing is sent
+
+### User Story 1949:
+
+- **Summary:** The gate's own checkouts find the collector
+- **Status:** implemented in [77f1c3354](https://github.com/idvorkin/context-grabber/commit/77f1c3354); host: `scripts/native/test-span.py` (span.py in a fixture pipeline checkout sends to the main checkout's collector)
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** bead context-grabber-vlnk (the pipeline's checkouts under its own folder found no collector file, so its
+  test step's host slots sent nothing)
+
+#### Use Case:
+- **As Igor,** whose gate runs `just test` in its own checkout of the branch
+- **I want** that checkout to find the collector the main checkout names
+- **so that** the gate's host tests land in the bead's trace like a lane's
+
+#### Acceptance Criteria:
+- **Scenario:** A step in the gate's checkout
+- **Given:** the main checkout names a collector and the gate's checkout has no collector file of its own
+- **When:** a step there sends a span
+- **Then:** it goes to the main checkout's collector
+
+### User Story 1950:
+
+- **Summary:** An install lands in the trace of every PR it brought to the device
+- **Status:** implemented in [77f1c3354](https://github.com/idvorkin/context-grabber/commit/77f1c3354); host: `scripts/native/test-span.py` (two merges since the device's last install: one moment in each PR's trace; with `BEAD`, one in its). On this Mac, 2026-12-13: the 16:13 phone and iPad installs of 457ad9a46 landed in context-grabber-riki's trace
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** Igor, 2026-12-13 (merges and installs in the same tool, so lead time reads there), bead context-grabber-vlnk
+
+#### Use Case:
+- **As Igor,** reading lead time in the trace viewer
+- **I want** each install on a device to show in the trace of every PR it carried there
+- **so that** one trace runs from a feature's first step to the moment it reached my phone
+
+#### Acceptance Criteria:
+- **Scenario:** An install of main after two merges
+- **Given:** a collector is set, no bead is named, and two PRs merged since that device's previous install
+- **When:** the install is recorded
+- **Then:** each PR's trace (its bead's, else its branch's) holds the install as a moment under its top span
+- **And:** with a bead named, the install is one moment in that bead's trace, as before
+
 ---
 
 ### User Story 1912:
