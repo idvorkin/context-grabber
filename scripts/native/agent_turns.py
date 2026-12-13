@@ -212,20 +212,24 @@ def codex_turn(worktree, t0, t1):
     inside = [e for e in raw if t0 - 2 <= e[1] <= t1 + 2]
     ends = {e[2]: e for e in inside if e[0] == "end"}
     usage = [e for e in inside if e[0] == "usage"]
-    out, anchor, n, used = [], t0, 0, set()
+    out, anchor, n, used, prev = [], t0, 0, set(), None
     for e in inside:
         if e[0] == "model":
             model = e[2]
+            continue
+        parallel = e[0] == "call" and prev == "call"
+        prev = e[0]
         if e[0] not in ("call", "reply"):
             continue
-        n += 1
-        u = next((x for x in usage if id(x) not in used and x[1] >= e[1] - 2), None)
-        if u:
-            used.add(id(u))
-        uu = u[2] if u else {}
-        out.append({"kind": "chat", "start": anchor, "end": e[1], "model": model, "n": n,
-                    "input": uu.get("input_tokens"), "output": uu.get("output_tokens"),
-                    "cache_read": uu.get("cached_input_tokens"), "reasoning": uu.get("reasoning_output_tokens")})
+        if not parallel:
+            n += 1
+            u = next((x for x in usage if id(x) not in used and x[1] >= e[1] - 2), None)
+            if u:
+                used.add(id(u))
+            uu = u[2] if u else {}
+            out.append({"kind": "chat", "start": anchor, "end": e[1], "model": model, "n": n,
+                        "input": uu.get("input_tokens"), "output": uu.get("output_tokens"),
+                        "cache_read": uu.get("cached_input_tokens"), "reasoning": uu.get("reasoning_output_tokens")})
         if e[0] == "reply":
             anchor = e[1]
             continue

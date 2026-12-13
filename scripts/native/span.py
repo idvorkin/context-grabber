@@ -13,7 +13,8 @@ Usage:
       span per PR merged since the device's previous install in the deploys ledger (LEAD_TIMES_DEPLOYS), tagged with its
       pr and bead and linked to its trace (BEAD's when no PR is found). At most 40 PRs.
   span.py parent [part]                     in the gate's checkout of a run, the report's span id for the step running
-      now (or its part, "command"), so live steps nest under the report's (story 1960); else nothing
+      now (or its part, "command", until a round or turn of it has finished), so live steps nest under the report's
+      (story 1960); else nothing
   span.py bead                              prints the bead this checkout's work is for, or nothing (story 1948):
       BEAD if set; else the bead the branch name ends with, when `bd show` knows it (SPAN_BD names bd); else the first
       bead the branch's latest pipeline run's intent names. A pipeline checkout (detached) is matched to its run. On
@@ -210,7 +211,8 @@ def report_sid(*parts):
 
 def pipeline_parent(cwd, part=None):
     """In the gate's checkout of a run: the report's span for the step running now (or that step's `part`, such as its
-    command), else None. A check `just test` runs in the test step hangs under "just test: N checks"."""
+    command, while no round or agent turn of the step has finished), else None. A check `just test` runs in the test
+    step hangs under "just test: N checks"."""
     top = git(cwd, "rev-parse", "--show-toplevel")
     if not top:
         return None
@@ -219,7 +221,11 @@ def pipeline_parent(cwd, part=None):
     if not rows:
         return None
     run_id, step = rows[0]
-    return report_sid(run_id, step, part) if part else report_sid(run_id, step)
+    if part and not query("select 1 from agent_invocations where run_id = ? and step_name = ? union all select 1"
+                          " from step_rounds r join step_results s on s.id = r.step_result_id"
+                          " where s.run_id = ? and s.step_name = ? limit 1", (run_id, step, run_id, step)):
+        return report_sid(run_id, step, part)
+    return report_sid(run_id, step)
 
 def value(v):
     if isinstance(v, int):

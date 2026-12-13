@@ -25,6 +25,7 @@ intent, findings' text, prompts, diffs or command lines. Prints nothing (but --a
 """
 
 import bisect
+import datetime
 import fcntl
 import json
 import os
@@ -94,9 +95,7 @@ def sleeps():
         m = line_re.match(line)
         if not m:
             continue
-        t = time.mktime(time.strptime(m.group(1)[:19], "%Y-%m-%d %H:%M:%S"))
-        off = m.group(1)[20:]
-        t = t - (time.localtime(t).tm_gmtoff - (int(off[:3]) * 3600 + int(off[0] + off[3:]) * 60))
+        t = datetime.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M:%S %z").timestamp()
         if m.group(2) == "Sleep" and "Entering Sleep" in line:
             if began is None:
                 began, lid = t, "Clamshell" in line
@@ -364,12 +363,14 @@ def build(run):
         first = {}
         for t in turns:
             first.setdefault(t[0], t[4])
-        if turns and turns[0][4] - s0 >= 5:
+        checked = bool(re.search(r"^── (ok |FAIL)", log, re.M))
+        if turns and (turns[0][4] - s0 >= 5 or (checked and turns[0][4] > s0)):
             run.add("check", command_name(step, log), sid(run.id, step, "command"), step_sid, s0, turns[0][4],
                     {"kind": "check", "step": step, "round": turns[0][0], "cicd.pipeline.task.type":
                      TASK_TYPE.get(step)})
         detailed = len(rounds) > 1 or bool(turns)
-        if not turns and len(rounds) == 1 and rounds[0][3] and rounds[0][3] - s0 >= 5:
+        if not turns and rounds and rounds[0][3] and ((len(rounds) == 1 and rounds[0][3] - s0 >= 5)
+                                                      or (checked and rounds[0][3] > s0)):
             if step == "ci":
                 run.add("wait", "no CI, waiting for merge", sid(run.id, step, "command"), step_sid, s0, rounds[0][3],
                         {"kind": "merge-wait", "step": step, "wait.for": "merge"})

@@ -291,7 +291,7 @@ with open(os.path.join(claude_dir, "s.jsonl"), "w") as f:
         f.write(json.dumps(line) + "\n")
 
 pmset_log = os.path.join(fx, "pmset.log")
-loc = lambda t: time.strftime("%Y-%m-%d %H:%M:%S %z", time.localtime(t))  # noqa: E731
+loc = lambda t: time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(t + 20700)) + " +0545"  # noqa: E731
 with open(pmset_log, "w") as f:
     f.write(f"{loc(T + 200)} Sleep               \tEntering Sleep state due to 'Clamshell Sleep':TCPKeepAlive\n"
             f"{loc(T + 210)} Wake Requests       \t[process=dasd request=SleepService]\n"
@@ -423,8 +423,48 @@ check("parent: the running step's report span in the gate's checkout, its comman
       p1.stdout.strip() == span_mod.report_sid("RUN2", "test")
       and p2.stdout.strip() == span_mod.report_sid("RUN2", "test", "command") and p3.stdout.strip() == "",
       (p1.stdout, p2.stdout, p3.stdout))
+w.execute("insert into step_rounds values ('r20','s20',1,'initial',1000,?,null,null,null,null)", (T + 2002,))
+w.commit()
+p4 = tool([sys.executable, SPAN, "parent", "command"], nm_tree)
+check("parent: once a round of the step has finished, checks hang under the step, not its first command",
+      p4.stdout.strip() == span_mod.report_sid("RUN2", "test"), p4.stdout)
+w.execute("delete from step_rounds where id = 'r20'")
 w.execute("delete from step_results where id = 's20'")
 w.commit()
+
+# Story 1959: parallel tool calls in one codex response are one model call, with that response's one usage record.
+spec = importlib.util.spec_from_file_location("turns_mod", os.path.join(os.path.dirname(SPAN), "agent_turns.py"))
+turns_mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(turns_mod)
+par_dir = os.path.join(fx, "codex-par", "2027", "01", "16")
+os.makedirs(par_dir)
+with open(os.path.join(par_dir, "rollout-par.jsonl"), "w") as f:
+    for line in (
+        {"timestamp": iso(T + 1), "type": "session_meta", "payload": {"cwd": "/par"}},
+        {"timestamp": iso(T + 1), "type": "turn_context", "payload": {"model": "gpt-par"}},
+        {"timestamp": iso(T + 10), "type": "response_item", "payload": {
+            "type": "function_call", "name": "exec_command", "call_id": "p1", "arguments": json.dumps({"cmd": "ls"})}},
+        {"timestamp": iso(T + 10), "type": "response_item", "payload": {
+            "type": "function_call", "name": "exec_command", "call_id": "p2", "arguments": json.dumps({"cmd": "pwd"})}},
+        {"timestamp": iso(T + 10), "type": "token_usage_record", "payload": {"usage": {"input_tokens": 100}}},
+        {"timestamp": iso(T + 12), "type": "response_item", "payload": {"type": "function_call_output", "call_id": "p1"}},
+        {"timestamp": iso(T + 12), "type": "response_item", "payload": {"type": "function_call_output", "call_id": "p2"}},
+        {"timestamp": iso(T + 20), "type": "response_item", "payload": {
+            "type": "function_call", "name": "exec_command", "call_id": "p3", "arguments": json.dumps({"cmd": "id"})}},
+        {"timestamp": iso(T + 20), "type": "token_usage_record", "payload": {"usage": {"input_tokens": 200}}},
+        {"timestamp": iso(T + 21), "type": "response_item", "payload": {"type": "function_call_output", "call_id": "p3"}},
+        {"timestamp": iso(T + 30), "type": "response_item", "payload": {"type": "message", "role": "assistant"}},
+        {"timestamp": iso(T + 30), "type": "token_usage_record", "payload": {"usage": {"input_tokens": 300}}},
+    ):
+        f.write(json.dumps(line) + "\n")
+os.environ["CODEX_SESSIONS"] = os.path.join(fx, "codex-par")
+par = turns_mod.codex_turn("/par", T, T + 40)
+del os.environ["CODEX_SESSIONS"]
+chats = [(e["n"], e["start"] - T, e["end"] - T, e["input"]) for e in par if e["kind"] == "chat"]
+tools = sorted((e["word"], e["start"] - T, e["end"] - T) for e in par if e["kind"] == "tool")
+check("codex: two parallel calls are one chat span with one usage record; the next call gets the next",
+      chats == [(1, 0, 10, 100), (2, 12, 20, 200), (3, 21, 30, 300)]
+      and tools == [("id", 20, 21), ("ls", 10, 12), ("pwd", 10, 12)], (chats, tools))
 
 # Stories 1947, 1952, 1953, 1958-1963: RUN1 reported: each span in the service of its kind and named for what it was,
 # each agent call broken into model calls and commands, the sleep inside one named from the power log.

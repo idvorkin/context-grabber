@@ -1163,7 +1163,8 @@ through the daemon's database, the pipeline's own checkouts, story 1949; `PIPELI
   "phone ← 457ad9a46 (3 PRs)" with one span per PR merged since that device's previous install in the ledger, tagged
   `pr` and `bead` and linked to the PR's trace. A PR's trace ends at its merge; `pr=<n>` finds both.
 - In the gate's checkout, `span.py parent [command]` gives the report's span id for the step running now (story 1960),
-  so the lanes and `just test`'s checks the gate runs nest under the report's "just test: N checks" as they run.
+  so the lanes and `just test`'s checks the gate runs nest under the report's "just test: N checks" as they run; once a
+  round or agent turn of the step has finished, checks a later `just test` runs nest under the step instead.
 - The names say what each part was (stories 1952-1963). The run's name is its verdict: "#1779 say the card stack drill
   aloud · 3h33 = 32m work + 1h54 merge wait + 56m idle + 10m gates"; the top span "#1779 <title>". Rounds: "round 2:
   fix 5, 9 open"; gates: "gate: fix 5 of 7 (agent)", "gate: declined 8, go on"; CI: "merge wait 1h54 (18m at gate)";
