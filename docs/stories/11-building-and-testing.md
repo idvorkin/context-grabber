@@ -3139,7 +3139,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1950:
 
 - **Summary:** An install lands in the trace of every PR it brought to the device
-- **Status:** implemented in [77f1c3354](https://github.com/idvorkin/context-grabber/commit/77f1c3354); host: `scripts/native/test-span.py` (two merges since the device's last install: one moment in each PR's trace; with `BEAD`, one in its). On this Mac, 2026-12-13: the 16:13 phone and iPad installs of 457ad9a46 landed in context-grabber-riki's trace
+- **Status:** implemented in [77f1c3354](https://github.com/idvorkin/context-grabber/commit/77f1c3354); host: `scripts/native/test-span.py` (two merges since the device's last install: one moment in each PR's trace; with `BEAD`, one in its). On this Mac, 2026-12-13: the 16:13 phone and iPad installs of 457ad9a46 landed in context-grabber-riki's trace; changed in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b): an install is its own trace (story 1962)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor, 2026-12-13 (merges and installs in the same tool, so lead time reads there), bead context-grabber-vlnk
 
@@ -3237,7 +3237,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1958:
 
 - **Summary:** A PR's trace says its verdict, and work, waiting and idle draw in different colours
-- **Status:** in progress on branch `native/spans-v3-19i4`
+- **Status:** implemented in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b); host: `scripts/native/test-span.py` (services by kind and the verdict as the run's name; on this Mac, 2026-12-13, a dry run of PR #1779 read "3h33 = 32m work + 1h54 merge wait + 56m idle + 10m gates")
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
 
@@ -3256,7 +3256,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1959:
 
 - **Summary:** An agent call shows each model call with its tokens and each command with its exit code
-- **Status:** in progress on branch `native/spans-v3-19i4`
+- **Status:** implemented in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b); host: `scripts/native/test-span.py` (a chat span per model call with its tokens, an execute_tool span per command with its exit code, from fixture codex and claude transcripts)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
 
@@ -3275,7 +3275,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1960:
 
 - **Summary:** Each check of `just test` is its own span, after its wait for a slot
-- **Status:** in progress on branch `native/spans-v3-19i4`
+- **Status:** implemented in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b); host: `scripts/native/test-span.py` (the gate-checkout parent for live checks, queue spans before slot jobs; test-host-lane.sh, test-build-lane.sh and test-host-checks.sh pass)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
 
@@ -3294,7 +3294,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1961:
 
 - **Summary:** A wait or an idle stretch says what it waited for and why
-- **Status:** in progress on branch `native/spans-v3-19i4`
+- **Status:** implemented in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b); host: `scripts/native/test-span.py` (a fixture power log's lid-closed sleep inside a codex call, gates with finding ids, severities and who answered)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
 
@@ -3313,7 +3313,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1962:
 
 - **Summary:** An install is its own trace, linked to every PR it brought
-- **Status:** in progress on branch `native/spans-v3-19i4`
+- **Status:** implemented in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b); host: `scripts/native/test-span.py` (an install as its own trace in the device service, a span per PR linked to its trace)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
 
@@ -3332,7 +3332,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1963:
 
 - **Summary:** The trace store holds only real, well-formed spans
-- **Status:** in progress on branch `native/spans-v3-19i4`
+- **Status:** implemented in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b); host: `scripts/native/test-span.py` (a covered fallback not an error, the gate's active_ms, a model always named, no orphan or backwards span, a run the first report sent skipped)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
 
