@@ -83,6 +83,7 @@ public enum AudioFloor {
     // The same answer keeps the song from letting go of a call's session when it pauses (EulogySong.swift:122, #371).
     rule(.songPlays, .call, .askerRefused, "AppModel.swift:82 song.heldBy, EulogySong.swift:47 (#197)"),
     rule(.cardSpeaks, .call, .askerRefused, "AppModel.swift:566 mayTheCardSpeak (#219)"),
+    rule(.cardSpeaks, .cockpit, .askerRefused, "AppModel.swift mayTheCardSpeak (story 6000)"),
     rule(.cardSpeaks, .song, .holderYields(to: "card"), "AppModel.swift:567 mayTheCardSpeak (#219)"),
     // The dictations' and the board's mic against a call and each other: `MicFloor.rules`.
     rule(.cockpitOpens, .timer, .holderYields(to: "cockpit"), "AppModel.swift:718 openCockpit (story 191, 34902620)"),
