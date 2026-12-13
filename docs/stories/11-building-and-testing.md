@@ -3366,8 +3366,10 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a collector is set and a bead is found
 - **When:** the steps run and the run is reported
 - **Then:** a passed step under 5 s is a count on its parent, short neighbours lasting 5 s together are one "quick
-  steps" span, and a failed one is still a row
-- **And:** each check is under the "just test" span that ran it, and a check's own fixtures send nothing
+  steps" span, and failed or unconfirmed calls remain visible
+- **And:** folding keeps the rows needed to explain gaps over 15 s, and queue spans appear once the wait reaches 5 s
+- **And:** each check or its count is under the "just test" span that ran it, even for a run under 5 s, and a check's
+  own fixtures send nothing
 
 ### User Story 1956:
 

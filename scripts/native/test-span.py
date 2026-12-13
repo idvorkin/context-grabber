@@ -365,7 +365,7 @@ def services():
             for _, b in Collector.bodies for rs in b["resourceSpans"] for ss in rs["scopeSpans"] for x in ss["spans"]}
 
 
-def tool(args, cwd, collector=UP, **env):
+def tool(args, cwd, collector=UP, *, stdin=None, **env):
     e = {k: v for k, v in os.environ.items() if k not in ("BEAD", "SPAN_PARENT", "PIPELINE_TRACES", "HOST_LANE",
                                                            "HOST_LANE_HELD", "BUILD_LANE", "LANE")}
     e.update(SPAN_STATE_DIR=state, SPAN_SHORT_MS="0", **fx_env)
@@ -373,7 +373,7 @@ def tool(args, cwd, collector=UP, **env):
     if collector is not None:
         e["PIPELINE_TRACES"] = collector
     fresh()
-    return subprocess.run(args, cwd=cwd, env=e, capture_output=True, text=True, timeout=60)
+    return subprocess.run(args, cwd=cwd, env=e, input=stdin, capture_output=True, text=True, timeout=60)
 
 
 p = tool([sys.executable, SPAN, "bead"], slot)
@@ -392,7 +392,7 @@ check("a host slot with no BEAD lands in its branch's bead's trace, named for it
       and services().get(s[0]["spanId"]) == "check"
       and s[0]["traceId"] == hashlib.sha256(b"context-grabber-ab12").hexdigest()[:32], (p.returncode, p.stderr, s))
 locks = os.path.join(fx, "locks")
-holder = subprocess.Popen(["lockf", "-k", os.path.join(locks, "host-1.lock"), "sleep", "5.6"])  # a queue under 5 s is a count
+holder = subprocess.Popen(["lockf", "-k", os.path.join(locks, "host-1.lock"), "sleep", "5.6"])
 time.sleep(0.3)
 p = tool(["bash", HOST_LANE, "run", "true"], slot, HOST_LANES="1", BUILD_LOCK_DIR=locks, HOST_LANE_POLL="0.2")
 holder.wait()
@@ -401,6 +401,25 @@ check("a job that waited for its host slot: a queue span in the wait service, th
       p.returncode == 0 and [x["name"] for x in s] == ["queue: host slot", "true"]
       and services().get(s[0]["spanId"]) == "wait" and attrs(s[0]).get("wait.for") == "host-slot"
       and int(s[0]["endTimeUnixNano"]) - int(s[0]["startTimeUnixNano"]) >= 5_000_000_000, [x["name"] for x in s])
+
+clock_bin = os.path.join(fx, "clock-bin")
+os.mkdir(clock_bin)
+for name, divisor in (("perl", 1), ("date", 1000)):
+    clock = os.path.join(clock_bin, name)
+    with open(clock, "w") as f:
+        f.write(f'#!/bin/sh\nif [ -e "$CLOCK_TICK" ]; then t=$CLOCK_END; else touch "$CLOCK_TICK"; t=10900; fi\n'
+                f'echo "$((t / {divisor}))"\n')
+    os.chmod(clock, 0o755)
+build_lane = os.path.join(os.path.dirname(SPAN), "build-lane.sh")
+for lanes in ("1", "2"):
+    for end_ms, wanted in (("15100", []), ("16100", [5_200_000_000])):
+        p = tool(["bash", build_lane, "run", "true"], slot, BUILD_LANES=lanes, BUILD_LOCK_DIR=locks,
+                 PATH=f'{clock_bin}:{os.environ["PATH"]}', CLOCK_TICK=os.path.join(fx, f"tick-{lanes}-{end_ms}"),
+                 CLOCK_END=end_ms, CAFFEINATE="false")
+        queued = [int(x["endTimeUnixNano"]) - int(x["startTimeUnixNano"])
+                  for x in spans() if x["name"] == "queue: build lane"]
+        check(f"build queue with {lanes} lanes and endpoints 10900–{end_ms} ms", p.returncode == 0 and queued == wanted,
+              (queued, p.stderr))
 
 # Story 1949: span.py inside the pipeline checkout, with no collector named, finds the main checkout's.
 nm_span = os.path.join(nm_tree, "scripts", "native", "span.py")
@@ -733,38 +752,117 @@ check("live: a short passed step is a count on its parent, not a row",
       [x["name"] for x in s] == ["outer"] and attrs(s[0]).get("short_children") == "1", [x["name"] for x in s])
 p, _ = run([BEAD, "fails fast", "--", "sh", "-c", "exit 3"], SPAN_SHORT_MS="300")
 check("live: a short step that failed is still a row", [x["name"] for x in spans()] == ["fails fast"], None)
+p, _ = run([BEAD, "handles failure", "--", "sh", "-c", f"{sys.executable} {SPAN} {BEAD} failed-child -- false; true"],
+           SPAN_SHORT_MS="60000")
+s = {x["name"]: x for x in spans()}
+check("live: a short successful parent remains when a failed child references it",
+      p.returncode == 0 and set(s) == {"handles failure", "failed-child"}
+      and s["failed-child"].get("parentSpanId") == s["handles failure"]["spanId"], list(s))
+blocked_state = os.path.join(fx, "blocked-state")
+os.mkdir(blocked_state)
+with open(os.path.join(blocked_state, "short"), "w"):
+    pass
+p, _ = run([BEAD, "storage failure", "--", "printf", "ok"], SPAN_SHORT_MS="0", SPAN_STATE_DIR=blocked_state)
+check("live: inaccessible count storage does not change the command",
+      p.returncode == 0 and p.stdout == "ok" and [x["name"] for x in spans()] == ["storage failure"], p.stderr)
+local_state = os.path.join(fx, "local-state")
+for threshold in ("", "invalid", "inf", "nan"):
+    p, _ = run([BEAD, "quick", "--", "printf", "ok"], SPAN_SHORT_MS=threshold, SPAN_STATE_DIR=local_state)
+    check(f"live: threshold {threshold!r} uses the 5 s default",
+          p.returncode == 0 and p.stdout == "ok" and not spans(), p.stderr)
+p, _ = run(["finish", BEAD], SPAN_STATE_DIR=local_state)
+check("live: the bead root includes its four quick children",
+      [(x["spanId"], attrs(x).get("short_children")) for x in spans()] == [(root, "4")], p.stderr)
+
 fold_state = os.path.join(fx, "fold-state")
-p = tool([sys.executable, REPORT, "--run", "RUN1"], slot, SPAN_STATE_DIR=fold_state, SPAN_SHORT_MS="5000")
-s = spans()
-ids = {x["spanId"]: x for x in s}
-parents = {x.get("parentSpanId") for x in s}
-short_leaves = [x["name"] for x in s if x["spanId"] not in parents and x["status"]["code"] != 2
-                and int(x["endTimeUnixNano"]) - int(x["startTimeUnixNano"]) < 5e9
-                and attrs(x).get("kind") not in ("merge",) and services().get(x["spanId"]) not in ("wait", "idle")]
-quick = [x for x in s if " quick steps: " in x["name"]]
-check("report: no passed leaf under 5 s; short ones counted on their parent (or folded into a quick-steps span)",
-      not short_leaves and all(attrs(x).get("folded") for x in quick)
-      and [attrs(x).get("short_children") for x in s if x["name"] == "codex review: 2 findings"] == ["2"],
-      (short_leaves, [x["name"] for x in quick]))
-check("report: a failed short command is still its own row",
-      "execute_tool exec: rg → exit 1" in [x["name"] for x in s], None)
-check("report: folding opens no gap over 15 s, and every parent is still in the trace",
-      all(not gaps(x) for x in s if x["spanId"] in parents and attrs(x).get("kind") not in ("run", "pr"))
-      and all(x.get("parentSpanId") in ids for x in s if x.get("parentSpanId")),
-      [(x["name"], gaps(x)) for x in s if x["spanId"] in parents and gaps(x)])
+run5_tree = os.path.join(fx, "nm", "worktrees", "RUN5")
+with open(os.path.join(codex_dir, "rollout-5.jsonl"), "w") as f:
+    events = [(6099, "session_meta", {"cwd": run5_tree})]
+    for start, end, word, wall in ((6103, 6106, "whoami", 3), (6130, 6148, "pwd", 4), (6158, None, "id", None)):
+        events.append((start, "response_item", {"type": "function_call", "name": "exec_command", "call_id": word,
+                                                "arguments": json.dumps({"cmd": word})}))
+        if end:
+            events.append((end, "response_item", {"type": "function_call_output", "call_id": word,
+                                                 "output": json.dumps({"exit_code": 0, "wall_time_seconds": wall})}))
+    for offset, event_type, payload in events:
+        f.write(json.dumps({"timestamp": iso(T + offset), "type": event_type, "payload": payload}) + "\n")
+w.executemany("insert into runs values (?,'0a1b2c3d4e5f',?,'completed',?,0,'',null,?,?,'none')", [
+    ("RUN5", "native/fold-ab12", run5_tree, T + 6000, T + 6160),
+    ("RUN6", "native/no-agent-cd34", nm_tree, T + 6200, T + 6204)])
+test_log = os.path.join(logs, "test.log")
+w.executemany("insert into step_results values (?,?,?,?,?,?,?,?,?,?)", [
+    ("s50", "RUN5", "test", 1, "completed", 0, 8000, T + 6000, T + 6008, test_log),
+    ("s51", "RUN5", "review", 2, "completed", 0, 60000, T + 6100, T + 6160, None),
+    ("s60", "RUN6", "test", 1, "completed", 0, 4000, T + 6200, T + 6204, test_log)])
+w.execute("insert into step_rounds values ('r60','s60',1,'initial',4000,?,null,null,null,'unknown')", (T + 6204,))
+w.executemany("insert into agent_invocations values (?,?,?,?,?,?,?,?,?,?,null,null,1,1,1,0,null,null)", [
+    ("a50", "RUN5", "test", 1, "test", "codex", None, T + 6004, T + 6006, "error"),
+    ("a51", "RUN5", "test", 1, "test", "claude", None, T + 6006, T + 6008, "ok"),
+    ("a52", "RUN5", "review", 1, "review", "codex", None, T + 6100, T + 6160, "ok")])
+w.commit()
+for run_id, key in (("RUN5", "context-grabber-ab12"), ("RUN6", "context-grabber-cd34")):
+    command_sid = span_mod.report_sid(run_id, "test", "command")
+    key_root = span_mod.root_id(key)
+    for parent in (command_sid, key_root, span_mod.report_sid(run_id, "test")):
+        run([key, "quick check", "--", "true"], SPAN_PARENT=parent, SPAN_STATE_DIR=fold_state, SPAN_SHORT_MS="5000")
+        path = os.path.join(fold_state, "short", parent)
+        past = time.time() - 172800
+        os.utime(path, (past, past))
+    run([key, "failed check", "--", "false"], SPAN_PARENT=command_sid, SPAN_STATE_DIR=fold_state, SPAN_SHORT_MS="5000")
+    live = spans()
+    report_args = [sys.executable, REPORT, "--run", run_id]
+    tool(report_args, slot, collector=DOWN, SPAN_STATE_DIR=fold_state, SPAN_SHORT_MS="")
+    p = tool(report_args, slot, SPAN_STATE_DIR=fold_state, SPAN_SHORT_MS="")
+    s = spans()
+    ids = {x["spanId"]: x for x in s}
+    check(f"report {run_id}: a four-second test command keeps live children and counts after a retry",
+          p.returncode == 0 and [(x["name"], x.get("parentSpanId")) for x in live] == [("failed check", command_sid)]
+          and ids.get(command_sid, {}).get("name") == "just test: 2 checks, 1 failed"
+          and attrs(ids[command_sid]).get("short_children") == "1"
+          and attrs(ids[key_root]).get("short_children") == "1"
+          and attrs(ids[span_mod.report_sid(run_id, "test")]).get("short_children") == ("2" if run_id == "RUN5" else "1"),
+          [(x["name"], attrs(x).get("short_children")) for x in s])
+    if run_id == "RUN5":
+        by = {x["name"]: [x] for x in s}
+        quick = [x for x in s if " quick steps: " in x["name"]]
+        check("report: the adjacent three-second chat and command become exactly one six-second rollup",
+              [(x["name"], secs(x), attrs(x).get("folded"), parent_name(x)) for x in quick]
+              == [("2 quick steps: chat, whoami", (6100, 6106), "2", "codex review: 0 findings")]
+              and attrs(one("codex review: 0 findings")).get("short_children") is None
+              and "chat codex #1" not in by and "execute_tool exec_command: whoami" not in by, quick)
+        check("report: a four-second command stays when removing it would open an 18-second gap",
+              "execute_tool exec_command: pwd" in by and "codex review: 0 findings" in by
+              and secs(one("execute_tool exec_command: pwd")) == (6130, 6134)
+              and not gaps(one("codex review: 0 findings")), sorted(by))
+        check("report: a recovered failure stays neutral and a tool with no result stays visible",
+              one("codex failed 2s → claude").get("status") == {"code": 0} and "execute_tool exec_command: id" in by,
+              sorted(by))
+
 leaky = os.path.join(fx, "test-fake-leak.sh")
-with open(leaky, "w") as f:  # a check whose own fixture would send a span to the collector it inherits
-    f.write(f"#!/bin/sh\n{sys.executable} {SPAN} {BEAD} fixture-inner -- true\n")
+with open(leaky, "w") as f:
+    f.write(f'#!/bin/sh\n[ -z "${{SPAN_CHILDREN_OFF+x}}" ] && [ "${{PIPELINE_TRACES-unset}}" = "" ] || exit 9\n'
+            f'{sys.executable} {SPAN} {BEAD} fixture-inner -- true\n')
 os.chmod(leaky, 0o755)
-p = subprocess.run([os.path.join(os.path.dirname(SPAN), "host-checks.sh")], input=f"{leaky}\n", text=True,
-                   capture_output=True, cwd=slot, timeout=120,
-                   env={**{k: v for k, v in os.environ.items() if k not in ("SPAN_PARENT", "HOST_LANE", "HOST_LANE_HELD")},
-                        "PIPELINE_TRACES": UP, "BEAD": BEAD, "SPAN_STATE_DIR": state, "SPAN_KEEP_SHORT": "1",
-                        "HOST_LANES": "1", "BUILD_LOCK_DIR": os.path.join(fx, "locks"), "HOST_CHECK_TIMES": "off",
-                        **fx_env}) if not fresh() else None
-names = [x["name"] for x in spans()]
-check("a check's own fixtures never reach the collector: the check's span arrives, its fixture's does not",
-      p.returncode == 0 and "fixture-inner" not in names and len(names) >= 1, (p.returncode, names, p.stdout[-300:]))
+host_checks = os.path.join(os.path.dirname(SPAN), "host-checks.sh")
+check_env = dict(BEAD=BEAD, HOST_LANES="1", BUILD_LOCK_DIR=locks, HOST_CHECK_TIMES="off", SPAN_KEEP_SHORT="")
+p = tool([host_checks], slot, stdin=f"{leaky}\n", **check_env)
+s = spans()
+by = {x["name"]: [x] for x in s}
+wrapper = one("just test")
+check("a check's own fixtures never reach the collector, and its named check nests under just test",
+      p.returncode == 0 and set(by) == {"just test", "test-fake-leak.sh"}
+      and one("test-fake-leak.sh").get("parentSpanId") == wrapper["spanId"], (p.returncode, sorted(by), p.stdout))
+p = tool([host_checks], slot, stdin=f"{leaky}\n", **dict(check_env, SPAN_SHORT_MS="60000"))
+check("a fast just test keeps its check total",
+      p.returncode == 0 and [(x["name"], attrs(x).get("short_children")) for x in spans()] == [("just test", "1")],
+      (p.returncode, p.stdout, spans()))
+p = tool([host_checks], slot, collector="", stdin=f"{leaky}\n", **check_env)
+check("a collector-off run consumes the check's suppression flag", p.returncode == 0 and not spans(), p.stdout)
+p = tool(["lockf", "-k", os.path.join(locks, "host-1.lock"), "env", "HOST_LANE=1",
+          f"HOST_LANE_HELD={os.path.join(locks, 'host-1.lock')}", host_checks],
+         slot, stdin=f"{leaky}\n", **check_env)
+check("a check reusing a held host slot still consumes the suppression flag",
+      p.returncode == 0 and [x["name"] for x in spans()] == ["just test"], p.stdout)
 
 # Stories 1950, 1962: an install is its own trace, a span for each PR merged since the device's previous install.
 sh("git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "work", cwd=slot)

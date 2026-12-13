@@ -178,6 +178,7 @@ class Run:
         self.key = span.bead_for(self.branch, self.intent, self.repo_path) or f"{self.repo}:{self.branch}"
         self.root = span.root_id(self.key)
         self.spans = {}
+        self.passed = set()
         self.host = socket.gethostname().split(".")[0]
 
     def name(self):
@@ -185,7 +186,7 @@ class Run:
             return f"#{self.pr} {short_title(self.title)}" if self.title else f"#{self.pr} {self.branch}"
         return f"{self.branch} (no PR)"
 
-    def add(self, service, name, span_id, parent, start, end, tags, error=False, links=None):
+    def add(self, service, name, span_id, parent, start, end, tags, error=False, links=None, passed=False):
         tags = dict(tags, bead=self.key, branch=self.branch, pr=self.pr, run=self.id, attempt=1, repo=self.repo,
                     host=self.host, **{"cicd.worker.name": self.host, "vcs.ref.head.name": self.branch})
         end = max(end, start + 0.001)  # never ending before it starts; a moment lasts a millisecond
@@ -200,6 +201,8 @@ class Run:
         if links:
             s["links"] = links
         self.spans.setdefault(service, []).append(s)
+        if passed:
+            self.passed.add(span_id)
         return span_id
 
     def total(self, service, kinds=None, skip_step=None):
@@ -250,9 +253,10 @@ def command_name(step, log):
         return f"{step}: command"
     m = re.search(r"^running tests: (.+)$", log, re.M)
     cmd = m.group(1).strip() if m else ""
-    cmd = cmd if re.fullmatch(r"[\w .:/-]{1,40}", cmd) else "the test command"
     bad = len(re.findall(r"^── FAIL", log, re.M))
     n = len(re.findall(r"^── ok ", log, re.M)) + bad
+    if not re.fullmatch(r"[\w .:/-]{1,40}", cmd):
+        cmd = "just test" if n else "the test command"
     if not n:
         return cmd
     return f"{cmd}: {n} checks" + (f", {bad} failed" if bad else "")
@@ -310,7 +314,7 @@ def turn_children(run, parent, step, agent, t0, t1, n, model_hint=None):
                      PROVIDER.get(agent), "gen_ai.request.model": e.get("model") or model_hint, "gen_ai.usage.input_tokens":
                      e.get("input"), "gen_ai.usage.output_tokens": e.get("output"),
                      "gen_ai.usage.cache_read.input_tokens": e.get("cache_read"),
-                     "gen_ai.usage.reasoning.output_tokens": e.get("reasoning"), "turn": e["n"]})
+                     "gen_ai.usage.reasoning.output_tokens": e.get("reasoning"), "turn": e["n"]}, passed=True)
         else:
             word = e.get("word")
             failed = e.get("exit") not in (None, 0)
@@ -319,81 +323,67 @@ def turn_children(run, parent, step, agent, t0, t1, n, model_hint=None):
                     {"kind": "work", "step": step, "gen_ai.operation.name": "execute_tool",
                      "gen_ai.tool.name": e["tool"], "gen_ai.tool.call.id": e.get("call_id"), "exit_code": e.get("exit"),
                      "programs": ", ".join(e.get("words") or []) or None, "error.type": "exit" if failed else None},
-                    error=failed)
+                    error=failed, passed=e.get("exit") == 0)
 
 
-SHORT = float(os.environ.get("SPAN_SHORT_MS", "5000")) / 1000  # story 1966: a passed leaf under 5 s isn't a row
+def fold_short(run, live_counts):
+    by_id = {x["spanId"]: x for xs in run.spans.values() for x in xs}
+    children = {}
+    for svc, xs in run.spans.items():
+        for x in xs:
+            parent = x.get("parentSpanId")
+            if parent in by_id:
+                children.setdefault(parent, []).append((int(x["startTimeUnixNano"]), int(x["endTimeUnixNano"]), svc, x))
+    drop, add, counts = set(), [], dict(live_counts)
+    gap_limit = 15_000_000_000
 
-
-def attr(s, key):
-    return next((next(iter(a["value"].values())) for a in s["attributes"] if a["key"] == key), None)
-
-
-def fold_short(run):
-    """Story 1966: a leaf under 5 s that passed is not a row. Runs of them side by side become one "N quick
-    steps" span when together they last 5 s or more (so no stretch goes unexplained); the rest are a count on the parent."""
-    every = [(svc, x) for svc, xs in run.spans.items() for x in xs]
-    parents = {x.get("parentSpanId") for _, x in every}
-    by_id = {x["spanId"]: x for _, x in every}
-    dur_s = lambda x: (int(x["endTimeUnixNano"]) - int(x["startTimeUnixNano"])) / 1e9  # noqa: E731
-    leaves = {}
-    for svc, x in every:
-        if (x["spanId"] in parents or x["status"]["code"] == 2 or svc in ("idle", "wait")
-                or attr(x, "kind") in ("run", "pr", "merge") or x.get("parentSpanId") not in by_id):
-            continue
-        leaves.setdefault(x["parentSpanId"], []).append((svc, x))
-    drop, add, counts = set(), [], {}
-    for parent, kids in leaves.items():
-        siblings = sorted((int(x["startTimeUnixNano"]), int(x["endTimeUnixNano"]), x["spanId"])
-                          for _, x in every if x.get("parentSpanId") == parent)
-        long_starts = [(a, b) for a, b, i in siblings if dur_s(by_id[i]) >= SHORT or i in parents
-                       or by_id[i]["status"]["code"] == 2]
-        group = []
-
-        def flush(group):
-            if not group:
-                return
-            start = min(int(x["startTimeUnixNano"]) for _, x in group)
-            end = max(int(x["endTimeUnixNano"]) for _, x in group)
-            for _, x in group:
-                drop.add(x["spanId"])
+    def flush(parent, group, end, covered, next_start):
+        if not group:
+            return covered
+        start, _, svc, first = group[0]
+        if (end - start) / 1e6 < span.SHORT_MS:
+            if next_start - covered > gap_limit:
+                return max(covered, end)
             counts[parent] = counts.get(parent, 0) + len(group)
-            if (end - start) / 1e9 >= SHORT:
-                words = []
-                for _, x in group:
-                    w = "chat" if x["name"].startswith("chat ") else x["name"].split(": ")[-1].split(" → ")[0]
-                    if w not in words:
-                        words.append(w)
-                svc, first = group[0]
-                add.append((svc, {**first, "spanId": span.report_sid(run.id, "quick", first["spanId"]),
-                                  "name": f"{len(group)} quick steps: {', '.join(words[:4])}",
-                                  "startTimeUnixNano": str(start), "endTimeUnixNano": str(end),
-                                  "attributes": [a for a in first["attributes"]
-                                                 if a["key"] in ("bead", "branch", "pr", "run", "repo", "host",
-                                                                 "step", "attempt")]
-                                  + [{"key": "kind", "value": span.value("work")},
-                                     {"key": "folded", "value": span.value(len(group))}],
-                                  "status": {"code": 0}}))
+        else:
+            words = list(dict.fromkeys("chat" if x["name"].startswith("chat ") else
+                                       x["name"].split(": ")[-1].split(" → ")[0] for _, _, _, x in group))
+            add.append((svc, {**first, "spanId": sid(run.id, "quick", first["spanId"]),
+                              "name": f"{len(group)} quick steps: {', '.join(words[:4])}",
+                              "startTimeUnixNano": str(start), "endTimeUnixNano": str(end),
+                              "attributes": [a for a in first["attributes"]
+                                             if a["key"] in ("bead", "branch", "pr", "run", "repo", "host",
+                                                             "step", "attempt")]
+                              + [{"key": "kind", "value": span.value("work")},
+                                 {"key": "folded", "value": span.value(len(group))}]}))
+            covered = max(covered, end)
+        drop.update(x["spanId"] for _, _, _, x in group)
+        return covered
 
-        for svc, x in sorted(kids, key=lambda p: int(p[1]["startTimeUnixNano"])):
-            if dur_s(x) >= SHORT:
-                flush(group)
-                group = []
-                continue
-            if group and any(int(group[-1][1]["endTimeUnixNano"]) <= a < int(x["startTimeUnixNano"])
-                             for a, _ in long_starts):
-                flush(group)  # a long sibling between: not side by side
-                group = []
-            group.append((svc, x))
-        flush(group)
+    if not os.environ.get("SPAN_KEEP_SHORT"):
+        for parent, kids in children.items():
+            covered = int(by_id[parent]["startTimeUnixNano"])
+            group, group_end = [], covered
+            for start, end, svc, x in sorted(kids, key=lambda row: row[0]):
+                span_id = x["spanId"]
+                short = (span_id in run.passed and span_id not in children and span_id not in live_counts
+                         and (end - start) / 1e6 < span.SHORT_MS)
+                if not short or (group and start - group_end > gap_limit):
+                    covered = flush(parent, group, group_end, covered, start)
+                    group = []
+                if short:
+                    group_end = max(group_end, end) if group else end
+                    group.append((start, end, svc, x))
+                else:
+                    covered = max(covered, end)
+            flush(parent, group, group_end, covered, int(by_id[parent]["endTimeUnixNano"]))
     for svc in run.spans:
         run.spans[svc] = [x for x in run.spans[svc] if x["spanId"] not in drop]
     for svc, x in add:
-        run.spans.setdefault(svc, []).append(x)
-    for svc, xs in run.spans.items():
-        for x in xs:
-            if counts.get(x["spanId"]):
-                x["attributes"].append({"key": "short_children", "value": span.value(counts[x["spanId"]])})
+        run.spans[svc].append(x)
+    for span_id, n in counts.items():
+        if n:
+            by_id[span_id]["attributes"].append({"key": "short_children", "value": span.value(n)})
 
 
 def build(run):
@@ -433,24 +423,32 @@ def build(run):
         else:
             sname = f"{step}: {len(rounds)} rounds" if len(rounds) > 1 else step
             step_sid = run.add("pipeline", sname + (" → failed" if failed else ""), sid(run.id, step), run_sid, s0, s1,
-                               task, error=failed)
+                               task, error=failed, passed=st == "completed" and code == 0)
         first = {}
         for t in turns:
             first.setdefault(t[0], t[4])
-        checked = bool(re.search(r"^── (ok |FAIL)", log, re.M))
-        if turns and (turns[0][4] - s0 >= 5 or (checked and turns[0][4] > s0)):
-            run.add("check", command_name(step, log), sid(run.id, step, "command"), step_sid, s0, turns[0][4],
-                    {"kind": "check", "step": step, "round": turns[0][0], "cicd.pipeline.task.type":
-                     TASK_TYPE.get(step)})
-        detailed = len(rounds) > 1 or bool(turns)
-        if not turns and rounds and rounds[0][3] and ((len(rounds) == 1 and rounds[0][3] - s0 >= 5)
-                                                      or (checked and rounds[0][3] > s0)):
-            if step == "ci":
-                run.add("wait", "no CI, waiting for merge", sid(run.id, step, "command"), step_sid, s0, rounds[0][3],
+        command_sid = sid(run.id, step, "command")
+        checked = (bool(re.search(r"^(── (ok |FAIL)|running tests: )", log, re.M))
+                   or span.short_count(command_sid) is not None)
+        command_end = None
+        if turns:
+            if checked or turns[0][4] - s0 >= 5:
+                command_end = turns[0][4]
+        elif rounds:
+            rend = rounds[0][3]
+            if rend and (checked or (len(rounds) == 1 and rend - s0 >= 5)):
+                command_end = rend
+        elif step == "test" or checked:
+            command_end = s1
+        if command_end is not None:
+            if step == "ci" and not turns:
+                run.add("wait", "no CI, waiting for merge", command_sid, step_sid, s0, command_end,
                         {"kind": "merge-wait", "step": step, "wait.for": "merge"})
             else:
-                run.add("check", f"{step}: command", sid(run.id, step, "command"), step_sid, s0, rounds[0][3],
-                        {"kind": "check", "step": step})
+                run.add("check", command_name(step, log), command_sid, step_sid, s0, command_end,
+                        {"kind": "check", "step": step, "round": turns[0][0] if turns else None,
+                         "cicd.pipeline.task.type": TASK_TYPE.get(step)})
+        detailed = len(rounds) > 1 or bool(turns)
         prev_end, prev_fix = s0, 0
         for i, (rn, trigger, rdur, rend, fj, sel, source, origin) in enumerate(rounds):
             fs, fix = findings(fj), selected(sel)
@@ -504,7 +502,7 @@ def build(run):
                                 "gen_ai.provider.name": PROVIDER.get(agent), "gen_ai.request.model": model,
                                 "gen_ai.usage.input_tokens": tin, "gen_ai.usage.output_tokens": tout,
                                 "gen_ai.conversation.id": session, "error.type": None if ex == "ok" else (cat or ex)},
-                               error=ex != "ok" and not fell)  # a call covered by its fallback is not an error
+                               error=ex != "ok" and not fell, passed=ex == "ok")  # a call covered by its fallback is not an error
             turn_children(run, turn_sid, step, agent, t0, t1, n_turn, model)
             n_turn += 1
         if step == "ci" and run.pr_state == "merged":
@@ -524,7 +522,6 @@ def build(run):
              "cicd.pipeline.run.id": run.id, "cicd.pipeline.result": RESULT.get(run.status),
              "cicd.pipeline.run.url.full": run.pr_url},
             error=run.status == "failed")
-    fold_short(run)
     return last
 
 
@@ -564,8 +561,18 @@ def report_run(row):
                            (run.repo_id, run.branch))
         start = first[0][0] if first and first[0][0] else run.created
         run.add("pipeline", run.name(), run.root, None, start, last, {"kind": "pr", "step": "pr-trace"})
+    live_counts = {}
+    for xs in run.spans.values():
+        for x in xs:
+            span_id = x["spanId"]
+            n = span.short_count(span_id)
+            if n is not None:
+                live_counts[span_id] = n
+    fold_short(run, live_counts)
     if not send(run.spans):
         return False
+    for span_id in live_counts:
+        span.short_count(span_id, consume=True)
     for path in (done, root_done):
         with open(path, "w") as f:
             f.write(run.id)

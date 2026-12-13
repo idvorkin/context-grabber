@@ -48,6 +48,11 @@ lock() { echo "$locks/host-$1.lock"; }
 # Free when the lock can be taken at once (and let go).
 free() { lockf -k -t 0 "$(lock "$1")" true 2>/dev/null; }
 
+exec_untraced() {
+  [ -z "${SPAN_CHILDREN_OFF:-}" ] || { unset SPAN_CHILDREN_OFF; export PIPELINE_TRACES=; }
+  exec "$@"
+}
+
 run() {
   [ $# -gt 0 ] || { echo "host-lane: run needs a command" >&2; exit 2; }
   main_checkout_guard host-lane
@@ -62,7 +67,7 @@ run() {
   # folder, is still held: a check with a lock folder of its own takes its slots there as before.
   if [ -n "${HOST_LANE_HELD:-}" ] && [ -n "${HOST_LANE:-}" ] && [ "$HOST_LANE_HELD" = "$(lock "$HOST_LANE")" ] &&
     ! free "$HOST_LANE"; then
-    exec "$@"
+    exec_untraced "$@"
   fi
   n=$(slots)
   # Story 1957: the Mac stays awake (no idle sleep, no system sleep on power) for as long as this job waits and runs.
@@ -112,9 +117,7 @@ ran() {  # <marker> <command…>: inside the slot's lock
         wait.for=host-slot "wait.reason=every host slot busy" >/dev/null 2>&1
     exec "$span" "$BEAD" ":" step=host-slot kind=check -- "$@"
   fi
-  # Story 1966: a check host-checks.sh runs: its own fixtures' jobs send nothing, traced or not.
-  [ -z "${SPAN_CHILDREN_OFF:-}" ] || { unset SPAN_CHILDREN_OFF; export PIPELINE_TRACES=; }
-  exec "$@"
+  exec_untraced "$@"
 }
 
 case ${1:-} in
