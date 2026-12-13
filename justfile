@@ -58,16 +58,16 @@ nightly-uninstall:
 
 # Stories 1956, 1957 (bead context-grabber-1rit): keep the Mac awake while any no-mistakes run is running (a LaunchAgent
 # holding a caffeinate assertion; the lanes hold their own per job). keep-awake-uninstall removes it.
-# Stories 1964, 1965 (bead context-grabber-t2ea): the pipeline week, a page and its headline JSON from the gate's records
-# (~/tmp/agent/pipeline-week); --publish copies both to the Cockpit's data folder. `just pre-merge` rebuilds it after each merge.
-pipeline-week *args:
-    scripts/native/pipeline-week.py {{args}}
-
 keep-awake-install:
     scripts/native/keep-awake.sh install
 
 keep-awake-uninstall:
     scripts/native/keep-awake.sh uninstall
+
+# Stories 1964, 1965 (bead context-grabber-t2ea): the pipeline week, a page and its headline JSON from the gate's records
+# (~/tmp/agent/pipeline-week); --publish copies both to the Cockpit's data folder. `just pre-merge` rebuilds it after each merge.
+pipeline-week *args:
+    scripts/native/pipeline-week.py {{args}}
 
 # New story IDs come from `scripts/native/story-ids.py reserve <journey> [n]` (story 791). This, story 793, runs
 # right before `gh pr merge`: the story IDs on the branch as pushed, merged with origin/main as it is now. Story 1519:

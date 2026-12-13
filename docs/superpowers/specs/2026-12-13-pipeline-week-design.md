@@ -3,7 +3,7 @@
 Igor, 2026-12-13 (bead context-grabber-t2ea; stories 1964, 1965). The trace viewer answers "why did this PR take three
 hours", but not "where does time go across all PRs this week" or "is the pipeline getting faster": it has no sums
 across traces. A static page built from the gate's own records answers both, and a Cockpit tile shows its headline.
-The design review's mock (`~/tmp/agent/notes/analytics-ux/20-mock-weekly-rollup.png`) is the model.
+The design review's mock of a weekly roll-up is the model.
 
 ## Goals
 - One page Igor can open on the laptop or the phone that says, for the last seven days of merged PRs, in every repo
@@ -18,7 +18,7 @@ The design review's mock (`~/tmp/agent/notes/analytics-ux/20-mock-weekly-rollup.
   - medians by repo;
   - what the page cannot see (other Macs, lanes, simulators, installs).
 - A small JSON file with the headline numbers beside the page, for a Cockpit tile.
-- Both are rebuilt after every merge (the report that runs after `just pre-merge`) and can be rebuilt by hand.
+- Both are rebuilt after every merge and can be rebuilt by hand.
 
 ## Definitions (from the gate's records)
 - A PR is a pipeline run that ended with its PR merged; its start is the run's start, its merge the end of the CI step.
@@ -32,7 +32,7 @@ The design review's mock (`~/tmp/agent/notes/analytics-ux/20-mock-weekly-rollup.
 - Live data, other Macs' runs, or anything only the trace store knows.
 
 ## Where it lives
-- The page and the JSON are written on this Mac and copied to the Cockpit's data folder (`analytics/`), from where the
+- The page and the JSON are written on this Mac and copied to the Cockpit's analytics data, from where the
   Cockpit serves them and Larry's tile reads the JSON. Until the Cockpit serves that folder, the files are on this Mac.
 
 ## Acceptance

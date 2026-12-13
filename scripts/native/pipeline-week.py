@@ -67,7 +67,7 @@ def split(rid, branch, created, merged, pr_url, intent, repo_path, parked_ms=Non
         stepped += s1 - s0
         for _, t0, t1, active in turns:
             wall = max(0, t1 - t0)
-            act = min(wall, (active or wall * 1000) / 1000)
+            act = min(wall, (active if active is not None else wall * 1000) / 1000)
             parts["agents"] += act
             parts["stalled"] += wall - act
         first = {}
@@ -242,10 +242,12 @@ def main(argv):
             raise SystemExit(__doc__)
     head, week, trend, by_repo = build(now)
     os.makedirs(out, exist_ok=True)
-    with open(os.path.join(out, "pipeline-week.html"), "w") as f:
-        f.write(page(head, week, trend, by_repo))
-    with open(os.path.join(out, "pipeline-week.json"), "w") as f:
-        json.dump(dict(head, trend=trend), f, indent=1)
+    for name, text in (("pipeline-week.html", page(head, week, trend, by_repo)),
+                       ("pipeline-week.json", json.dumps(dict(head, trend=trend), indent=1))):
+        tmp = os.path.join(out, f".{name}.{os.getpid()}")
+        with open(tmp, "w") as f:
+            f.write(text)
+        os.replace(tmp, os.path.join(out, name))
     print(f"pipeline-week: {head['merged']} PRs, median {head['median_start_to_merge_min']} min to merge, "
           f"{head['median_work_min']} min work; {out}/pipeline-week.html")
     if publish:
