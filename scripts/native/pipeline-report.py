@@ -72,14 +72,15 @@ def pr_titles(upstream, pr=None):
     if repo in _titles and (pr is None or pr in _titles[repo][0] or _titles[repo][1]):
         return _titles[repo][0]
     path = os.path.join(state_dir(), "pr-titles-" + repo.replace("/", "_") + ".json")
+    known = _titles.get(repo, ({}, True))[0]
     if repo not in _titles:
         try:
             if time.time() - os.stat(path).st_mtime < 3600:
                 with open(path) as f:
-                    cached = {int(k): v for k, v in json.load(f).items()}
-                if pr is None or pr in cached:
-                    _titles[repo] = (cached, False)
-                    return cached
+                    known = {int(k): v for k, v in json.load(f).items()}
+                if pr is None or pr in known:
+                    _titles[repo] = (known, False)
+                    return known
         except (OSError, ValueError):
             pass
     try:
@@ -89,7 +90,7 @@ def pr_titles(upstream, pr=None):
     except (OSError, ValueError, subprocess.SubprocessError, KeyError, TypeError):
         titles = None
     if not titles:
-        _titles[repo] = (_titles.get(repo, ({}, True))[0], True)  # failed or empty: not asked again this process
+        _titles[repo] = (known, True)  # failed or empty: not asked again this process
         return _titles[repo][0]
     _titles[repo] = (titles, True)  # fresh this process: a PR still missing is not refetched
     try:

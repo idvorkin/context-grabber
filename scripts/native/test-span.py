@@ -568,6 +568,17 @@ check("report: a PR newer than the title cache is still named for its title",
       "#43 Newer title" in [x["name"] for x in s], sorted(x["name"] for x in s))
 check("report: a continued command and an argv list name only their programs",
       tools4 == ["Bash: gh pr", "exec: python3", "exec_command: rg"] and ARG not in json.dumps(Collector.bodies), tools4)
+titles_state = os.path.join(fx, "titles-state")
+os.makedirs(titles_state)
+with open(os.path.join(titles_state, "pr-titles-o_r.json"), "w") as f:
+    f.write('{"42": "Thing title"}')
+p = subprocess.run([sys.executable, "-c", (
+    "import importlib.util, sys; s = importlib.util.spec_from_file_location('r', sys.argv[1]); "
+    "r = importlib.util.module_from_spec(s); s.loader.exec_module(r); u = 'https://github.com/o/r'; "
+    "print(r.pr_titles(u, 43).get(42), r.pr_titles(u, 42).get(42))"), REPORT],
+    env=dict(os.environ, SPAN_STATE_DIR=titles_state, SPAN_GH="false"), capture_output=True, text=True, timeout=60)
+check("report: a failed refetch for a PR missing from a fresh cache keeps the cache's titles",
+      p.stdout.split() == ["Thing", "title", "Thing", "title"], p.stdout + p.stderr)
 
 # Story 1954: the backfill: every ended run, every repo, once; a run with no bead under "<repo>:<branch>".
 p = tool([sys.executable, REPORT, "--all"], slot)
