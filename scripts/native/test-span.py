@@ -374,6 +374,33 @@ check("report --wait: sends once the run has ended, under the bead its intent na
       and all(x["traceId"] == hashlib.sha256(b"context-grabber-cd34").hexdigest()[:32] for x in s), [x["name"] for x in s])
 p = tool([sys.executable, REPORT, "--wait", "native/drill-0314"], slot, collector=DOWN, SPAN_REPORT_WAIT="1")
 check("report: collector down, exits 0 quietly", p.returncode == 0 and p.stderr == "" and p.stdout == "", p.stderr)
+# RUN3: still running when the wait gives up, so nothing is sent; its test step was rerun from the start (the
+# daemon moved started_at to T+3100), after a round 1 that ran from T+3000 to T+3050.
+w = sqlite3.connect(db_path)
+w.execute("insert into runs values ('RUN3','0a1b2c3d4e5f','native/rerun-ef56','running',null,0,'',null,?,?,'open')",
+          (T + 3000, T + 3000))
+w.execute("insert into step_results values ('s10','RUN3','test',1,'completed',0,100000,?,?)", (T + 3100, T + 3150))
+w.executemany("insert into step_rounds values (?,?,?,?,?,?)", [
+    ("r10", "s10", 1, "initial", 50_000, T + 3050), ("r11", "s10", 2, "initial", 50_000, T + 3150)])
+w.executemany("insert into agent_invocations values (?,?,?,?,?,?,?,?,?,?,?,?,?)", [
+    ("a10", "RUN3", "test", 1, "test", "codex", "m", T + 3000, T + 3050, "ok", 1, 1, 1),
+    ("a11", "RUN3", "test", 2, "test", "codex", "m", T + 3100, T + 3150, "ok", 1, 1, 1)])
+w.commit()
+p = tool([sys.executable, REPORT, "--wait", "native/rerun-ef56"], slot, SPAN_REPORT_WAIT="0.5", SPAN_REPORT_POLL="0.2")
+check("report --wait: a run still running when the wait ends sends nothing", not Collector.bodies and p.returncode == 0,
+      len(Collector.bodies))
+w.execute("update runs set status='completed' where id='RUN3'")
+w.commit()
+p = tool([sys.executable, REPORT, "native/rerun-ef56"], slot)
+s = spans()
+names = [x["name"] for x in s]
+ids = {x["spanId"]: x for x in s}
+check("report: a run the wait gave up on is reported once it ends", "pipeline run" in names, names)
+check("report: a rerun step starts at its first round's turn, with no parked spell or command for the restart",
+      [secs(x) for x in s if x["name"] == "test"] == [(3000, 3150)] and "parked" not in names
+      and "test command" not in names
+      and sorted(secs(x) for x in s if x["name"] == "test round") == [(3000, 3050), (3100, 3150)]
+      and all(parent_name(x) == "test" for x in s if x["name"] == "test round"), [(n, secs(x)) for n, x in zip(names, s)])
 # Story 1950: an install with no BEAD lands in the trace of each PR merged since the device's previous install.
 sh("git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "work", cwd=slot)
 tip = subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit-tree", "HEAD^{tree}", "-p",

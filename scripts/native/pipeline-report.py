@@ -5,7 +5,8 @@ Usage:
   pipeline-report.py [--wait] [--run <run id>] [branch]
       Finds the branch's latest pipeline run in this repo (the current branch when none is given), and sends it as
       spans: the run, each step, each round of a step, each agent turn, the part of a step before its first agent turn
-      ("<step> command"), the merge as a moment when the PR merged, and each parked spell (a round's end to the next round's start, or to the step's end). With
+      ("<step> command"), the merge as a moment when the PR merged, and each parked spell (a round's end to the next round's start, or to the step's end; a step rerun from its start is not parked). A run
+      not yet ended is not reported. With
       --wait it first waits, at most SPAN_REPORT_WAIT seconds (3600), polling every SPAN_REPORT_POLL (30), for the run
       to end; `just pre-merge` starts it so, in the background, so every merge reports once the CI step closes.
 
@@ -71,15 +72,17 @@ def spans_for(key, run, root):
         if not s0 or not s1:
             continue  # pending, skipped or never finished: nothing ran to time
         last = max(last, s1)
+        turns = span.query("select round, purpose, agent, model, started_at, completed_at, exit_status,"
+                           " input_tokens, output_tokens, tool_calls from agent_invocations"
+                           " where run_id = ? and step_name = ? order by started_at", (run_id, name))
+        if turns:
+            s0 = min(s0, turns[0][4])
         step_sid = sid(run_id, name)
         out.append(mk(key, name, step_sid, run_sid, s0, s1,
                       {"status": st, "exit_code": code, "active_ms": dur, "run": run_id},
                       error=st == "failed" or bool(code)))
         rounds = span.query("select round, trigger_type, duration_ms, created_at from step_rounds"
                             " where step_result_id = ? order by round", (step_id,))
-        turns = span.query("select round, purpose, agent, model, started_at, completed_at, exit_status,"
-                           " input_tokens, output_tokens, tool_calls from agent_invocations"
-                           " where run_id = ? and step_name = ? order by started_at", (run_id, name))
         first = {}
         for t in turns:
             first.setdefault(t[0], t[4])
@@ -93,7 +96,10 @@ def spans_for(key, run, root):
             if detailed:
                 out.append(mk(key, f"{name} round", sid(run_id, name, "round", rn), step_sid, rstart, rend,
                               {"round": rn, "trigger": trigger, "active_ms": rdur, "run": run_id}))
-            nxt = first.get(rounds[i + 1][0]) if i + 1 < len(rounds) else s1
+            if i + 1 < len(rounds):
+                nxt = first.get(rounds[i + 1][0]) if rounds[i + 1][1] != "initial" else None
+            else:
+                nxt = s1
             if nxt and rend and nxt - rend >= 1:
                 out.append(mk(key, "parked", sid(run_id, name, "parked", rn), step_sid, rend, nxt,
                               {"round": rn, "run": run_id}))
@@ -138,8 +144,10 @@ def report(branch, run_id, wait):
         run = latest_run(rid, branch, run_id)
         if run is None:
             return
-        if not wait or run[2] in ENDED or time.monotonic() - began >= limit:
+        if run[2] in ENDED:
             break
+        if not wait or time.monotonic() - began >= limit:
+            return
         time.sleep(poll)
     run_id, branch = run[0], run[1]
     done = os.path.join(state, f"reported-{run_id}")
