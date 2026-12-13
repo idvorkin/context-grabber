@@ -288,7 +288,7 @@ def idle_spans(run, parent, step, a, b, who, key):
     return cur
 
 
-def turn_children(run, parent, step, agent, t0, t1, n, model_hint=None):
+def turn_children(run, parent, step, agent, t0, t1, n, model_hint=None, call_ok=False):
     """One model call, one span; one command, one span (story 1959). Long silences and sleeps are idle (story 1961)."""
     events = agent_turns.turn_events(agent, run.worktree, t0, t1)[:1500]
     if events:  # after the last output: the model writing its answer, or idle when a minute or more
@@ -323,7 +323,10 @@ def turn_children(run, parent, step, agent, t0, t1, n, model_hint=None):
                     {"kind": "work", "step": step, "gen_ai.operation.name": "execute_tool",
                      "gen_ai.tool.name": e["tool"], "gen_ai.tool.call.id": e.get("call_id"), "exit_code": e.get("exit"),
                      "programs": ", ".join(e.get("words") or []) or None, "error.type": "exit" if failed else None},
-                    error=failed, passed=e.get("exit") == 0)
+                    # Story 1966: a command with a result but no recorded exit (codex truncates long output) passed
+                    # when its agent call succeeded; a call with no result at all stays visible.
+                    error=failed,
+                    passed=e.get("exit") == 0 or (e.get("exit") is None and e.get("result") and call_ok))
 
 
 def fold_short(run, live_counts):
@@ -514,7 +517,7 @@ def build(run):
                                 "gen_ai.usage.input_tokens": tin, "gen_ai.usage.output_tokens": tout,
                                 "gen_ai.conversation.id": session, "error.type": None if ex == "ok" else (cat or ex)},
                                error=ex != "ok" and not fell, passed=ex == "ok")  # a call covered by its fallback is not an error
-            turn_children(run, turn_sid, step, agent, t0, t1, n_turn, model)
+            turn_children(run, turn_sid, step, agent, t0, t1, n_turn, model, call_ok=ex == "ok")
             n_turn += 1
         if step == "ci" and run.pr_state == "merged":
             run.add("pipeline", f"merged #{run.pr}" if run.pr else "merged", sid(run.id, "merge"), run_sid, s1, s1,

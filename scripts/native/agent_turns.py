@@ -239,12 +239,14 @@ def codex_turn(worktree, t0, t1):
         exits, walls = (end[3], end[4]) if end else ([], [])
         if not commands:
             out.append({"kind": "tool", "start": t, "end": t_end, "tool": tool, "word": None, "call_id": cid,
+                        "result": end is not None,
                         "exit": exits[0] if len(exits) == 1 else None})
         for i, cmd in enumerate(commands):
             progs = programs(cmd)
             wall = walls[i] if i < len(walls) and len(walls) == len(commands) else None
             out.append({"kind": "tool", "start": t, "end": min(t + wall, t_end) if wall is not None else t_end,
                         "tool": tool, "word": progs[0] if progs else None, "words": progs, "call_id": f"{cid}:{i}",
+                        "result": end is not None,
                         "exit": exits[i] if len(exits) == len(commands) else None})
         anchor = max(anchor, t_end)
     return out
@@ -310,7 +312,7 @@ def claude_turn(worktree, t0, t1):
             end = res[1] if res else r["last"]
             out.append({"kind": "tool", "start": r["last"], "end": end, "tool": name,
                         "word": progs[0] if progs else None, "words": progs, "call_id": cid,
-                        "exit": res[3] if res else None})
+                        "exit": res[3] if res else None, "result": res is not None})
             anchor = max(anchor, end)
     return out
 

@@ -854,6 +854,29 @@ for run_id, key in (("RUN5", "context-grabber-ab12"), ("RUN6", "context-grabber-
               one("codex failed 2s → claude").get("status") == {"code": 0} and "execute_tool exec_command: id" in by,
               sorted(by))
 
+# Story 1966: a short command whose output codex truncated (a result, no exit code) in a call that succeeded is folded.
+run7_tree = os.path.join(fx, "nm", "worktrees", "RUN7")
+with open(os.path.join(codex_dir, "rollout-7.jsonl"), "w") as f:
+    for offset, event_type, payload in (
+            (7000, "session_meta", {"cwd": run7_tree}),
+            (7010, "response_item", {"type": "function_call", "name": "exec_command", "call_id": "h1",
+                                     "arguments": json.dumps({"cmd": "hostname"})}),
+            (7012, "response_item", {"type": "function_call_output", "call_id": "h1",
+                                     "output": "Warning: truncated output"}),
+            (7039, "response_item", {"type": "message", "role": "assistant"})):
+        f.write(json.dumps({"timestamp": iso(T + offset), "type": event_type, "payload": payload}) + "\n")
+w.execute("insert into runs values ('RUN7','0a1b2c3d4e5f','native/exit-ab12','completed',?,0,'',null,?,?,'none')",
+          (run7_tree, T + 7000, T + 7040))
+w.execute("insert into step_results values ('s70','RUN7','review',1,'completed',0,40000,?,?,null)", (T + 7000, T + 7040))
+w.execute("insert into agent_invocations values ('a70','RUN7','review',1,'review','codex',null,?,?,'ok',null,null,"
+          "1,1,1,0,null,null)", (T + 7000, T + 7040))
+w.commit()
+p = tool([sys.executable, REPORT, "--run", "RUN7"], slot, SPAN_STATE_DIR=fold_state, SPAN_SHORT_MS="")
+names = [x["name"] for x in spans()]
+check("report: a short command with a result but no exit code, in a call that succeeded, is folded",
+      p.returncode == 0 and "codex review: 0 findings" in names
+      and not [n for n in names if n.startswith("execute_tool exec_command: hostname")], names)
+
 leaky = os.path.join(fx, "test-fake-leak.sh")
 with open(leaky, "w") as f:
     f.write(f'#!/bin/sh\n[ -z "${{SPAN_CHILDREN_OFF+x}}" ] && [ "${{PIPELINE_TRACES-unset}}" = "" ] || exit 9\n'
