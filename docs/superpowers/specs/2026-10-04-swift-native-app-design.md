@@ -205,12 +205,13 @@ cuts off a card that is still sounding before covering the screen with the train
   it too. After the reveal, tapping the question, answer or empty part of the bottom row counts it **right**. Tapping
   the small *Wrong* button at the bottom right or swiping either way across the grading area counts it **wrong**.
   Before the reveal a swipe shows the answer, as a tap in that area does. A right answer
-  and a wrong one buzz differently. The eyes are a bonus, never needed (the trainer's v0.3.15): during a swipe the question
-  and answer follow the finger while the bottom row stays put; after the reveal they tint red and a large *Wrong*
-  shows once the swipe has gone far enough to count, and letting go short of that springs back with no grade. A tap
-  that counts right flashes green; the reveal tap does not. Music or a podcast from another app dips while the drill talks and comes back
-  between phrases. The drill's first phrase pauses the in-app Eulogy song where it is, and the song stays paused
-  until Igor plays it again. If an alarm or phone call cuts a phrase short, the other app's audio returns to
+  and a wrong one buzz differently. In the trainer's v0.3.15, the question and answer follow the finger during a swipe
+  while the bottom row stays put. After the reveal, the grading area tints red as the finger moves, and a large
+  *Wrong* appears at 60 points in any direction. Letting go short of that springs back with no grade. A tap that
+  counts right flashes green. A reveal tap gives no flash. The feedback passes touches through to the grading
+  controls, and VoiceOver skips the overlays. Music or a podcast from another app dips while the drill talks and
+  comes back between phrases. The drill's first phrase pauses the in-app Eulogy song where it is, and the song stays
+  paused until Igor plays it again. If an alarm or phone call cuts a phrase short, the other app's audio returns to
   its usual volume when the interruption ends, and the next drill phrase speaks as usual.
   The screen does not lock while a voice is on; when the drill closes or goes silent it puts the screen's lock back
   as it found it. The drill remembers the last Voice choice and speaks its first question if it was left on
