@@ -65,6 +65,8 @@ run() {
   [ -n "${BEAD:-}" ] || { BEAD=$("$here/span.py" bead 2>/dev/null) && [ -n "$BEAD" ] && export BEAD; } || true
   local n wait poll start waited i status said=
   n=$(lanes)
+  # Story 1957: the Mac stays awake (no idle sleep, no system sleep on power) for as long as this job waits and runs.
+  command -v "${CAFFEINATE:-caffeinate}" >/dev/null 2>&1 && { "${CAFFEINATE:-caffeinate}" -i -s -w $$ >/dev/null 2>&1 & }
   wait=${BUILD_LANE_WAIT:-3600} poll=${BUILD_LANE_POLL:-5}
   mkdir -p "$locks"
   export BUILD_LANES=$n

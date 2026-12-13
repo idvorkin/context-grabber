@@ -62,6 +62,8 @@ run() {
     exec "$@"
   fi
   n=$(slots)
+  # Story 1957: the Mac stays awake (no idle sleep, no system sleep on power) for as long as this job waits and runs.
+  command -v "${CAFFEINATE:-caffeinate}" >/dev/null 2>&1 && { "${CAFFEINATE:-caffeinate}" -i -s -w $$ >/dev/null 2>&1 & }
   # Story 1955: when the job asked for a slot, so its span can say how long it waited for one.
   export HOST_LANE_ASKED_MS=$(now_ms)
   wait=${HOST_LANE_WAIT:-3600} poll=${HOST_LANE_POLL:-3}

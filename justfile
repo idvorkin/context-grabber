@@ -56,6 +56,14 @@ nightly-uninstall:
     launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.idvorkin.grabber.nightly-ladder.plist 2>/dev/null || true
     rm -f ~/Library/LaunchAgents/com.idvorkin.grabber.nightly-ladder.plist
 
+# Stories 1956, 1957 (bead context-grabber-1rit): keep the Mac awake while any no-mistakes run is running (a LaunchAgent
+# holding a caffeinate assertion; the lanes hold their own per job). keep-awake-uninstall removes it.
+keep-awake-install:
+    scripts/native/keep-awake.sh install
+
+keep-awake-uninstall:
+    scripts/native/keep-awake.sh uninstall
+
 # New story IDs come from `scripts/native/story-ids.py reserve <journey> [n]` (story 791). This, story 793, runs
 # right before `gh pr merge`: the story IDs on the branch as pushed, merged with origin/main as it is now. Story 1519:
 # then ContextCore compiled in Release, as an archive compiles it, when the branch changes it (release-check.sh). Story
@@ -164,6 +172,8 @@ native-test-host:
     scripts/native/test-sim-lane.sh
     # Stories 795, 797, 798 (context-grabber-mkd0): the host slots, six jobs on four, the wait, a killed holder.
     scripts/native/test-host-lane.sh
+    # Stories 1956, 1957 (context-grabber-1rit): the Mac kept awake while a pipeline run or a lane job runs.
+    scripts/native/test-keep-awake.sh
     # Story 1627: lane simulators run slim (simslim) once, keeping what the tests use, and never fail the caller.
     scripts/native/test-sim-slim.sh
     # Story 1632 (context-grabber-3hj9.3): Exercise Analyzer's simulator build goes on before the test that opens it.
