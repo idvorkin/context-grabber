@@ -36,7 +36,10 @@ fail=0
 export SMOKE_LOCK_PROBE="echo unlocked"
 # Bead context-grabber-dbmd: the pipeline runs this with a bead named, and the wrapper then re-runs itself through
 # span.py and sends every fake run to the real collector. These checks are of the wrapper alone.
-unset BEAD SPAN_PARENT SPAN_XCODEBUILD_LOG PIPELINE_TRACES
+unset BEAD SPAN_PARENT SPAN_XCODEBUILD_LOG
+# Bead context-grabber-19i4: unset, the collector falls back to pipeline-spans.local; empty is off (102 "xcodebuild
+# fake" spans reached the real store).
+export PIPELINE_TRACES=
 # Bead context-grabber-dbmd: seconds of uptime, a clock that stops while the Mac sleeps. Bash's SECONDS is wall time: a
 # locked Mac on battery slept through the locked-start check twice (the power log's Deep Idle, 2026-12-08) and a ~2 s
 # run read as 592 and 620 s. uptime_s is the one the lane scripts time their waits by (bead context-grabber-9e5c).

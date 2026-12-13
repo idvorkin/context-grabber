@@ -7,6 +7,8 @@
 #   xcodebuild-log.sh refusing a test run on another lane's simulator but not a build; a script run outside any lane
 #   taking one (take_lane) and reading a lane's udid as that model in its own lane (lane_target).
 set -uo pipefail
+# Bead context-grabber-19i4: no spans from this check's jobs to the real collector (empty is off; unset falls back).
+export PIPELINE_TRACES=
 unset BUILD_LANES BUILD_LANE BUILD_LANE_PORT_OFFSET SIM_LANE_TAKEN SIM WHITEBOARD_SIM SIMSLIM
 export SIM_SLIM=0
 cd "$(dirname "$0")/../.."

@@ -3,6 +3,8 @@
 # given, every check run and its output whole, the slowest of the last run first, the times kept, a failure named at the
 # end and failing the run, and a stopped run leaving none of its checks (or what they started) running.
 set -uo pipefail
+# Bead context-grabber-19i4: no spans from this check's jobs to the real collector (empty is off; unset falls back).
+export PIPELINE_TRACES=
 cd "$(dirname "$0")/../.."
 runner=$PWD/scripts/native/host-checks.sh
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/cg-host-checks-test.XXXXXX")

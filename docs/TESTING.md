@@ -74,7 +74,7 @@ them too, or a change there won't run it until the full run does (story 1951). `
 - `scripts/native/test-ota.sh`: `just ota`'s arguments and dry run; ota-watch's batch rule and post (stories 1027–1029)
 - `scripts/native/test-stamp-build-number.sh`: every build's "Stamp the build number" phase writes the commit count and the commit over the project's placeholders, leaves passed-in values alone, and never fails a build (shallow clone, missing plist), including under `/bin/bash` 3.2 (story 1903, #1585)
 - `scripts/native/test-keep-awake.sh`: the keep-awake watcher holds a caffeinate assertion while a fixture run is running, lets go when none is or when it is killed, and a host slot's and a build lane's job hold one for their own life (stories 1956, 1957)
-- `scripts/native/test-span.py`: the pipeline's span emitter against a local collector: the trace id from the bead, the parent from `SPAN_PARENT` or the bead's top span, a nested wrap under its parent, the command's output and exit code through with the collector up, down or slow (about 2 s at most), a stopped command, the bead's top span and a span after the fact, and nothing sent without a bead or a collector (stories 1927-1929; a fixture no-mistakes database and checkouts: the bead from the branch or the run's intent, a host slot traced with no `BEAD`, the collector from a pipeline checkout, a run reported as nested steps, rounds, agent turns, parked spells and the merge, once, with no intent text, and an install in each merged PR's trace (stories 1947-1950); named spans, agent turns from fixture transcripts, no gap over 15 s, a backfill of two repos once, a host slot named after its wait (stories 1952-1955))
+- `scripts/native/test-span.py`: the pipeline's span emitter against a local collector: the trace id from the bead, the parent from `SPAN_PARENT` or the bead's top span, a nested wrap under its parent, the command's output and exit code through with the collector up, down or slow (about 2 s at most), a stopped command, the bead's top span and a span after the fact, and nothing sent without a bead or a collector (stories 1927-1929; a fixture no-mistakes database and checkouts: the bead from the branch or the run's intent, a host slot traced with no `BEAD`, the collector from a pipeline checkout, a run reported as nested steps, rounds, agent turns, parked spells and the merge, once, with no intent text, and an install as its own trace linked to its PRs (stories 1947-1950, 1962); services by kind and the verdict as the run's name, a chat span per model call with tokens and an execute_tool span per command with its exit code from fixture transcripts, a sleep from a fixture power log, no gap over 15 s, no orphan or backwards span, a fallback not an error, a backfill of two repos once that skips a run the first report sent, the gate-checkout parent, a host slot named for its check after its queue span (stories 1952-1963))
 - `scripts/native/test-linux-imports.sh`: Apple-only imports checked against Linux branches, including `#if canImport` and `#if os` (#943, bead context-grabber-cmk); every ContextCore source and test that names a URL-loading type imports FoundationNetworking on Linux (tests since 2026-12-04)
 - `scripts/native/test-wasm-imports.sh`: Swift's import prescan rejects Foundation imports active in the board's essentials-only WASI release targets, including the pre-#1728 BoardPlaybackTicker import (story 1930, bead context-grabber-nidy)
 - `scripts/native/test-board-wasm-skip.sh`: `just wasm-test` with no wasm SDK, or a Swift toolchain that fails to start, reports SKIP and exits 3. The skip exits 0 with `WASM_TEST_SKIP_OK=1` (story 1931)
@@ -1124,7 +1124,7 @@ minutes show, with each class's passes only on retry apart from its repeats. `--
 pins it on a fixture with a retry, a flaky climb and a quarantined flake, a wrong-device skip, a missing deploy, an
 upload alone, a censored climb, a failure on the rerun after a locked screen, and a climb with no start line.
 
-## A bead's steps in the trace viewer: `scripts/native/span.py` (stories 1927-1929, 1947-1950)
+## A bead's steps in the trace viewer: `scripts/native/span.py` (stories 1927-1929, 1947-1963)
 
 With a bead and a collector, a lane's steps go to the trace viewer as spans, one trace per bead (spec `docs/superpowers/specs/2026-12-04-pipeline-spans-design.md`). Without either, everything runs as
 before and nothing is sent. The bead is `BEAD`, else found (story 1948, `span.py bead`): the bead the branch name ends
@@ -1137,8 +1137,12 @@ through the daemon's database, the pipeline's own checkouts, story 1949; `PIPELI
 - The trace id is the SHA-256 of the bead id (no newline), hex, first 32; the bead's top span id the SHA-256 of
   `<bead>:root`, first 16. A span with no `SPAN_PARENT` hangs under the top span, so another machine (Larry's Linux
   and wasm checks) joins the trace knowing only the bead. A wrapped command runs with `SPAN_PARENT` set to its span.
-- Sent without changing anything: `just test` (`test`), each host slot's job (`host-slot`) and build lane's
-  (`build-lane`), every `xcodebuild-log.sh` run (`xcodebuild <name>`, with its simulator), `just native-test-sim`
+- Services by kind (story 1958), so Jaeger colours them apart: `pipeline` (the PR, run, steps, rounds), `codex` and
+  `claude` (agent calls, model calls, commands), `check` (`just test`, each check, lanes, xcodebuilds), `wait` (gates,
+  the merge wait, `queue: host slot` and `queue: build lane` before a job that waited, story 1960), `idle` (the Mac
+  asleep from `pmset -g log`, or an agent silent a minute or more, story 1961) and `device` (installs).
+- Sent without changing anything: `just test` (`test`), each host slot's job (named for what it ran, story 1960) and
+  build lane's (`build lane: <what it ran>`), every `xcodebuild-log.sh` run (`xcodebuild <name>`, with its simulator), `just native-test-sim`
   (`sim-test`), `just pre-merge`, `just deploy`, `just ota`, and each install `record-deploy.sh` records (`install`,
   with device, kind and commit).
 - By the worker, by hand: `span.py start <bead>` at the start and `span.py finish <bead> [exit]` at the end (the top
@@ -1155,19 +1159,29 @@ through the daemon's database, the pipeline's own checkouts, story 1949; `PIPELI
   merge. A run not ended within the hour is not sent; the next `just pre-merge` reports it once it ends. A branch with
   no bead is reported in a trace named "<repo>:<branch>". A run is reported once
   (`~/tmp/agent/spans/reported2-<run>`); `pipeline-report.py --run <run id>` reports an old one (a backfill).
-- Installs (story 1950): `record-deploy.sh` with no `BEAD` puts the install as a moment in the trace of every PR merged
-  since that device's previous install in the ledger, so a bead's trace ends on the device.
-- The names say what each part was (stories 1952-1955): the run is "#<PR> <title>", rounds their fixes, parked spells
-  their gate, findings and who answered, agent turns their outcome and any codex → claude fallback, and inside a turn
-  each tool call (from `~/.codex/sessions` and `~/.claude/projects`, by program only) with the model's time between.
-  A host slot is "host slot: <what it ran>", after "waiting for a host slot". `pipeline-report.py --all [--days N]`
-  backfills every repo's ended runs once.
+- Installs (stories 1950, 1962): each install is its own trace, `install <device> <sha>`, in the `device` service:
+  "phone ← 457ad9a46 (3 PRs)" with one span per PR merged since that device's previous install in the ledger, tagged
+  `pr` and `bead` and linked to the PR's trace. A PR's trace ends at its merge; `pr=<n>` finds both.
+- In the gate's checkout, `span.py parent [command]` gives the report's span id for the step running now (story 1960),
+  so the lanes and `just test`'s checks the gate runs nest under the report's "just test: N checks" as they run; once a
+  round or agent turn of the step has finished, checks a later `just test` runs nest under the step instead.
+- The names say what each part was (stories 1952-1963). The run's name is its verdict: "#1779 say the card stack drill
+  aloud · 3h33 = 32m work + 1h54 merge wait + 56m idle + 10m gates"; the top span "#1779 <title>". Rounds: "round 2:
+  fix 5, 9 open"; gates: "gate: fix 5 of 7 (agent)", "gate: declined 8, go on"; CI: "merge wait 1h54 (18m at gate)";
+  agent calls: "codex review: 7 findings", "codex failed 13m → claude" (a covered fallback is not an error). Inside a
+  call, from `~/.codex/sessions` and `~/.claude/projects`: one `chat <model> #n` per model call with its `gen_ai.usage.*`
+  tokens, and one `execute_tool <tool>: <program>` per command with its exit code (red only when non-zero); idle
+  stretches are "Mac asleep 42m (lid closed)" or "codex silent 9m". Every span has `kind` and its pipeline `step`, beside
+  `cicd.*`, `gen_ai.*`, `wait.*` and `idle.cause`. `pipeline-report.py --all [--days N]` backfills every repo's ended
+  runs once (`reported3-<run>`; a run the first, unversioned report sent is skipped).
 - To look: the trace viewer is Jaeger on Larry's VM, at https://c-5004.squeaker-teeth.ts.net:8686/trace/<trace id>
   (no `/jaeger/` prefix; its search page lists service `pipeline`). `printf %s <bead> | shasum -a 256 | cut -c1-32`
   gives the id. The API is `/api/v3/traces/<trace id>` there. Larry's deep links: a bead's traces at
   `https://c-5004.squeaker-teeth.ts.net:8686/search?service=pipeline&tags=%7B%22bead%22%3A%22<bead>%22%7D&lookback=7d`,
   a PR's with `pr=<number>` in the search page's Tags. Tags: bead, pr, branch, step, round, attempt, active_ms,
-  parked_ms, model, input_tokens, output_tokens.
+  parked_ms, model, input_tokens, output_tokens. Long waits: `/search?service=wait&lookback=7d&minDuration=30m`; the Mac
+  asleep and silent agents: `/search?service=idle&lookback=7d&minDuration=5m`; one repo:
+  `/search?service=pipeline&lookback=7d&tags=%7B%22repo%22%3A%22bug-kit%22%7D`.
 
 ## Walking the store: `just walk` (story 1628)
 

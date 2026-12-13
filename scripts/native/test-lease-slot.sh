@@ -2,6 +2,8 @@
 # Story 1901 (bead context-grabber-8w8c): lease-slot.sh prints a slot or nothing, and the lane runs refuse branch work
 # in the main checkout. Runs against a throwaway repository with one linked worktree and a stand-in treehouse.
 set -uo pipefail
+# Bead context-grabber-19i4: no spans from this check's jobs to the real collector (empty is off; unset falls back).
+export PIPELINE_TRACES=
 here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/cg-lease-slot-test.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT

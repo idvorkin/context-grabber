@@ -15,6 +15,8 @@
 # Bash 3.2 (macOS's /usr/bin/env bash): no wait -n and no associative arrays, so the loop polls its children.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+# Story 1960: in the gate's checkout, each check hangs under the report's "just test: N checks" span.
+[ -n "${SPAN_PARENT:-}" ] || { SPAN_PARENT=$("$here/span.py" parent command 2>/dev/null) && [ -n "$SPAN_PARENT" ] && export SPAN_PARENT; } || true
 jobs=${HOST_CHECK_JOBS:-$("$here/host-lane.sh" count)}
 [[ $jobs =~ ^[0-9]+$ ]] && [ "$jobs" -ge 1 ] || { echo "host-checks: HOST_CHECK_JOBS=$jobs is not a count" >&2; exit 2; }
 times=${HOST_CHECK_TIMES:-$here/../../native/Build/logs/host-check-times.tsv}

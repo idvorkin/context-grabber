@@ -9,9 +9,12 @@ Usage:
   span.py finish <bead> [exit code]         sends the bead's top span, from start (or now) to now
   span.py mark <bead> <name> [--start <unix ms>] [--end <unix ms>] [--exit <code>] [key=value ...]
       sends a span after the fact: a review round the pipeline ran, say. Without --start it is a moment.
-  span.py installed <device> <kind> <sha>   an install as a moment (story 1950): in BEAD's trace when set; else in the
-      trace of each PR merged since the device's previous install in the deploys ledger (LEAD_TIMES_DEPLOYS), its bead's
-      or, with none, its branch's, so a bead's trace runs from its first step to the device. At most 40 PRs.
+  span.py installed <device> <kind> <sha>   an install as its own trace in the `device` service (story 1962), with a
+      span per PR merged since the device's previous install in the deploys ledger (LEAD_TIMES_DEPLOYS), tagged with its
+      pr and bead and linked to its trace (BEAD's when no PR is found). At most 40 PRs.
+  span.py parent [part]                     in the gate's checkout of a run, the report's span id for the step running
+      now (or its part, "command", until a round or turn of it has finished), so live steps nest under the report's
+      (story 1960); else nothing
   span.py bead                              prints the bead this checkout's work is for, or nothing (story 1948):
       BEAD if set; else the bead the branch name ends with, when `bd show` knows it (SPAN_BD names bd); else the first
       bead the branch's latest pipeline run's intent names. A pipeline checkout (detached) is matched to its run. On
@@ -21,7 +24,8 @@ The contract (Larry's VM emits into the same traces):
   trace id      sha256(bead id's UTF-8 bytes, no newline) in hex, the first 32 characters
   top span id   sha256(bead id + ":root") in hex, the first 16 characters
   parent        SPAN_PARENT (16 hex), else the top span; a wrapped command runs with SPAN_PARENT set to its span
-  service       "pipeline"; attributes bead, step, lane, host, exit_code, attempt (SPAN_ATTEMPT, default 1), and the
+  service       by kind (story 1958): "check" for host slots, lanes, xcodebuilds and the tests, "wait" for a queue,
+                "device" for installs, deploys and OTA, else "pipeline"; attributes bead, step, lane, host, exit_code, attempt (SPAN_ATTEMPT, default 1), and the
                 key=value pairs given. Never command lines, prompts, diffs or file contents.
 The collector: PIPELINE_TRACES (its base address; empty means off), else the first line of the gitignored
 scripts/native/pipeline-spans.local here, else the main checkout's copy. A no-mistakes checkout's main checkout is the
@@ -196,6 +200,33 @@ def checkout_bead(cwd):
     return bead_for(branch, intent, main)
 
 
+REPORT_VERSION = "3"
+
+
+def report_sid(*parts):
+    """The span id pipeline-report.py gives a part of a run, so a step run live in the gate's checkout can name it as
+    its parent (story 1960)."""
+    return hashlib.sha256((REPORT_VERSION + ":" + ":".join(str(p) for p in parts)).encode()).hexdigest()[:16]
+
+
+def pipeline_parent(cwd, part=None):
+    """In the gate's checkout of a run: the report's span for the step running now (or that step's `part`, such as its
+    command, while no round or agent turn of the step has finished), else None. A check `just test` runs in the test
+    step hangs under "just test: N checks"."""
+    top = git(cwd, "rev-parse", "--show-toplevel")
+    if not top:
+        return None
+    rows = query("select r.id, s.step_name from runs r join step_results s on s.run_id = r.id"
+                 " where r.worktree_dir = ? and s.status = 'running' order by s.step_order limit 1", (top,))
+    if not rows:
+        return None
+    run_id, step = rows[0]
+    if part and not query("select 1 from agent_invocations where run_id = ? and step_name = ? union all select 1"
+                          " from step_rounds r join step_results s on s.id = r.step_result_id"
+                          " where s.run_id = ? and s.step_name = ? limit 1", (run_id, step, run_id, step)):
+        return report_sid(run_id, step, part)
+    return report_sid(run_id, step)
+
 def value(v):
     if isinstance(v, int):
         return {"intValue": str(v)}
@@ -223,7 +254,17 @@ def pairs(args):
     return out
 
 
-def payload(bead, name, span_id, parent, start_ns, end_ns, code, extra):
+# Story 1958: Jaeger colours by service, so a span is in the service of its kind: work, waiting, the device.
+SERVICE = {"host-slot": "check", "build-lane": "check", "xcodebuild": "check", "sim-test": "check", "test": "check",
+           "pre-merge": "check", "queue": "wait", "install": "device", "deploy": "device", "ota": "device"}
+
+
+def service_for(name, attrs):
+    step = str(attrs.get("step") or name)
+    return attrs.pop("service", None) or SERVICE.get(step) or SERVICE.get(step.split(" ")[0]) or "pipeline"
+
+
+def payload(bead, name, span_id, parent, start_ns, end_ns, code, extra, links=None):
     attempt = os.environ.get("SPAN_ATTEMPT", "1")
     attrs = {"bead": bead, "step": name, "host": socket.gethostname().split(".")[0],
              "attempt": int(attempt) if attempt.isdigit() else attempt}
@@ -232,16 +273,21 @@ def payload(bead, name, span_id, parent, start_ns, end_ns, code, extra):
     if code is not None:
         attrs["exit_code"] = code
     attrs.update(extra)
+    attrs.setdefault("cicd.worker.name", attrs["host"])
+    service = service_for(name, attrs)
     span = {
         "traceId": trace_id(bead), "spanId": span_id, "name": name, "kind": 1,
-        "startTimeUnixNano": str(start_ns), "endTimeUnixNano": str(max(end_ns, start_ns)),
+        # Bead context-grabber-19i4: a moment lasts a millisecond, never ending before it starts.
+        "startTimeUnixNano": str(start_ns), "endTimeUnixNano": str(max(end_ns, start_ns + 1_000_000)),
         "attributes": [{"key": k, "value": value(v)} for k, v in attrs.items()],
-        "status": {"code": 2 if code else 1},
+        "status": {"code": 2 if code else 0},
     }
     if parent:
         span["parentSpanId"] = parent
+    if links:
+        span["links"] = links
     return {"resourceSpans": [{
-        "resource": {"attributes": [{"key": "service.name", "value": value("pipeline")}]},
+        "resource": {"attributes": [{"key": "service.name", "value": value(service)}]},
         "scopeSpans": [{"scope": {"name": "pipeline-spans"}, "spans": [span]}],
     }]}
 
@@ -290,8 +336,8 @@ def run(bead, name, rest):
     extra, cmd = pairs(rest[:i]), rest[i + 1:]
     if not cmd:
         raise SystemExit("span: no command after --")
-    if name.endswith(":"):  # story 1955: "host slot:" becomes "host slot: swift test", named for what it runs
-        name = f"{name} {label(cmd)}"
+    if name.endswith(":"):  # stories 1955, 1960: "build lane:" becomes "build lane: xcodebuild"; ":" alone the label
+        name = label(cmd) if name == ":" else f"{name} {label(cmd)}"
     address = collector() if bead else None
     if not address:
         try:
@@ -395,13 +441,11 @@ def run_intent(main, branch):
 
 
 def installed(device, kind, sha):
-    """Story 1950: an install as a moment in the trace of every PR it brought to the device."""
+    """Stories 1950, 1962: an install is its own short trace in the `device` service, named for the device and commit,
+    with one span per PR it brought since that device's previous install: each tagged with its pr and bead and linked
+    to that PR's trace, so a search for pr=<n> finds the run and the install, and the PR's trace ends at its merge."""
     address = collector()
     if not address:
-        return
-    extra = {"device": device, "kind": kind, "sha": sha}
-    if os.environ.get("BEAD"):
-        mark(os.environ["BEAD"], "install", [f"{k}={v}" for k, v in extra.items()])
         return
     ledger = os.environ.get("LEAD_TIMES_DEPLOYS") or os.path.expanduser("~/tmp/agent/notes/lead-times/deploys.jsonl")
     prev = None
@@ -409,30 +453,40 @@ def installed(device, kind, sha):
         with open(ledger) as f:
             rows = [json.loads(line) for line in f if line.strip()]
     except (OSError, ValueError):
-        return
+        rows = []
     for row in reversed(rows):
         if row.get("device") == device and row.get("sha") and not sha.startswith(row["sha"][:7]) \
                 and not row["sha"].startswith(sha[:7]):
             prev = row["sha"]
             break
     main = main_checkout(os.getcwd()) or main_checkout(HERE)
-    if not prev or not main:
-        return
-    log = git(main, "log", "--merges", "--first-parent", "--format=%s", f"{prev}..{sha}")
+    prs = []
+    if prev and main:
+        for subject in git(main, "log", "--merges", "--first-parent", "--format=%s", f"{prev}..{sha}").splitlines()[:40]:
+            m = re.match(r"Merge pull request #(\d+) from [^/\s]+/(\S+)", subject)
+            if m:
+                branch = m.group(2)
+                repo = os.path.basename(main.rstrip("/"))
+                prs.append((int(m.group(1)), bead_for(branch, run_intent(main, branch), main) or f"{repo}:{branch}"))
+    if os.environ.get("BEAD") and not prs:
+        prs = [(None, os.environ["BEAD"])]
+    key = f"install {device} {sha[:9]}"
     now = time.time_ns()
-    spans = []
-    for subject in log.splitlines()[:40]:
-        m = re.match(r"Merge pull request #(\d+) from [^/\s]+/(\S+)", subject)
-        if not m:
-            continue
-        branch = m.group(2)
-        key = bead_for(branch, run_intent(main, branch), main) or branch
-        body = payload(key, "install", secrets.token_hex(8), root_id(key), now, now, None,
-                       dict(extra, pr=int(m.group(1))))
-        spans += body["resourceSpans"][0]["scopeSpans"][0]["spans"]
-    if spans:
-        body["resourceSpans"][0]["scopeSpans"][0]["spans"] = spans
-        send(address, body)
+    top = hashlib.sha256((key + ":root").encode()).hexdigest()[:16]
+    base = {"device": device, "kind": "install", "install_kind": kind, "sha": sha, "vcs.ref.head.revision": sha,
+            "cicd.pipeline.task.type": "deploy", "prs": ",".join(str(p) for p, _ in prs if p) or None}
+    spans = payload(key, f"{device} ← {sha[:9]}" + (f" ({len(prs)} PRs)" if len(prs) > 1 else ""), top, None, now,
+                    now, None, {k: v for k, v in base.items() if v is not None},
+                    links=[{"traceId": trace_id(b), "spanId": root_id(b)} for _, b in prs]
+                    )["resourceSpans"][0]["scopeSpans"][0]["spans"]
+    for pr, b in prs:
+        spans += payload(key, f"#{pr} on {device}" if pr else f"{b} on {device}", secrets.token_hex(8), top, now, now,
+                         None, {k: v for k, v in dict(base, pr=pr, bead=b, prs=None).items() if v is not None},
+                         links=[{"traceId": trace_id(b), "spanId": root_id(b)}]
+                         )["resourceSpans"][0]["scopeSpans"][0]["spans"]
+    body = payload(key, "install", top, None, now, now, None, {"kind": "install"})
+    body["resourceSpans"][0]["scopeSpans"][0]["spans"] = spans
+    send(address, body)
 
 
 def main(argv):
@@ -446,6 +500,9 @@ def main(argv):
         return
     if argv == ["bead"]:
         print(checkout_bead(os.getcwd()) or "")
+        return
+    if argv and argv[0] == "parent" and len(argv) <= 2:  # story 1960
+        print(pipeline_parent(os.getcwd(), argv[1] if len(argv) == 2 else None) or "")
         return
     if len(argv) >= 3 and argv[0] == "mark":
         if argv[1]:

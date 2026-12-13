@@ -63,6 +63,10 @@ run() {
   main_checkout_guard build-lane
   # Story 1948: with no BEAD named, the branch's or its pipeline run's bead (nothing on main or without one).
   [ -n "${BEAD:-}" ] || { BEAD=$("$here/span.py" bead 2>/dev/null) && [ -n "$BEAD" ] && export BEAD; } || true
+  # Story 1960: in the gate's checkout, under the report's span for the step running now; and when it asked for a lane.
+  [ -z "${BEAD:-}" ] || [ -n "${SPAN_PARENT:-}" ] ||
+    { SPAN_PARENT=$("$here/span.py" parent 2>/dev/null) && [ -n "$SPAN_PARENT" ] && export SPAN_PARENT; } || true
+  export BUILD_LANE_ASKED_MS=$(($(date +%s) * 1000))
   local n wait poll start waited i status said=
   n=$(lanes)
   # Story 1957: the Mac stays awake (no idle sleep, no system sleep on power) for as long as this job waits and runs.
@@ -73,8 +77,8 @@ run() {
   if [ "$n" -eq 1 ]; then
     # One lane: the lock as it always was.
     export BUILD_LANE=1 BUILD_LANE_PORT_OFFSET=0
-    # Stories 1927-1929: with BEAD set and a collector, the lane's job is a span in the bead's trace.
-    [ -n "${BEAD:-}" ] && [ -x "$here/span.py" ] && set -- "$here/span.py" "$BEAD" build-lane -- "$@"
+    # Stories 1927-1929, 1960: with BEAD set and a collector, the lane's job is a span in the bead's trace.
+    [ -n "${BEAD:-}" ] && [ -x "$here/span.py" ] && set -- "$here/span.py" "$BEAD" "build lane:" step=build-lane kind=check -- "$@"
     exec lockf -k -t "$wait" "$(lock 1)" "$self" _held "$@"
   fi
   # The command's own exit status can be 75, as lockf's is for a busy lock: the marker says the command ran.
@@ -105,8 +109,15 @@ ran() {  # <marker> <command…>: inside the lane's lock
   : >"$1"
   shift
   echo "build lane $BUILD_LANE of $BUILD_LANES"
-  # Stories 1927-1929: with BEAD set and a collector, the lane's job is a span in the bead's trace (else plain exec).
-  [ -n "${BEAD:-}" ] && [ -x "$here/span.py" ] && set -- "$here/span.py" "$BEAD" build-lane -- "$@"
+  # Stories 1927-1929, 1960: with BEAD set and a collector, the lane's job is a span in the bead's trace (else plain
+  # exec), after a "queue: build lane" span when it waited for a lane.
+  if [ -n "${BEAD:-}" ] && [ -x "$here/span.py" ]; then
+    local asked=${BUILD_LANE_ASKED_MS:-} now=$(($(date +%s) * 1000))
+    [[ $asked =~ ^[0-9]+$ ]] && [ $((now - asked)) -ge 2000 ] &&
+      "$here/span.py" mark "$BEAD" "queue: build lane" --start "$asked" --end "$now" step=queue kind=queue \
+        wait.for=build-lane "wait.reason=every build lane busy" >/dev/null 2>&1
+    set -- "$here/span.py" "$BEAD" "build lane:" step=build-lane kind=check -- "$@"
+  fi
   held "$@"
 }
 
