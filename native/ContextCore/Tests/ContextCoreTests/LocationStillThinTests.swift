@@ -28,12 +28,12 @@ final class LocationStillThinTests: XCTestCase {
     var thin = LocationStillThin()
     let still = (0...16).map { fix(Double($0) * 15) }  // 4 minutes still
     let first = thin.keep(still)
-    XCTAssertNil(first.ended, "still going")
+    XCTAssertEqual(first.ended, [], "still going")
     XCTAssertEqual(first.kept.count, 3, "the first, then one at 2 and 4 minutes")
     let move = thin.keep([fix(255, north: 40)])
     XCTAssertEqual(move.kept.count, 1)
-    XCTAssertEqual(move.ended, LocationStillThin.Stretch(dropped: 14, kept: 2, durationMs: 240_000))
-    XCTAssertNil(thin.keep([fix(270, north: 80)]).ended, "a walk with nothing dropped is no stretch")
+    XCTAssertEqual(move.ended, [LocationStillThin.Stretch(dropped: 14, kept: 2, durationMs: 240_000)])
+    XCTAssertEqual(thin.keep([fix(270, north: 80)]).ended, [], "a walk with nothing dropped is no stretch")
   }
 
   func testOneDeliveryOfSeveralFixesIsThinnedInOrder() {
@@ -50,7 +50,7 @@ final class LocationStillThinTests: XCTestCase {
     XCTAssertEqual(thin.keep([fix(330, north: 10)]).kept.count, 1)
     let move = thin.keep([fix(345, north: 60)])
     XCTAssertEqual(move.kept.count, 1)
-    XCTAssertNil(move.ended)
+    XCTAssertEqual(move.ended, [])
     XCTAssertNil(thin.end(at: 400_000), "nothing dropped since the restart")
   }
 }

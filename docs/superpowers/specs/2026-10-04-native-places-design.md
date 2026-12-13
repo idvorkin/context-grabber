@@ -304,8 +304,13 @@ points in a day. Every one was stored, uploaded and handed to the live context, 
 - **It doesn't save the location service itself:** iOS still wakes the app every 15 s while it records. Pausing
   delivery while still needs iOS to say it is still, so that a silence in the trail can mean "here" rather than "no
   data" (bead context-grabber-v9hm, measured on the phone first).
-- **The session log says when it thins:** one line per still stretch, when the phone moves on or tracking stops,
-  with how many fixes it dropped, how many it kept and how long it lasted.
+- **The session log says when it thins, once per real stop:** a still stretch of 10 minutes or more gets its own
+  line when the phone moves on or tracking stops, with how many fixes it dropped, how many it kept and how long it
+  lasted. A shorter stretch gets no line of its own: the phone's 100 m-accuracy fixes often jump more than 25 m, and
+  each jump ends a stretch, so one line per stretch came about 20 times an hour (308 lines in 15 hours on the phone,
+  282 of them for stretches of 2 minutes or less). The short ones are counted instead, how many stretches and how
+  many fixes they dropped, on the quarter-hourly line that says how many points were stored, so every dropped fix is
+  still accounted for in the log.
 
 The clustering still joins consecutive stays at the same place across any gap (story 044).
 

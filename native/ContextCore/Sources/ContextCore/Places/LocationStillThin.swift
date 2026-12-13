@@ -26,10 +26,11 @@ public struct LocationStillThin: Equatable, Sendable {
 
   public init() {}
 
-  /// The fixes of one delivery that are kept, in order, and a still stretch that a move ended, if one did.
-  public mutating func keep(_ points: [LocationPoint]) -> (kept: [LocationPoint], ended: Stretch?) {
+  /// The fixes of one delivery that are kept, in order, and every still stretch a move in it ended, in order (a
+  /// deferred background delivery can hold several).
+  public mutating func keep(_ points: [LocationPoint]) -> (kept: [LocationPoint], ended: [Stretch]) {
     var kept: [LocationPoint] = []
-    var ended: Stretch?
+    var ended: [Stretch] = []
     for point in points {
       guard let previous = last else {
         last = point
@@ -40,7 +41,7 @@ public struct LocationStillThin: Equatable, Sendable {
         Geo.distance(previous.latitude, previous.longitude, point.latitude, point.longitude) > Self.moveMetres
       if moved {
         if dropped > 0, let since = stillSince {
-          ended = Stretch(dropped: dropped, kept: keptWhileStill, durationMs: point.timestamp - since)
+          ended.append(Stretch(dropped: dropped, kept: keptWhileStill, durationMs: point.timestamp - since))
         }
         dropped = 0
         keptWhileStill = 0

@@ -395,7 +395,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** A still phone keeps one point per two minutes, and my stays don't change
 - **Status:** implemented in [913a6fc8](https://github.com/idvorkin/context-grabber/commit/913a6fc8); host-verified by `just test` (`LocationStillThinTests`; `PlacesStillThinReplayTests`: the real fixture trail thinned keeps all 34 stays in the same order and the same transit, about one point in seven) and the Mac build (rung 1.5); the 15 s cadence and the thin are read on the phone from `location_thin` after the next install
-- **Issues:** bead context-grabber-r1s9 (Larry, 2026-12-08: a fix stored every 15 s all night in a hotel room, 13,744 points in a day; Igor, 2026-12-10, chose to keep the stays as they are)
+- **Issues:** bead context-grabber-8oei (2026-12-11 on the phone: 308 `location_thin` lines in 15.3 h, 282 for stretches of 2 min or less); bead context-grabber-r1s9 (Larry, 2026-12-08: a fix stored every 15 s all night in a hotel room, 13,744 points in a day; Igor, 2026-12-10, chose to keep the stays as they are)
 - **Spec:** [Native Places](../superpowers/specs/2026-10-04-native-places-design.md#rationale-how-the-trail-is-recorded)
 
 #### Use Case:
@@ -408,4 +408,9 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** tracking on and the phone still for hours, iOS delivering a fix every 15 s
 - **When:** I move on in the morning
 - **Then:** the trail holds about one point per two minutes for the night and, once I move, a point each time I'm more than 25 m from the last one kept, Places shows the same stay as it would have from every fix, and the session log has one line for the still stretch saying how many fixes it dropped and kept and how long it lasted
+
+- **Scenario:** A jittery fix while still
+- **Given:** tracking on and the phone still, its 100 m-accuracy fixes now and then jumping more than 25 m and ending a still stretch after a minute or two
+- **When:** the quarter-hourly line saying how many points were stored is written
+- **Then:** a stretch shorter than 10 minutes has no line of its own; that line counts the short stretches since the last one and the fixes they dropped, so every dropped fix is still in the log, and a stretch of 10 minutes or more still gets its own line
 
