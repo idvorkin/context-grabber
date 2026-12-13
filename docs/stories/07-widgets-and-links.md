@@ -673,13 +673,11 @@ Igor, 2026-12-12 (relayed): the trainer's eyes-closed audio drill, in Grabber, s
 - **When:** I open *Drill the stack*, pick *Say both* in the *Voice* menu, and drill with my eyes closed
 - **Then:** the menu offers *Silent*, *Say question* and *Say both*. Without a live call, the drill says each card or
   position question in my voice and says the answer when I tap to reveal it. After the reveal, a tap on the question,
-  answer or empty part of the bottom row counts it right. A tap on the small *Wrong* button at the bottom right or a
-  swipe either way in the grading area counts it wrong. Each grade has its own buzz and deals the next question.
-  During a swipe, the question and answer follow my finger and the bottom row stays put. Before the reveal, a swipe
-  of at least 60 points in any direction reveals the answer without a grade, red tint or large *Wrong* label. After
-  the reveal, the grading area tints red as my finger moves, and a large *Wrong* appears at 60 points. Letting go
-  short of 60 points springs back without a grade. A tap that counts right flashes green. A reveal tap gives no
-  flash. The overlays let touches reach the grading controls, and VoiceOver skips the overlays.
+  answer or empty part of the bottom row counts it right. A tap on the small *Wrong* button at the bottom right
+  counts it wrong. Each grade has its own buzz and deals the next question. A swipe tracks my finger and springs back
+  ungraded if I release it short. Releasing far enough from where the swipe began reveals a hidden answer or scores
+  a miss if the answer is already up. The drill previews a miss with red and a large *Wrong* label and flashes green
+  when a tap scores right. See **Swipe feedback** in the linked spec for the threshold and overlay behavior.
   Music or a podcast from another app dips during speech and comes back between phrases; the app's own Eulogy song
   is paused by the first phrase and stays paused until I play it again. The screen stays awake and the next drill
   remembers my Voice choice. During a live native or Cockpit call, the drill still deals, shows and grades, and each
