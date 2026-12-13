@@ -3199,9 +3199,9 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1954:
 
 - **Summary:** Every repo's past pipeline runs are in the trace store, once
-- **Status:** implemented in [662b03135](https://github.com/idvorkin/context-grabber/commit/662b03135); host: `scripts/native/test-span.py` (two repos, a second backfill sends nothing)
+- **Status:** implemented in [662b03135](https://github.com/idvorkin/context-grabber/commit/662b03135); host: `scripts/native/test-span.py` (two repos, a second backfill sends nothing); then [7a6fb9c3b](https://github.com/idvorkin/context-grabber/commit/7a6fb9c3b) (bead context-grabber-yg5d: each transcript parsed once, about 70 runs a minute on this Mac, 2026-12-13, against about one before)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
-- **Issues:** Igor, 2026-12-13 (the first traces were too coarse and too generically named), bead context-grabber-ctcr
+- **Issues:** Igor, 2026-12-13 (the first traces were too coarse and too generically named), bead context-grabber-ctcr; bead context-grabber-yg5d (the backfill took about a minute a run)
 
 #### Use Case:
 - **As Igor,** who wants to look back right away
