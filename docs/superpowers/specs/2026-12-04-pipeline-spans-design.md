@@ -142,8 +142,8 @@ by service and nothing else, so the kinds of time are services.
   steps: …" span. Folding keeps the rows needed to explain any stretch over 15 seconds, including when calls
   overlap and at the end of a parent span. Failed calls and calls without a confirmed outcome stay visible.
   A queue gets a row once the wait reaches 5 seconds.
-  A command whose result came back without an exit code (the agent's transcript cut it short) passed when its agent
-  call succeeded; one with no result at all stays a row.
+  A shell command whose result came back with no exit code recorded (the agent's transcript cut it short) passed when
+  its agent call succeeded; one with no result at all stays a row.
 - **Checks nest where they ran.** In the gate, each check of `just test` sits under the report's "just test" span; in a
   lane's own `just test`, under a "just test" span of its own. Parents with live children or their counts stay visible
   even when they finish quickly. A check's own fixtures (fake lanes, fake deploys) never reach the real store.

@@ -5,7 +5,8 @@ turn_events(agent, worktree, t0, t1) -> a list of dicts in unix seconds, sorted 
   {"kind": "chat", start, end, model, n, input, output, cache_read, reasoning}: one model call, from the result it
       answered (or the turn's start) to its reply, with the tokens that reply used;
   {"kind": "tool", start, end, tool, word, exit, call_id}: one command (a codex exec script's commands one each, with
-      the exit code its output reports), or one tool call; `word` is the program it ran, never its arguments. Codex's rollouts are under
+      the exit code its output reports), or one tool call; `word` is the program it ran, never its arguments. A codex
+      command also has `result`: its output came back but recorded no exit code (story 1966). Codex's rollouts are under
 CODEX_SESSIONS (~/.codex/sessions), matched by their working directory; Claude's under CLAUDE_PROJECTS
 (~/.claude/projects), in the folder named for the working directory. Only events inside the turn's window count, so a
 resumed session's earlier turns stay out. Missing or unreadable transcripts give no events.
