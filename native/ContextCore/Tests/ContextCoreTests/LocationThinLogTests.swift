@@ -17,7 +17,7 @@ final class LocationThinLogTests: XCTestCase {
     let lines = log.fold([stretch(minutes: 0, dropped: 1), long, stretch(minutes: 2, dropped: 9), longer])
     XCTAssertEqual(lines, [long, longer], "in order")
     XCTAssertEqual(log.short, LocationThinLog.Short(stretches: 2, dropped: 10))
-    _ = log.fold([stretch(minutes: 9.9, dropped: 30)])
+    _ = log.fold([LocationStillThin.Stretch(dropped: 30, kept: 0, durationMs: 599_999)])
     XCTAssertEqual(log.short, LocationThinLog.Short(stretches: 3, dropped: 40), "just under ten minutes is short")
   }
 
@@ -26,6 +26,26 @@ final class LocationThinLogTests: XCTestCase {
     _ = log.fold([stretch(minutes: 1, dropped: 4)])
     XCTAssertEqual(log.take(), LocationThinLog.Short(stretches: 1, dropped: 4))
     XCTAssertEqual(log.take(), LocationThinLog.Short(), "nothing since")
+  }
+
+  func testOneDeferredDeliveryCountsBothEndedStretches() {
+    let latitudes = [40.75, 40.75, 40.751, 40.751, 40.751, 40.752]
+    let points = latitudes.enumerated().map { index, latitude in
+      LocationPoint(latitude: latitude, longitude: -73.99, timestamp: Double(index) * 15_000)
+    }
+    var thin = LocationStillThin()
+    var log = LocationThinLog()
+    let (kept, ended) = thin.keep(points)
+
+    XCTAssertEqual(kept.map(\.timestamp), [0, 30_000, 75_000])
+    XCTAssertEqual(
+      ended,
+      [
+        LocationStillThin.Stretch(dropped: 1, kept: 0, durationMs: 15_000),
+        LocationStillThin.Stretch(dropped: 2, kept: 0, durationMs: 30_000),
+      ])
+    XCTAssertEqual(log.fold(ended), [])
+    XCTAssertEqual(log.take(), LocationThinLog.Short(stretches: 2, dropped: 3))
   }
 
   /// The real fixture trail fed fix by fix: one line where there were about sixty, and every dropped fix is
@@ -56,7 +76,7 @@ final class LocationThinLogTests: XCTestCase {
     XCTAssertEqual(allDropped, points.count - keptCount, "every dropped fix is in some stretch")
     XCTAssertEqual(lines.reduce(0) { $0 + $1.dropped } + short.dropped, allDropped, "and every one is logged")
     XCTAssertEqual(lines.count + short.stretches, stretches.count)
-    XCTAssertTrue(lines.allSatisfy { $0.durationMs >= LocationThinLog.ownLineMs })
+    XCTAssertTrue(lines.allSatisfy { $0.durationMs >= 600_000 })
     // The fixture's 36,601 fixes end 2,482 still stretches: 39 lines instead of 2,482, the other 2,443 counted.
     XCTAssertEqual(stretches.count, 2482)
     XCTAssertEqual(lines.count, 39)

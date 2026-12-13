@@ -162,7 +162,7 @@ final class LocationTracker: NSObject, ObservableObject, CLLocationManagerDelega
     let was = trackingOn
     trackingOn = false
     endStillStretch()
-    if pointsSinceLog > 0 || thinLog.short != LocationThinLog.Short() { logPoints(force: true) }
+    logPoints(force: true)
     log.event("tracking", ["on": false, "reason": reason, "was_on": was])
   }
 
@@ -287,21 +287,23 @@ final class LocationTracker: NSObject, ObservableObject, CLLocationManagerDelega
     lastErrorCode = nil
     // Story 3000: while still, one fix per two minutes.
     let points = thinWhileStill(fixes)
-    guard !points.isEmpty else { return }
-    do {
-      try store?.insert(points)
-      onPoints?(points)
-      pointsThisLaunch += points.count
-      pointsSinceLog += points.count
-      logPoints(force: lastPointLog == nil)
-    } catch {
-      log.event("error", ["where": "location_store", "count": points.count, "message": "\(error)"])
+    if !points.isEmpty, let store {
+      do {
+        try store.insert(points)
+        onPoints?(points)
+        pointsThisLaunch += points.count
+        pointsSinceLog += points.count
+      } catch {
+        log.event("error", ["where": "location_store", "count": points.count, "message": "\(error)"])
+      }
     }
+    logPoints(force: false)
   }
 
   /// `location_point`: how many points were stored since the last line, never one line per point, and the short still
   /// stretches since it with the fixes they dropped (story 3000).
   private func logPoints(force: Bool) {
+    guard pointsSinceLog > 0 || thinLog.short.stretches > 0 else { return }
     let now = Date()
     guard force || now.timeIntervalSince(lastPointLog ?? .distantPast) >= Self.pointLogInterval else { return }
     let short = thinLog.take()

@@ -310,7 +310,8 @@ points in a day. Every one was stored, uploaded and handed to the live context, 
   each jump ends a stretch, so one line per stretch came about 20 times an hour (308 lines in 15 hours on the phone,
   282 of them for stretches of 2 minutes or less). The short ones are counted instead, how many stretches and how
   many fixes they dropped, on the quarter-hourly line that says how many points were stored, so every dropped fix is
-  still accounted for in the log.
+  still accounted for in the log. Pending short counts are reported on schedule even when a delivery stores no
+  points. Stopping tracking reports the open stretch by the same rule and writes any pending totals.
 
 The clustering still joins consecutive stays at the same place across any gap (story 044).
 

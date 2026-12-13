@@ -8,7 +8,7 @@ import Foundation
 
 public struct LocationThinLog: Equatable, Sendable {
   /// A still stretch at least this long gets its own line.
-  public static let ownLineMs = 10 * 60 * 1000.0
+  private static let ownLineMs = 10 * 60 * 1000.0
 
   /// The short stretches since the counts were last taken, and the fixes they dropped.
   public struct Short: Equatable, Sendable {

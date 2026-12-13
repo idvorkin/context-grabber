@@ -413,4 +413,5 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** tracking on and the phone still, its 100 m-accuracy fixes now and then jumping more than 25 m and ending a still stretch after a minute or two
 - **When:** the quarter-hourly line saying how many points were stored is written
 - **Then:** a stretch shorter than 10 minutes has no line of its own; that line counts the short stretches since the last one and the fixes they dropped, so every dropped fix is still in the log, and a stretch of 10 minutes or more still gets its own line
+- **And:** when the line is due, it reports pending short counts even if the latest delivery stores no points
 
