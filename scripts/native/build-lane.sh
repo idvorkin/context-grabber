@@ -61,6 +61,8 @@ free() { lockf -k -t 0 "$(lock "$1")" true 2>/dev/null; }
 run() {
   [ $# -gt 0 ] || { echo "build-lane: run needs a command" >&2; exit 2; }
   main_checkout_guard build-lane
+  # Story 1948: with no BEAD named, the branch's or its pipeline run's bead (nothing on main or without one).
+  [ -n "${BEAD:-}" ] || { BEAD=$("$here/span.py" bead 2>/dev/null) && [ -n "$BEAD" ] && export BEAD; } || true
   local n wait poll start waited i status said=
   n=$(lanes)
   wait=${BUILD_LANE_WAIT:-3600} poll=${BUILD_LANE_POLL:-5}

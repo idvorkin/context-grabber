@@ -65,7 +65,7 @@ check on its own line here and in the recipe. `scripts/native/test-testing-lists
 - `scripts/native/test-testflight.sh`: what `just testflight` refuses before it builds, from its dry run (stories 1012, 1013)
 - `scripts/native/test-ota.sh`: `just ota`'s arguments and dry run; ota-watch's batch rule and post (stories 1027–1029)
 - `scripts/native/test-stamp-build-number.sh`: every build's "Stamp the build number" phase writes the commit count and the commit over the project's placeholders, leaves passed-in values alone, and never fails a build (shallow clone, missing plist), including under `/bin/bash` 3.2 (story 1903, #1585)
-- `scripts/native/test-span.py`: the pipeline's span emitter against a local collector: the trace id from the bead, the parent from `SPAN_PARENT` or the bead's top span, a nested wrap under its parent, the command's output and exit code through with the collector up, down or slow (about 2 s at most), a stopped command, the bead's top span and a span after the fact, and nothing sent without a bead or a collector (stories 1927-1929)
+- `scripts/native/test-span.py`: the pipeline's span emitter against a local collector: the trace id from the bead, the parent from `SPAN_PARENT` or the bead's top span, a nested wrap under its parent, the command's output and exit code through with the collector up, down or slow (about 2 s at most), a stopped command, the bead's top span and a span after the fact, and nothing sent without a bead or a collector (stories 1927-1929; a fixture no-mistakes database and checkouts: the bead from the branch or the run's intent, a host slot traced with no `BEAD`, the collector from a pipeline checkout, a run reported as nested steps, rounds, agent turns, parked spells and the merge, once, with no intent text, and an install in each merged PR's trace (stories 1947-1950))
 - `scripts/native/test-linux-imports.sh`: Apple-only imports checked against Linux branches, including `#if canImport` and `#if os` (#943, bead context-grabber-cmk); every ContextCore source and test that names a URL-loading type imports FoundationNetworking on Linux (tests since 2026-12-04)
 - `scripts/native/test-wasm-imports.sh`: Swift's import prescan rejects Foundation imports active in the board's essentials-only WASI release targets, including the pre-#1728 BoardPlaybackTicker import (story 1930, bead context-grabber-nidy)
 - `scripts/native/test-board-wasm-skip.sh`: `just wasm-test` with no wasm SDK, or a Swift toolchain that fails to start, reports SKIP and exits 3. The skip exits 0 with `WASM_TEST_SKIP_OK=1` (story 1931)
@@ -1112,13 +1112,15 @@ minutes show, with each class's passes only on retry apart from its repeats. `--
 pins it on a fixture with a retry, a flaky climb and a quarantined flake, a wrong-device skip, a missing deploy, an
 upload alone, a censored climb, a failure on the rerun after a locked screen, and a climb with no start line.
 
-## A bead's steps in the trace viewer: `scripts/native/span.py` (stories 1927-1929)
+## A bead's steps in the trace viewer: `scripts/native/span.py` (stories 1927-1929, 1947-1950)
 
-With `BEAD=<bead id>` in a lane's environment and a collector set, its steps go to the trace viewer as spans, one
-trace per bead (spec `docs/superpowers/specs/2026-12-04-pipeline-spans-design.md`). Without either, everything runs as
-before and nothing is sent. The collector's base address is the first line of the gitignored
-`scripts/native/pipeline-spans.local` (the main checkout's copy serves every pool slot; `PIPELINE_TRACES` overrides it,
-empty for off).
+With a bead and a collector, a lane's steps go to the trace viewer as spans, one trace per bead (spec `docs/superpowers/specs/2026-12-04-pipeline-spans-design.md`). Without either, everything runs as
+before and nothing is sent. The bead is `BEAD`, else found (story 1948, `span.py bead`): the bead the branch name ends
+with when `bd show` knows it, else the first one the branch's latest pipeline run's intent names; never on main. The
+lanes look it up when `BEAD` is unset, so nobody has to export it: from 2026-12-10 10:41 to 12-13 nothing reached the
+store because it was only ever set by hand and the lanes stopped setting it. The collector's base address is the
+first line of the gitignored `scripts/native/pipeline-spans.local` (the main checkout's copy serves every pool slot and,
+through the daemon's database, the pipeline's own checkouts, story 1949; `PIPELINE_TRACES` overrides it, empty for off).
 
 - The trace id is the SHA-256 of the bead id (no newline), hex, first 32; the bead's top span id the SHA-256 of
   `<bead>:root`, first 16. A span with no `SPAN_PARENT` hangs under the top span, so another machine (Larry's Linux
@@ -1132,7 +1134,19 @@ empty for off).
   `span.py mark <bead> review-round --start <unix ms> --exit <code> round=<n>`. `SPAN_ATTEMPT` sets the attempt.
 - Attributes: bead, step, lane, host, exit_code, attempt, and simulator, device, kind or sha where known; never
   command lines, prompts, diffs or file contents. A span waits at most 2 s on the collector and never changes the exit code.
-- To look: the trace viewer's `/jaeger/trace/<trace id>`; `printf %s <bead> | shasum -a 256 | cut -c1-32` gives the id.
+- The pipeline run, after the fact (story 1947, `scripts/native/pipeline-report.py`): `just pre-merge` starts it in the
+  background with `--wait`; once the branch's no-mistakes run ends (at most an hour), it reads
+  `~/.no-mistakes/state.sqlite` read only and sends the run, each step, each round (`<step> round`), each agent turn
+  (`agent review`, `agent review-fix`, `agent test`, …), the part of a step before its first turn (`test command` is
+  `just test`), each `parked` spell (a round's end to the next round's start or the step's end: waiting on a decision)
+  and the `merge` moment, under the bead's top span (sent once per bead). The CI step runs from checks passing to the
+  merge. A branch with no bead is reported in a trace named for the branch. A run is reported once
+  (`~/tmp/agent/spans/reported-<run>`); `pipeline-report.py --run <run id>` reports an old one (a backfill).
+- Installs (story 1950): `record-deploy.sh` with no `BEAD` puts the install as a moment in the trace of every PR merged
+  since that device's previous install in the ledger, so a bead's trace ends on the device.
+- To look: the trace viewer is Jaeger on Larry's VM, at https://c-5004.squeaker-teeth.ts.net:8686/trace/<trace id>
+  (no `/jaeger/` prefix; its search page lists service `pipeline`). `printf %s <bead> | shasum -a 256 | cut -c1-32`
+  gives the id. The API is `/api/v3/traces/<trace id>` there.
 
 ## Walking the store: `just walk` (story 1628)
 

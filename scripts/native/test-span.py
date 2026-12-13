@@ -3,13 +3,17 @@
 
 The trace id comes from the bead, the parent from SPAN_PARENT (else the bead's top span), nested wraps nest, the
 command's output and exit code pass through with the collector up, down or slow, and nothing is sent without a bead.
+Stories 1947-1949 (bead context-grabber-vlnk): a fixture pipeline run reported as spans, once; the bead found from the
+branch or the run's intent, by `span.py bead` and by a host slot; the collector found from a pipeline checkout.
 """
 
 import hashlib
 import http.server
 import json
 import os
+import shutil
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -192,6 +196,212 @@ while not os.path.exists(ready) and waited < 60:
 proc.terminate()
 rc = proc.wait(timeout=10)
 check("a stopped command: the wrapper exits 143 and sends", rc == 143 and len(spans()) == 1, rc)
+
+# Stories 1947-1949: a fixture main checkout, a slot on a bead's branch, a pipeline checkout and its state database.
+REPORT = os.path.join(os.path.dirname(SPAN), "pipeline-report.py")
+HOST_LANE = os.path.join(os.path.dirname(SPAN), "host-lane.sh")
+fx = os.path.realpath(tempfile.mkdtemp(prefix="span-fixture."))  # git names paths resolved (/private/var)
+main = os.path.join(fx, "main", "context-grabber")
+slot = os.path.join(fx, "slot")
+nm_bare = os.path.join(fx, "nm", "repos", "0a1b2c3d4e5f.git")
+nm_tree = os.path.join(fx, "nm", "worktrees", "RUN2")
+db_path = os.path.join(fx, "state.sqlite")
+fake_bd = os.path.join(fx, "bd")
+with open(fake_bd, "w") as f:  # knows two beads; anything else is unknown (exit 1), as bd show is
+    f.write('#!/bin/sh\ncase "$2" in context-grabber-ab12|context-grabber-cd34) exit 0;; *) exit 1;; esac\n')
+os.chmod(fake_bd, 0o755)
+
+
+def sh(*cmd, cwd=None):
+    subprocess.run(cmd, cwd=cwd, check=True, capture_output=True)
+
+
+os.makedirs(os.path.join(main, "scripts", "native"))
+sh("git", "init", "-q", "-b", "main", main)
+sh("git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "base", cwd=main)
+sh("git", "worktree", "add", "-q", "-b", "native/thing-ab12", slot, cwd=main)
+sh("git", "branch", "native/drill-0314", cwd=main)
+sh("git", "clone", "-q", "--bare", main, nm_bare)
+sh("git", "worktree", "add", "-q", "--detach", nm_tree, "native/drill-0314", cwd=nm_bare)
+with open(os.path.join(main, "scripts", "native", "pipeline-spans.local"), "w") as f:
+    f.write(UP + "\n")
+
+SECRET = "the intent text never leaves"
+T = 1_800_000_000
+db = sqlite3.connect(db_path)
+db.executescript("""
+create table repos (id text primary key, working_path text, default_branch text);
+create table runs (id text primary key, repo_id text, branch text, status text, worktree_dir text, parked_ms integer,
+  intent text, pr_url text, created_at integer, updated_at integer, pr_state text);
+create table step_results (id text primary key, run_id text, step_name text, step_order integer, status text,
+  exit_code integer, duration_ms integer, started_at integer, completed_at integer);
+create table step_rounds (id text primary key, step_result_id text, round integer, trigger_type text,
+  duration_ms integer, created_at integer);
+create table agent_invocations (id text primary key, run_id text, step_name text, round integer, purpose text,
+  agent text, model text, started_at integer, completed_at integer, exit_status text, input_tokens integer,
+  output_tokens integer, tool_calls integer);
+""")
+db.execute("insert into repos values ('0a1b2c3d4e5f', ?, 'main')", (main,))
+# RUN1, branch native/thing-ab12: review two rounds (parked 20 s between), test with a 60 s command then an agent turn.
+db.execute("insert into runs values ('RUN1','0a1b2c3d4e5f','native/thing-ab12','completed',null,20000,?,"
+           "'https://github.com/o/r/pull/42',?,?,'merged')", (SECRET + " context-grabber-cd34", T, T + 1000))
+db.executemany("insert into step_results values (?,?,?,?,?,?,?,?,?)", [
+    ("s1", "RUN1", "review", 1, "completed", 0, 400_000, T + 10, T + 500),
+    ("s2", "RUN1", "test", 2, "completed", 0, 300_000, T + 500, T + 900),
+    ("s3", "RUN1", "ci", 3, "completed", 0, 50_000, T + 900, T + 1000),
+    ("s4", "RUN1", "lint", 4, "skipped", None, None, None, None)])
+db.executemany("insert into step_rounds values (?,?,?,?,?,?)", [
+    ("r1", "s1", 1, "initial", 100_000, T + 110), ("r2", "s1", 2, "auto_fix", 300_000, T + 490),
+    ("r3", "s2", 1, "initial", 240_000, T + 880), ("r4", "s3", 1, "initial", 50_000, T + 1000)])
+db.executemany("insert into agent_invocations values (?,?,?,?,?,?,?,?,?,?,?,?,?)", [
+    ("a1", "RUN1", "review", 1, "review", "codex", "m", T + 10, T + 110, "ok", 10, 2, 5),
+    ("a2", "RUN1", "review", 2, "review-fix", "codex", "m", T + 130, T + 400, "ok", 10, 2, 5),
+    ("a3", "RUN1", "review", 2, "review", "codex", "m", T + 400, T + 490, "ok", 10, 2, 5),
+    ("a4", "RUN1", "test", 1, "test", "codex", "m", T + 560, T + 880, "ok", 10, 2, 5)])
+# RUN2, branch native/drill-0314 (no bead in its name), in the pipeline checkout; its intent names one.
+db.execute("insert into runs values ('RUN2','0a1b2c3d4e5f','native/drill-0314','running',?,0,"
+           "'Bring the drill (context-grabber-cd34)',null,?,?,'open')", (nm_tree, T + 2000, T + 2000))
+db.commit()
+
+fx_env = dict(NO_MISTAKES_STATE=db_path, SPAN_BD=fake_bd)
+
+
+def tool(args, cwd, collector=UP, **env):
+    e = {k: v for k, v in os.environ.items() if k not in ("BEAD", "SPAN_PARENT", "PIPELINE_TRACES", "HOST_LANE",
+                                                           "HOST_LANE_HELD", "BUILD_LANE", "LANE")}
+    e.update(SPAN_STATE_DIR=state, **fx_env, **env)
+    if collector is not None:
+        e["PIPELINE_TRACES"] = collector
+    fresh()
+    return subprocess.run(args, cwd=cwd, env=e, capture_output=True, text=True, timeout=60)
+
+
+p = tool([sys.executable, SPAN, "bead"], slot)
+check("bead: the branch's tail, when bd knows it", p.stdout.strip() == "context-grabber-ab12", (p.stdout, p.stderr))
+p = tool([sys.executable, SPAN, "bead"], nm_tree)
+check("bead: a pipeline checkout's run's intent", p.stdout.strip() == "context-grabber-cd34", (p.stdout, p.stderr))
+p = tool([sys.executable, SPAN, "bead"], main)
+check("bead: nothing on main", p.stdout.strip() == "" and p.returncode == 0, p.stdout)
+p = tool([sys.executable, SPAN, "bead"], slot, BEAD="context-grabber-zz99")
+check("bead: BEAD wins", p.stdout.strip() == "context-grabber-zz99", p.stdout)
+
+p = tool(["bash", HOST_LANE, "run", "true"], slot, HOST_LANES="1", BUILD_LOCK_DIR=os.path.join(fx, "locks"))
+s = spans()
+check("a host slot with no BEAD lands in its branch's bead's trace",
+      p.returncode == 0 and len(s) == 1 and s[0]["name"] == "host-slot"
+      and s[0]["traceId"] == hashlib.sha256(b"context-grabber-ab12").hexdigest()[:32], (p.returncode, p.stderr, s))
+
+# Story 1949: span.py inside the pipeline checkout, with no collector named, finds the main checkout's.
+nm_span = os.path.join(nm_tree, "scripts", "native", "span.py")
+os.makedirs(os.path.dirname(nm_span))
+shutil.copy(SPAN, nm_span)
+p = tool([sys.executable, nm_span, "mark", "context-grabber-cd34", "probe"], nm_tree, collector=None)
+check("a pipeline checkout finds the main checkout's collector", len(spans()) == 1, (p.stderr, Collector.bodies))
+
+# Story 1947: RUN1 reported.
+p = tool([sys.executable, REPORT, "native/thing-ab12"], slot)
+s = spans()
+K = "context-grabber-ab12"
+by = {}
+for x in s:
+    by.setdefault(x["name"], []).append(x)
+ids = {x["spanId"]: x for x in s}
+
+
+def parent_name(x):
+    return ids[x["parentSpanId"]]["name"] if x.get("parentSpanId") in ids else x.get("parentSpanId")
+
+
+def secs(x):
+    return (int(x["startTimeUnixNano"]) // 10**9 - T, int(x["endTimeUnixNano"]) // 10**9 - T)
+
+
+check("report: every span in the bead's trace",
+      s and all(x["traceId"] == hashlib.sha256(K.encode()).hexdigest()[:32] for x in s), [x["traceId"] for x in s])
+check("report: the bead's top span, from the run's start to the CI step's end",
+      len(by.get(K, [])) == 1 and by[K][0]["spanId"] == hashlib.sha256((K + ":root").encode()).hexdigest()[:16]
+      and "parentSpanId" not in by[K][0] and secs(by[K][0]) == (0, 1000), by.get(K))
+run_span = by.get("pipeline run", [{}])[0]
+check("report: the run under the top span",
+      run_span.get("parentSpanId") == by[K][0]["spanId"] if by.get(K) else False, run_span)
+check("report: the run's PR and parked time",
+      attrs(run_span).get("pr") == "42" and attrs(run_span).get("parked_ms") == "20000", attrs(run_span))
+check("report: each finished step under the run, timed as it ran; a skipped step not at all",
+      sorted(n for n in by if n in ("review", "test", "ci", "lint")) == ["ci", "review", "test"]
+      and all(parent_name(by[n][0]) == "pipeline run" for n in ("review", "test", "ci"))
+      and secs(by["review"][0]) == (10, 500) and secs(by["test"][0]) == (500, 900), {n: secs(v[0]) for n, v in by.items()})
+rounds = sorted(secs(x) for x in by.get("review round", []))
+check("report: both review rounds, each from its first agent turn to its end",
+      rounds == [(10, 110), (130, 490)] and all(parent_name(x) == "review" for x in by["review round"]), rounds)
+check("report: the parked spells: between the rounds, after the last review round, after the test turn",
+      sorted((parent_name(x), secs(x)) for x in by.get("parked", []))
+      == [("review", (110, 130)), ("review", (490, 500)), ("test", (880, 900))], [(parent_name(x), secs(x)) for x in by.get("parked", [])])
+check("report: the test command before the test turn",
+      [(parent_name(x), secs(x)) for x in by.get("test command", [])] == [("test", (500, 560))], by.get("test command"))
+check("report: each agent turn under its round",
+      sorted((x["name"], secs(x)) for x in s if x["name"].startswith("agent "))
+      == [("agent review", (10, 110)), ("agent review", (400, 490)), ("agent review-fix", (130, 400)),
+          ("agent test", (560, 880))]
+      and all(parent_name(x).endswith(" round") for x in s if x["name"].startswith("agent ")), None)
+check("report: the agent turn's numbers", attrs(by["agent test"][0]).get("tool_calls") == "5"
+      and attrs(by["agent test"][0]).get("round") == "1" if by.get("agent test") else False, None)
+check("report: the merge, a moment at the CI step's end, under the run",
+      [(parent_name(x), secs(x)) for x in by.get("merge", [])] == [("pipeline run", (1000, 1000))], by.get("merge"))
+check("report: no intent text in any span", SECRET not in json.dumps(Collector.bodies), None)
+check("report: one POST, nothing printed", len(Collector.bodies) == 1 and p.stdout == "" and p.returncode == 0,
+      (len(Collector.bodies), p.stdout, p.stderr))
+p = tool([sys.executable, REPORT, "native/thing-ab12"], slot)
+check("report: a second report of the same run sends nothing", not Collector.bodies, len(Collector.bodies))
+
+# --wait: RUN2 is running; it ends while the report waits, then it is reported under the intent's bead.
+done = {}
+
+
+def finish_later():
+    time.sleep(1.5)
+    w = sqlite3.connect(db_path)
+    w.execute("insert into step_results values ('s9','RUN2','review',1,'completed',0,5000,?,?)", (T + 2000, T + 2005))
+    w.execute("update runs set status='completed' where id='RUN2'")
+    w.commit()
+    done["at"] = time.monotonic()
+
+
+threading.Thread(target=finish_later, daemon=True).start()
+p = tool([sys.executable, REPORT, "--wait", "native/drill-0314"], slot, SPAN_REPORT_POLL="0.2")
+s = spans()
+check("report --wait: sends once the run has ended, under the bead its intent names",
+      "at" in done and {x["name"] for x in s} >= {"pipeline run", "review"}
+      and all(x["traceId"] == hashlib.sha256(b"context-grabber-cd34").hexdigest()[:32] for x in s), [x["name"] for x in s])
+p = tool([sys.executable, REPORT, "--wait", "native/drill-0314"], slot, collector=DOWN, SPAN_REPORT_WAIT="1")
+check("report: collector down, exits 0 quietly", p.returncode == 0 and p.stderr == "" and p.stdout == "", p.stderr)
+# Story 1950: an install with no BEAD lands in the trace of each PR merged since the device's previous install.
+sh("git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "work", cwd=slot)
+tip = subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit-tree", "HEAD^{tree}", "-p",
+                      "native/drill-0314", "-m", "drill"], cwd=main, capture_output=True, text=True).stdout.strip()
+sh("git", "update-ref", "refs/heads/native/drill-0314", tip, cwd=main)
+before = subprocess.run(["git", "rev-parse", "HEAD"], cwd=main, capture_output=True, text=True).stdout.strip()
+for b, n in (("native/thing-ab12", 7), ("native/drill-0314", 8)):
+    sh("git", "-c", "user.email=t@t", "-c", "user.name=t", "merge", "-q", "--no-ff", b, "-m",
+       f"Merge pull request #{n} from o/{b}", cwd=main)
+after = subprocess.run(["git", "rev-parse", "HEAD"], cwd=main, capture_output=True, text=True).stdout.strip()
+ledger = os.path.join(fx, "deploys.jsonl")
+with open(ledger, "w") as f:
+    f.write(json.dumps({"device": "phone", "sha": before[:9], "kind": "network"}) + "\n")
+    f.write(json.dumps({"device": "ipad", "sha": after, "kind": "ota_posted"}) + "\n")
+p = tool(["bash", os.path.join(os.path.dirname(SPAN), "record-deploy.sh"), "phone", after[:9], "network"], main,
+         LEAD_TIMES_DEPLOYS=ledger)
+s = spans()
+got = sorted((x["traceId"], attrs(x).get("pr"), x.get("parentSpanId")) for x in s if x["name"] == "install")
+want = sorted((hashlib.sha256(k.encode()).hexdigest()[:32], pr, hashlib.sha256((k + ":root").encode()).hexdigest()[:16])
+              for k, pr in (("context-grabber-ab12", "7"), ("context-grabber-cd34", "8")))
+check("install: a moment in each merged PR's bead's trace, under its top span", p.returncode == 0 and got == want,
+      (p.stderr, got))
+p = tool(["bash", os.path.join(os.path.dirname(SPAN), "record-deploy.sh"), "phone", after[:9], "network"], main,
+         LEAD_TIMES_DEPLOYS=ledger, BEAD="context-grabber-zz99")
+s = spans()
+check("install: BEAD set, one moment in its trace",
+      len(s) == 1 and s[0]["traceId"] == hashlib.sha256(b"context-grabber-zz99").hexdigest()[:32], s)
+shutil.rmtree(fx, ignore_errors=True)
 
 server.shutdown()
 sys.exit(1 if failed else 0)

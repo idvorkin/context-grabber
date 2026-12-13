@@ -6,6 +6,8 @@
 #   apart from a busy lock; a holder killed with kill -9 frees its slot at once, and a lock file left behind holds
 #   nothing; every slot held past HOST_LANE_WAIT is exit 75 with nothing run.
 set -uo pipefail
+# Story 1948: the lanes find a bead from the branch; these fake jobs send nothing to a real collector.
+export PIPELINE_TRACES=
 # The slot settings come from each case, never from this shell or from a host slot this check runs in.
 unset HOST_LANES HOST_LANE HOST_LANE_WAIT HOST_LANE_POLL HOST_LANE_HELD
 cd "$(dirname "$0")/../.."

@@ -1,6 +1,7 @@
 # Pipeline spans: watch a feature go from request to the phone
 
-From Igor via Larry (2026-12-04, 07:04). The design is Larry's. Bead context-grabber-30h7. Stories 1927–1929 and 1914 (split from 1928, bead context-grabber-u74d).
+From Igor via Larry (2026-12-04, 07:04). The design is Larry's. Bead context-grabber-30h7. Stories 1927–1929 and 1914 (split from 1928, bead context-grabber-u74d); 1947–1950 (bead context-grabber-vlnk,
+Igor 2026-12-13: "yes, both").
 
 ## Goals
 - Igor opens one trace per bead in the trace viewer and sees that feature's steps as timed spans: the worker's start
@@ -49,9 +50,43 @@ From Igor via Larry (2026-12-04, 07:04). The design is Larry's. Bead context-gra
   carries the bead. This repo does not wrap them, so they are never sent twice.
 - By the worker: its start and finish, each review round, and the merge, through the same wrapper.
 
+## Where a PR's minutes went (stories 1947–1950)
+
+Nothing reached the trace store from 2026-12-10 10:41 on: the bead was only ever named by hand, and the lanes
+stopped naming it. The pipeline's own steps never sent anything, because the gate runs without a bead and its
+checkouts could not find the collector. Igor wants every merged PR's minutes in the trace viewer without anyone
+remembering to name a bead.
+
+- **The bead is found, not typed.** A step run with no bead named looks for one: the bead the branch name ends with
+  (when the bead tracker knows it), else the first bead the pipeline run's intent names. On main, on a detached
+  checkout with no pipeline run, or on a branch with neither, nothing is sent, as before.
+- **The pipeline reports itself.** When the merge check runs, it starts a report that waits (in the background, at
+  most an hour) for that branch's pipeline run to end, then sends the run as spans in the bead's trace, under the
+  bead's top span: the run, each step (intent, rebase, review, test, document, lint, push, PR, CI), each round of a
+  step, each agent turn in a round (review, review fix, the test turn, document, PR), the part of a step before its
+  first agent turn (the test command), and each spell the run sat parked between a round's end and the next round's
+  start or the step's end (waiting on a decision). The CI step ends when the PR merges, so its span shows the time from
+  checks passing to the merge. A branch with no bead is reported under a trace named for the branch.
+- **Once per run.** Running the merge check again starts no second report while one waits, and a run already
+  reported is not sent again. The bead's top span is sent once, from its first pipeline run's start to the end of the
+  run reported.
+- **Names and numbers only.** Spans carry the step, round, agent, model, token counts, tool calls, exit and the run
+  id; never the intent, findings, prompts or diffs.
+- **The gate's own checkouts find the collector**, through the repo's main checkout, so the host tests and builds the
+  pipeline's test step runs send their spans too when a bead is found.
+- **The merge and the install.** The run's merge is a moment in its trace. An install on a device, with no bead
+  named, is a moment in the trace of every PR merged since that device's previous install, so a bead's trace runs from
+  its first step to the device and lead time reads in the same viewer.
+- **Seeing it.** The trace viewer (Jaeger, Larry's VM, its tailnet door on port 8686) at `/trace/<trace id>`, and its
+  search page for service `pipeline`.
+
 ## Acceptance
 - Two steps for one bead, one on the Mac and one on another machine, land in one trace.
 - A step run inside another is its child.
 - A step's exit code and output are unchanged by the wrapper, with the collector up, down or slow; a slow collector
   adds at most about 2 seconds.
-- Nothing is sent when no bead is named.
+- Nothing is sent when no bead is named or found.
+- After a merge, its bead's trace holds the run's steps, rounds, agent turns and parked spells, each once, timed as
+  the gate ran them; a branch with no bead gets a trace named for the branch.
+- A step in a branch's slot or in the gate's checkout lands in the branch's bead's trace with no bead named.
+- An install with no bead named lands in the trace of each PR it brought to the device.

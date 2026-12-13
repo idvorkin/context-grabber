@@ -49,6 +49,8 @@ free() { lockf -k -t 0 "$(lock "$1")" true 2>/dev/null; }
 run() {
   [ $# -gt 0 ] || { echo "host-lane: run needs a command" >&2; exit 2; }
   main_checkout_guard host-lane
+  # Story 1948: with no BEAD named, the branch's or its pipeline run's bead (nothing on main or without one).
+  [ -n "${BEAD:-}" ] || { BEAD=$("$(dirname "$self")/span.py" bead 2>/dev/null) && [ -n "$BEAD" ] && export BEAD; } || true
   local n wait poll start waited i status said=
   # Story 1940: a job started inside a host slot (the host rung's checks each run in one) runs in that slot, not a
   # second: waiting for another slot while holding one could deadlock. Only while that slot's lock, in this lock
