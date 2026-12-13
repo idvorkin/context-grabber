@@ -3233,6 +3233,44 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** a check takes a slot once one frees
 - **Then:** a "waiting for a host slot" span covers the wait, and the check's span is named "host slot: <what it ran>"
 
+### User Story 1956:
+
+- **Summary:** The Mac stays awake while a pipeline run runs
+- **Status:** implemented in [f5c93f93c](https://github.com/idvorkin/context-grabber/commit/f5c93f93c); host: `scripts/native/test-keep-awake.sh` (a fixture run held and let go, a parked-a-day and a merge-waiting run hold nothing, a killed watcher leaves no hold). On this Mac, 2026-12-13: the watcher against the real database held caffeinate (`pmset -g assertions`: PreventUserIdleSystemSleep and PreventSystemSleep) and let go when stopped
+- **Spec:** [Keep the Mac awake](../superpowers/specs/2026-12-13-keep-awake-design.md)
+- **Issues:** Igor, 2026-12-13 (28 of 113 pipeline hours stalled, the largest the Mac asleep), bead context-grabber-1rit
+
+#### Use Case:
+- **As Igor,** who closes nothing and walks away while the gate reviews
+- **I want** the Mac kept from sleeping while any pipeline run is at work, and let go after
+- **so that** a ten-minute review doesn't take an hour because the Mac slept through it
+
+#### Acceptance Criteria:
+- **Scenario:** A run starts and ends
+- **Given:** the keep-awake watcher is installed
+- **When:** a pipeline run starts, then ends
+- **Then:** the Mac is held awake from within half a minute of its start until within half a minute of its end
+- **And:** the log says when it held and when it let go, and a stopped watcher leaves no hold behind
+- **And:** a run only waiting for its merge, or parked on a decision for over half an hour, holds nothing
+
+### User Story 1957:
+
+- **Summary:** A build lane or host slot job keeps the Mac awake for its own life
+- **Status:** implemented in [f5c93f93c](https://github.com/idvorkin/context-grabber/commit/f5c93f93c); host: `scripts/native/test-keep-awake.sh` (a host slot's and a build lane's job held and let go)
+- **Spec:** [Keep the Mac awake](../superpowers/specs/2026-12-13-keep-awake-design.md)
+- **Issues:** Igor, 2026-12-13 (28 of 113 pipeline hours stalled, the largest the Mac asleep), bead context-grabber-1rit
+
+#### Use Case:
+- **As an agent** building in a lane
+- **I want** the Mac held awake while my job waits for a lane and runs
+- **so that** a build or a test isn't stretched by the Mac sleeping
+
+#### Acceptance Criteria:
+- **Scenario:** A host slot's job and a build lane's job
+- **Given:** a lane or slot job starts
+- **When:** it waits, runs and ends
+- **Then:** the Mac is held awake from its start until it ends, then let go
+
 ---
 
 ### User Story 1912:
