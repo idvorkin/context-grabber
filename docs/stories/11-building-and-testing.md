@@ -3351,7 +3351,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1966:
 
 - **Summary:** A trace leaves out what passed in under 5 seconds, and keeps the checks where they ran
-- **Status:** in progress on branch `native/spans-quiet-j29i`
+- **Status:** implemented in [df733a3ed](https://github.com/idvorkin/context-grabber/commit/df733a3ed); host: `scripts/native/test-span.py` (a short run counted on its parent, a failed one kept, a report folded with no gap, a check's fixture never reaching the collector); test-host-lane.sh, test-host-checks.sh, test-build-lane.sh pass
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor via the lead, 2026-12-13 (trace of #1788: 224 of 272 spans under 5 s, 18 checks under the bead's top
   span instead of the test step, and a test's fake ladder runs and deploy in the real store), bead context-grabber-j29i
