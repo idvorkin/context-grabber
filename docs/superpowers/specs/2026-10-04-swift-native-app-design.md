@@ -166,8 +166,10 @@ apps rather than copied, and it behaves as the trainer's phone stories say (its 
   same card twice running.
 - **A tap on the middle of the screen** switches the card at once, silently.
 - **A tap on the right third is the ask**: the card stays up with a small count at the side, three, two, one, then
-  a new card face up, a light tap of the phone, and the card said aloud (in Igor's voice clips when the build has
-  them, otherwise the phone's voice). A tap during the count cancels it and the card stays.
+  a new card face up, a light tap of the phone, and the card said aloud. The card screen uses the trainer's
+  [spectator voice rotation](https://github.com/idvorkin/think-a-card-trainer/blob/v0.3.14/docs/stories/03-voice.md#user-story-044)
+  when those clips are bundled. Otherwise it uses Igor's clips. If the selected clip is missing and audio is
+  available, the phone's own voice says the card. A tap during the count cancels it and the card stays.
 - **A tap on the left third** is the same ask, drawn only from the hard cards (clear of the breathers).
 - **Skip easy cards**, a switch under the card, leaves the breathers and two either side of each out of every deal.
   Grabber Native keeps its own setting; the trainer app keeps its.
@@ -210,7 +212,7 @@ cuts off a card that is still sounding before covering the screen with the train
   The screen does not lock while a voice is on; when the drill closes or goes silent it puts the screen's lock back
   as it found it. The drill remembers the last Voice choice and speaks its first question if it was left on
   *Say question* or *Say both*. **During a live native or Cockpit call**, the drill deals, shows and grades silently.
-  A clip missing from the build is said by the phone's own voice instead.
+  If a clip is missing and audio is available, the phone's own voice says the phrase.
 - **Every graded answer goes to Igor's practice ledger**, the same one the trainer and Card Picker write to. Offline,
   answers wait on the phone and go when the ledger can be reached; nothing is lost by closing the app.
 - **Stats**, at the top of the drill, shows what the ledger knows from every source as a difficulty
