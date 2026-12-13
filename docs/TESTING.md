@@ -1142,7 +1142,7 @@ through the daemon's database, the pipeline's own checkouts, story 1949; `PIPELI
   `claude` (agent calls, model calls, commands), `check` (`just test`, each check, lanes, xcodebuilds), `wait` (gates,
   the merge wait, `queue: host slot` and `queue: build lane` before a job that waited, story 1960), `idle` (the Mac
   asleep from `pmset -g log`, or an agent silent a minute or more, story 1961) and `device` (installs).
-- Sent without changing anything: `just test` (`test`), each host slot's job (named for what it ran, story 1960) and
+- Sent without changing anything: `just test`'s checks (`just test`, story 1966), each host slot's job (named for what it ran, story 1960) and
   build lane's (`build lane: <what it ran>`), every `xcodebuild-log.sh` run (`xcodebuild <name>`, with its simulator), `just native-test-sim`
   (`sim-test`), `just pre-merge`, `just deploy`, `just ota`, and each install `record-deploy.sh` records (`install`,
   with device, kind and commit).
