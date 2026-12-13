@@ -34,7 +34,7 @@ Mac, never by hand: watch `~/tmp/agent/bugs/inbox.jsonl` (or its Herdr notificat
 - Shared practices for all apps live in idvorkin/bug-kit (README: Shared practices for every app). A bug in BugKit's own code (the report dialog, dictation, the store, crash capture, CloudKit, the listener, What's new) or a practice that applies to every app is filed there and linked from this repo's issue, never fixed here.
 - **Test ladder**: `just test-ladder` climbs it, cheapest rung first, stopping at the first failure (`--dry-run` says
   what it would run). Rung 0 lint and 1 host are `just test` (swift-format and SwiftLint, `ContextCore`'s XCTest, the
-  script checks); off the Mac, rung 1L `just test-linux` stands in first (ContextCore's tests on Linux, the
+  script checks, as many as the branch's change needs: it says which, `--full` runs them all, story 1951); off the Mac, rung 1L `just test-linux` stands in first (ContextCore's tests on Linux, the
   package and the app's sources compiled for Apple, the portable script checks) → 1.5 the Mac build (`just native-build-mac`) → 2 the simulator (`just native-test-sim`,
   launch hooks judged from the session log, and the UI tests in `native/UITests/`; never while as many other xcodebuilds run as there are build lanes)
   → 3 the phone (`just native-run-device`). Verify on the cheapest rung that can see the change and **say which rung
@@ -175,7 +175,7 @@ Specs live in `docs/superpowers/specs/` as `YYYY-MM-DD-<feature>-design.md`; imp
 ```bash
 just setup                # swiftlint, xcbeautify, imagemagick, xcodegen from Homebrew
 just test-ladder          # climb: lint, host, Mac, simulator's touched UI tests; stops at the first failure (--dry-run, --full, --all)
-just test                 # = just native-test: lint, ContextCore's host tests, the script checks
+just test                 # the host checks the change needs, said which and why (--full: just native-test, all of them)
 just native-test-sim      # simulator build + the launch-hook smoke (scripts/native/sim-smoke.sh)
 just native-sim-health    # grant simulator Health access (see docs/TESTING.md)
 just native-run-device    # build under the signing lock, install and launch on the iPhone

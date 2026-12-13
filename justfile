@@ -5,10 +5,12 @@
 alias build := native-build-sim
 alias run := native-run-mac
 
-# Every host check (the native rungs 0 and 1, the whole tree's layout included). With BEAD set, a span in the bead's
-# trace (stories 1927-1929, scripts/native/span.py); without, just native-test as it is.
-test:
-    if [ -n "${BEAD:-}" ]; then exec scripts/native/span.py "$BEAD" test -- just native-test; else exec just native-test; fi
+# The host checks this branch's change needs (story 1951, scripts/native/test-select.py): it prints what it chose and
+# why, and runs everything (just native-test) for scripts, the justfile, the gate's config, a path its map doesn't
+# cover, main itself, or `just test --full`. With BEAD set, a span in the bead's trace (stories 1927-1929,
+# scripts/native/span.py); without, the selection as it is.
+test *args:
+    if [ -n "${BEAD:-}" ]; then exec scripts/native/span.py "$BEAD" test -- scripts/native/test-select.py {{args}}; else exec scripts/native/test-select.py {{args}}; fi
 
 # The ladder, cheapest rung first, stopping at the first failure (docs/TESTING.md, story 683):
 # --dry-run prints the rungs and classes, --full runs the touched areas' suites, --all every UI test class.
@@ -237,6 +239,8 @@ native-test-host:
     scripts/native/test-board-tests-listed.sh
     # Story 1502 (bead 2b54): docs/TESTING.md's one-a-line lists match the host checks and the suites' classes.
     scripts/native/test-testing-lists.sh
+    # Story 1951 (bead cbwk): just test's map from a change to the host checks it needs; the full run where it has no rule.
+    scripts/native/test-test-select.py
     CHECKS
 # The board's host tests alone (bead wq2j): builds ChatWireKit, BoardCore and BoardCoreTests, not the rest of ContextCore,
 # and runs that bundle. FILTER is a test class or class/test (`just board-test BoardRoomTests`). Mac only (xctest);
