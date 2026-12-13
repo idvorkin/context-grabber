@@ -3348,6 +3348,27 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Then:** the fallen-back call is not an error (fallback=yes), the moment lasts a millisecond, the codex spans name their model, and the test's fake jobs send nothing
 - **And:** an agent call's active_ms is the gate's own figure, with idle_ms the rest of its wall time
 
+### User Story 1966:
+
+- **Summary:** A trace leaves out what passed in under 5 seconds, and keeps the checks where they ran
+- **Status:** in progress on branch `native/spans-quiet-j29i`
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** Igor via the lead, 2026-12-13 (trace of #1788: 224 of 272 spans under 5 s, 18 checks under the bead's top
+  span instead of the test step, and a test's fake ladder runs and deploy in the real store), bead context-grabber-j29i
+
+#### Use Case:
+- **As Igor,** reading a PR's waterfall
+- **I want** rows only for what took 5 seconds or more or failed, checks under the test that ran them, and no fixtures
+- **so that** the trace is short enough to read and only says true things
+
+#### Acceptance Criteria:
+- **Scenario:** A run with many short calls and a `just test` whose checks run fixtures
+- **Given:** a collector is set and a bead is found
+- **When:** the steps run and the run is reported
+- **Then:** a passed step under 5 s is a count on its parent, short neighbours lasting 5 s together are one "quick
+  steps" span, and a failed one is still a row
+- **And:** each check is under the "just test" span that ran it, and a check's own fixtures send nothing
+
 ### User Story 1956:
 
 - **Summary:** The Mac stays awake while a pipeline run runs

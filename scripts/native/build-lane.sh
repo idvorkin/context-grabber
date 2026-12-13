@@ -113,7 +113,7 @@ ran() {  # <marker> <command…>: inside the lane's lock
   # exec), after a "queue: build lane" span when it waited for a lane.
   if [ -n "${BEAD:-}" ] && [ -x "$here/span.py" ]; then
     local asked=${BUILD_LANE_ASKED_MS:-} now=$(($(date +%s) * 1000))
-    [[ $asked =~ ^[0-9]+$ ]] && [ $((now - asked)) -ge 2000 ] &&
+    [[ $asked =~ ^[0-9]+$ ]] && [ $((now - asked)) -ge 5000 ] &&
       "$here/span.py" mark "$BEAD" "queue: build lane" --start "$asked" --end "$now" step=queue kind=queue \
         wait.for=build-lane "wait.reason=every build lane busy" >/dev/null 2>&1
     set -- "$here/span.py" "$BEAD" "build lane:" step=build-lane kind=check -- "$@"

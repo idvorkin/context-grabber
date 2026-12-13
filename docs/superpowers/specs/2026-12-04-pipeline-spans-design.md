@@ -136,6 +136,13 @@ by service and nothing else, so the kinds of time are services.
   gate, merge-wait, queue, idle, merge, install) and the pipeline `step` it belongs to, beside the OpenTelemetry names:
   `cicd.pipeline.*`, `cicd.worker.name`, `vcs.ref.head.name`, `gen_ai.operation.name`, `gen_ai.request.model`,
   `gen_ai.usage.*`, `gen_ai.tool.name`, `wait.for`, `wait.reason`, `wait.answered_by`, `idle.cause`.
+- **Under 5 seconds is not a row (story 1966, bead context-grabber-j29i; Igor 2026-12-13, reviewing #1788's trace).**
+  A step, build, lane or slot job, command, model call or tool call that passed in under 5 seconds is not its own span:
+  its parent counts it (`short_children`). Short neighbours that together last 5 seconds or more become one "N quick
+  steps: …" span, so no stretch over 15 seconds goes unexplained. A failed one is always a row.
+- **Checks nest where they ran.** In the gate, each check of `just test` sits under the report's "just test" span; in a
+  lane's own `just test`, under a "just test" span of its own. A check's own fixtures (fake lanes, fake deploys) never
+  reach the real store; a test of the emitter proves it.
 - **No stray spans.** A test's own jobs never reach the real store; no span ends before it starts; codex's model is
   named. Runs the first, unversioned report sent are not resent (their spans wait for a purge on Larry's side).
 

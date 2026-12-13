@@ -329,6 +329,41 @@ def label(cmd):
     return ", ".join(progs) or os.path.basename(cmd[0])
 
 
+SHORT_NS = int(float(os.environ.get("SPAN_SHORT_MS", "5000")) * 1_000_000)
+
+
+def short_dir():
+    d = os.path.join(os.environ.get("SPAN_STATE_DIR") or os.path.expanduser("~/tmp/agent/spans"), "short")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def short(parent, n):
+    """Story 1966: a passed step under 5 s isn't sent; its parent counts it (short_children) when it ends."""
+    try:
+        d = short_dir()
+        with open(os.path.join(d, parent), "a") as f:
+            f.write(f"{n}\n")
+        cutoff = time.time() - 86400
+        for name in os.listdir(d):  # a parent that never ended (the bead's top span) leaves its count behind a day
+            path = os.path.join(d, name)
+            if os.stat(path).st_mtime < cutoff:
+                os.remove(path)
+    except OSError:
+        pass
+
+
+def take_short(span_id):
+    path = os.path.join(short_dir(), span_id)
+    try:
+        with open(path) as f:
+            n = sum(int(x) for x in f.read().split() if x.isdigit())
+        os.remove(path)
+        return n
+    except OSError:
+        return 0
+
+
 def run(bead, name, rest):
     if "--" not in rest:
         raise SystemExit("span: usage: span.py <bead> <name> [key=value ...] -- <command ...>")
@@ -348,6 +383,8 @@ def run(bead, name, rest):
     span_id = secrets.token_hex(8)
     start = time.time_ns()
     env = dict(os.environ, SPAN_PARENT=span_id)
+    if env.pop("SPAN_CHILDREN_OFF", None):  # story 1966: a check's own fixtures never reach the real collector
+        env["PIPELINE_TRACES"] = ""
     # Bead context-grabber-qzxq: the handlers go in before the command starts. Installed after, a stop in between
     # ended the wrapper by the signal's default (-15, no span) and left the command running. A signal that comes
     # before the command exists is passed on as soon as it does.
@@ -375,7 +412,13 @@ def run(bead, name, rest):
         forward(signum, None)
     rc = child.wait()
     code = 128 - rc if rc < 0 else rc
-    send(address, payload(bead, name, span_id, parent_span(bead), start, time.time_ns(), code, extra))
+    end = time.time_ns()
+    parent = parent_span(bead)
+    if code == 0 and end - start < SHORT_NS and not os.environ.get("SPAN_KEEP_SHORT"):
+        short(parent, 1)  # story 1966: under 5 s and passed: a count on its parent, not a row
+        sys.exit(code)
+    n = take_short(span_id)
+    send(address, payload(bead, name, span_id, parent, start, end, code, dict(extra, short_children=n) if n else extra))
     sys.exit(code)
 
 

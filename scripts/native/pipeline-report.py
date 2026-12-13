@@ -322,6 +322,80 @@ def turn_children(run, parent, step, agent, t0, t1, n, model_hint=None):
                     error=failed)
 
 
+SHORT = float(os.environ.get("SPAN_SHORT_MS", "5000")) / 1000  # story 1966: a passed leaf under 5 s isn't a row
+
+
+def attr(s, key):
+    return next((next(iter(a["value"].values())) for a in s["attributes"] if a["key"] == key), None)
+
+
+def fold_short(run):
+    """Story 1966: a leaf under 5 s that passed is not a row. Runs of them side by side become one "N quick
+    steps" span when together they last 5 s or more (so no stretch goes unexplained); the rest are a count on the parent."""
+    every = [(svc, x) for svc, xs in run.spans.items() for x in xs]
+    parents = {x.get("parentSpanId") for _, x in every}
+    by_id = {x["spanId"]: x for _, x in every}
+    dur_s = lambda x: (int(x["endTimeUnixNano"]) - int(x["startTimeUnixNano"])) / 1e9  # noqa: E731
+    leaves = {}
+    for svc, x in every:
+        if (x["spanId"] in parents or x["status"]["code"] == 2 or svc in ("idle", "wait")
+                or attr(x, "kind") in ("run", "pr", "merge") or x.get("parentSpanId") not in by_id):
+            continue
+        leaves.setdefault(x["parentSpanId"], []).append((svc, x))
+    drop, add, counts = set(), [], {}
+    for parent, kids in leaves.items():
+        siblings = sorted((int(x["startTimeUnixNano"]), int(x["endTimeUnixNano"]), x["spanId"])
+                          for _, x in every if x.get("parentSpanId") == parent)
+        long_starts = [(a, b) for a, b, i in siblings if dur_s(by_id[i]) >= SHORT or i in parents
+                       or by_id[i]["status"]["code"] == 2]
+        group = []
+
+        def flush(group):
+            if not group:
+                return
+            start = min(int(x["startTimeUnixNano"]) for _, x in group)
+            end = max(int(x["endTimeUnixNano"]) for _, x in group)
+            for _, x in group:
+                drop.add(x["spanId"])
+            counts[parent] = counts.get(parent, 0) + len(group)
+            if (end - start) / 1e9 >= SHORT:
+                words = []
+                for _, x in group:
+                    w = "chat" if x["name"].startswith("chat ") else x["name"].split(": ")[-1].split(" → ")[0]
+                    if w not in words:
+                        words.append(w)
+                svc, first = group[0]
+                add.append((svc, {**first, "spanId": span.report_sid(run.id, "quick", first["spanId"]),
+                                  "name": f"{len(group)} quick steps: {', '.join(words[:4])}",
+                                  "startTimeUnixNano": str(start), "endTimeUnixNano": str(end),
+                                  "attributes": [a for a in first["attributes"]
+                                                 if a["key"] in ("bead", "branch", "pr", "run", "repo", "host",
+                                                                 "step", "attempt")]
+                                  + [{"key": "kind", "value": span.value("work")},
+                                     {"key": "folded", "value": span.value(len(group))}],
+                                  "status": {"code": 0}}))
+
+        for svc, x in sorted(kids, key=lambda p: int(p[1]["startTimeUnixNano"])):
+            if dur_s(x) >= SHORT:
+                flush(group)
+                group = []
+                continue
+            if group and any(int(group[-1][1]["endTimeUnixNano"]) <= a < int(x["startTimeUnixNano"])
+                             for a, _ in long_starts):
+                flush(group)  # a long sibling between: not side by side
+                group = []
+            group.append((svc, x))
+        flush(group)
+    for svc in run.spans:
+        run.spans[svc] = [x for x in run.spans[svc] if x["spanId"] not in drop]
+    for svc, x in add:
+        run.spans.setdefault(svc, []).append(x)
+    for svc, xs in run.spans.items():
+        for x in xs:
+            if counts.get(x["spanId"]):
+                x["attributes"].append({"key": "short_children", "value": span.value(counts[x["spanId"]])})
+
+
 def build(run):
     steps = span.query("select id, step_name, status, exit_code, duration_ms, started_at, completed_at, log_path"
                        " from step_results where run_id = ? order by step_order", (run.id,))
@@ -450,6 +524,7 @@ def build(run):
              "cicd.pipeline.run.id": run.id, "cicd.pipeline.result": RESULT.get(run.status),
              "cicd.pipeline.run.url.full": run.pr_url},
             error=run.status == "failed")
+    fold_short(run)
     return last
 
 

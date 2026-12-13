@@ -94,7 +94,8 @@ state = tempfile.mkdtemp(prefix="span-test.")
 def run(args, collector=UP, **env):
     e = {k: v for k, v in os.environ.items() if k not in ("BEAD", "SPAN_PARENT", "SPAN_ATTEMPT", "BUILD_LANE",
                                                            "HOST_LANE", "LANE")}
-    e.update(PIPELINE_TRACES=collector, SPAN_STATE_DIR=state, **env)
+    e.update(PIPELINE_TRACES=collector, SPAN_STATE_DIR=state, SPAN_SHORT_MS="0")
+    e.update(env)
     fresh()
     t = time.monotonic()
     p = subprocess.run([sys.executable, SPAN] + args, env=e, capture_output=True, text=True, timeout=30)
@@ -367,7 +368,8 @@ def services():
 def tool(args, cwd, collector=UP, **env):
     e = {k: v for k, v in os.environ.items() if k not in ("BEAD", "SPAN_PARENT", "PIPELINE_TRACES", "HOST_LANE",
                                                            "HOST_LANE_HELD", "BUILD_LANE", "LANE")}
-    e.update(SPAN_STATE_DIR=state, **fx_env, **env)
+    e.update(SPAN_STATE_DIR=state, SPAN_SHORT_MS="0", **fx_env)
+    e.update(env)
     if collector is not None:
         e["PIPELINE_TRACES"] = collector
     fresh()
@@ -390,7 +392,7 @@ check("a host slot with no BEAD lands in its branch's bead's trace, named for it
       and services().get(s[0]["spanId"]) == "check"
       and s[0]["traceId"] == hashlib.sha256(b"context-grabber-ab12").hexdigest()[:32], (p.returncode, p.stderr, s))
 locks = os.path.join(fx, "locks")
-holder = subprocess.Popen(["lockf", "-k", os.path.join(locks, "host-1.lock"), "sleep", "2"])
+holder = subprocess.Popen(["lockf", "-k", os.path.join(locks, "host-1.lock"), "sleep", "5.6"])  # a queue under 5 s is a count
 time.sleep(0.3)
 p = tool(["bash", HOST_LANE, "run", "true"], slot, HOST_LANES="1", BUILD_LOCK_DIR=locks, HOST_LANE_POLL="0.2")
 holder.wait()
@@ -398,7 +400,7 @@ s = sorted(spans(), key=lambda x: int(x["startTimeUnixNano"]))
 check("a job that waited for its host slot: a queue span in the wait service, then its own (story 1960)",
       p.returncode == 0 and [x["name"] for x in s] == ["queue: host slot", "true"]
       and services().get(s[0]["spanId"]) == "wait" and attrs(s[0]).get("wait.for") == "host-slot"
-      and int(s[0]["endTimeUnixNano"]) - int(s[0]["startTimeUnixNano"]) >= 1_000_000_000, [x["name"] for x in s])
+      and int(s[0]["endTimeUnixNano"]) - int(s[0]["startTimeUnixNano"]) >= 5_000_000_000, [x["name"] for x in s])
 
 # Story 1949: span.py inside the pipeline checkout, with no collector named, finds the main checkout's.
 nm_span = os.path.join(nm_tree, "scripts", "native", "span.py")
@@ -722,6 +724,48 @@ check("backfill: a run with no bead under a trace named for its repo and branch"
 p = tool([sys.executable, REPORT, "--all"], slot)
 check("backfill: run again, it sends nothing twice", not Collector.bodies and "bug-kit\t2 runs\t0 sent now" in p.stdout,
       p.stdout)
+# Story 1966: a passed step under 5 s isn't a row: live, it is a count on its parent; in a report, neighbours fold
+# into one "N quick steps" span, the rest into a count, and no gap opens. A check's own fixtures send nothing.
+p, _ = run([BEAD, "outer", "--", "sh", "-c", f"sleep 0.6; {sys.executable} {SPAN} {BEAD} inner -- true"],
+           SPAN_SHORT_MS="300")
+s = spans()
+check("live: a short passed step is a count on its parent, not a row",
+      [x["name"] for x in s] == ["outer"] and attrs(s[0]).get("short_children") == "1", [x["name"] for x in s])
+p, _ = run([BEAD, "fails fast", "--", "sh", "-c", "exit 3"], SPAN_SHORT_MS="300")
+check("live: a short step that failed is still a row", [x["name"] for x in spans()] == ["fails fast"], None)
+fold_state = os.path.join(fx, "fold-state")
+p = tool([sys.executable, REPORT, "--run", "RUN1"], slot, SPAN_STATE_DIR=fold_state, SPAN_SHORT_MS="5000")
+s = spans()
+ids = {x["spanId"]: x for x in s}
+parents = {x.get("parentSpanId") for x in s}
+short_leaves = [x["name"] for x in s if x["spanId"] not in parents and x["status"]["code"] != 2
+                and int(x["endTimeUnixNano"]) - int(x["startTimeUnixNano"]) < 5e9
+                and attrs(x).get("kind") not in ("merge",) and services().get(x["spanId"]) not in ("wait", "idle")]
+quick = [x for x in s if " quick steps: " in x["name"]]
+check("report: no passed leaf under 5 s; short ones counted on their parent (or folded into a quick-steps span)",
+      not short_leaves and all(attrs(x).get("folded") for x in quick)
+      and [attrs(x).get("short_children") for x in s if x["name"] == "codex review: 2 findings"] == ["2"],
+      (short_leaves, [x["name"] for x in quick]))
+check("report: a failed short command is still its own row",
+      "execute_tool exec: rg → exit 1" in [x["name"] for x in s], None)
+check("report: folding opens no gap over 15 s, and every parent is still in the trace",
+      all(not gaps(x) for x in s if x["spanId"] in parents and attrs(x).get("kind") not in ("run", "pr"))
+      and all(x.get("parentSpanId") in ids for x in s if x.get("parentSpanId")),
+      [(x["name"], gaps(x)) for x in s if x["spanId"] in parents and gaps(x)])
+leaky = os.path.join(fx, "test-fake-leak.sh")
+with open(leaky, "w") as f:  # a check whose own fixture would send a span to the collector it inherits
+    f.write(f"#!/bin/sh\n{sys.executable} {SPAN} {BEAD} fixture-inner -- true\n")
+os.chmod(leaky, 0o755)
+p = subprocess.run([os.path.join(os.path.dirname(SPAN), "host-checks.sh")], input=f"{leaky}\n", text=True,
+                   capture_output=True, cwd=slot, timeout=120,
+                   env={**{k: v for k, v in os.environ.items() if k not in ("SPAN_PARENT", "HOST_LANE", "HOST_LANE_HELD")},
+                        "PIPELINE_TRACES": UP, "BEAD": BEAD, "SPAN_STATE_DIR": state, "SPAN_KEEP_SHORT": "1",
+                        "HOST_LANES": "1", "BUILD_LOCK_DIR": os.path.join(fx, "locks"), "HOST_CHECK_TIMES": "off",
+                        **fx_env}) if not fresh() else None
+names = [x["name"] for x in spans()]
+check("a check's own fixtures never reach the collector: the check's span arrives, its fixture's does not",
+      p.returncode == 0 and "fixture-inner" not in names and len(names) >= 1, (p.returncode, names, p.stdout[-300:]))
+
 # Stories 1950, 1962: an install is its own trace, a span for each PR merged since the device's previous install.
 sh("git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "work", cwd=slot)
 tip = subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit-tree", "HEAD^{tree}", "-p",

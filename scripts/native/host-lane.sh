@@ -107,11 +107,13 @@ ran() {  # <marker> <command…>: inside the slot's lock
   # wait service) when it waited for one.
   if [ -n "${BEAD:-}" ] && [ -x "$span" ]; then
     asked=${HOST_LANE_ASKED_MS:-} now=$(now_ms)
-    [[ $asked =~ ^[0-9]+$ ]] && [ $((now - asked)) -ge 1000 ] &&
+    [[ $asked =~ ^[0-9]+$ ]] && [ $((now - asked)) -ge 5000 ] &&
       "$span" mark "$BEAD" "queue: host slot" --start "$asked" --end "$now" step=queue kind=queue \
         wait.for=host-slot "wait.reason=every host slot busy" >/dev/null 2>&1
     exec "$span" "$BEAD" ":" step=host-slot kind=check -- "$@"
   fi
+  # Story 1966: a check host-checks.sh runs: its own fixtures' jobs send nothing, traced or not.
+  [ -z "${SPAN_CHILDREN_OFF:-}" ] || { unset SPAN_CHILDREN_OFF; export PIPELINE_TRACES=; }
   exec "$@"
 }
 
