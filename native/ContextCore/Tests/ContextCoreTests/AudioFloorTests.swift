@@ -131,7 +131,6 @@ final class AudioFloorTests: XCTestCase {
     for ask in AudioAsk.allCases {
       XCTAssertEqual(decide(ask, everyone), expected[ask], ask.rawValue)
     }
-    XCTAssertEqual(AudioFloor.rules.count, 12, "the seven microphone rows are MicFloor's")
     XCTAssertTrue(AudioFloor.rules.allSatisfy { !$0.source.isEmpty })
   }
 

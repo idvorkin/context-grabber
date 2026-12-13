@@ -25,25 +25,22 @@ fi
 
 if [ "${2:-}" = "--voice" ]; then
   rm -rf "$dest/voice"
-  if [ -d "$voice" ]; then
+  if [ -d "$voice/cards" ]; then
     mkdir -p "$dest/voice"
-    if [ -d "$voice/cards" ]; then
-      cp -Rf "$voice/cards" "$dest/voice/cards"
-    else
-      echo "warning: no card voice clips at $voice/cards (just voice-clips in think-a-card-trainer); the phone's voice will speak"
-    fi
-    if [ -d "$voice/spectators" ]; then
-      cp -Rf "$voice/spectators" "$dest/voice/spectators"
-    fi
+    cp -Rf "$voice/cards" "$dest/voice/cards"
+    [ -d "$voice/spectators" ] && cp -Rf "$voice/spectators" "$dest/voice/spectators"
+  else
+    echo "warning: no voice clips at $voice (just voice-clips in think-a-card-trainer); the phone's voice will speak"
+  fi
+  if [ -d "$voice" ]; then
     for clip in "$voice"/positions/*.m4a; do
       [ -f "$clip" ] || continue
+      mkdir -p "$dest/voice"
       cp -Rf "$voice/positions" "$dest/voice/positions"
       break
     done
     if [ ! -d "$dest/voice/positions" ]; then
       echo "warning: no position clips at $voice/positions (just voice-clips in think-a-card-trainer); the drill's voice will say positions in the phone's voice"
     fi
-  else
-    echo "warning: no voice clips at $voice (just voice-clips in think-a-card-trainer); the phone's voice will speak"
   fi
 fi
