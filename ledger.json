@@ -41,6 +41,13 @@
    "branch": "native/pipeline-report-vlnk",
    "at": 1797182627.025533,
    "until": "2026-12-14T17:23:47Z"
+  },
+  {
+   "id": 1950,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/pipeline-report-vlnk",
+   "at": 1797182994.586189,
+   "until": "2026-12-14T17:29:54Z"
   }
  ]
 }
