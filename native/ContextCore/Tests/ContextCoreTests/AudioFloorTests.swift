@@ -294,6 +294,31 @@ final class AudioFloorTests: XCTestCase {
     XCTAssertEqual(floor.holder, .reportDictation, "a stale holder gives way")
   }
 
+  /// context-grabber-z5hn (BugKit 0.4.10): the report's dictation gives the floor back the moment it ends. Its holder
+  /// still counts as recording here, so only the give-back can free it: chat is let in straight after.
+  func testTheReportsGiveBackFreesTheFloorAtOnce() {
+    var floor = MicFloor()
+    XCTAssertNil(floor.reportTake(stillHolding: nobodyElse))
+    XCTAssertEqual(
+      floor.request(.chatVoice, stillHolding: nobodyElse), .refused(by: .reportDictation),
+      "held until it gives it back")
+    XCTAssertTrue(floor.reportGiveBack())
+    XCTAssertNil(floor.holder)
+    XCTAssertEqual(floor.request(.chatVoice, stillHolding: nobodyElse), .granted(took: nil))
+    XCTAssertFalse(floor.reportGiveBack(), "chat's hold is not the report's to give back")
+    XCTAssertEqual(floor.holder, .chatVoice)
+  }
+
+  /// context-grabber-z5hn: a call that took the mic from the report's dictation stops it; that stop's give-back
+  /// arrives after the call has the floor and leaves the call holding it.
+  func testAGiveBackAfterACallTookTheMicLeavesTheCallHoldingIt() {
+    var floor = MicFloor()
+    XCTAssertNil(floor.reportTake(stillHolding: nobodyElse))
+    XCTAssertEqual(floor.request(.call, stillHolding: nobodyElse), .granted(took: .reportDictation))
+    XCTAssertFalse(floor.reportGiveBack())
+    XCTAssertEqual(floor.holder, .call)
+  }
+
   /// Who enforces each row: the floor for the call and the two dictations; the board still checks the call for itself;
   /// and nobody yet for the board against either dictation, because the board's screen doesn't ask (#821 rewrites it).
   func testWhoEnforcesEachMicRow() {
