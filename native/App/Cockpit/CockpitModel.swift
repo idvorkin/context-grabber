@@ -41,7 +41,7 @@ final class CockpitModel: NSObject, ObservableObject {
   /// same tap.
   private var lastCallHandoff: Date?
   /// Only the page knows when its call is live; the screen is held for exactly that long (keep-awake spec).
-  private var callLive = false
+  private(set) var callLive = false
 
   private var builtWebView: WKWebView?
   private var openInBrowserWhenShown: Bool

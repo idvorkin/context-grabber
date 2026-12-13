@@ -174,7 +174,7 @@ apps rather than copied, and it behaves as the trainer's phone stories say (its 
 
 What Grabber Native adds around it: **Done** at the top goes home, a shake reports a problem as on every other
 screen, and the home screen's **Think of a card** (and `grabbernative://card?think=1`) opens it with the ask
-already started. **During a live call** the card is never spoken: it is dealt and shown, silently, so the call keeps
+already started. **During a live native or Cockpit call**, the card is dealt and shown silently so the call keeps
 the audio. If the build has no stack, the screen says so with a copyable error instead of a card.
 
 The stack order is never in this repository: the build copies it in from the same private file the trainer uses.
@@ -197,6 +197,16 @@ covers the screen with the trainer's own drill, the same one as in the trainer a
   has seen missed, worst first, then the never-graded ones, then the rest (trainer #32, story 073, v0.3.7). If the
   ledger cannot be read, the drill stays shuffled and says so.
 - It follows *Skip easy cards* as it was when the drill opened: on, only the hard positions are drilled.
+- **By ear, eyes closed** (Igor, 2026-12-12; the trainer's story 079): a **Voice** menu at the top offers *Silent*
+  (the default), *Say question* and *Say both*. With a voice on, the drill says each question aloud in Igor's own
+  recorded voice (the card, or the position), and Igor answers aloud. A tap shows the answer and, in *Say both*, says
+  it too. After the reveal, tapping the question, answer or empty part of the bottom row counts it **right**. Tapping
+  the small *Wrong* button at the bottom right or swiping either way across the grading area counts it **wrong**.
+  Before the reveal a swipe shows the answer, as a tap in that area does. A right answer
+  and a wrong one buzz differently. Music or a podcast dips while the drill talks and comes back between phrases.
+  The screen does not lock while a voice is on; when the drill closes or goes silent it puts the screen's lock back
+  as it found it. The last choice is kept for the next drill. **During a live native or Cockpit call**, the drill
+  deals, shows and grades silently. A clip missing from the build is said by the phone's own voice instead.
 - **Every graded answer goes to Igor's practice ledger**, the same one the trainer and Card Picker write to. Offline,
   answers wait on the phone and go when the ledger can be reached; nothing is lost by closing the app.
 - **Stats**, at the top of the drill, shows what the ledger knows from every source as a difficulty

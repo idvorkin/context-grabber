@@ -801,7 +801,8 @@ final class AppModel: ObservableObject {
   private func holdsAudio(_ user: AudioUser) -> Bool {
     switch user {
     case .call: return call.snapshot.isActive
-    case .timer, .breathe, .song, .card, .chatVoice, .reportDictation, .whiteboardMic, .cockpit: return false
+    case .cockpit: return cockpit.callLive
+    case .timer, .breathe, .song, .card, .chatVoice, .reportDictation, .whiteboardMic: return false
     }
   }
 

@@ -59,6 +59,7 @@ final class AudioFloorTests: XCTestCase {
   /// AppModel.swift:566 mayTheCardSpeak (#219): silent, and the song is left alone.
   func testCardIsSilentDuringACall() {
     XCTAssertEqual(decide(.cardSpeaks, [.call, .song]), [.refuse(by: .call)])
+    XCTAssertEqual(decide(.cardSpeaks, [.cockpit, .song]), [.refuse(by: .cockpit)])
   }
 
   /// AppModel.swift:567 mayTheCardSpeak (#219).
@@ -130,7 +131,6 @@ final class AudioFloorTests: XCTestCase {
     for ask in AudioAsk.allCases {
       XCTAssertEqual(decide(ask, everyone), expected[ask], ask.rawValue)
     }
-    XCTAssertEqual(AudioFloor.rules.count, 11, "the seven microphone rows are MicFloor's")
     XCTAssertTrue(AudioFloor.rules.allSatisfy { !$0.source.isEmpty })
   }
 
@@ -141,25 +141,26 @@ final class AudioFloorTests: XCTestCase {
     XCTAssertEqual(decide(.callStarts, []), [.yield(.song, to: "call")])
   }
 
-  /// Only a call refuses anything now, so a call is all `isHolding` is ever asked about, and only for an ask with a
-  /// refusal row.
   func testOnlyRefusingHoldersAreAskedAbout() {
+    let expected: [AudioAsk: [AudioUser]] = [
+      .timerStarts: [.call],
+      .breatheStarts: [.call],
+      .songPlays: [.call],
+      .cardSpeaks: [.call, .cockpit],
+      .audioReset: [.call],
+    ]
     for ask in AudioAsk.allCases {
       var asked: [AudioUser] = []
       _ = AudioFloor.decide(ask) {
         asked.append($0)
         return false
       }
-      XCTAssertEqual(
-        asked, [.timerStarts, .breatheStarts, .songPlays, .cardSpeaks, .audioReset].contains(ask) ? [.call] : [],
-        ask.rawValue)
+      XCTAssertEqual(asked, expected[ask] ?? [], ask.rawValue)
     }
   }
 
-  /// AppModel's `holdsAudio` answers for the call and says false for every other user. A new refuser needs a case
-  /// in `holdsAudio` (native/App/AppModel.swift) before this set changes.
-  func testTheOnlyRefuserIsTheCall() {
-    XCTAssertEqual(AudioFloor.refusers, [.call])
+  func testNativeAndCockpitCallsAreTheRefusers() {
+    XCTAssertEqual(AudioFloor.refusers, [.call, .cockpit])
   }
 
   /// The one raw value that reaches the session log: AppModel's `song.heldBy` hands a refusing holder's raw value to

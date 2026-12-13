@@ -490,7 +490,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 245:
 
 - **Summary:** Think of a card in Grabber Native is the trainer's own screen
-- **Status:** native app only: implemented in [cecb31f](https://github.com/idvorkin/context-grabber/commit/cecb31f), with think-a-card-trainer v0.1.0 (its PR #6, D15); verified by a simulator build and the screen read by eye (black, the card large, *Skip easy cards*); `CardUITests` runs again on the simulator (#229: the trainer speaks the card in lower case, and the count is told from a two's or three's rank by its size): the row opens the screen counting, the ask deals a new card, a tap switches it, Done goes home; the ask, the voice and silence during a call not yet checked on the phone; on ThinkACardUI 0.2.0 (no visible change): [6c71dc0](https://github.com/idvorkin/context-grabber/commit/6c71dc0); verified by the simulator build (think-a-card-trainer 0.2.0 resolved) and `CardUITests` testTheTrainersScreenAsksThenDeals on iPhone 17; the phone and iPad after the merge
+- **Status:** native app only: implemented in [cecb31f](https://github.com/idvorkin/context-grabber/commit/cecb31f), with think-a-card-trainer v0.1.0 (its PR #6, D15); verified by a simulator build and the screen read by eye (black, the card large, *Skip easy cards*); `CardUITests` runs again on the simulator (#229: the trainer speaks the card in lower case, and the count is told from a two's or three's rank by its size): the row opens the screen counting, the ask deals a new card, a tap switches it, Done goes home; the ask, the voice and silence during a call not yet checked on the phone; on ThinkACardUI 0.2.0 (no visible change): [6c71dc0](https://github.com/idvorkin/context-grabber/commit/6c71dc0); verified by the simulator build (think-a-card-trainer 0.2.0 resolved) and `CardUITests` testTheTrainersScreenAsksThenDeals on iPhone 17; the phone and iPad after the merge. The shared speech gate covers Cockpit calls since [ed5d2e5e](https://github.com/idvorkin/context-grabber/commit/ed5d2e5e). `AudioFloorTests` verified the rule on the host. Silence during a Cockpit call still awaits device verification.
 - **Issues:** [#219](https://github.com/idvorkin/context-grabber/issues/219), [#229](https://github.com/idvorkin/context-grabber/issues/229), [#694](https://github.com/idvorkin/context-grabber/issues/694) (the UI test timed out on a loaded Mac with the card already dealt)
 - **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
 
@@ -506,7 +506,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Then:** the trainer's screen opens with the ask started (a card up, a small three-two-one at the side, then a new card, a tap of the phone, the card said aloud), a tap on the middle switches the card, the right third asks again, the left third asks from the hard cards, and *Done* goes home
 
 - **Scenario:** During a call
-- **Given:** a call with Larry is live
+- **Given:** a native or Cockpit call with Larry is live
 - **When:** I ask for a card
 - **Then:** the new card shows and nothing is said, and the call's audio is untouched
 
@@ -650,6 +650,36 @@ a color heat map by how many practiced. Maybe I can flip to right and wrong."*
   answers over all its answers, rounded to a whole percent, in four fixed steps (under 50%, 50–74%, 75–89%, 90% and
   up) whatever the busiest day, where a day with every answer wrong shows the lightest step, not blank, the legend
   runs from *<50%* to *90%+*, and tapping a day adds its percent right after its answers, right and wrong
+
+---
+
+### User Story 6000:
+
+- **Summary:** Drill the stack by ear, answer aloud, and grade with a tap or swipe
+- **Status:** native app only, wired in [455e9940](https://github.com/idvorkin/context-grabber/commit/455e9940) and pinned to ThinkACard v0.3.13 in [6c6e8fba](https://github.com/idvorkin/context-grabber/commit/6c6e8fba). The trainer's story 079 host tests check phrase and stop requests and grade counters. Grabber passed host `just test` (52 checks), resolved ThinkACard v0.3.13 at b7c5a5c in the Mac build, and passed all three drill UI tests on the iPhone 17 simulator, including the three Voice choices. The built app carried 52 card clips and 52 position clips. The shared speech gate covers Cockpit calls since [ed5d2e5e](https://github.com/idvorkin/context-grabber/commit/ed5d2e5e). `AudioFloorTests` verified the rule on the host. Spoken audio, grading gestures, haptics, auto-lock and silence during native and Cockpit calls still await phone verification.
+- **Issues:** context-grabber-gu6n (missing voice folder diagnostic), context-grabber-riki (a Cockpit call starting or ending while the drill is open can leave auto-lock set incorrectly), context-grabber-9r0c (audio handoff when a call starts mid-phrase)
+- **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
+
+Igor, 2026-12-12 (relayed): the trainer's eyes-closed audio drill, in Grabber, so it comes over the air.
+
+#### Use Case:
+- **As a** man drilling his stack with his eyes closed
+- **I want to** hear each question in my own voice, answer aloud, and grade myself with a tap or a swipe in the grading area
+- **so that** I can drill without looking at the screen, and it still counts in my ledger
+
+#### Acceptance Criteria:
+- **Scenario:** The drill by ear
+- **Given:** the build has my stack and my recorded clips
+- **When:** I open *Drill the stack*, pick *Say both* in the *Voice* menu, and drill with my eyes closed
+- **Then:** the menu offers *Silent*, *Say question* and *Say both*. Without a live call, the drill says each card or
+  position question in my voice and says the answer when I tap to reveal it. After the reveal, a tap on the question,
+  answer or empty part of the bottom row counts it right. A tap on the small *Wrong* button at the bottom right or a
+  swipe either way in the grading area counts it wrong. Each grade has its own buzz and deals the next question.
+  Music dips during speech, the screen stays awake and the next drill remembers my Voice choice. During a live
+  native or Cockpit call, the drill still deals, shows and grades, and each request to speak is held. Choosing
+  *Silent* or pressing *Done* stops speech mid-phrase, restores auto-lock to its previous setting and lets the music
+  come back up. A Cockpit call starting or ending while the drill is open can leave auto-lock set incorrectly
+  (context-grabber-riki).
 
 ---
 

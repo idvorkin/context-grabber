@@ -101,6 +101,34 @@ final class CardUITests: XCTestCase {
     shot("card-drill-order-no-ledger")
   }
 
+  // Story 6000 (the trainer's story 079): the drill's *Voice* menu offers Silent, Say question and Say both. Only the
+  // menu is checked: the voice itself, the haptics and the awake screen are the phone's to show. It closes on Silent,
+  // so the kept choice leaves the next run quiet.
+  func testTheDrillsVoiceMenuOffersItsChoices() throws {
+    let app = XCUIApplication.forTests()
+    app.launch()
+    let row = app.buttons["home-think_a_card"]
+    XCTAssertTrue(row.appears(within: 15), app.debugDescription)
+    row.tap()
+    let drill = app.buttons["card-drill"]
+    XCTAssertTrue(drill.appears(within: 10), app.debugDescription)
+    drill.tap()
+    XCTAssertTrue(app.buttons["Tap to see its position"].appears(within: 5), app.debugDescription)
+
+    // A menu picker shows as a button named for the choice it holds.
+    let voice = app.buttons.matching(
+      NSPredicate(format: "label CONTAINS 'Silent' OR label CONTAINS 'Say question' OR label CONTAINS 'Say both'")
+    ).firstMatch
+    XCTAssertTrue(voice.appears(within: 5), "the Voice menu is there: \(app.debugDescription)")
+    voice.tap()
+    let silent = app.buttons["Silent"]
+    XCTAssertTrue(silent.appears(within: 5), "Voice offers Silent: \(app.debugDescription)")
+    XCTAssertTrue(app.buttons["Say question"].exists, "and Say question")
+    XCTAssertTrue(app.buttons["Say both"].exists, "and Say both")
+    shot("card-drill-voice")
+    silent.tap()
+  }
+
   private func shot(_ name: String) {
     guard let dir = ProcessInfo.processInfo.environment["GRABBER_SHOTS"] else { return }
     try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))

@@ -1,7 +1,7 @@
 #!/bin/sh
 # The card screen's stack and voice (the trainer's screen, shared from think-a-card-trainer): copies the private
 # stack file into the bundle as deck.json, and with --voice the trainer's rendered clips (voice/cards,
-# voice/spectators). Neither is in this public repository, ever; both come from Igor's Mac at build time.
+# voice/positions for the drill said aloud, story 6000, and voice/spectators). Neither is in this public repository, ever; both come from Igor's Mac at build time.
 #
 #   bundle-trainer.sh <resources dir> [--voice]
 #
@@ -31,5 +31,16 @@ if [ "${2:-}" = "--voice" ]; then
     [ -d "$voice/spectators" ] && cp -Rf "$voice/spectators" "$dest/voice/spectators"
   else
     echo "warning: no voice clips at $voice (just voice-clips in think-a-card-trainer); the phone's voice will speak"
+  fi
+  if [ -d "$voice" ]; then
+    for clip in "$voice"/positions/*.m4a; do
+      [ -f "$clip" ] || continue
+      mkdir -p "$dest/voice"
+      cp -Rf "$voice/positions" "$dest/voice/positions"
+      break
+    done
+    if [ ! -d "$dest/voice/positions" ]; then
+      echo "warning: no position clips at $voice/positions (just voice-clips in think-a-card-trainer); the drill's voice will say positions in the phone's voice"
+    fi
   fi
 fi
