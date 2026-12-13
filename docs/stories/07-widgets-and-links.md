@@ -657,7 +657,7 @@ a color heat map by how many practiced. Maybe I can flip to right and wrong."*
 
 - **Summary:** Drill the stack by ear, answer aloud, and grade with a tap or swipe
 - **Status:** native app only, wired in [455e9940](https://github.com/idvorkin/context-grabber/commit/455e9940) and pinned to ThinkACard v0.3.13 in [6c6e8fba](https://github.com/idvorkin/context-grabber/commit/6c6e8fba). The trainer's story 079 host tests check phrase and stop requests and grade counters. Grabber passed host `just test` (52 checks), resolved ThinkACard v0.3.13 at b7c5a5c in the Mac build, and passed all three drill UI tests on the iPhone 17 simulator, including the three Voice choices. The built app carried 52 card clips and 52 position clips. The shared speech gate covers Cockpit calls since [ed5d2e5e](https://github.com/idvorkin/context-grabber/commit/ed5d2e5e). `AudioFloorTests` verified the rule on the host. Spoken audio, grading gestures, haptics, auto-lock and silence during native and Cockpit calls still await phone verification.
-- **Issues:** context-grabber-gu6n (missing voice folder diagnostic), context-grabber-riki (a Cockpit call starting or ending while the drill is open can leave auto-lock set incorrectly), context-grabber-9r0c (audio handoff when a call starts mid-phrase)
+- **Issues:** context-grabber-gu6n (missing voice folder diagnostic), context-grabber-riki (a Cockpit call starting or ending while the drill is open can leave auto-lock set incorrectly), context-grabber-9r0c (audio handoff when a call starts mid-phrase), context-grabber-g0t7 (a card still being said when the drill opened overlapped the drill's first question), context-grabber-jm3x (the docs promised music back between phrases; the in-app Eulogy song stays paused)
 - **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
 
 Igor, 2026-12-12 (relayed): the trainer's eyes-closed audio drill, in Grabber, so it comes over the air.
@@ -675,11 +675,20 @@ Igor, 2026-12-12 (relayed): the trainer's eyes-closed audio drill, in Grabber, s
   position question in my voice and says the answer when I tap to reveal it. After the reveal, a tap on the question,
   answer or empty part of the bottom row counts it right. A tap on the small *Wrong* button at the bottom right or a
   swipe either way in the grading area counts it wrong. Each grade has its own buzz and deals the next question.
-  Music dips during speech, the screen stays awake and the next drill remembers my Voice choice. During a live
-  native or Cockpit call, the drill still deals, shows and grades, and each request to speak is held. Choosing
-  *Silent* or pressing *Done* stops speech mid-phrase, restores auto-lock to its previous setting and lets the music
-  come back up. A Cockpit call starting or ending while the drill is open can leave auto-lock set incorrectly
-  (context-grabber-riki).
+  Music or a podcast from another app dips during speech and comes back between phrases; the app's own Eulogy song
+  is paused by the first phrase and stays paused until I play it again. The screen stays awake and the next drill
+  remembers my Voice choice. During a live native or Cockpit call, the drill still deals, shows and grades, and each
+  request to speak is held. Choosing *Silent* or pressing *Done* stops speech mid-phrase, restores auto-lock to its
+  previous setting and lets another app's music come back up. A Cockpit call starting or ending while the drill is
+  open can leave auto-lock set incorrectly (context-grabber-riki).
+- **Scenario:** Opening the drill while a card is still being said
+- **Given:** Voice is on and the card screen has just started saying a dealt card
+- **When:** I tap *Drill the stack*
+- **Then:** the card is cut off mid-word, and the drill's first question is the only voice I hear
+- **Scenario:** An alarm or a phone call mid-phrase
+- **Given:** the drill is saying a question with music from another app dipped under it
+- **When:** an alarm or a phone call cuts the phrase short
+- **Then:** the music is not left dipped after the interruption, and the drill's next phrase speaks as usual
 
 ---
 

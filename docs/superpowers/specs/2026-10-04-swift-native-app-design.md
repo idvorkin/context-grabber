@@ -203,7 +203,11 @@ covers the screen with the trainer's own drill, the same one as in the trainer a
   it too. After the reveal, tapping the question, answer or empty part of the bottom row counts it **right**. Tapping
   the small *Wrong* button at the bottom right or swiping either way across the grading area counts it **wrong**.
   Before the reveal a swipe shows the answer, as a tap in that area does. A right answer
-  and a wrong one buzz differently. Music or a podcast dips while the drill talks and comes back between phrases.
+  and a wrong one buzz differently. Music or a podcast from another app dips while the drill talks and comes back
+  between phrases. The app's own Eulogy song is different: the drill's first phrase pauses it where it is, and it
+  stays paused until Igor plays it again. Opening the drill while the card screen is still saying a dealt card cuts
+  that card off, so the drill's first question never talks over it. A phrase cut short by an alarm or a phone call
+  does not leave the music dipped, and the next phrase speaks as usual.
   The screen does not lock while a voice is on; when the drill closes or goes silent it puts the screen's lock back
   as it found it. The last choice is kept for the next drill. **During a live native or Cockpit call**, the drill
   deals, shows and grades silently. A clip missing from the build is said by the phone's own voice instead.
