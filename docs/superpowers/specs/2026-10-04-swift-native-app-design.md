@@ -166,8 +166,10 @@ apps rather than copied, and it behaves as the trainer's phone stories say (its 
   same card twice running.
 - **A tap on the middle of the screen** switches the card at once, silently.
 - **A tap on the right third is the ask**: the card stays up with a small count at the side, three, two, one, then
-  a new card face up, a light tap of the phone, and the card said aloud (in Igor's voice clips when the build has
-  them, otherwise the phone's voice). A tap during the count cancels it and the card stays.
+  a new card face up, a light tap of the phone, and the card said aloud. The card screen uses the trainer's
+  [spectator voice rotation](https://github.com/idvorkin/think-a-card-trainer/blob/v0.3.14/docs/stories/03-voice.md#user-story-044)
+  when those clips are bundled. Otherwise it uses Igor's clips. If the selected clip is missing and audio is
+  available, the phone's own voice says the card. A tap during the count cancels it and the card stays.
 - **A tap on the left third** is the same ask, drawn only from the hard cards (clear of the breathers).
 - **Skip easy cards**, a switch under the card, leaves the breathers and two either side of each out of every deal.
   Grabber Native keeps its own setting; the trainer app keeps its.
@@ -180,8 +182,8 @@ the audio. If the build has no stack, the screen says so with a copyable error i
 The stack order is never in this repository: the build copies it in from the same private file the trainer uses.
 
 **Drill the stack** (Igor, 2026-10-18: the trainer's drill, graded, with its stats, in this app too; the trainer's
-stories 064–069). Under the card, beside *Skip easy cards*, *Drill the stack* stops an ask that is counting and
-covers the screen with the trainer's own drill, the same one as in the trainer app:
+stories 064–069). Under the card, beside *Skip easy cards*, *Drill the stack* stops an ask that is counting or
+cuts off a card that is still sounding before covering the screen with the trainer's own drill:
 
 - **Card → position, Position → card, or Mixed**: the question fills the top; a tap shows the answer under it (the
   position alone, no breather count: trainer #27, v0.3.2), the next tap counts it **right** and deals the next, and
@@ -203,10 +205,14 @@ covers the screen with the trainer's own drill, the same one as in the trainer a
   it too. After the reveal, tapping the question, answer or empty part of the bottom row counts it **right**. Tapping
   the small *Wrong* button at the bottom right or swiping either way across the grading area counts it **wrong**.
   Before the reveal a swipe shows the answer, as a tap in that area does. A right answer
-  and a wrong one buzz differently. Music or a podcast dips while the drill talks and comes back between phrases.
+  and a wrong one buzz differently. Music or a podcast from another app dips while the drill talks and comes back
+  between phrases. The drill's first phrase pauses the in-app Eulogy song where it is, and the song stays paused
+  until Igor plays it again. If an alarm or phone call cuts a phrase short, the other app's audio returns to
+  its usual volume when the interruption ends, and the next drill phrase speaks as usual.
   The screen does not lock while a voice is on; when the drill closes or goes silent it puts the screen's lock back
-  as it found it. The last choice is kept for the next drill. **During a live native or Cockpit call**, the drill
-  deals, shows and grades silently. A clip missing from the build is said by the phone's own voice instead.
+  as it found it. The drill remembers the last Voice choice and speaks its first question if it was left on
+  *Say question* or *Say both*. **During a live native or Cockpit call**, the drill deals, shows and grades silently.
+  If a clip is missing and audio is available, the phone's own voice says the phrase.
 - **Every graded answer goes to Igor's practice ledger**, the same one the trainer and Card Picker write to. Offline,
   answers wait on the phone and go when the ledger can be reached; nothing is lost by closing the app.
 - **Stats**, at the top of the drill, shows what the ledger knows from every source as a difficulty

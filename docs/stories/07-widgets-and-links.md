@@ -490,7 +490,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 245:
 
 - **Summary:** Think of a card in Grabber Native is the trainer's own screen
-- **Status:** native app only: implemented in [cecb31f](https://github.com/idvorkin/context-grabber/commit/cecb31f), with think-a-card-trainer v0.1.0 (its PR #6, D15); verified by a simulator build and the screen read by eye (black, the card large, *Skip easy cards*); `CardUITests` runs again on the simulator (#229: the trainer speaks the card in lower case, and the count is told from a two's or three's rank by its size): the row opens the screen counting, the ask deals a new card, a tap switches it, Done goes home; the ask, the voice and silence during a call not yet checked on the phone; on ThinkACardUI 0.2.0 (no visible change): [6c71dc0](https://github.com/idvorkin/context-grabber/commit/6c71dc0); verified by the simulator build (think-a-card-trainer 0.2.0 resolved) and `CardUITests` testTheTrainersScreenAsksThenDeals on iPhone 17; the phone and iPad after the merge. The shared speech gate covers Cockpit calls since [ed5d2e5e](https://github.com/idvorkin/context-grabber/commit/ed5d2e5e). `AudioFloorTests` verified the rule on the host. Silence during a Cockpit call still awaits device verification.
+- **Status:** native app only: implemented in [cecb31f](https://github.com/idvorkin/context-grabber/commit/cecb31f), with think-a-card-trainer v0.1.0 (its PR #6, D15); verified by a simulator build and the screen read by eye (black, the card large, *Skip easy cards*); `CardUITests` runs again on the simulator (#229: the trainer speaks the card in lower case, and the count is told from a two's or three's rank by its size): the row opens the screen counting, the ask deals a new card, a tap switches it, Done goes home; the ask, the voice and silence during a call not yet checked on the phone; on ThinkACardUI 0.2.0 (no visible change): [6c71dc0](https://github.com/idvorkin/context-grabber/commit/6c71dc0); verified by the simulator build (think-a-card-trainer 0.2.0 resolved) and `CardUITests` testTheTrainersScreenAsksThenDeals on iPhone 17; the phone and iPad after the merge. The shared speech gate covers Cockpit calls since [ed5d2e5e](https://github.com/idvorkin/context-grabber/commit/ed5d2e5e). `AudioFloorTests` verified the rule on the host. Silence during a Cockpit call still awaits device verification. ThinkACard v0.3.14 in [9d7d1470](https://github.com/idvorkin/context-grabber/commit/9d7d1470) brings the trainer's [spectator rotation fix](https://github.com/idvorkin/think-a-card-trainer/blob/v0.3.14/docs/stories/03-voice.md#user-story-044). The Mac build resolved the pin. Voice rotation after a silent prompt still awaits phone verification.
 - **Issues:** [#219](https://github.com/idvorkin/context-grabber/issues/219), [#229](https://github.com/idvorkin/context-grabber/issues/229), [#694](https://github.com/idvorkin/context-grabber/issues/694) (the UI test timed out on a loaded Mac with the card already dealt)
 - **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
 
@@ -563,7 +563,7 @@ apart."*
 ### User Story 230:
 
 - **Summary:** Drill the positions I miss first
-- **Status:** native app only: comes with think-a-card-trainer v0.3.8 (the *Order* choice is the library's, trainer #32 and its story 073, shipped there in v0.3.7 and verified by its host tests), pinned here in [581f6e6](https://github.com/idvorkin/context-grabber/commit/581f6e6), now 0.3.12; the *Order* menu offering Shuffled and Misses first verified on the iPhone 17 simulator by CardUITests testTheDrillsOrderMenuOffersMissesFirst (8ebb50f5e, bead context-grabber-6yy); leading with the misses needs the phone's ledger (the simulator has no ledger key), not yet checked on the phone
+- **Status:** native app only: comes with think-a-card-trainer v0.3.8 (the *Order* choice is the library's, trainer #32 and its story 073, shipped there in v0.3.7 and verified by its host tests), pinned here in [581f6e6](https://github.com/idvorkin/context-grabber/commit/581f6e6); the *Order* menu offering Shuffled and Misses first verified with v0.3.12 on the iPhone 17 simulator by CardUITests testTheDrillsOrderMenuOffersMissesFirst (8ebb50f5e, bead context-grabber-6yy); leading with the misses needs the phone's ledger (the simulator has no ledger key), not yet checked on the phone
 - **Issues:** [think-a-card-trainer#32](https://github.com/idvorkin/think-a-card-trainer/issues/32)
 - **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
 
@@ -584,7 +584,7 @@ apart."*
 ### User Story 231:
 
 - **Summary:** Misses first falls back to shuffled when the ledger cannot be read, and says so
-- **Status:** native app only: comes with think-a-card-trainer v0.3.8 (the *Order* choice is the library's, trainer #32 and its story 073, shipped there in v0.3.7 and verified by its host tests), pinned here in [581f6e6](https://github.com/idvorkin/context-grabber/commit/581f6e6), now 0.3.12; verified on the iPhone 17 simulator, which has no ledger key: choosing Misses first stays on Shuffled and shows "Misses first needs the ledger; still shuffled." (CardUITests testTheDrillsOrderMenuOffersMissesFirst, 8ebb50f5e, bead context-grabber-6yy)
+- **Status:** native app only: comes with think-a-card-trainer v0.3.8 (the *Order* choice is the library's, trainer #32 and its story 073, shipped there in v0.3.7 and verified by its host tests), pinned here in [581f6e6](https://github.com/idvorkin/context-grabber/commit/581f6e6); verified on the iPhone 17 simulator, which has no ledger key: choosing Misses first stays on Shuffled and shows "Misses first needs the ledger; still shuffled." (CardUITests testTheDrillsOrderMenuOffersMissesFirst, 8ebb50f5e, bead context-grabber-6yy)
 - **Issues:** [think-a-card-trainer#32](https://github.com/idvorkin/think-a-card-trainer/issues/32)
 - **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
 
@@ -656,8 +656,8 @@ a color heat map by how many practiced. Maybe I can flip to right and wrong."*
 ### User Story 6000:
 
 - **Summary:** Drill the stack by ear, answer aloud, and grade with a tap or swipe
-- **Status:** native app only, wired in [455e9940](https://github.com/idvorkin/context-grabber/commit/455e9940) and pinned to ThinkACard v0.3.13 in [6c6e8fba](https://github.com/idvorkin/context-grabber/commit/6c6e8fba). The trainer's story 079 host tests check phrase and stop requests and grade counters. Grabber passed host `just test` (52 checks), resolved ThinkACard v0.3.13 at b7c5a5c in the Mac build, and passed all three drill UI tests on the iPhone 17 simulator, including the three Voice choices. The built app carried 52 card clips and 52 position clips. The shared speech gate covers Cockpit calls since [ed5d2e5e](https://github.com/idvorkin/context-grabber/commit/ed5d2e5e). `AudioFloorTests` verified the rule on the host. Spoken audio, grading gestures, haptics, auto-lock and silence during native and Cockpit calls still await phone verification.
-- **Issues:** context-grabber-gu6n (missing voice folder diagnostic), context-grabber-riki (a Cockpit call starting or ending while the drill is open can leave auto-lock set incorrectly), context-grabber-9r0c (audio handoff when a call starts mid-phrase)
+- **Status:** native app only, wired in [455e9940](https://github.com/idvorkin/context-grabber/commit/455e9940) and pinned to ThinkACard v0.3.13 in [6c6e8fba](https://github.com/idvorkin/context-grabber/commit/6c6e8fba). The trainer's story 079 host tests check phrase and stop requests and grade counters. Grabber passed host `just test` (52 checks), resolved ThinkACard v0.3.13 at b7c5a5c in the Mac build, and passed all three drill UI tests on the iPhone 17 simulator, including the three Voice choices. The built app carried 52 card clips and 52 position clips. The shared speech gate covers Cockpit calls since [ed5d2e5e](https://github.com/idvorkin/context-grabber/commit/ed5d2e5e). `AudioFloorTests` verified the rule on the host. Spoken audio, grading gestures, haptics, auto-lock and silence during native and Cockpit calls still await phone verification. Pinned to ThinkACard v0.3.14 in [9d7d1470](https://github.com/idvorkin/context-grabber/commit/9d7d1470): opening the drill cuts off a card still being said (context-grabber-g0t7), a phrase cut short by an alarm or a call no longer leaves the music dipped, and the Eulogy song's pause is described as it is (context-grabber-jm3x). The trainer's host tests cover canceling an active countdown, opening the drill with an idle prompt, and replacing stale playback leases after an injected interruption. Grabber passed host `just test` (52 checks), the Mac build resolving v0.3.14 at 48f4a650, and all three drill UI tests on the iPhone 17 simulator. The audible card cutoff and music volume recovery after an alarm or call still await phone verification.
+- **Issues:** context-grabber-gu6n (missing voice folder diagnostic), context-grabber-riki (a Cockpit call starting or ending while the drill is open can leave auto-lock set incorrectly), context-grabber-9r0c (audio handoff when a call starts mid-phrase), context-grabber-g0t7 (a card still being said when the drill opened overlapped the drill's first question), context-grabber-jm3x (the docs promised music back between phrases; the in-app Eulogy song stays paused)
 - **Spec:** [Swift-native app — Think of a card: the trainer's screen, in the app](../superpowers/specs/2026-10-04-swift-native-app-design.md#think-of-a-card-the-trainers-screen-in-the-app)
 
 Igor, 2026-12-12 (relayed): the trainer's eyes-closed audio drill, in Grabber, so it comes over the air.
@@ -675,11 +675,21 @@ Igor, 2026-12-12 (relayed): the trainer's eyes-closed audio drill, in Grabber, s
   position question in my voice and says the answer when I tap to reveal it. After the reveal, a tap on the question,
   answer or empty part of the bottom row counts it right. A tap on the small *Wrong* button at the bottom right or a
   swipe either way in the grading area counts it wrong. Each grade has its own buzz and deals the next question.
-  Music dips during speech, the screen stays awake and the next drill remembers my Voice choice. During a live
-  native or Cockpit call, the drill still deals, shows and grades, and each request to speak is held. Choosing
-  *Silent* or pressing *Done* stops speech mid-phrase, restores auto-lock to its previous setting and lets the music
-  come back up. A Cockpit call starting or ending while the drill is open can leave auto-lock set incorrectly
-  (context-grabber-riki).
+  Music or a podcast from another app dips during speech and comes back between phrases; the app's own Eulogy song
+  is paused by the first phrase and stays paused until I play it again. The screen stays awake and the next drill
+  remembers my Voice choice. During a live native or Cockpit call, the drill still deals, shows and grades, and each
+  request to speak is held. Choosing *Silent* or pressing *Done* stops speech mid-phrase, restores auto-lock to its
+  previous setting and lets another app's music come back up. A Cockpit call starting or ending while the drill is
+  open can leave auto-lock set incorrectly (context-grabber-riki).
+- **Scenario:** Opening the drill while a card is still being said
+- **Given:** I left the drill's *Voice* on *Say question* or *Say both*, no call is active, and the card screen
+  is saying a dealt card
+- **When:** I tap *Drill the stack*
+- **Then:** the card prompt stops before the drill speaks its first question
+- **Scenario:** An alarm or a phone call mid-phrase
+- **Given:** the drill is saying a question with music from another app dipped under it
+- **When:** an alarm or a phone call cuts the phrase short
+- **Then:** the music is not left dipped after the interruption, and the drill's next phrase speaks as usual
 
 ---
 
