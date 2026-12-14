@@ -67,5 +67,9 @@ refused either. The rows above are what it will do.
 - After chat's recording settles, or the report's dictation stops (the dialog may still be up), the next recorder to
   ask gets the mic.
 - A call that took the mic from the report's dictation still holds it after that dictation has stopped.
+- **Order when a call starts** (written down 2026-12-14, unchanged since #197 and #448): the eulogy song pauses first;
+  then the call takes the microphone and whoever was recording stops (chat's dictation, then the report's); only then
+  does the call ask where Igor is. A call going live takes the microphone before the Gym Timer and breathing go
+  silent; a call ending lets the microphone go before they may sound again.
 - (After #821) on an iPad, with chat's dictation recording beside a board, the board's mic refuses to start, and
   the other way round.
