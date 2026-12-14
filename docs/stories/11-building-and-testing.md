@@ -2141,7 +2141,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
-||||||| parent of 822ec4b7 (Previews: just test fails a changed SwiftUI view with no Debug-only, offline #Preview (story 1969); fix bead h0vg first)
+### User Story 1969:
 
 - **Summary:** `just test` fails a SwiftUI view the branch changes when it has no Debug-only, offline preview
 - **Status:** implemented in 822ec4b77 (bead context-grabber-ladz), first fixing bead context-grabber-h0vg for story 1968 (a button style, a drag or a drop target is a control change; a view built only behind a tap isn't shown; `scripts/native/test-previews.py`); verified on the host rung, 2026-12-14, by `just test` (every check but the known `test-span.py` flake, bead context-grabber-q184) and `scripts/native/test-previews.py` (a changed view with no preview fails naming the file; its `+Preview` sibling, or a reviewed listing with its reason, passes; a preview outside `#if DEBUG`, one reaching a real web address, one making the whole `AppModel`, a view showing a `BugProblemView` with no error-named preview, a listing with no reason and a listed file that is gone each fail; in a throwaway repository, main itself passes and a committed or untracked view with no preview fails)
