@@ -86,6 +86,11 @@ if [ -n "${FAKE_EARLY_FAIL:-}" ]; then  # a case fails while the screen is still
 fi
 if [ -n "${FAKE_LOCK:-}" ]; then  # the screen locks during the run, for long enough to be seen, then unlocks
   echo '"CGSSessionScreenIsLocked"=Yes' >"$FAKE_LOCK"
+  # Bead context-grabber-rize: with FAKE_LOCK_SEEN (the wrapper's trace), the lock holds until the wrapper has noted it
+  # and counted the failures so far, however late a loaded Mac lets it, so a late failure is always after the lock.
+  if [ -n "${FAKE_LOCK_SEEN:-}" ]; then
+    for _ in $(seq 3000); do grep -q "first seen locked" "$FAKE_LOCK_SEEN" 2>/dev/null && break; sleep 0.1; done
+  fi
   for _ in $(seq "${FAKE_LOCK_HOLD:-3}"); do sleep 1; done  # short sleeps: a stop isn't held up by a long one
   echo '"CGSSessionScreenIsLocked"=No' >"$FAKE_LOCK"
 fi
@@ -279,7 +284,8 @@ FAKE_SLOW=2 XCODEBUILD_START_SECONDS=1 run xcodebuild -scheme X build
 FAKE_SLOW=2 XCODEBUILD_START_SECONDS=5 run xcodebuild -scheme X test-without-building
 [ $? -eq 0 ] && ok "a run that starts inside the limit runs on" || bad "a run that started in time was stopped"
 # Story 1018: the screen locks for a while during the run.
-locked() { : >"$dir/lock"; FAKE_LOCK="$dir/lock" SMOKE_LOCK_PROBE="cat $dir/lock" XCODEBUILD_LOCK_POLL=1 PATH="$dir/bin:$PATH" \
+locked() { : >"$dir/lock"; : >"$dir/lock.trace"; FAKE_LOCK="$dir/lock" SMOKE_LOCK_PROBE="cat $dir/lock" XCODEBUILD_LOCK_POLL=1 \
+  XCODEBUILD_LOG_TRACE="$dir/lock.trace" FAKE_LOCK_SEEN="$dir/lock.trace" PATH="$dir/bin:$PATH" \
   NATIVE_LOG_DIR="$dir/logs" FAKE_ARGS="$dir/args" UI_TIMINGS_JSONL="$dir/t.jsonl" "$@" \
   scripts/native/xcodebuild-log.sh fake "TEST SUCCEEDED" xcodebuild -scheme X test 2>&1 >/dev/null; }
 out=$(locked env FAKE_LATE_FAIL=1 FAKE_RESULT=failed FAKE_HANG=1 XCODEBUILD_IDLE_SECONDS=1)
@@ -289,6 +295,13 @@ case $out in *"screen locked during the run (first seen locked at "*"a test fail
   *) bad "a failed locked run said: $out";; esac
 out=$(locked env FAKE_LATE_FAIL=1 FAKE_RESULT=failed FAKE_EXIT=65)
 [ $? -eq 75 ] && ok "and so does one whose xcodebuild exits by itself" || bad "a failed locked run that ended itself: $out"
+# Bead context-grabber-rize: on a loaded Mac the lock watch can stall between seeing the lock and counting the failed
+# cases, past the fake's hold, and then count the late failure as one from before the lock. A probe that stalls 5 s
+# each time it sees the lock stands in for that load.
+printf '#!/usr/bin/env bash\ncat "$1"; grep -q Yes "$1" && sleep 5; exit 0\n' >"$dir/bin/slow-probe"
+chmod +x "$dir/bin/slow-probe"
+out=$(locked env SMOKE_LOCK_PROBE="$dir/bin/slow-probe $dir/lock" FAKE_LATE_FAIL=1 FAKE_RESULT=failed FAKE_EXIT=65)
+[ $? -eq 75 ] && ok "and so does one whose lock watch stalls after seeing the lock" || bad "a stalled lock watch: $out"
 out=$(locked env FAKE_RESULT=failed FAKE_EXIT=65)
 status=$?
 [ "$status" -eq 65 ] && ok "a locked run that failed with no failed test (a build) fails as before" || bad "a locked build failure exited $status: $out"

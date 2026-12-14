@@ -322,7 +322,10 @@ if [ "$is_test" -eq 1 ]; then
           [ -e "$lock_seen" ] || date "+%H:%M:%S" >"$lock_seen"
         else
           # Story 1018: when it was first seen locked, and how many cases had failed by then: those failed unlocked.
-          [ -e "$locked_at" ] || echo "$(date "+%H:%M:%S") $(grep -cE "^Test Case '.+' failed" "$log")" >"$locked_at"
+          if [ ! -e "$locked_at" ]; then
+            echo "$(date "+%H:%M:%S") $(grep -cE "^Test Case '.+' failed" "$log")" >"$locked_at"
+            trace "first seen locked, $(cut -d' ' -f2 "$locked_at") case(s) failed by then"
+          fi
         fi
       fi
       sleep "$lock_poll" || exit
