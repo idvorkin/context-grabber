@@ -3390,6 +3390,31 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Then:** one trace "phone ← <sha> (2 PRs)" in the device service holds a span per PR, tagged with the PR and linked to its trace
 - **And:** a search for pr=<n> finds both the PR's run and the install
 
+### User Story 1978:
+
+- **Summary:** A merged PR's run reaches the trace viewer even when its slot is returned at once
+- **Status:** in progress (bead context-grabber-r7pk)
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** the deploy-UX review, 2026-12-14 (D1: all 921 sent runs came from one backfill; #1793-#1799 had no
+  trace), bead context-grabber-r7pk
+
+#### Use Case:
+- **As Igor,** opening a PR I merged this morning in the trace viewer
+- **I want** its run there, every time, and a log that says why when it isn't
+- **so that** the install's link to the PR lands on its run and lead time reads from merge to device
+
+#### Acceptance Criteria:
+- **Scenario:** The lane returns its slot right after the merge
+- **Given:** `just pre-merge` started the report, waiting for the run to end
+- **When:** the lane merges and returns the pool slot before the run ends
+- **Then:** the report keeps waiting outside the slot and sends the run once it ends
+- **And:** the report log says where it started, each state it saw and what it sent, with the trace
+- **Scenario:** A report that was stopped or couldn't send
+- **Given:** an ended run of the last two days, in any repo, was never sent
+- **When:** any later report runs
+- **Then:** it sends that run too, oldest first, and only once even when reports run at the same moment
+- **And:** a failed send or a stop by a signal is in the log, and nothing is printed
+
 ### User Story 1963:
 
 - **Summary:** The trace store holds only real, well-formed spans

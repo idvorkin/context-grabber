@@ -68,10 +68,19 @@ remembering to name a bead.
   first agent turn (the test command), and each spell the run sat parked between a round's end and the next round's
   start or the step's end (waiting on a decision; a step the gate reran from its start, as after a rebase, was not
   parked, and its earlier rounds stay inside its span). A run still going after the hour is not sent, partial or
-  otherwise; the next merge check reports it once it ends. The CI step ends when the PR merges, so its span shows the time from
+  otherwise; the next report's sweep sends it once it ends. The CI step ends when the PR merges, so its span shows the time from
   checks passing to the merge. A branch with no bead is reported under a trace named for the branch.
+- **The report outlives the branch's checkout (story 1978, bead context-grabber-r7pk).** Until 2026-12-14 no report
+  sent after a merge had ever arrived: the lane returned its pool slot right after merging, and returning a slot stops
+  every program still working in it, the waiting report included. The report now waits outside the branch's checkout
+  and apart from the lane's programs, so neither returning the slot nor the lane ending stops it.
+- **Every report sweeps.** After its own branch, each report also sends every run of the last two days, in every repo,
+  that has ended and not been sent, oldest first, so a report that was stopped or failed is made up by the next.
+- **Each report says what it did.** Every report writes, to a log on the Mac, when it started and from where, each
+  state it saw the run in, what it sent (how many spans, which trace) or why it sent nothing, a failed send's error,
+  and a stop by a signal, so a missing trace has an answer.
 - **Once per run.** Running the merge check again starts no second report while one waits, and a run already
-  reported is not sent again. The bead's top span is sent once, from its first pipeline run's start to the end of the
+  reported is not sent again, even when two reports or sweeps reach it at the same moment. The bead's top span is sent once, from its first pipeline run's start to the end of the
   run reported.
 - **Names and numbers only.** Spans carry the step, round, agent, model, token counts, tool calls, exit and the run
   id; never the intent, findings, prompts or diffs.
@@ -160,6 +169,8 @@ by service and nothing else, so the kinds of time are services.
 - Nothing is sent when no bead is named or found.
 - After a merge, its bead's trace holds the run's steps, rounds, agent turns and parked spells, each once, timed as
   the gate ran them; a branch with no bead gets a trace named for the branch.
+- Returning the pool slot right after the merge doesn't stop the report; a run whose report was stopped is sent by
+  the next report's sweep, once; the report log says what each report did.
 - A step in a branch's slot or in the gate's checkout lands in the branch's bead's trace with no bead named.
 - Work, waiting and idle draw in different colours; the run's name is its verdict; every leaf is one model call, one
   command, one check or one wait with its cause; an install is its own trace linked to its PRs (stories 1958-1963).

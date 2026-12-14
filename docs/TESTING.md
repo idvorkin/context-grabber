@@ -1198,8 +1198,14 @@ through the daemon's database, the pipeline's own checkouts, story 1949; `PIPELI
   before its first turn (the test step's is `just test`), each parked spell (a round's end to the next round's start or
   the step's end: waiting on a decision; not before a round the gate reran from the step's start) and the merge moment,
   under the bead's top span (sent once per bead); their names are below. The CI step runs from checks passing to the
-  merge. A run not ended within the hour is not sent; the next `just pre-merge` reports it once it ends. A branch with
-  no bead is reported in a trace named "<repo>:<branch>". A run is reported once
+  merge. A run not ended within the hour is not sent; the next report's sweep sends it once it ends. A branch with
+  no bead is reported in a trace named "<repo>:<branch>". Story 1978 (bead context-grabber-r7pk): the waiting report
+  moves to the main checkout and its own session, since `treehouse return` stops every process whose folder is in
+  the slot (that stopped every after-merge report until 2026-12-14); each report then sweeps every repo's ended runs
+  of the last `SPAN_SWEEP_DAYS` (2) not yet sent, oldest first, each run claimed under a lock so two reports send it
+  once (`pipeline-report.py --sweep` alone). Every report logs to `~/tmp/agent/spans/report.log` (`SPAN_REPORT_LOG`):
+  its start (pid, group, folder), each run state the wait saw, each run sent (span count, trace) or why not, a failed
+  send's error, a stop by signal; read it first when a merged PR has no trace. A run is reported once
   (`~/tmp/agent/spans/reported2-<run>`); `pipeline-report.py --run <run id>` reports an old one (a backfill).
 - The [pipeline week](superpowers/specs/2026-12-13-pipeline-week-design.md) (stories 1964, 1965) is next in that same
   background job. When the run reporter returns, the job rebuilds the page and JSON and attempts to publish both.

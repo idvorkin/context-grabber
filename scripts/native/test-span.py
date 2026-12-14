@@ -368,7 +368,7 @@ def services():
 def tool(args, cwd, collector=UP, *, stdin=None, **env):
     e = {k: v for k, v in os.environ.items() if k not in ("BEAD", "SPAN_PARENT", "PIPELINE_TRACES", "HOST_LANE",
                                                            "HOST_LANE_HELD", "BUILD_LANE", "LANE", "HOST_CHECKS_SPAN")}
-    e.update(SPAN_STATE_DIR=state, SPAN_SHORT_MS="0", **fx_env)
+    e.update(SPAN_STATE_DIR=state, SPAN_SHORT_MS="0", SPAN_SWEEP_DAYS="0", **fx_env)
     e.update(env)
     if collector is not None:
         e["PIPELINE_TRACES"] = collector
@@ -765,6 +765,99 @@ check("backfill: a run with no bead under a trace named for its repo and branch"
 p = tool([sys.executable, REPORT, "--all"], slot)
 check("backfill: run again, it sends nothing twice", not Collector.bodies and "bug-kit\t2 runs\t0 sent now" in p.stdout,
       p.stdout)
+# Story 1978 (bead context-grabber-r7pk): every report sweeps the last two days' ended runs not yet sent, every
+# repo, oldest first, each once even when reports run together; a waiting report leaves the branch's checkout (a pool
+# slot `treehouse return` empties) and logs every step, a stop by signal included.
+report_log = os.path.join(state, "report.log")
+
+
+def log_text():
+    try:
+        with open(report_log) as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def runs_sent():
+    """{run id: how many POSTs carried its run span} for the last check's requests."""
+    out = {}
+    for _, b in Collector.bodies:
+        ids = {attrs(x).get("run") for rs in b["resourceSpans"] for ss in rs["scopeSpans"] for x in ss["spans"]}
+        for r in ids - {None}:
+            out[r] = out.get(r, 0) + 1
+    return out
+
+
+for rid, br, t in (("RUN10", "sweep-one", T + 6000), ("RUN11", "sweep-two", T + 6100)):
+    w.execute("insert into runs values (?,'bbbbbbbbbbbb',?,'completed',null,0,'',null,?,?,'none')", (rid, br, t, t + 50))
+    w.execute("insert into step_results values (?,?,'lint',1,'completed',0,5000,?,?,null)", ("s" + rid, rid, t, t + 5))
+w.commit()
+p = tool([sys.executable, REPORT, "native/thing-ab12"], slot, SPAN_SWEEP_DAYS="2")
+sent = runs_sent()
+check("sweep: a branch's report also sends other repos' ended runs not yet sent, oldest first, each once",
+      sent == {"RUN10": 1, "RUN11": 1} and p.returncode == 0 and p.stdout == ""
+      and [attrs(x).get("run") for x in spans() if attrs(x).get("kind") == "run"] == ["RUN10", "RUN11"]
+      and "sweep: 2 ended runs of the last 2 days not yet sent; 2 sent now" in log_text(), (sent, log_text()[-800:]))
+p = tool([sys.executable, REPORT, "native/thing-ab12"], slot, SPAN_SWEEP_DAYS="2")
+check("sweep: run again, it sends nothing twice", not Collector.bodies
+      and "sweep: 0 ended runs of the last 2 days not yet sent; 0 sent now" in log_text(), len(Collector.bodies))
+
+for rid, br, t in (("RUN12", "race-one", T + 6200), ("RUN13", "race-two", T + 6300)):
+    w.execute("insert into runs values (?,'bbbbbbbbbbbb',?,'completed',null,0,'',null,?,?,'none')", (rid, br, t, t + 50))
+    w.execute("insert into step_results values (?,?,'lint',1,'completed',0,5000,?,?,null)", ("s" + rid, rid, t, t + 5))
+w.commit()
+e = {k: v for k, v in os.environ.items() if k not in ("BEAD", "SPAN_PARENT", "PIPELINE_TRACES")}
+e.update(SPAN_STATE_DIR=state, SPAN_SHORT_MS="0", PIPELINE_TRACES=UP, SPAN_SWEEP_DAYS="2", **fx_env)
+fresh()
+procs = [subprocess.Popen([sys.executable, REPORT] + a, cwd=slot, env=e, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+         for a in (["--sweep"], ["--sweep"], ["--run", "RUN12"], ["--run", "RUN13"], ["native/thing-ab12"])]
+for pr in procs:
+    pr.wait(timeout=60)
+sent = runs_sent()
+check("sweep: reports and sweeps at once send each run once (no duplicate span ids)",
+      sent == {"RUN12": 1, "RUN13": 1} and all(pr.returncode == 0 for pr in procs), sent)
+
+# A waiting report: it leaves the slot for the main checkout and its caller's process group, and says so in the log.
+w.execute("insert into runs values ('RUN14','0a1b2c3d4e5f','native/leave-ab12','running',null,0,'',null,?,?,'open')",
+          (T + 6400, T + 6400))
+w.execute("insert into step_results values ('s14','RUN14','lint',1,'completed',0,5000,?,?,null)", (T + 6400, T + 6405))
+w.commit()
+fresh()
+waiting = subprocess.Popen([sys.executable, REPORT, "--wait", "native/leave-ab12"], cwd=slot,
+                           env=dict(e, SPAN_REPORT_POLL="0.2", SPAN_SWEEP_DAYS="0"))
+deadline = time.monotonic() + 30
+while "native/leave-ab12: run RUN14 is running" not in log_text() and time.monotonic() < deadline:
+    time.sleep(0.1)
+check("report --wait: leaves the branch's checkout for the main one and its caller's process group",
+      f"folder {main})" in log_text() and os.getpgid(waiting.pid) != os.getpgrp(), log_text()[-600:])
+w.execute("update runs set status='completed' where id='RUN14'")
+w.commit()
+waiting.wait(timeout=30)
+check("report --wait: logs the status it saw and the run it sent, with its trace",
+      "native/leave-ab12: run RUN14 is completed" in log_text()
+      and re.search(r"run RUN14 \(native/leave-ab12, completed\): sent \d+ spans in trace "
+                    + hashlib.sha256(b"context-grabber-ab12").hexdigest()[:32], log_text())
+      and runs_sent() == {"RUN14": 1}, log_text()[-600:])
+w.execute("insert into runs values ('RUN15','0a1b2c3d4e5f','native/stop-ab12','running',null,0,'',null,?,?,'open')",
+          (T + 6500, T + 6500))
+w.commit()
+waiting = subprocess.Popen([sys.executable, REPORT, "--wait", "native/stop-ab12"], cwd=slot,
+                           env=dict(e, SPAN_REPORT_POLL="0.2", SPAN_SWEEP_DAYS="0"))
+deadline = time.monotonic() + 30
+while "native/stop-ab12: run RUN15 is running" not in log_text() and time.monotonic() < deadline:
+    time.sleep(0.1)
+waiting.terminate()
+waiting.wait(timeout=30)
+check("report --wait: a stop by signal is in the log", "stopped by signal 15" in log_text(), log_text()[-400:])
+w.execute("insert into runs values ('RUN16','bbbbbbbbbbbb','down-one','completed',null,0,'',null,?,?,'none')",
+          (T + 6600, T + 6650))
+w.commit()
+p = tool([sys.executable, REPORT, "--sweep"], slot, collector=DOWN, SPAN_SWEEP_DAYS="2")
+check("report: a send that fails is in the log, quietly, and the run stays unsent",
+      p.returncode == 0 and p.stdout == "" and p.stderr == "" and "send failed: URLError" in log_text()
+      and "run RUN16 (down-one): " in log_text() and not os.path.exists(os.path.join(state, "reported3-RUN16")),
+      log_text()[-600:])
 # Story 1966: a passed step under 5 s isn't a row: live, it is a count on its parent; in a report, neighbours fold
 # into one "N quick steps" span, the rest into a count, and no gap opens. A check's own fixtures send nothing.
 p, _ = run([BEAD, "outer", "--", "sh", "-c", f"sleep 0.6; {sys.executable} {SPAN} {BEAD} inner -- true"],
