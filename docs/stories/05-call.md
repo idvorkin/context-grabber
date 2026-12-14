@@ -54,21 +54,21 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ### User Story 082:
 
-- **Summary:** One compact call line, with mute, restart and hang-up as small icons
-- **Status:** implemented in [fac48db](https://github.com/idvorkin/context-grabber/commit/fac48db), [e858a9d](https://github.com/idvorkin/context-grabber/commit/e858a9d); verified by `CallScreen.test.tsx` and on the phone; native app: [d782599](https://github.com/idvorkin/context-grabber/commit/d782599); verified by a simulator screenshot of the live call line; the phone still to be checked by Igor
+- **Summary:** One compact call line on top, and mute, restart and hang-up in one row at the bottom, in thumb reach
+- **Status:** implemented in [fac48db](https://github.com/idvorkin/context-grabber/commit/fac48db), [e858a9d](https://github.com/idvorkin/context-grabber/commit/e858a9d); verified by `CallScreen.test.tsx` and on the phone; native app: [d782599](https://github.com/idvorkin/context-grabber/commit/d782599); verified by a simulator screenshot of the live call line; the phone still to be checked by Igor; the controls moved to a row at the bottom (2026-12-14): in progress on branch `native/call-bottom-controls`
 
 #### Use Case:
-- **As a** Larry's client reading captions on a live call
-- **I want to** have the controls out of the way on the status line
-- **so that** the transcript gets the screen instead of three big buttons
+- **As a** Larry's client on a live call, holding the phone in one hand
+- **I want to** mute, restart and hang up with my thumb, on buttons big enough to hit without looking, with the status line still at the top
+- **so that** muting never ends the call by mistake, and the transcript still gets most of the screen
 
 #### Acceptance Criteria:
 - **Scenario:** Controls on a live call
 - **Given:** a call is live
-- **When:** I look at the top of the screen
-- **Then:** one line reads *live · 1:17 · ElevenLabs · Igor* on the left with three small icons on the right — mute, restart (↻), a red handset — each answering a tap in a 44 pt square, and the captions run down to the tab bar with nothing under them
+- **When:** I look at the screen
+- **Then:** the top line reads *Done* and *live · 1:17 · ElevenLabs · Igor* with no controls beside it; at the bottom one row holds Mute (the voice disc) at the left end, Restart (↻) in the middle and a red End at the right end, each a circle at least 44 pt across with its word under it; the captions scroll above the row; and while calling the same row is there under the pulsing ring
 
-- **Issues:** [#90](https://github.com/idvorkin/context-grabber/issues/90) the calling state and round buttons; [#96](https://github.com/idvorkin/context-grabber/issues/96) folding them into the line
+- **Issues:** [#90](https://github.com/idvorkin/context-grabber/issues/90) the calling state and round buttons; [#96](https://github.com/idvorkin/context-grabber/issues/96) folding them into the line; the UI review of 2026-12-13, finding 5 (Igor chose it on 2026-12-14): the icons were about 20 pt at the top of a mostly empty screen
 
 ---
 
@@ -574,7 +574,7 @@ Part of the [user stories](README.md); persona and format are described there.
 #### Acceptance Criteria:
 - **Scenario:** Restarting a live call
 - **Given:** a call is live on ElevenLabs
-- **When:** I tap ↻ on the call line
+- **When:** I tap Restart (↻) in the row at the bottom
 - **Then:** the call ends with *stopped*, *Calling Larry…* shows at once on the same backend, then *live*, and Diagnostics afterwards holds both calls separated by a rule
 
 ---

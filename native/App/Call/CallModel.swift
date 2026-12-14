@@ -32,6 +32,14 @@ final class CallModel: ObservableObject {
   private var audioActivation: CallAudioActivation?
   @Published private(set) var level = 0.0
   @Published private(set) var route = ""
+  #if DEBUG
+    /// Previews only (story 082): shows a call in a given state, with no bridge, no audio and nothing logged.
+    func showForPreview(_ snapshot: CallSnapshot, route: String, level: Double) {
+      self.snapshot = snapshot
+      self.route = route
+      self.level = level
+    }
+  #endif
   /// #107: the last fix this call sent, so only a significant move sends another.
   private var sentLocation: CallLocation?
   /// Story 086, #293: the microphones and outputs the devices menu offers, and what was picked this call (nil: iOS).
