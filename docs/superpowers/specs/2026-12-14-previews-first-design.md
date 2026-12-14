@@ -26,8 +26,8 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967 
 
 ## Where a view's previews live
 - In the view's own file, or in a file beside it named after it with `+Preview` (the repo's split-files rule).
-- A preview file (one of those, or anything in the app's previews folder) is debug-only code the app never runs on its
-  own: its previews render, and it never needs the simulator.
+- A dedicated preview source still present in the checkout (a `+Preview` sibling or a Swift file in the app's
+  previews folder) is eligible for preview coverage without a comparison to the base.
 - A change to the shared preview fixtures renders every preview in the previews folder.
 
 ## The previews rung (story 1967)
@@ -36,15 +36,15 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967 
 - Each changed view's previews are rendered to a PNG, one per preview, in the run's log folder under `previews/<run id>/`.
   The ladder prints each picture's time and, at the end, the folder.
 - It takes a build lane, as the simulator does: rendering builds the app for Xcode's preview simulator.
-- A preview that doesn't render fails the rung and stops the climb, naming the view and the preview's number.
-  `LADDER_PREVIEWS=0` climbs without the rung (the simulator then runs as before), for a Mac where Xcode's tool service
-  is down.
+- A preview that doesn't render stops the climb, naming the view and the preview's number. If Xcode's preview service
+  times out or the bridge closes before answering, the rung is unavailable. The
+  [test ladder guide](../../TESTING.md#climbing-just-test-ladder) gives the exit code and how to climb without previews.
 - A changed view with no preview is not a failure here: the ladder says it has none and the simulator runs for it.
 - If the ladder cannot plan the preview run, it stops and reports the error.
 
 ## When the simulator is skipped (story 1968)
-- A changed view needs no simulator when a preview constructs that view and none of its changed lines (comments
-  aside) shows one of these, which a still picture can't. Using a view's static helper alone does not show the view.
+- The ladder looks for a call that constructs each affected view in a preview and checks the changed lines for
+  markers of behavior a still picture can't show. A call to a view's static helper alone gives it no coverage.
   - going between screens: navigation, a sheet, a popover, an alert, a dialog, a link opened, dismissing
   - a gesture or a control: taps, long presses, drags, drops, a context menu, swipe actions, keys, focus, a button, a
     toggle, a picker, a search field, a disabled control, whether or where a tap lands, an action, pull to refresh
@@ -55,7 +55,8 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967 
 - A changed line counts with the lines that open the blocks around it: a statement inside a button's action, or in what
   runs when the view appears, is that button or that appearance changing.
 - A change outside every view's body (a helper or a model kept in the view's file) needs the simulator.
-- The ladder compares against where the branch left main, including the original surroundings of removed lines.
+- The ladder compares against where the branch left main, masking comments and checking the original surroundings of
+  removed lines.
   A new file, a path given with `--changed`, or a file it cannot compare is read whole and needs the simulator unless
   it is a dedicated preview file.
 - Known limit: a changed piece of text a UI test finds by its words looks like a look-only change. The previews show the

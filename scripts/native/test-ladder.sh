@@ -62,7 +62,7 @@ if [ "${LADDER_PREVIEWS:-1}" = 1 ] && [ "${#changed[@]}" -gt 0 ]; then
       uncovered) uncovered+=("$a: $b") ;;
     esac
   done <<<"$preview_plan"
-  # --rung 2 asked for by a person (the lane's own re-run of a rung carries --rung too, so the choice rides along).
+  # An explicit --rung 2 overrides coverage. The lane worker gets its rung separately through --in-lane.
   if [ "$all" -eq 1 ] || [ "$full" -eq 1 ] || [ "$only" = 2 ]; then covered=(); fi
 fi
 is_covered() {

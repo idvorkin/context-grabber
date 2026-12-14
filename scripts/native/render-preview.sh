@@ -117,10 +117,8 @@ if out:
     snapshot = out
 print(f"render-preview: {snapshot} ({time.time() - start:.1f} s)")
 
-# Bead context-grabber-iugn: Xcode boots its previews simulator stock (about 390 launchd jobs; load near 450 while it
-# came up, 2026-12-13). Once it is up, it runs slim like the lanes' (story 1627): in place, no reboot, and the disables
-# are stored, so its next boot comes up slim too. Measured on the iPad Pro 11-inch (M5): 388 jobs to 218, and the chat
-# list, home tiles and a chart still render. Never fails the render; SIM_SLIM=0 leaves it stock.
+# Xcode manages the previews device set separately from the lane simulators. Apply the slim profile in place so Xcode
+# keeps its booted destination and later renders can reuse it. See the render-preview section in docs/TESTING.md.
 simslim = os.environ.get("SIMSLIM", "simslim")
 if os.environ.get("SIM_SLIM", "1") != "0" and shutil.which(simslim):
     try:
