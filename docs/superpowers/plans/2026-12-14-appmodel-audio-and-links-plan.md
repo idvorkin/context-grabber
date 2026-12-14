@@ -1,7 +1,7 @@
 # AppModel: the audio arbiter and the link runner as their own types
 
 Bead `context-grabber-4gg7`, the 2026-12-14 review's fix #7 (finding A4), approved by Igor on 2026-12-14. A refactor
-with no change in behaviour. Story 1987 (journey 11) tracks it.
+with no change in behaviour. Stories 1987, 1989, 1990 and 1991 (journey 11) track it.
 
 ## Why
 

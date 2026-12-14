@@ -3686,8 +3686,8 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ### User Story 1987:
 
-- **Summary:** The audio floor's order and a link's effects are pinned by host tests, outside AppModel
-- **Status:** implemented on branch `native/appmodel-arbiter-4gg7` (bead `context-grabber-4gg7`); verification below
+- **Summary:** The audio floor's order is pinned by host tests, outside AppModel: a call starting while chat dictates
+- **Status:** implemented in 9263886c and 9c5b65b2 (bead `context-grabber-4gg7`); verified by AudioArbiterTests on the host (swapping the call's two steps turned 6 of 15 AudioArbiterTests red), just test, the Mac build, and the simulator rung (LinksUITests, HomeTodayCardUITests, MetricDetailUITests and the full smoke); the phone not yet
 - **Issues:** bead `context-grabber-4gg7` (the 2026-12-14 review's fix #7, finding A4; Igor approved it 2026-12-14)
 - **Spec:** [one microphone, one holder](../superpowers/specs/2026-11-10-microphone-floor-design.md), Order; plan: [AppModel's audio arbiter and link runner](../superpowers/plans/2026-12-14-appmodel-audio-and-links-plan.md)
 
@@ -3700,15 +3700,64 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** A call starts while chat's dictation records
 - **Given:** chat's dictation holds the microphone and the eulogy song is playing
 - **When:** a call starts
-- **Then:** the song pauses first; then the call takes the microphone (`mic_floor` `taken`) and chat's dictation stops; then the call asks where Igor is
+- **Then:** the song pauses first, then the call takes the microphone (`mic_floor` `taken`) and chat's dictation stops
+
+---
+
+### User Story 1989:
+
+- **Summary:** A call starting while the report dictates keeps the microphone, pinned by host tests
+- **Status:** implemented in 9263886c and 9c5b65b2 (bead `context-grabber-4gg7`); verified by AudioArbiterTests on the host (swapping the call's two steps turned 6 of 15 AudioArbiterTests red), just test, the Mac build, and the simulator rung (LinksUITests, HomeTodayCardUITests, MetricDetailUITests and the full smoke); the phone not yet
+- **Issues:** bead `context-grabber-4gg7` (the 2026-12-14 review's fix #7, finding A4; Igor approved it 2026-12-14)
+- **Spec:** [one microphone, one holder](../superpowers/specs/2026-11-10-microphone-floor-design.md), Order; plan: [AppModel's audio arbiter and link runner](../superpowers/plans/2026-12-14-appmodel-audio-and-links-plan.md)
+
+#### Use Case:
+- **As Igor,** whose calls, Gym Timer, dictation and card voice share one audio session
+- **I want to** have the order in which the app pauses, stops and hands over the audio and microphone checked by host tests, not only by ear on the phone
+- **so that** a change to the app's wiring can't silently reorder who gives way, and the mirror, the strip and the reporter are never nil
+
+#### Acceptance Criteria:
 - **Scenario:** A call starts while the report dictates
 - **Given:** the report's dictation holds the microphone
 - **When:** a call starts
 - **Then:** the dictation stops with `call_started` after chat's yield, and the call keeps the microphone when that stop hands it back, with no `released` logged
-- **Scenario:** A call goes live or ends
-- **When:** the call goes live, or ends
-- **Then:** the microphone is taken before the Gym Timer and breathing go silent; on the end it is let go before they may sound again
+
+---
+
+### User Story 1990:
+
+- **Summary:** A call going live takes the microphone before the Gym Timer goes silent, pinned by host tests (its end, letting go before they may sound again, is pinned too)
+- **Status:** implemented in 9263886c and 9c5b65b2 (bead `context-grabber-4gg7`); verified by AudioArbiterTests on the host (swapping the call's two steps turned 6 of 15 AudioArbiterTests red), just test, the Mac build, and the simulator rung (LinksUITests, HomeTodayCardUITests, MetricDetailUITests and the full smoke); the phone not yet
+- **Issues:** bead `context-grabber-4gg7` (the 2026-12-14 review's fix #7, finding A4; Igor approved it 2026-12-14)
+- **Spec:** [one microphone, one holder](../superpowers/specs/2026-11-10-microphone-floor-design.md), Order; plan: [AppModel's audio arbiter and link runner](../superpowers/plans/2026-12-14-appmodel-audio-and-links-plan.md)
+
+#### Use Case:
+- **As Igor,** whose calls, Gym Timer, dictation and card voice share one audio session
+- **I want to** have the order in which the app pauses, stops and hands over the audio and microphone checked by host tests, not only by ear on the phone
+- **so that** a change to the app's wiring can't silently reorder who gives way, and the mirror, the strip and the reporter are never nil
+
+#### Acceptance Criteria:
+- **Scenario:** A call goes live during a workout
+- **Given:** the Gym Timer is running
+- **When:** the call goes live
+- **Then:** the microphone is taken before the Gym Timer and breathing go silent
+
+---
+
+### User Story 1991:
+
+- **Summary:** A link waits for a cover to go down before it opens its screen, pinned by host tests outside AppModel
+- **Status:** implemented in 9263886c and 9c5b65b2 (bead `context-grabber-4gg7`); verified by LinkRunnerTests on the host, just test, the Mac build, and the simulator rung (LinksUITests, HomeTodayCardUITests, MetricDetailUITests and the full smoke); the phone not yet
+- **Issues:** bead `context-grabber-4gg7` (the 2026-12-14 review's fix #7, finding A4; Igor approved it 2026-12-14)
+- **Spec:** [one microphone, one holder](../superpowers/specs/2026-11-10-microphone-floor-design.md), Order; plan: [AppModel's audio arbiter and link runner](../superpowers/plans/2026-12-14-appmodel-audio-and-links-plan.md)
+
+#### Use Case:
+- **As Igor,** opening a link while the Gym Timer covers home
+- **I want to** have the link's wait for the cover and its effects checked by host tests, not only on the phone
+- **so that** a change to the app's wiring can't open the screen under a cover or drop the `links` `settled` line
+
+#### Acceptance Criteria:
 - **Scenario:** A link waits for a cover to go down
 - **Given:** the Gym Timer covers home
 - **When:** a link to Places arrives
-- **Then:** the timer goes down, the link waits; when the timer says it has gone (or the wait's ceiling passes) the `links` `settled` line is written and then Places comes up
+- **Then:** the `links` `settled` line is written before Places comes up
