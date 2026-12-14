@@ -20,6 +20,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -53,11 +54,19 @@ OUTCOME = {"passed": "pass", "failed": "fail", "skipped": "skip"}
 # Script checks that are simulator suites: their classes run once in the simulator rung, and the script reads as that
 # step's result rather than a second run of every class.
 SIM_SUITES = {"test-whiteboard-ui.sh": "whiteboard classes", "test-chat-ui.sh": "chat classes"}
+# Bead context-grabber-cd3c.4: the ladder's SIM is the phone's simulator (its iPad classes take WHITEBOARD_SIM), so the
+# walk's default is the phone, never the iPad: an iPad there runs every iPhone class on the iPad.
+PHONE_SIM = "iPhone 17"
+# A stage's seconds, by its log, for a killed stage's record.
+ELAPSED: dict[str, int] = {}
+# The wrapper's line for the mic tests it skipped on a locked Mac (xcodebuild-log.sh): `... to rerun unlocked: T/C/t ...`.
+MIC_SKIPPED = re.compile(r"skips the \d+ test\(s\) that open the mic .*to rerun unlocked: (.+)$")
 
 
 def sh(argv, log: Path, timeout: int, cwd=ROOT, env=None) -> int:
     """One capped stage; past its cap the whole process group is killed and it reads as 124."""
     print("+", " ".join(map(str, argv)), flush=True)
+    start = time.monotonic()
     with log.open("w") as fh:
         p = subprocess.Popen(list(map(str, argv)), cwd=cwd, stdout=fh, stderr=subprocess.STDOUT,
                              env={**os.environ, **(env or {})}, start_new_session=True)
@@ -68,6 +77,7 @@ def sh(argv, log: Path, timeout: int, cwd=ROOT, env=None) -> int:
             p.wait()
             fh.write(f"\nWALK: stage killed after {timeout}s\n")
             rc = 124
+    ELAPSED[str(log)] = round(time.monotonic() - start)
     print(f"  exit {rc} -> {log}", flush=True)
     return rc
 
@@ -124,9 +134,26 @@ def source_index() -> dict[str, dict]:
     return idx
 
 
-def xctest_checks(xrefs, results, idx, rung_rc, sha):
-    """rung_rc: "host"/"sim" -> None (not run), 0 (ran), or the exit of a rung that failed before its cases ran."""
+def mic_skips(log: Path) -> set[str]:
+    """`Class` and `Class.test` of each test the wrapper skipped as opening the mic on a locked Mac."""
+    out: set[str] = set()
+    for line in log.read_text(errors="replace").splitlines() if log.exists() else []:
+        if m := MIC_SKIPPED.search(line):
+            for t in m.group(1).split():
+                parts = t.split("/")
+                if len(parts) >= 3:
+                    out |= {parts[-2], f"{parts[-2]}.{parts[-1]}"}
+    return out
+
+
+def xctest_checks(xrefs, results, idx, rung_rc, sha, sim_killed=False, mic=frozenset(), unreported=None):
+    """rung_rc: "host"/"sim" -> None (not run), 0 (ran), or the exit of a rung that failed before its cases ran.
+
+    sim_killed: the simulator rung was stopped at its time limit. A simulator class it never reached gets no row, and
+    its ref goes into `unreported`, the killed stage's `covers`: the skill's judge reads it `killed`, not red, not
+    skipped. mic: the `Class` and `Class.test` the wrapper skipped as opening the mic on a locked Mac."""
     checks = {f"xctest:{k}": v for k, v in results.items()}
+    unreported = [] if unreported is None else unreported
     order = ["fail", "missing", "skip", "flaky", "pass"]
     for ref in xrefs:
         target = ref.split(":", 1)[1]
@@ -137,9 +164,14 @@ def xctest_checks(xrefs, results, idx, rung_rc, sha):
         if e is None:
             checks[ref] = {"outcome": "missing", "detail": f"no class {cls} in the tree at {sha}"}
             continue
+        sim_class = any(f.startswith(("native/UITests", "native/ContractTests", "native/BoardLab")) for f in e["files"])
         if test:
             if test not in e["methods"]:
                 checks[ref] = {"outcome": "missing", "detail": f"{cls} has no {test} at {sha}"}
+            elif sim_class and sim_killed:
+                unreported.append(ref)
+            elif target in mic:
+                checks[ref] = {"outcome": "skip", "detail": f"{target} opens the mic: the wrapper skipped it on a locked Mac"}
             else:
                 checks[ref] = {"outcome": "skip", "detail": f"{cls}.{test} is in the tree but did not run this walk"}
             continue
@@ -152,16 +184,43 @@ def xctest_checks(xrefs, results, idx, rung_rc, sha):
             checks[ref] = {"outcome": w["outcome"],
                            "detail": f"{len(rows)} cases" + (f", {bad} failing: {w['detail']}" if bad else "")}
             continue
-        sim_class = any(f.startswith(("native/UITests", "native/ContractTests", "native/BoardLab")) for f in e["files"])
         rung = "simulator" if sim_class else "host"
+        if sim_class and sim_killed:
+            unreported.append(ref)  # the rung was stopped at its time limit before it reached this class
+            continue
         code = rung_rc["sim" if sim_class else "host"]
         if code:
             checks[ref] = {"outcome": "fail", "detail": f"the {rung} rung failed (exit {code}) before {cls} ran"}
             continue
-        why = ("did not run this walk (a mic test on a locked Mac is skipped by the wrapper)" if code == 0
-               else f"the {rung} rung was not run this walk")
+        if code is None:
+            why = f"the {rung} rung was not run this walk"
+        elif cls in mic:
+            why = "its tests open the mic, and the wrapper skipped them on a locked Mac"
+        else:
+            why = f"in the tree, but the {rung} rung ran none of its cases this walk (see logs/{'sim' if sim_class else 'host'}.log)"
         checks[ref] = {"outcome": "skip", "detail": f"{cls}: {why}"}
     return checks
+
+
+def stage_records(rc: dict, out: Path, sim_cap_s: int, ladder_cap_s: int, covers: list[str]) -> list[dict]:
+    """checks.json's `stages`, the walk-the-store skill's list: one record per stage run, with its exit. A stage killed at
+    its cap (exit 124: the walk's own cap or the ladder's time limit) says so, with when, how long and what it was
+    running; the simulator's lists in `covers` the refs it never reached, which the judge reads `killed`."""
+    records = []
+    for name, code in rc.items():
+        if code is None:
+            continue
+        log = out / f"logs/{name}.log"
+        record = {"stage": name, "exit": code}
+        if code == 124:
+            elapsed = ELAPSED.get(str(log), 0)
+            tail = [l.strip() for l in log.read_text(errors="replace").splitlines() if l.strip()][-3:] if log.exists() else []
+            cap = (sim_cap_s if elapsed >= sim_cap_s else ladder_cap_s) if name == "sim" else elapsed
+            record.update({"killed": True, "cap_s": cap, "elapsed_s": elapsed,
+                           "at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                           "running": tail, "covers": covers if name == "sim" else []})
+        records.append(record)
+    return records
 
 
 def script_checks() -> set[str]:
@@ -290,26 +349,34 @@ def main() -> int:
                        if ref.split(":", 1)[1] not in SIM_SUITES}
         sim: dict[str, dict] = {}
         steps: dict[str, bool] = {}
+        mins = int(os.environ.get("LADDER_SIM_MINUTES", "240"))
         if not a.skip_sim:
             wait_for_other_full_runs()
-            mins = int(os.environ.get("LADDER_SIM_MINUTES", "240"))
             rc["sim"] = sh(["scripts/native/test-ladder.sh", "--all", "--rung", "2"], out / "logs/sim.log", (mins + 60) * 60,
                            env={"LADDER_KEEP_GOING": "1", "LADDER_SIM_MINUTES": str(mins),
-                                "SIM": os.environ.get("SIM", "iPad Pro 11-inch (M5)")})
+                                "SIM": os.environ.get("SIM", PHONE_SIM)})
             steps = ladder_steps(out / "logs/sim.log")
             for log in sorted(LOGS.glob("ladder-*.log")):
                 if log.stat().st_mtime >= datetime.datetime.fromisoformat(started).timestamp():
                     sim.update(cases(log))
+        # Bead context-grabber-cd3c.4: a rung stopped at its time limit never reached some of its steps. What it never
+        # reached gets no row and goes in its stage's `covers`, so the judge reads it killed, never red or skipped.
+        sim_killed = rc["sim"] == 124
+        unreported: list[str] = []
         for ref in s:
             base = ref.split(":", 1)[1]
             if base in SIM_SUITES and ref not in scripts:
                 label = SIM_SUITES[base]
+                if sim_killed and label not in steps:
+                    unreported.append(ref)
+                    continue
                 scripts[ref] = ({"outcome": "skip", "detail": "the simulator rung was not run this walk"} if not steps
                                 else {"outcome": "pass" if steps.get(label, False) else "fail",
                                       "detail": f"the simulator rung's {label} step (the same classes)"})
         results = {**host, **sim}
         sim_rc = rc["sim"] if rc["sim"] and (not steps.get("compile", True) or not sim) else (rc["sim"] and 0)
-        checks = xctest_checks(x, results, source_index(), {"host": rc["host"], "sim": sim_rc}, sha)
+        checks = xctest_checks(x, results, source_index(), {"host": rc["host"], "sim": sim_rc}, sha,
+                               sim_killed=sim_killed, mic=mic_skips(out / "logs/sim.log"), unreported=unreported)
         checks.update(scripts)
         recipes = just_recipes()
         host_row = rc_row(rc["host"], "ContextCore's swift test")
@@ -317,19 +384,20 @@ def main() -> int:
         script_rows = [row for ref, row in scripts.items() if ref.split(":", 1)[1] not in SIM_SUITES]
         step_row = lambda label: (None if not steps or label not in steps else
                                   {"outcome": "pass" if steps[label] else "fail", "detail": f"the ladder's {label} step"})
+        sim_labels = {"native-build-sim": "compile", "native-test-sim": "smoke", "native-test-contracts": "contract tests"}
         mapped = {
             "test": worst(lint_row, host_row, *script_rows),
             "native-test": worst(lint_row, host_row, *script_rows),
             "native-lint": lint_row,
             "native-build-mac": rc_row(rc["mac"], "the Mac build"),
-            "native-build-sim": step_row("compile"),
-            "native-test-sim": step_row("smoke"),
-            "native-test-contracts": step_row("contract tests"),
+            **{r: step_row(label) for r, label in sim_labels.items()},
             "test-ladder": rc_row(rc["sim"], "the simulator rung with every UI class"),
         }
         for ref in j:
             r = ref.split(":", 1)[1]
-            if r not in recipes:
+            if sim_killed and (r == "test-ladder" or (r in sim_labels and sim_labels[r] not in steps)):
+                unreported.append(ref)
+            elif r not in recipes:
                 checks[ref] = {"outcome": "missing", "detail": f"no just recipe {r} at {sha}"}
             elif r in ELSEWHERE:
                 checks[ref] = {"outcome": "skip", "detail": ELSEWHERE[r]}
@@ -340,7 +408,7 @@ def main() -> int:
         run = {"repo": "context-grabber", "sha": sha, "dirty": dirty, "started": started,
                "finished": datetime.datetime.now(datetime.timezone.utc).isoformat(),
                "kinds": ["xctest", "just", "script", "node", "pytest", "landmark"], "checks": checks,
-               "stages": {k: v for k, v in rc.items() if v is not None}}
+               "stages": stage_records(rc, out, (mins + 60) * 60, mins * 60, unreported)}
         (out / "checks.json").write_text(json.dumps(run, indent=1))
         if rc["sim"] is not None and not steps.get("compile", True):
             print("walk: the simulator build failed, so every UI class it cites reads red", file=sys.stderr)

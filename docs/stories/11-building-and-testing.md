@@ -2465,7 +2465,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** The store is walked on the Mac: every implemented story's named check runs again
 - **Status:** implemented in 92ed7fbd, 0c95fab8 (the whiteboard and chat suite scripts read from the simulator rung); verified by a full walk of main on this Mac (scripts/native/walk.py, `just walk`)
-- **Issues:** Igor 2026-11-24, "Drive build and walk store tonight"
+- **Issues:** Igor 2026-11-24, "Drive build and walk store tonight"; bead `context-grabber-cd3c.4` (the walk of 2026-12-13: the iPhone's classes ran on the iPad unless named, the skill's judge crashed on `stages`, and the classes a killed rung never reached read "a mic test on a locked Mac")
 - **Spec:** [The store walk on the Mac](../superpowers/specs/2026-11-24-store-walk-design.md)
 
 #### Use Case:
@@ -2478,6 +2478,16 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a UI test class fails on the iPad simulator
 - **When:** the agent runs `just walk`
 - **Then:** the walk still runs every other class and the report names that class's stories red
+
+- **Scenario:** A walk with no simulator named
+- **Given:** `SIM` is not set
+- **When:** the agent runs `just walk`
+- **Then:** the iPhone's classes run on the iPhone 17 simulator and the iPad's on the iPad simulator
+
+- **Scenario:** A walk whose simulator rung is stopped at its time limit
+- **Given:** the simulator rung hangs and its time limit stops it before the iPad's classes
+- **When:** the walk writes its results and the skill judges them
+- **Then:** the report's Killed stages section names the rung, when, after how long and what it was running; the classes and steps it never reached read killed, not red and not "a mic test on a locked Mac"; the classes it ran keep their outcome; the walk exits 2 and the previous walk stays the one the next compares against
 
 ---
 

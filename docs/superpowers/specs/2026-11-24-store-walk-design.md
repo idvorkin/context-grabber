@@ -36,3 +36,11 @@ the one the next walk compares against.
 - A story naming a deleted test reads red with "no class … in the tree" or "has no …".
 - A recipe that only the VM or Igor runs (wasm, uploads, installs) reads skipped with its reason.
 - A failed case that passes its retry reads flaky and the story stays green.
+- With no simulator named, the iPhone's classes run on the iPhone simulator and the iPad's on the iPad simulator
+  (bead context-grabber-cd3c.4: the walk of 2026-12-13 had to name the iPhone by hand, or every iPhone class ran on
+  the iPad).
+- A simulator rung stopped at its time limit reads as killed, not red: the report's Killed stages section names it,
+  when, after how long and what it was running, the walk exits 2, and every class or step it never reached reads
+  killed. A class it ran keeps its outcome. A killed walk does not become the one the next walk compares against.
+- A class the simulator rung never ran says why: a test that opens the mic, skipped on a locked Mac, says so only
+  when the run said it skipped it; any other class says the rung ran none of its cases, and where to look.
