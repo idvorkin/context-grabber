@@ -424,11 +424,18 @@ testflight *args: native-project
 ota *args:
     scripts/native/ota.sh "$@"
 
-# Runs just ota after each merge batch (merges, then 10 quiet minutes) and posts the build to Igor's Cockpit thread
-# (story 1029, docs/DEPLOYING.md). Runs in the foreground.
+# Runs just ota after each merge batch (merges, then 2 quiet minutes) and posts the build to Igor's Cockpit thread
+# (stories 1029, 1975-1977, docs/DEPLOYING.md). In the foreground; `just ota-watch status` reports the service.
 [positional-arguments]
 ota-watch *args:
     scripts/native/ota-watch.sh "$@"
+
+# The watcher as a LaunchAgent (story 1975), installed from the main checkout; ota-watch-uninstall removes it.
+ota-watch-install:
+    scripts/native/ota-watch.sh install
+
+ota-watch-uninstall:
+    scripts/native/ota-watch.sh uninstall
 
 # Native rung 1.5, the Mac app (#638), with no signing identity: no iCloud, nothing asked of Xcode's account.
 native-build-mac: native-project
