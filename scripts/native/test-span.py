@@ -910,7 +910,7 @@ fake_bin = os.path.join(fx, "bin")
 os.makedirs(fake_bin)
 for lint in ("fake-swift-format.sh", "fake-swiftlint.sh"):
     with open(os.path.join(fx, lint), "w") as f:
-        f.write("#!/bin/sh\nexit 0\n")
+        f.write("#!/bin/sh\nexit ${FAKE_LINT_EXIT:-0}\n" if lint == "fake-swiftlint.sh" else "#!/bin/sh\nexit 0\n")
     os.chmod(os.path.join(fx, lint), 0o755)
 with open(os.path.join(fake_bin, "just"), "w") as f:
     f.write(f'#!/bin/sh\n[ "$*" = native-test ] || exit 7\n'
@@ -933,6 +933,17 @@ check("just test: one span over the lint and the host checks, each nested under 
       and all(x.get("parentSpanId") == wrapper["spanId"] for n in [*lint_names, "test-fake-leak.sh"] for x in by[n])
       and not [x["name"] for x in s if x.get("parentSpanId") == root and x is not wrapper],
       (p.returncode, p.stderr[-600:], [(x["name"], x.get("parentSpanId")) for x in s]))
+p = tool([sys.executable, test_select, "--full"], slot, **dict(select_env, FAKE_LINT_EXIT="3"))
+s = spans()
+wrappers = [x for x in s if x["name"] == "just test"]
+failed_lint = [x for x in s if "swiftlint" in x["name"]]
+check("just test: a lint failure reaches the just test span, red with its exit, and no host check runs",
+      p.returncode == 1 and len(wrappers) == 1 and wrappers[0]["status"]["code"] == 2
+      and attrs(wrappers[0]).get("exit_code") == "1" and len(failed_lint) == 1
+      and failed_lint[0]["status"]["code"] == 2 and attrs(failed_lint[0]).get("exit_code") == "3"
+      and failed_lint[0].get("parentSpanId") == wrappers[0]["spanId"]
+      and not [x for x in s if x["name"] == "test-fake-leak.sh"],
+      (p.returncode, [(x["name"], x.get("parentSpanId"), x["status"], attrs(x).get("exit_code")) for x in s]))
 w = sqlite3.connect(db_path)
 w.execute("insert into step_results values ('s21','RUN2','test',3,'running',null,null,?,null,null)", (T + 2001,))
 w.commit()
