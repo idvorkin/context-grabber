@@ -132,7 +132,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 
 - **Summary:** Rename a board from its row's swipe
 - **Status:** implemented in [d9fd5cf](https://github.com/idvorkin/context-grabber/commit/d9fd5cf), the rename menu on the board's bar taken out again in [d33c7d0](https://github.com/idvorkin/context-grabber/commit/d33c7d0) (it kept the iPad's Board menu up after a pick; a plain tap on the bar's name renames again since story 1160); verified by host tests (`BoardIndexTests.testARenameIsKeptAndReachesTheOtherDevices`: the name kept through the list's save, not undone by iCloud's older copy, shown on the phone, which offers no Rename; `just test`) and on an iPad simulator (`WhiteboardRowDeleteUITests.testABoardDrawnHereIsRenamedFromItsRowAndShowsItInItsBar`: the swipe's Rename beside Delete, the long press's, the row and the bar taking the name); the real iPad not yet tried
-- **Issues:** [#916](https://github.com/idvorkin/context-grabber/issues/916) ("Log bug: Rename boards")
+- **Issues:** [#916](https://github.com/idvorkin/context-grabber/issues/916) ("Log bug: Rename boards"); bead context-grabber-77a (the same ask, from the Cockpit thread: the name kept through a relaunch)
 - **Spec:** [Whiteboard with Claude](../superpowers/specs/2026-11-01-whiteboard-design.md), *The boards*
 
 #### Use Case:
@@ -145,6 +145,11 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **Given:** the list, with a row for a board this device drew, named *Board, Nov 16*
 - **When:** I swipe the row left, tap *Rename*, type *Energy week* and confirm
 - **Then:** the row says *Energy week*, at the top, and opening the board its bar says *Energy week*
+
+- **Scenario:** Kept through a relaunch
+- **Given:** a board this device drew, just renamed *Energy week* from its row
+- **When:** I quit the app and open it again
+- **Then:** the row still says *Energy week*, and opening the board its bar says *Energy week*
 
 ---
 

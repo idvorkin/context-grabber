@@ -25,25 +25,15 @@ struct BoardTitleRename: ViewModifier {
       .toolbar {
         if editable {
           ToolbarItem(placement: .principal) {
-            Button {
+            BoardTitleButton(name: shown) {
               newName = shown
               renaming = true
-            } label: {
-              Text(shown).font(.headline).lineLimit(1).truncationMode(.tail)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(shown)
-            .accessibilityHint("Rename the board")
-            .accessibilityIdentifier("whiteboard-title")
           }
           .sharedBackgroundVisibility(.hidden)
         }
       }
-      .alert("Rename board", isPresented: $renaming) {
-        TextField("Name", text: $newName)
-        Button("Rename") { store.rename(board.id, to: newName, from: "title") }.macDefaultAction()
-        Button("Cancel", role: .cancel) {}
-      }
+      .renameBoardPrompt(isPresented: $renaming, name: $newName) { store.rename(board.id, to: $0, from: "title") }
       // Only the name: the board's screen doesn't redraw for the store's other changes (a sync, a picture).
       .onReceive(store.$index.map { $0.board(board.id)?.title }.removeDuplicates()) { name = $0 }
   }
