@@ -164,7 +164,7 @@ public struct LiveContextSender: Sendable {
     self.transport = transport
   }
 
-  public func send(_ start: LiveContext, now: @Sendable () -> Date = Date.init, log: (String, [String: Any]) -> Void)
+  public func send(_ start: LiveContext, now: @Sendable () -> Date = { Date() }, log: (String, [String: Any]) -> Void)
     async -> LiveContext
   {
     var state = start

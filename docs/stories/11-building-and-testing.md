@@ -3661,3 +3661,23 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a lane job and another app's check, both about to boot a simulator
 - **When:** both count the booted simulators
 - **Then:** they take turns under the shared gate lock (`sim-gate.lock`), so each sees the other's boot, and one that waits past its limit boots nothing and exits 75
+
+---
+
+### User Story 1988:
+
+- **Summary:** ContextCore's build names a data race as a warning, before Swift 6 makes it an error
+- **Status:** implemented in [5f0d46851](https://github.com/idvorkin/context-grabber/commit/5f0d46851) (bead `context-grabber-q9cp`); verified on the host by `swift build --target ContextCore` (2 warnings left, both filed on bead `context-grabber-wg3r`) and ContextCore's host tests
+- **Issues:** bead `context-grabber-q9cp` (Fable review 2026-12-14 #8: the package and the app built in Swift 5 mode with no concurrency checking, beside 27 `@unchecked Sendable`); the chat wire, the board and the app stay unchecked for now, their warnings counted per file on bead `context-grabber-wg3r`
+- **Spec:** [Grabber Native](../superpowers/specs/2026-10-04-swift-native-app-design.md)
+
+#### Use Case:
+- **As Igor,** with agents writing the shared code that the app, the widgets and the share card all run
+- **I want to** have the build point at code that could race between threads
+- **so that** a race is fixed while it is one warning, not found as a crash on the phone or as hundreds of errors on the day the app moves to Swift 6
+
+#### Acceptance Criteria:
+- **Scenario:** A race in ContextCore
+- **Given:** ContextCore code that shares mutable state across threads or tasks without a guarantee
+- **When:** ContextCore builds on the host or in the app
+- **Then:** the build warns, naming the line, and still succeeds: the check is a warning, never an error, until a later change says otherwise

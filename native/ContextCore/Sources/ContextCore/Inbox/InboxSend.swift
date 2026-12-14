@@ -134,7 +134,7 @@ public struct InboxSender: Sendable {
 
   /// `log` gets one line per item: the event's fields, never the content. Chat (spec 2026-10-25): an item is a
   /// chat message — its image or file uploaded first, then posted to its thread or as a new one.
-  public func sendWaiting(now: @Sendable () -> Date = Date.init, log: (String, [String: Any]) -> Void) async
+  public func sendWaiting(now: @Sendable () -> Date = { Date() }, log: (String, [String: Any]) -> Void) async
     -> Report
   {
     var report = Report()

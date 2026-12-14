@@ -17,7 +17,8 @@ public struct CallDeviceList: Equatable, Sendable {
   }
 
   /// What the bridge can ask the phone to switch: the microphone now, the output in a later step.
-  static let capabilities: [String: Any] = ["selectInput": true, "selectOutput": false]
+  /// Computed, not stored: a stored `[String: Any]` is shared mutable state to the concurrency checker.
+  static var capabilities: [String: Any] { ["selectInput": true, "selectOutput": false] }
 
   /// As the bridge sees it: every id an alias (`CallDeviceAlias`), never a port's own uid.
   var fields: [String: Any] {
