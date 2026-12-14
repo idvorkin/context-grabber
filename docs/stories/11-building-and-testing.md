@@ -2792,7 +2792,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1973:
 
 - **Summary:** With an App Store Connect key, a cable or network install signs without Xcode's Apple ID
-- **Status:** in progress (bead `context-grabber-re6v`)
+- **Status:** implemented in a5bf198da, 5530aa794, 1bacd7019 (BugKit 0.4.14, bug-kit story 029); verified on the host rung by `scripts/native/test-hot-delivery.sh` (the cable build carries the key right after `-allowProvisioningUpdates` and never prints it; without a key, no key flags) and `scripts/native/test-device-build-check.sh` (deploy hands a usable key to deploy-all in the environment and never prints it; an unreadable key passes none), and on the Mac rung (`just native-build-mac` with BugKit 0.4.14). On the real Mac, 2026-12-14, with Xcode's account list empty: a keyed incremental iPad build of main through the guard succeeded (07:20 UTC-8, cached profiles, unified log showing no account or data-protection keychain read); and `BUILD_LANES=4 just deploy --only ipad` from this branch, with the Mac locked, had BugKit's guard add the key and start at once ("building with the App Store Connect key, not Xcode's Apple ID"), no key value in the output; that run stopped at xcodebuild's destination check because the iPad had gone unavailable
 - **Issues:** bead `context-grabber-re6v`; Igor, 2026-12-14: "just use the OTA path and be done". Xcode's account keeps being wiped on the Mac (bug-kit #50, #53; the Mac has saved no app preferences since 12-02), and every install stopped on it
 - **Spec:** [Development builds over the air](../superpowers/specs/2026-11-22-ota-builds-design.md), Every install signs with the App Store Connect key
 
