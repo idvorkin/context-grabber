@@ -44,7 +44,7 @@ touch, which UIKit answers with `touchesCancelled`.
 
 | Contract | Board code that rests on it |
 |---|---|
-| a finger stroke is one step named *Add Strokes*; its lift reaches the watcher ended | `BoardUndoButtons.unnamed` (#965); the fold erase's lift |
+| [plain finger stroke and lift](../../stories/11-building-and-testing.md#user-story-1020) | `BoardUndoButtons.unnamed` (#965); the fold erase's lift |
 | a touch called off mid-touch reaches the watcher cancelled, phase cancelled, never ended | the fold erase's `touch.phase == .cancelled` (#1105) |
 | with the finger set to select, a tap still leaves a dot PaperKit's undo takes back | `takesBackTapDot` (#883) |
 
