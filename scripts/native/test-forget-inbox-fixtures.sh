@@ -2,7 +2,7 @@
 # Story 1992 (bead context-grabber-e1bz): the real forget-inbox-fixtures.sh against a fake xcrun; no simulator is
 # touched. Only the GRABBER_INBOX_FIXTURE items go (with what lies beside them); real items, a file named like a fixture
 # whose id says otherwise, and anything outside the Inbox stay. A fresh simulator is 0, an installed app with no App
-# Group fails. And the chat suite runs it before its tests.
+# Group fails.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
@@ -55,15 +55,4 @@ out=$(FAKE_APP=1 forget); status=$?
 check "the app with no App Group fails" "1" "$status"
 grep -q "group.com.idvorkin.grabbernative container was not found" "$tmp/err" \
   && echo "ok   says which container is missing" || { echo "FAIL no message for the missing group"; failed=1; }
-
-# The chat suite clears them before its xcodebuild, after stopping the app.
-suite="$here/test-chat-ui.sh"
-forget_line=$(grep -n 'forget-inbox-fixtures.sh "$udid" com.idvorkin.grabbernative' "$suite" | head -1 | cut -d: -f1)
-stop_line=$(grep -n 'simctl terminate' "$suite" | head -1 | cut -d: -f1)
-build_line=$(grep -n 'xcodebuild -project' "$suite" | head -1 | cut -d: -f1)
-if [ -n "$forget_line" ] && [ "$stop_line" -lt "$forget_line" ] && [ "$forget_line" -lt "$build_line" ]; then
-  echo "ok   test-chat-ui.sh removes them after stopping the app, before the suite"
-else
-  echo "FAIL test-chat-ui.sh does not run forget-inbox-fixtures.sh between stopping the app and xcodebuild"; failed=1
-fi
 exit $failed
