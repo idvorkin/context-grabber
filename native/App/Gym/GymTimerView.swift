@@ -10,6 +10,12 @@ private let chip = Color(red: 0.086, green: 0.129, blue: 0.243)
 private let accent = Color(red: 0.263, green: 0.38, blue: 0.933)
 private let stopRed = Color(red: 0.902, green: 0.224, blue: 0.275)
 private let dim = Color(white: 0.53)
+/// Story 194: the top bar's gear and Log, light enough to read as live controls.
+private let barGrey = Color(white: 0.78)
+/// Story 194: every control answers a tap in at least this square.
+private let minTap: CGFloat = 44
+/// Story 194: the empty space at least between a side button (RESET, LAP, UNDO) and the round button.
+private let sideGap: CGFloat = 48
 
 struct GymTimerView: View {
   /// The app's, not this view's: a workout outlives the screen (story 188).
@@ -76,29 +82,35 @@ struct GymTimerView: View {
 
   private var upright: some View {
     VStack(spacing: 0) {
-      HStack(spacing: 16) {
-        Button("Done", action: onExit).font(.system(size: 16, weight: .semibold)).foregroundStyle(accent)
+      HStack(spacing: 4) {
+        Button(action: onExit) {
+          Text("Done").font(.system(size: 17, weight: .semibold)).foregroundStyle(accent)
+            .frame(minWidth: minTap, minHeight: minTap, alignment: .leading).contentShape(Rectangle())
+        }
         Spacer()
         Button {
           openSettings(from: "button")
         } label: {
-          Image(systemName: "gearshape").font(.system(size: 17, weight: .semibold)).foregroundStyle(Color(white: 0.45))
+          Image(systemName: "gearshape").font(.system(size: 22, weight: .semibold)).foregroundStyle(barGrey)
+            .frame(width: minTap, height: minTap).contentShape(Rectangle())
         }
         .accessibilityLabel("Timer settings")
         .accessibilityIdentifier("timer-settings")
-        Button(copied ? "Copied" : "Log") {
+        Button {
           UIPasteboard.general.string = model.timerLogText()
           copied = true
           Task {
             try? await Task.sleep(for: .milliseconds(1500))
             copied = false
           }
+        } label: {
+          Text(copied ? "Copied" : "Log").font(.system(size: 17, weight: .semibold)).foregroundStyle(barGrey)
+            .frame(minWidth: minTap, minHeight: minTap).contentShape(Rectangle())
         }
-        .font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(white: 0.33))
         .accessibilityLabel("Copy timer log")
       }
       .overlay { Text("Gym Timer").font(.system(size: 18, weight: .bold)).foregroundStyle(LED.white) }
-      .padding(.horizontal, 16).padding(.vertical, 12)
+      .padding(.horizontal, 12).padding(.vertical, 2)
       .overlay(alignment: .bottom) { chip.frame(height: 1) }
 
       CallSoundsNote(call: call).padding(.top, 6)
@@ -122,7 +134,7 @@ struct GymTimerView: View {
       } label: {
         Text(logged ? "Logged ✓" : "＋ Log Accessory Work")
           .font(.system(size: 15, weight: .semibold)).foregroundStyle(LED.white)
-          .padding(.horizontal, 20).padding(.vertical, 12)
+          .padding(.horizontal, 20).frame(minHeight: minTap)
           .background(logged ? Color(red: 0.024, green: 0.839, blue: 0.627) : chip, in: Capsule())
           .overlay(Capsule().stroke(logged ? .clear : accent, lineWidth: 1))
       }
@@ -134,9 +146,10 @@ struct GymTimerView: View {
             model.mode = mode
           } label: {
             Text(mode.rawValue.uppercased())
-              .font(.system(size: 12, weight: .semibold))
-              .foregroundStyle(model.mode == mode ? accent : Color(white: 0.33))
-              .frame(maxWidth: .infinity).padding(.vertical, 14)
+              .font(.system(size: 13, weight: .semibold))
+              .foregroundStyle(model.mode == mode ? accent : Color(white: 0.6))
+              .frame(maxWidth: .infinity, minHeight: minTap).padding(.vertical, 4)
+              .contentShape(Rectangle())
               .overlay(alignment: .top) {
                 (model.mode == mode ? accent : chip).frame(height: model.mode == mode ? 2 : 1)
               }
@@ -147,20 +160,24 @@ struct GymTimerView: View {
   }
 
   private var presetRow: some View {
-    HStack(spacing: 8) {
+    // Story 194: the five share the row, each at least 44 pt tall, so a short chip is as easy to hit as a long one.
+    HStack(spacing: 6) {
       ForEach(TimerProfile.presets.map { ($0.id, $0.label) } + [(CustomPreset.id, "CUSTOM")], id: \.0) { id, label in
         Button {
           model.choosePreset(id)
         } label: {
           Text(label)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(model.presetId == id ? .white : dim)
-            .padding(.horizontal, 12).padding(.vertical, 8)
+            .font(.system(size: 14, weight: .semibold))
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .foregroundStyle(model.presetId == id ? .white : Color(white: 0.7))
+            .frame(maxWidth: .infinity, minHeight: minTap)
             .background(model.presetId == id ? accent : chip, in: Capsule())
+            .contentShape(Capsule())
         }
       }
     }
-    .padding(.vertical, 12)
+    .padding(.horizontal, 12)
+    .padding(.vertical, 10)
     .disabled(model.locked)
     .opacity(model.locked ? 0.5 : 1)
   }
@@ -253,11 +270,27 @@ private struct SideButton: View {
   let action: () -> Void
   var body: some View {
     Button(action: action) {
-      Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(dim)
-        .padding(.horizontal, 20).padding(.vertical, 14)
-        .background(chip, in: RoundedRectangle(cornerRadius: 8))
+      Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color(white: 0.75))
+        .frame(minWidth: 84, minHeight: 52)
+        .background(chip, in: RoundedRectangle(cornerRadius: 10))
     }
     .disabled(!enabled).opacity(enabled ? 1 : 0.3)
+  }
+}
+
+/// Story 194: the round button in the middle, the side buttons at the row's two ends, at least `sideGap` clear of it,
+/// so a tap meant for START/STOP can't land on RESET.
+private struct ControlRow<Leading: View, Center: View, Trailing: View>: View {
+  @ViewBuilder let leading: Leading
+  @ViewBuilder let center: Center
+  @ViewBuilder let trailing: Trailing
+
+  var body: some View {
+    HStack(spacing: sideGap) {
+      leading.frame(maxWidth: .infinity, alignment: .leading)
+      center
+      trailing.frame(maxWidth: .infinity, alignment: .trailing)
+    }
   }
 }
 
@@ -298,11 +331,14 @@ private struct RoundsMode: View {
       // Story 183: upright the time is a button too, as it is with the phone on its side.
       .contentShape(Rectangle()).onTapGesture(perform: model.toggleTimer)
       .accessibilityIdentifier("timer-face")
-      HStack(spacing: 16) {
+      ControlRow {
         SideButton(title: "RESET", action: model.resetTimer)
+      } center: {
         RoundButton(
           title: model.timer.isRunning ? "STOP" : model.timer.isPaused ? "RESUME" : "START",
           color: model.timer.isRunning ? stopRed : accent, action: model.toggleTimer)
+      } trailing: {
+        Color.clear.frame(width: 84, height: 1)
       }
       .padding(.top, 32)
     }
@@ -320,11 +356,13 @@ private struct StopwatchMode: View {
         TimerFace(content: stopwatchFace(model, at: timeline.date), width: width, maxHeight: 130)
       }
       .contentShape(Rectangle()).onTapGesture(perform: model.toggleStopwatch)
-      HStack(spacing: 16) {
+      ControlRow {
         SideButton(title: "LAP", enabled: model.stopwatch.isRunning, action: model.lap)
+      } center: {
         RoundButton(
           title: model.stopwatch.isRunning ? "STOP" : "START", color: model.stopwatch.isRunning ? stopRed : accent,
           action: model.toggleStopwatch)
+      } trailing: {
         SideButton(title: "RESET", action: model.resetStopwatch)
       }
       .padding(.top, 32)
@@ -383,9 +421,11 @@ private struct SetsMode: View {
       .disabled(maxed)
       .accessibilityLabel("Sets: \(model.sets). Tap to add one.")
       TimerFace(content: FaceContent(time: String(model.sets), color: LED.green), width: width, maxHeight: 90)
-      HStack(spacing: 16) {
+      ControlRow {
         SideButton(title: "UNDO", enabled: model.sets > 0) { model.setSets(model.sets - 1) }
+      } center: {
         RoundButton(title: "+1", color: maxed ? chip : accent) { model.setSets(model.sets + 1) }.disabled(maxed)
+      } trailing: {
         SideButton(title: "RESET", enabled: model.sets > 0) { model.setSets(0) }
       }
       .padding(.top, 32)
@@ -450,7 +490,7 @@ private struct StepSlider: View {
       set(value + delta)
     } label: {
       Text(title).font(.system(size: 18, weight: .bold)).foregroundStyle(LED.white)
-        .frame(width: 32, height: 32).background(chip, in: Circle())
+        .frame(width: minTap, height: minTap).background(chip, in: Circle())
     }
   }
 }

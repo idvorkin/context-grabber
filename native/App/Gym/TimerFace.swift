@@ -139,8 +139,9 @@ struct TurnedTimer: View {
         Text(hint.uppercased()).font(.system(size: 13)).tracking(2).foregroundStyle(Color(white: 0.33))
         if let onReset {
           Button(action: onReset) {
+            // Story 194: at least 44 pt tall for sweaty hands.
             Text("RESET").font(.system(size: 15, weight: .semibold)).tracking(2)
-              .padding(.horizontal, 28).padding(.vertical, 12)
+              .padding(.horizontal, 28).frame(minHeight: 48)
               .overlay(Capsule().stroke(Color(white: 0.4), lineWidth: 1))
           }
           .foregroundStyle(Color(white: 0.75))
