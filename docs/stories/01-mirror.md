@@ -508,7 +508,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 447:
 
 - **Summary:** A newer build on the Cockpit offers itself in a banner, without opening Updates
-- **Status:** implemented in [66b03598](https://github.com/idvorkin/context-grabber/commit/66b03598) with BugKit 0.4.13, moved to 0.4.15 (only main's builds offered, ordered by build number: bug-kit bug-e2b) (bug-kit stories 036, 037; [spec](../superpowers/specs/2026-12-14-update-banner-design.md)); the check, the offer rule and dismissal verified on bug-kit's host (`bug-kit:UpdateMonitorTests`); a simulator checking only a Cockpit it was pointed at on the host (`ChatCockpitTests`); the app with the banner builds on rung 2's simulator build (`just native-build-sim`) and rung 0 lint; the banner on the phone not yet seen
+- **Status:** implemented in [0c2ef5ed](https://github.com/idvorkin/context-grabber/commit/0c2ef5ed) with BugKit 0.4.13, moved to 0.4.15 (only main's builds offered, ordered by build number: bug-kit bug-e2b) (bug-kit stories 036, 037; [spec](../superpowers/specs/2026-12-14-update-banner-design.md)); the check, the offer rule and dismissal verified on bug-kit's host (`bug-kit:UpdateMonitorTests`); a simulator checking only a Cockpit it was pointed at on the host (`ChatCockpitTests`); the app with the banner builds on rung 2's simulator build (`just native-build-sim`) and rung 0 lint; the banner on the phone not yet seen
 
 #### Use Case:
 - **As** someone who installs Grabber over the air from the Cockpit
@@ -526,7 +526,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 448:
 
 - **Summary:** A closed update banner stays closed for that build
-- **Status:** implemented in [66b03598](https://github.com/idvorkin/context-grabber/commit/66b03598) with BugKit 0.4.13, moved to 0.4.15 (only main's builds offered, ordered by build number: bug-kit bug-e2b) ([spec](../superpowers/specs/2026-12-14-update-banner-design.md)); verified on bug-kit's host (`bug-kit:UpdateMonitorTests`); not yet seen on the phone
+- **Status:** implemented in [0c2ef5ed](https://github.com/idvorkin/context-grabber/commit/0c2ef5ed) with BugKit 0.4.13, moved to 0.4.15 (only main's builds offered, ordered by build number: bug-kit bug-e2b) ([spec](../superpowers/specs/2026-12-14-update-banner-design.md)); verified on bug-kit's host (`bug-kit:UpdateMonitorTests`); not yet seen on the phone
 
 #### Use Case:
 - **As** someone who installs Grabber over the air from the Cockpit
@@ -544,7 +544,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 449:
 
 - **Summary:** No Cockpit, no update banner
-- **Status:** implemented in [66b03598](https://github.com/idvorkin/context-grabber/commit/66b03598) with BugKit 0.4.13, moved to 0.4.15 (only main's builds offered, ordered by build number: bug-kit bug-e2b) ([spec](../superpowers/specs/2026-12-14-update-banner-design.md)); verified on bug-kit's host (`bug-kit:UpdateMonitorTests`); not yet seen on the phone
+- **Status:** implemented in [0c2ef5ed](https://github.com/idvorkin/context-grabber/commit/0c2ef5ed) with BugKit 0.4.13, moved to 0.4.15 (only main's builds offered, ordered by build number: bug-kit bug-e2b) ([spec](../superpowers/specs/2026-12-14-update-banner-design.md)); verified on bug-kit's host (`bug-kit:UpdateMonitorTests`); not yet seen on the phone
 
 #### Use Case:
 - **As** someone who installs Grabber over the air from the Cockpit
@@ -562,7 +562,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 450:
 
 - **Summary:** The Mac build checks for no update
-- **Status:** implemented in [66b03598](https://github.com/idvorkin/context-grabber/commit/66b03598) ([spec](../superpowers/specs/2026-12-14-update-banner-design.md)); BugKit compiles the check out of the Mac build, which builds on rung 0; not yet opened on the Mac
+- **Status:** implemented in [0c2ef5ed](https://github.com/idvorkin/context-grabber/commit/0c2ef5ed) ([spec](../superpowers/specs/2026-12-14-update-banner-design.md)); BugKit compiles the check out of the Mac build, which builds on rung 0; not yet opened on the Mac
 
 #### Use Case:
 - **As** someone who installs Grabber over the air from the Cockpit
