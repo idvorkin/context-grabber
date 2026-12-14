@@ -1,0 +1,251 @@
+# Feeding Larry: the Larry widget
+
+Decisions and chats on the home screen, and a widget tap that lands wherever the app is.
+
+One of the *Feeding Larry* journey's files; the [journey table](README.md) lists them all, and persona and format are described there.
+
+---
+
+### User Story 1781:
+
+- **Summary:** My decisions and chats on a large widget
+- **Status:** built in d1b1c4979; host-tested (LarryWidgetSnapshotTests); seen on the iPhone and iPad simulators, light and dark (LarryWidgetUITests); not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, looking at my iPhone or iPad home screen
+- **I want** to see the waiting decisions and my recent chats
+- **so that** I know whether Larry needs me without opening anything
+
+#### Acceptance Criteria:
+- **Scenario:** The large widget
+- **Given:** two decisions open, the Larry widget in its large size, and Grabber has just read the Cockpit
+- **When:** I look at the home screen
+- **Then:** it shows 2 decisions, the newest one's title, and up to four chats with who spoke last and how long ago, the unread ones marked
+
+### User Story 1782:
+
+- **Summary:** A chat on the widget opens that chat
+- **Status:** built in d1b1c4979; host-tested; the tap and its link tested on the iPhone simulator, the link on the iPad's (LarryWidgetUITests); not yet on a device; the large widget's chat-tap flake fixed in 2117e1f49 (bead context-grabber-j1ls): `testTheLargeWidgetShowsDecisionsAndChatsAndEachTapLandsDirectly` passed 20 of 20 repeats on the iPhone 17 simulator at low load and 20 of 20 with two thirds of the Mac's cores kept busy, 2026-12-11
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-j1ls (the UI test tapped the widget's chat while SpringBoard was still closing Grabber, and under load the tap was lost)
+
+#### Use Case:
+- **As** Igor, seeing a chat on the Larry widget
+- **I want** a tap on it to open that chat
+- **so that** I never find my way there from a list
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping a chat
+- **Given:** the Larry widget showing a chat
+- **When:** I tap it
+- **Then:** that chat opens, and neither the chat list nor the home screen of Grabber shows on the way
+
+### User Story 1783:
+
+- **Summary:** The decision on the widget opens its card
+- **Status:** built in d1b1c4979; the tap tested on the iPhone simulator (LarryWidgetUITests); not yet on a device; the fix for words carried to another decision's card, bead context-grabber-rr2y, is in 1b4c18a62 and passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-rr2y (words typed on one decision's card stayed when another's opened over it)
+
+#### Use Case:
+- **As** Igor, seeing the newest decision's title on the large Larry widget
+- **I want** a tap on it to open that decision
+- **so that** I can answer at once
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping the decision
+- **Given:** the large Larry widget showing a decision's title
+- **When:** I tap it
+- **Then:** that decision's card opens directly
+
+### User Story 1784:
+
+- **Summary:** The decisions count opens Decisions
+- **Status:** built in d1b1c4979; host-tested; the tap tested on the iPhone simulator, the link on the iPad's (LarryWidgetUITests); not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, with decisions waiting
+- **I want** a tap on the widget's count to open Decisions
+- **so that** I see them all
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping Decisions
+- **Given:** the Larry widget on my home screen
+- **When:** I tap *Decisions*
+- **Then:** the Decisions screen opens, and the chat list never shows on the way
+
+### User Story 1785:
+
+- **Summary:** A new chat from the Larry widget
+- **Status:** built in d1b1c4979; the tap tested on the iPhone simulator (LarryWidgetUITests); not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, with something to tell Larry
+- **I want** *New chat* on the Larry widget
+- **so that** I can start typing in one tap
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping New chat
+- **Given:** the Larry widget on my home screen
+- **When:** I tap *New chat*
+- **Then:** a new, empty chat opens directly, the keyboard up
+
+### User Story 1786:
+
+- **Summary:** The Larry widget never shows a made-up 0
+- **Status:** built in d1b1c4979; host-tested (LarryWidgetSnapshotTests); not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, glancing at the Larry widget
+- **I want** an unknown or old count to look unknown or old
+- **so that** a 0 means no decisions wait
+
+#### Acceptance Criteria:
+- **Scenario:** An old 0
+- **Given:** the widget last read 0 decisions, over an hour ago
+- **When:** I look at it
+- **Then:** the count is a dash, and how long ago it was read shows in orange
+
+### User Story 1787:
+
+- **Summary:** A trimmed Larry widget in medium
+- **Status:** built in d1b1c4979; host-tested; seen on the iPhone and iPad simulators, light and dark (LarryWidgetUITests); not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-gly9 (its UI test read the home screen's widgets straight after the home button, before SpringBoard had drawn the large widget already there, so a medium add read as adding a decision title; it now counts once the page has settled)
+
+#### Use Case:
+- **As** Igor, with less room on a home screen
+- **I want** the Larry widget in its medium size
+- **so that** I still see the count and my top chats
+
+#### Acceptance Criteria:
+- **Scenario:** The medium widget
+- **Given:** the Larry widget in its medium size, with chats in the Cockpit
+- **When:** I look at the home screen
+- **Then:** it shows *New chat*, *Decisions* with its count, and two chats
+
+### User Story 2011:
+
+- **Summary:** A widget tap lands when its destination is covered
+- **Status:** built in 22ae77274, and 7b60789ee for the screens' owners and the list in front; host-tested (ScreenOwnerTests); by link, for Decisions, a card and a chat, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn; 7705f3fa5 adds every tap from a chat opened in the list, in Decisions and in Chat's own iPad window, run by the lane on the iPad (24 of 24) and iPhone (22 of 24, the two failures the fast-tap case below, now expected failures) simulators; not yet on a device; the chat list tap from a chat opened in the list, in Decisions or in Chat's own iPad window, and right after a chat tap, fixed for bead context-grabber-ght3 in 130118598 (LarryWidgetUITests on the iPhone 17 and iPad Pro 11-inch simulators)
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-ght3 (the list tap, fixed)
+
+#### Use Case:
+- **As** Igor, with Decisions, a decision's card or a chat open under another Chat screen
+- **I want** a widget tap on it to bring it to the front
+- **so that** I land where I tapped, not on what covered it
+
+#### Acceptance Criteria:
+- **Scenario:** The destination is open under a chat
+- **Given:** Decisions, a decision's card or a chat, opened from the widget, with another chat over it
+- **When:** I tap that same destination on the widget
+- **Then:** it is in front, and the chat over it is gone
+
+### User Story 2012:
+
+- **Summary:** A widget tap closes the sheet that is up
+- **Status:** built in 22ae77274; each of the three host-tested (HomeStackTests); Settings only, by link, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; What's new, and the song and its sheet, not run on a simulator; not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, with Settings, What's new or the eulogy song's sheet open in Grabber
+- **I want** a widget tap to close it
+- **so that** what I tapped is what I see
+
+#### Acceptance Criteria:
+- **Scenario:** A sheet is up
+- **Given:** Settings without its PaperKit board open, What's new or the eulogy song's sheet is open in Grabber (with
+  the board open, story 2060)
+- **When:** I tap *Decisions* on the widget
+- **Then:** it closes and Decisions is in front; a song that was playing plays on
+
+### User Story 2060:
+
+- **Summary:** A widget tap never throws away the PaperKit board's ink
+- **Status:** built in [55aa2eeec](https://github.com/idvorkin/context-grabber/commit/55aa2eeec); `HomeStackTests.testAWidgetsTapNeverClosesSettingsWhileItsBoardHoldsInk` (host) and `ChatLinkDirectUITests.testOverThePaperKitBoardAWidgetTapOrAnyLinkKeepsItsInk` (simulator rung 2, iPad Pro 11-inch (M5), 2026-12-10, failed on the code before it), with `LarryWidgetUITests.testALinkFromSettingsLandsDirectly` still passing there; not yet on a device. Other links (the plain `grabbernative://chat` link, the timer and every other route) already left Settings and the board up before this change; pinned by `HomeStackTests.testEveryOtherLinkLeavesSettingsAndItsBoardUp` (host) and `ChatLinkDirectUITests.testOverThePaperKitBoardAWidgetTapOrAnyLinkKeepsItsInk` and `testOverThePaperKitBoardATimerLinkWaitsBehindIt` (simulator rung 2, iPad Pro 11-inch (M5), 2026-12-10)
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-urvl
+
+#### Use Case:
+- **As** Igor, drawing on the PaperKit trial board from Settings
+- **I want** a widget tap to leave the board and Settings up, with what I tapped behind them
+- **so that** a tap never throws away my ink: the trial board saves nothing
+
+#### Acceptance Criteria:
+- **Scenario:** Settings is holding ink
+- **Given:** Settings with its PaperKit trial board open
+- **When:** I tap *Decisions* on the widget
+- **Then:** the board, its ink and Settings stay up, and Decisions is in front once I put them away
+
+### User Story 2013:
+
+- **Summary:** A widget tap never loses a report being written
+- **Status:** built in 22ae77274; host-tested (HomeStackTests); by link, LarryWidgetUITests passed on the iPhone 17 simulator in the pipeline's review turn, not yet run by the lane; not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027)
+
+#### Use Case:
+- **As** Igor, part way through a problem report, with Chat not open
+- **I want** a widget tap to leave the report alone
+- **so that** I never lose what I typed
+
+#### Acceptance Criteria:
+- **Scenario:** A report is being written
+- **Given:** a problem report with my words in it, over Settings, and Chat not open
+- **When:** I tap *Decisions* on the widget
+- **Then:** the report, its words and Settings stay, and Decisions is open behind them
+
+### User Story 2014:
+
+- **Summary:** A widget tap while a report is over Chat or Settings opens behind it
+- **Status:** built in 7b60789ee as a hint only; opens behind the report in d19a65156 (bead context-grabber-lsu3); verified by HomeStackTests, LarryWidgetUITests on the iPhone 17 (23 of 23) and iPad Pro 11-inch (25 of 25) simulators, including testALinkWhileAReportIsWrittenOverAChatOpensBehindIt with GRABBER_CHAT_DRAFTS=fresh, and just test; iPad own-window case is story 2033; not yet on a device. The report-over-Settings case was rewritten in 3b693ef38 (bead context-grabber-kih2). On the iPhone 17 simulator on 2026-12-11, `testALinkWhileAReportIsWrittenOverSettingsOpensBehindIt` passed in the LarryWidgetUITests run (20 passed, 3 skipped).
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-askv (Igor, 2026-12-03, igor2-88g.2027); bead context-grabber-lsu3; bead context-grabber-hr13 (the iPad own-window case, story 2033); bead context-grabber-kih2 (the Settings case's test built Settings over Chat with a plain chat link, which story 738 now makes close Settings: bisected to PR #1719, the test rewritten for Settings over home)
+
+#### Use Case:
+- **As** Igor, part way through a problem report over a half-written chat or the home screen's Settings
+- **I want** a widget tap to open what I tapped behind the report
+- **so that** the tap still lands and I keep the report's words and any unsent chat draft
+
+#### Acceptance Criteria:
+- **Scenario:** A widget tap opens a chat behind a report
+- **Given:** I have written words in a problem report over a chat with an unsent draft or over the home screen's Settings
+- **When:** I tap a chat on the widget, choosing a different one if Chat is already open
+- **Then:** the report and its words stay in front. Over Chat, closing the report reveals the tapped chat, and the
+  first chat still holds its draft when I reopen it. If Chat has its own iPad window, that window comes forward
+  with the tapped chat once the report closes. Over Settings, Cancel reveals Settings, and closing Settings goes
+  straight to the tapped chat without showing the home screen or chat list.
+- **What's new:** a Larry widget tap while a problem report is being written now opens the chat behind the report
+  and keeps both sets of words.
+
+### User Story 2033:
+
+- **Summary:** On the iPad, a widget tap while a report is in Chat's own window stays in that window
+- **Status:** built in 29d895534 (the window holding the report takes the app's links); verified on the iPad Pro 11-inch simulator by LarryWidgetUITests (23 of 23, including testALinkWhileAReportIsWrittenOverChatsOwnWindowOpensBehindIt), on the iPhone 17 simulator by the report tests (3 of 3), and by the session log (open_url in Chat's scene, which held the report; the home scene stayed in the background); not yet on a device
+- **Spec:** [The Larry widget](../superpowers/specs/2026-12-03-larry-widget-design.md)
+- **Issues:** bead context-grabber-hr13; bead context-grabber-vmyc (open: a report in another screen's own window, such as Places, with Chat not in a window of its own, still brings the home window forward)
+
+#### Use Case:
+- **As** Igor, on the iPad, part way through a problem report in Chat's own window
+- **I want** a widget tap to stay in that window, behind the report
+- **so that** the report stays in front and the home window doesn't cover it
+
+#### Acceptance Criteria:
+- **Scenario:** On the iPad, the report is in Chat's own window
+- **Given:** Chat in a window of its own, half-written words in a chat there, and a problem report with my words in
+  it over that chat, in that window
+- **When:** I tap another chat on the widget
+- **Then:** that window stays in front with the report and its words, and the home window does not come forward;
+  when I close the report, the chat I tapped is in that window, and the first chat still holds its words
+- **What's new:** on the iPad, a Larry widget tap while a report is up in Chat's own window opens the chat behind the
+  report in that window; the home window no longer comes forward over it.

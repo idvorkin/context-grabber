@@ -104,4 +104,4 @@ read keeps the last real reading and its age.
 
 ## Stories
 
-[1781–1787](../../stories/02-larry.md#user-story-1781) and [2011–2014](../../stories/02-larry.md#user-story-2011) in *Feeding Larry*.
+[1781–1787](../../stories/02-larry-widget.md#user-story-1781) and [2011–2014](../../stories/02-larry-widget.md#user-story-2011) in *Feeding Larry*.
