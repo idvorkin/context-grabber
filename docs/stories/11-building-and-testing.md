@@ -1502,7 +1502,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1020:
 
 - **Summary:** What PaperKit does with a real touch, that the whiteboard relies on, is checked on the simulator
-- **Status:** implemented in 53a78aec; verified on the simulator rung (iOS 27.2, 2026-11-21: `just native-test-contracts` on lane 2's *iPad Pro 11-inch (M5)*, the 12 hosted contracts and the 3 touch contracts passing) and the Mac build
+- **Status:** implemented in 53a78aec; verified on the simulator rung (iOS 27.2, 2026-11-21: `just native-test-contracts` on lane 2's *iPad Pro 11-inch (M5)*, the 12 hosted contracts and the 3 touch contracts passing) and the Mac build; 5690b3e80 (the stroke lifts the moment it arrives) verified on the simulator rung (iOS 27.2, 2026-12-14, the ladder's contract tests on the *iPad Pro 11-inch (M5)*: the 3 touch contracts pass; the same drag held 1 s at its end reads *Snap to Shape*)
 - **Issues:** bead `context-grabber-8o93` (follow-up of story 1019's bead `context-grabber-0u3k`); the contracts pin what #883, #965 and #1105 rest on. The eraser picked with a finger in the tool picker (#1078) is another agent's, under the same bead. Bead `context-grabber-cd3c.2` (store walk 2026-12-13): the stroke test read *Snap to Shape*, not *Add Strokes*. The contract hadn't moved: a stroke that rests at its end before the lift is snapped to a shape (a step named *Snap to Shape*), and the test's drag rested there on a loaded Mac. Its stroke now lifts the moment it arrives
 
 #### Use Case:
