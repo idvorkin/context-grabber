@@ -2474,20 +2474,10 @@ Part of the [user stories](README.md); persona and format are described there.
 - **so that** a feature that quietly broke, or a story whose test is gone, shows up as a red I can act on
 
 #### Acceptance Criteria:
-- **Scenario:** A walk with one red UI class
-- **Given:** a UI test class fails on the iPad simulator
+- **Scenario:** A Mac store walk reports the checks it reached
+- **Given:** a previous walk and no simulator override
 - **When:** the agent runs `just walk`
-- **Then:** the walk still runs every other class and the report names that class's stories red
-
-- **Scenario:** A walk with no simulator named
-- **Given:** `SIM` is not set
-- **When:** the agent runs `just walk`
-- **Then:** the iPhone's classes run on the iPhone 17 simulator and the iPad's on the iPad simulator
-
-- **Scenario:** A walk whose simulator rung is stopped at its time limit
-- **Given:** the simulator rung hangs and its time limit stops it before the iPad's classes
-- **When:** the walk writes its results and the skill judges them
-- **Then:** the report's Killed stages section names the rung, when, after how long and what it was running; the classes and steps it never reached read killed, not red and not "a mic test on a locked Mac"; the classes it ran keep their outcome; the walk exits 2 and the previous walk stays the one the next compares against
+- **Then:** the phone's classes run on the iPhone 17 and the iPad's on the iPad simulator, a red class is reported and the remaining classes still run, and if the simulator times out the report shows where it stopped, preserves completed results and recorded skips, marks unfinished checks killed, exits 2 and keeps the previous walk as the baseline
 
 ---
 

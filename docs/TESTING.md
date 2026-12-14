@@ -1232,11 +1232,12 @@ neither counts toward `just test`. It writes
 `OUT/checks.json` and runs the skill's `walk.py judge` (set `WALK_PY` if the skill isn't installed). Refs only the Linux
 VM runs (wasm, the Linux rung, board-ops, node and web checks) and recipes that aren't checks (installs, uploads, bug
 filing) are written skipped with the reason. A named class, test, recipe or script missing from the tree is red. The
-newest walk is `~/tmp/agent/walks/context-grabber/latest`, the next walk's `--previous`. The phone's steps run on
-`SIM`, the iPhone 17 unless it is set, and the iPad's on `WHITEBOARD_SIM`. A rung stopped at its time limit is a
-killed stage in `checks.json`'s `stages` (the skill's list of records): what it never reached reads killed, not red,
-the walk exits 2 and `latest` stays on the walk before it. A class the rung never ran reads skipped with its reason
-(a mic test on a locked Mac only when the wrapper said it skipped it). File reds with
+newest walk accepted by the judge is `~/tmp/agent/walks/context-grabber/latest`, the next walk's `--previous`.
+Reusing that walk's output directory writes the new report to a sibling directory named in the walk's output.
+The phone's steps run on `SIM`, the iPhone 17 unless it is set, and the iPad's on `WHITEBOARD_SIM`. A simulator
+rung stopped at its time limit is a killed stage in `checks.json`'s `stages`. Completed results and recorded skips
+keep their outcomes, unfinished checks read killed, the walk exits 2 and `latest` stays on the walk before it.
+A completed rung that ran none of a class's cases reports a skip with its reason. File reds with
 `walk.py file-reds OUT/walk.json --apply --parent <bead>`; a first walk files nothing (its reds are the baseline).
 
 ## Every UI test, once a day: `just nightly-ladder` (story 1626)
