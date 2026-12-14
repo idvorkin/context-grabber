@@ -27,6 +27,13 @@
    "branch": "native/gym-timer-big-controls",
    "at": 1797260342.1212668,
    "until": "2026-12-15T14:59:02Z"
+  },
+  {
+   "id": 5000,
+   "journey": "08-reporting-problems.md",
+   "branch": "native/boards-sync-error",
+   "at": 1797260407.093905,
+   "until": "2026-12-15T15:00:07Z"
   }
  ]
 }
