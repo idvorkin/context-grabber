@@ -1,6 +1,7 @@
 //  Grabber Native: the Swift-native Context Grabber, built beside the React Native app until it can replace it
 //  (docs/superpowers/specs/2026-10-04-swift-native-app-design.md).
 
+import BugKit
 import ContextCore
 import SwiftUI
 
@@ -25,6 +26,9 @@ struct GrabberApp: App {
     // The home window (#634: one at a time; another from this group offers a choice of screens instead, story 731. It alone takes links.
     WindowGroup(id: AppModel.homeWindowID) {
       HomeWindow(model: model)
+        // Story 447: a newer build on the Cockpit offers itself (BugKit 0.4.13), from the Cockpit Updates reads.
+        .bugKitUpdates(
+          cockpit: ChatCockpit.updatesAddress(override: LaunchHooks.current.cockpitURL), logger: model.bugLogger)
         .onAppear { AppTracing.launched() }
         .onChange(of: scenePhase) { _, phase in
           model.phaseChanged(phase)

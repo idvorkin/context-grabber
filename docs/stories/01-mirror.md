@@ -505,6 +505,39 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+### User Story 447:
+
+- **Summary:** A newer build on the Cockpit offers itself in a banner, without opening Updates
+- **Status:** implemented on this branch with BugKit 0.4.13 (bug-kit stories 036, 037; [spec](../superpowers/specs/2026-12-14-update-banner-design.md)); the check, the offer rule and dismissal verified on bug-kit's host (`UpdateMonitorTests`); the banner on the phone not yet seen
+
+#### Use Case:
+- **As** someone who installs Grabber over the air from the Cockpit
+- **I want** Grabber to tell me a newer build is there and install it in one tap
+- **so that** I run the newest build without remembering to open Settings → Updates
+
+#### Acceptance Criteria:
+- **Scenario:** A newer build is waiting
+- **Given:** the Cockpit keeps a Grabber build with a higher build number than the one running
+- **When:** Grabber opens, or comes back to the foreground at least 30 minutes after its last check
+- **Then:** a banner at the top says *Build N is ready* with *What's new*, *Install* and a close button
+
+- **Scenario:** Closed for that build
+- **Given:** I closed the banner for build N
+- **When:** Grabber checks again or relaunches
+- **Then:** no banner for build N; a later build shows it again
+
+- **Scenario:** No Cockpit
+- **Given:** the phone can't reach the Cockpit
+- **When:** Grabber opens
+- **Then:** nothing shows, and the session log has the check's reason and address
+
+- **Scenario:** The Mac build
+- **Given:** Grabber running on the Mac
+- **When:** it opens
+- **Then:** it checks nothing and shows no banner
+
+---
+
 ### User Story 446:
 
 - **Summary:** Locking the phone during a grab keeps Today's numbers and files no report
