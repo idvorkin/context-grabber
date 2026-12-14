@@ -363,9 +363,20 @@ gate lock `sim-gate.lock`, so two apps never both take the last room (story 1936
 2026-11-17 the snapshots filled the disk. The rung's iPhone steps (chat, places, the other classes, the smoke, the chat
 suite) and its iPad steps (the whiteboard's classes and suite, then the iPad's own classes) run as two groups, the device already booted first, so a
 climb switches device at most once. Until story 982 finds why keys reach the app only in the first test after a boot,
-the iPad is still fresh-booted when `WhiteboardPasteUITests` runs, and only then. The one exception is a hot Mac: when macOS records a thermal or performance warning
-(`pmset -g therm`; not the load, which here counts hung processes), the rung shuts its simulator down at the end and says so (story
-983). The wallpaper snapshots of every shut-down simulator are deleted before a boot and again when the rung, the
+the iPad is still fresh-booted when `WhiteboardPasteUITests` runs, and only then. Story 1972 (bead
+context-grabber-cd3c.1) bounds the ladder's fresh-boot and hot-cleanup shutdowns, the shutdowns and boots used to select
+a lane's simulator, the boot wait after slimming, and the booted-device inventories used for ordering and lane
+capacity. The per-call limits are 120 s for shutdown (`SIMCTL_SHUTDOWN_S`), 600 s for boot (`SIMCTL_BOOT_S`), and 60 s
+for inventory (`SIMCTL_LIST_S`). The whiteboard suite's own fresh shutdown, simulator lookups, slimming inventory and
+wallpaper pruning are outside these limits. If a bounded call times out, the log names the simulator, says
+CoreSimulatorService looks wedged and lists any simulator processes at 50% CPU or more (bead context-grabber-8qtw).
+The service stays running. A timed-out fresh shutdown fails that step and the ladder proceeds to the next iPad step.
+A failed boot stops the rung. A lane boot starts only after a successful inventory, and a timed-out shutdown or
+inventory there stops it before any boot or prune.
+
+When macOS records a thermal or performance warning (`pmset -g therm`), the rung tries to shut down its simulator at
+the end and reports a successful shutdown once it completes (story 983). The wallpaper snapshots of every shut-down
+simulator are deleted before a boot and again when the rung, the
 whiteboard suite or the smoke ends (`scripts/native/sim-poster-prune.sh`, stories 984 and 987), whatever the free disk: a booted
 simulator's are never touched (each device's state is read again just before its delete; story 988), PosterBoard rebuilds about
 300 MB on the next boot, one line names the simulators and the MB freed, and a failed prune never fails the run (story 989). Don't `xcrun simctl shutdown all` after a run; that is a heat stop's, not a habit. A lane's simulator runs slim (story 1627): `sim-boot.sh` calls `scripts/native/sim-slim.sh`, which, when [simslim](https://github.com/MobAI-App/simslim) is installed (`brew install mobai-app/tap/simslim`, by hand), turns off the daemons a test run never needs, once per simulator (it persists across reboots), keeping Siri and dictation, Health, iCloud, Photos and Widgets (with Widgets off the widget gallery lists none of the app's widgets), plus one daemon from its "other" set, `com.apple.linkd` (it indexes App Intents; without it a widget's `Button(intent:)` finds no metadata and the tap does nothing). It saves memory, not test time. Paired on one iPad lane simulator with Widgets on (2026-11-25): idle a minute after boot it ran 120 processes and 16.6 GB summed RSS (shared pages counted more than once) against 214 and 29.9 GB stock, CPU 0.3% against 1.4%. The same rung-2 classes and smoke took the same time slim and stock (184 and 178 s, 194 s on the other stock run), within a second or two per class; the disk image is unchanged. So it lets more lanes stay booted, it doesn't make a run faster. `simslim off <udid>` restores one, and `SIM_SLIM=0` skips it.

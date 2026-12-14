@@ -2122,6 +2122,25 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+### User Story 1972:
+
+- **Summary:** A wedged simulator service costs the ladder minutes, not hours, and says so
+- **Status:** implemented in daa51bcf and 624c8e4e (a lane boot stops on a timed-out inventory or shutdown before any boot or prune; a hot-Mac cleanup reports success only after its shutdown completes; a timed-out wait after slimming fails with exit 124). Verified on the host rung by `scripts/native/test-ladder-map.sh` (a stalled fresh shutdown fails its step and the ladder continues with a responsive iPad; a stalled boot stops the rung with exit 124), plus the sim-slim, build-lane, sim-lane and hot-reload checks. On the simulator rung, `WhiteboardPasteUITests` passed with the fresh-boot step taking 0 s.
+- **Issues:** bead `context-grabber-cd3c.1` (the store walk of 2026-12-13: `simctl shutdown` of the iPad sat 2 h, until the rung's 240 min limit killed it, and no whiteboard, iPad or contract class ran); bead `context-grabber-8qtw` (its spinning-simulator detection, at the moment a call times out)
+
+#### Use Case:
+- **As Igor,** whose walks and climbs share one CoreSimulatorService that can wedge
+- **I want to** bound the ladder's direct shutdowns and device-ordering inventory, the lane's shutdowns, boot and booted-device inventory, and the boot wait after slimming
+- **so that** a stalled call ends in minutes and the agent reading the log can see which simulator was involved and whether any simulator processes were spinning
+
+#### Acceptance Criteria:
+- **Scenario:** A simulator call stalls during the rung
+- **Given:** CoreSimulatorService does not answer the fresh shutdown before `WhiteboardPasteUITests` or a simulator boot request
+- **When:** the call reaches its time limit during the simulator rung
+- **Then:** the call stops and a copyable problem names the simulator, says the service looks wedged and lists any simulator processes at 50% CPU or more. The service stays running. A fresh shutdown times out after 2 minutes and marks the rung failed while the ladder proceeds to the next iPad step. A boot times out after 10 minutes and stops the rung with exit 124.
+
+---
+
 ### User Story 1622:
 
 - **Summary:** The web board asks the app's own rules what Larry's batch of board changes does

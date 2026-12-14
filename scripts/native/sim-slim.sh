@@ -14,7 +14,7 @@
 # Usage: sim-slim.sh <udid> [profile…]; with no profile, SIM_PROFILES (names, space- or comma-separated), else slim.
 # Run it where that lane's simulator is yours (inside its build lane; sim-boot.sh calls it).
 # Never fails the caller: no simslim, SIM_SLIM=0, an unknown profile or a failed slim each print one line and exit 0.
-# A reboot slim waits for the boot again (bootstatus -b), and exits 1 only if the simulator isn't back up.
+# A reboot slim waits for the boot again (bootstatus -b) and fails if the simulator isn't back up.
 # SIMSLIM (default: simslim on PATH) is the binary, SIM_PROFILE_DIR the profiles' folder, for the self-test.
 set -uo pipefail
 udid=${1:?simulator udid}
@@ -61,7 +61,9 @@ if xcrun simctl list devices booted 2>/dev/null | grep -qF "($udid)"; then
 fi
 if "$bin" on "$udid" --profile "$profile" >/dev/null 2>&1; then
   echo "sim-slim: slimmed $udid to $label (rebooted) in $((SECONDS - start)) s"
-  xcrun simctl bootstatus "$udid" -b >/dev/null || { echo "the simulator $udid did not boot after its slim" >&2; exit 1; }
+  "$(dirname "$0")/simctl-timed.sh" bootstatus "$udid" -b >/dev/null
+  status=$?
+  [ "$status" -eq 0 ] || { echo "the simulator $udid did not boot after its slim" >&2; exit "$status"; }
 else
   echo "sim-slim: simslim couldn't slim $udid to $label; it runs as it was (simslim off $udid undoes a partial slim)" >&2
 fi
