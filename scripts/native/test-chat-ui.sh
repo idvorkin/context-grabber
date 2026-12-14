@@ -50,6 +50,7 @@ TEST_RUNNER_GRABBER_FAKE_COCKPIT="http://localhost:$port" TEST_RUNNER_GRABBER_FA
   -only-testing:GrabberNativeUITests/ChatSkillThreadUITests \
   -only-testing:GrabberNativeUITests/ChatDecisionUITests -only-testing:GrabberNativeUITests/ChatAskSearchUITests -only-testing:GrabberNativeUITests/ChatThreadSearchUITests \
   -only-testing:GrabberNativeUITests/ChatCockpitDownUITests -only-testing:GrabberNativeUITests/ChatCallLiveHeartRateUITests \
+  -only-testing:GrabberNativeUITests/ChatCallControlsUITests \
   -only-testing:GrabberNativeUITests/ChatReactionUITests -only-testing:GrabberNativeUITests/ChatMoveUITests \
   -only-testing:GrabberNativeUITests/ChatDraftUITests -only-testing:GrabberNativeUITests/ChatEnterUITests -only-testing:GrabberNativeUITests/ChatThreadPiecesUITests -only-testing:GrabberNativeUITests/ChatThreadHeaderChipsUITests \
   -only-testing:GrabberNativeUITests/LinksDirectUITests -only-testing:GrabberNativeUITests/ChatLinkDirectUITests -only-testing:GrabberNativeUITests/AskAlertUITests \

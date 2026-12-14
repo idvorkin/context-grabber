@@ -18,6 +18,7 @@
 **Amended:** 2026-11-19, [#897](https://github.com/idvorkin/context-grabber/issues/897) — Igor's latest sentence shows *sent* when it has left the phone, then *heard* when the agent has it
 **Amended:** 2026-12-04, bead `context-grabber-6rkw` — a Settings switch makes calls the iPhone's own: its call bar, lock-screen call screen and phone-call arbitration
 **Amended:** 2026-12-04, bead `context-grabber-udt4` — a dropped connection reconnects to the same conversation (Larry's bridge keeps it 90 s), with a tone each way
+**Amended:** 2026-12-14, the UI review of 2026-12-13 (finding 5, chosen by Igor) — mute, restart and hang-up leave the call line for one row of buttons at the bottom, in thumb reach, hang-up red at the far end from mute
 **Amended:** 2026-11-14, [#582](https://github.com/idvorkin/context-grabber/issues/582) — a call whose microphone is refused because the app is not in front holds, asks Igor to open Grabber, and starts the mic when he does, instead of resetting and redialling
 
 ## Summary
@@ -666,8 +667,8 @@ The screen is the conversation and nothing else (Cockpit DESIGN P23/P24):
   cut, since those words are no longer being sent. When the line runs
   past the box, the newest words stay in view and the oldest scroll off
   the top. The box is gone with the call.
-- **The voice control — which is the mute.** At the bottom, left of the
-  hang-up, one round control that *is* the microphone: a disc inside it
+- **The voice control — which is the mute.** At the bottom, at the left
+  end of the controls row (*The call's controls*, below), one round control that *is* the microphone: a disc inside it
   swells with Igor's voice and shrinks in silence, so "is my mic working"
   is answered by glancing at it. Tapping it mutes. Muted, the control dims,
   a red slash crosses the microphone, the disc stops moving — frozen where
@@ -676,8 +677,9 @@ The screen is the conversation and nothing else (Cockpit DESIGN P23/P24):
   Tap again: the slash goes, the disc moves again. There is no separate
   mute button; the level and the mute are one thing, with a label under it
   so the first tap is not a guess.
-- **Hang up.** A round red button with a handset on it, bottom-centre, big
-  enough for a thumb without looking — not a text button. Tapping it ends
+- **Hang up.** A round red button with a handset on it, at the right end of
+  the controls row at the bottom, big enough for a thumb without looking —
+  not a text button. Tapping it ends
   the call with reason *stopped*. It is there from the moment the call
   starts calling until the call ends, and then **Call Larry** takes its
   place.
@@ -1120,16 +1122,39 @@ super distracting … maybe end and mute go up into the call line with the
 length. Look how much of the screen you're taking up."* Reversed
 ([#96](https://github.com/idvorkin/context-grabber/issues/96)).
 
-During a call there is **one compact line** at the top: on the left,
+During a call there is **one compact line** at the top: *Done*, then
 *live · 1:17 · ElevenLabs · Igor* (or *calling Larry… · ElevenLabs ·
-Igor*; no voice segment on a backend without a voice pick); on the right,
-three small icon controls — **mute** (the voice indicator: it
-swells as Igor speaks; tap to mute, and it dims, freezes and takes a red
-slash), **restart** (↻), **end** (a red handset). Visually small, but each
-is comfortably tappable (44 pt hit area). Nothing else sits between the
-captions and the tab bar: the transcript gets the bottom of the screen
-back. The calling treatment in the middle of the screen stays; the big
-**Call Larry** button is only there when there is no call.
+Igor*; no voice segment on a backend without a voice pick). It carries
+no controls since 2026-12-14 (below). The calling treatment in the middle
+of the screen stays; the big **Call Larry** button is only there when
+there is no call.
+
+### The call's controls
+
+The 2026-12-13 UI review measured the call line's three icons at about
+20 pt, at the top of a screen whose lower three quarters were empty, and
+Igor chose to move them (2026-12-14): *"mute, restart and hang-up … Move
+them to large buttons at the bottom, in thumb reach, with hang-up red and
+clearly apart from mute."* His 2026-08-29 objection to the first round
+buttons still holds (*"Look how much of the screen you're taking up"*), so
+the controls are one row, not a panel.
+
+From the moment the call starts calling until it ends, **one row of three
+round buttons sits at the bottom of the screen**, above the home
+indicator, each with a short word under it:
+
+- **Mute**, at the left end: the voice control described under *During a
+  call*. It swells with Igor's voice; muted, it dims, freezes, takes a red
+  slash, and the word reads *Muted*.
+- **Restart** (↻), in the middle: the restart described under *Restart*.
+- **End**, at the right end: the red hang-up, a filled red circle with a
+  white handset, ending the call with *stopped*.
+
+Each button is a circle about 60 pt across, comfortably more than 44 pt to
+tap. Mute and End are at the row's two ends, the width of the phone apart,
+so a tap meant for one never lands on the other. The captions and the
+Diagnostics fold scroll above the row and never sit under it. Idle and
+ended, the row is gone and **Call Larry** is back.
 
 ### The problem line
 
@@ -1280,15 +1305,15 @@ delivers is separate and unchanged: once per dead burst.
     says *Say hello.* Turn on Reduce Motion (Settings → Accessibility →
     Motion) and call again: the ring does not pulse; everything else is the
     same.
-27. **The voice control is the mute.** On a live call, the small round
-    voice icon on the call line swells as Igor speaks. Tap it: it dims, a red slash
+27. **The voice control is the mute.** On a live call, the round voice
+    button at the left end of the bottom row swells as Igor speaks. Tap it: it dims, a red slash
     crosses the microphone, the disc stops moving, the word under it says
     *Muted*; say something — no *Igor* caption, Larry does not react. Tap
     again: the slash goes, the disc moves, and the next sentence is
     captioned. There is no other mute control on the screen.
-28. **Hang-up.** While calling and while live, a small red handset icon
-    sits at the right end of the call line, with a 44 pt hit area; tapping it ends the call with
-    *stopped*. Idle and ended, it is gone and **Call Larry** is back. The
+28. **Hang-up.** While calling and while live, a round red hang-up button
+    sits at the right end of the bottom row, at least 44 pt across and the
+    row's width away from Mute; tapping it ends the call with *stopped*. Idle and ended, it is gone and **Call Larry** is back. The
     *Diagnostics* fold opens in every state, calling and live included.
 29. **First call after launch.** Force-quit the app. Launch, Call tab,
     **Call Larry**, say a sentence as soon as Tony has greeted: the voice
@@ -1314,11 +1339,15 @@ delivers is separate and unchanged: once per dead burst.
     then *live*; no picker, no second tap. Diagnostics afterwards holds
     both calls, and the bridge's record of the first ends with the app's
     diagnostics.
-33. **The call line.** On a live call, the only controls are three small
-    icons on the status line's right — mute, restart, end — and the
-    captions run down to the tab bar with nothing under them. Each icon
-    answers a tap anywhere in a 44 pt square. Muting via the icon dims and
-    slashes it; the timer keeps counting.
+33. **The call's controls.** On a live call, the call line at the top has
+    no controls: *Done* and the status. The controls are one row at the
+    bottom: Mute at the left end, Restart in the middle, a red End at the
+    right end, each a circle at least 44 pt across with its word under it,
+    in the lower part of the screen where a thumb holding the phone reaches.
+    The captions scroll above the row, and the last caption and
+    Diagnostics can be scrolled clear of it. Muting dims and slashes Mute
+    and its word reads *Muted*; the timer keeps counting. While calling,
+    the same row is there under the pulsing ring.
 34. **The voice row.** ElevenLabs selected, open the devices fold: under
     *Mic* and *Out* a *Voice* row offers **Tony** and **Igor**, Tony
     highlighted on a fresh install. Switch the backend to Gemini: the row is
