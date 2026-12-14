@@ -3667,7 +3667,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1988:
 
 - **Summary:** ContextCore's build names a data race as a warning, before Swift 6 makes it an error
-- **Status:** implemented in this branch (bead `context-grabber-q9cp`); verified on the host by `swift build --target ContextCore` (2 warnings left, both filed on the bead) and ContextCore's host tests
+- **Status:** implemented in [5f0d46851](https://github.com/idvorkin/context-grabber/commit/5f0d46851) (bead `context-grabber-q9cp`); verified on the host by `swift build --target ContextCore` (2 warnings left, both filed on the bead) and ContextCore's host tests
 - **Issues:** bead `context-grabber-q9cp` (Fable review 2026-12-14 #8: the package and the app built in Swift 5 mode with no concurrency checking, beside 27 `@unchecked Sendable`)
 - **Spec:** [Grabber Native](../superpowers/specs/2026-10-04-swift-native-app-design.md)
 
