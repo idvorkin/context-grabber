@@ -619,7 +619,17 @@ def _report_run(row):
         return False
     run = Run(row, repo[0])
     last = build(run)
-    root_done = os.path.join(sd, f"root{VERSION}-" + re.sub(r"[^A-Za-z0-9._-]", "_", run.key))
+    key = re.sub(r"[^A-Za-z0-9._-]", "_", run.key)
+    root_done = os.path.join(sd, f"root{VERSION}-" + key)
+    root_claim = open(os.path.join(sd, f"claim-root-{key}.lock"), "w")
+    try:
+        fcntl.flock(root_claim, fcntl.LOCK_EX)
+        return _send_run(run, row, last, done, root_done)
+    finally:
+        root_claim.close()
+
+
+def _send_run(run, row, last, done, root_done):
     if not os.path.exists(root_done):
         first = span.query("select min(created_at) from runs where repo_id = ? and branch = ?",
                            (run.repo_id, run.branch))
@@ -706,8 +716,12 @@ def sweep(days=None):
         log("sweep: another sweep is running")
         return
     since = time.time() - days * 86400
-    rows = [r for r in span.query(f"select {RUN_COLS} from runs where created_at >= ? order by created_at", (since,))
-            if r[2] in ENDED and not sent_before(r[0])]
+    every = span.query(f"select {RUN_COLS} from runs where created_at >= ? order by created_at", (since,))
+    going = {}
+    for r in every:
+        if r[2] not in ENDED:
+            going[(r[9], r[1])] = max(going.get((r[9], r[1]), r[3]), r[3])
+    rows = [r for r in every if r[2] in ENDED and not sent_before(r[0]) and going.get((r[9], r[1]), r[3]) <= r[3]]
     sent = 0
     for row in rows:
         try:

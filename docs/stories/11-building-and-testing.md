@@ -3409,8 +3409,22 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** the lane merges and returns the pool slot before the run ends
 - **Then:** the report keeps waiting outside the slot and sends the run once it ends
 - **And:** the report log says where it started, each state it saw and what it sent, with the trace
+
+### User Story 1986:
+
+- **Summary:** A run whose report was stopped or couldn't send reaches the trace viewer with a later report
+- **Status:** implemented in [83b8d16da](https://github.com/idvorkin/context-grabber/commit/83b8d16da); host: `scripts/native/test-span.py` (a branch's report sweeps other repos' unsent runs oldest first and once; a branch with a newer run still going is left to its own report; reports and sweeps at once send each run, and a bead's top span, once; a failed send and a stop by signal are in the log)
+- **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
+- **Issues:** the deploy-UX review, 2026-12-14 (D1: #1793-#1799 had no trace), bead context-grabber-r7pk
+
+#### Use Case:
+- **As Igor,** looking for a run whose report was stopped or whose send failed
+- **I want** the next report to send it
+- **so that** no merged PR is missing from the trace viewer for good
+
+#### Acceptance Criteria:
 - **Scenario:** A report that was stopped or couldn't send
-- **Given:** an ended run of the last two days, in any repo, was never sent
+- **Given:** an ended run of the last two days, in any repo, was never sent, and its branch has no newer run still going
 - **When:** any later report runs
 - **Then:** it sends that run too, oldest first, and only once even when reports run at the same moment
 - **And:** a failed send or a stop by a signal is in the log, and nothing is printed

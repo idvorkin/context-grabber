@@ -858,6 +858,30 @@ check("report: a send that fails is in the log, quietly, and the run stays unsen
       p.returncode == 0 and p.stdout == "" and p.stderr == "" and "send failed: URLError" in log_text()
       and "run RUN16 (down-one): " in log_text() and not os.path.exists(os.path.join(state, "reported3-RUN16")),
       log_text()[-600:])
+w.execute("insert into runs values ('RUN17','bbbbbbbbbbbb','busy-one','failed',null,0,'',null,?,?,'none')",
+          (T + 6700, T + 6750))
+w.execute("insert into runs values ('RUN18','bbbbbbbbbbbb','busy-one','running',null,0,'',null,?,?,'none')",
+          (T + 6800, T + 6800))
+w.commit()
+p = tool([sys.executable, REPORT, "--sweep"], slot, SPAN_SWEEP_DAYS="2")
+sent = runs_sent()
+check("sweep: a branch with a newer run still going is left to its own report, so its top span isn't cut short",
+      "RUN17" not in sent and "RUN18" not in sent and sent.get("RUN16") == 1
+      and not os.path.exists(os.path.join(state, "reported3-RUN17")), sent)
+for rid, t in (("RUN19", T + 6900), ("RUN20", T + 7000)):
+    w.execute("insert into runs values (?,'bbbbbbbbbbbb','bead-race','completed',null,0,'',null,?,?,'none')",
+              (rid, t, t + 50))
+    w.execute("insert into step_results values (?,?,'lint',1,'completed',0,5000,?,?,null)", ("s" + rid, rid, t, t + 5))
+w.commit()
+fresh()
+procs = [subprocess.Popen([sys.executable, REPORT, "--run", r], cwd=slot, env=dict(e, SPAN_SWEEP_DAYS="0"),
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE) for r in ("RUN19", "RUN20")]
+for pr in procs:
+    pr.wait(timeout=60)
+tops = [x for x in spans() if attrs(x).get("kind") == "pr"]
+check("report: two reports of one bead's runs at once send its top span once (no duplicate span ids)",
+      len(tops) == 1 and {attrs(x).get("run") for x in spans() if attrs(x).get("kind") == "run"} == {"RUN19", "RUN20"},
+      (len(tops), runs_sent()))
 # Story 1966: a passed step under 5 s isn't a row: live, it is a count on its parent; in a report, neighbours fold
 # into one "N quick steps" span, the rest into a count, and no gap opens. A check's own fixtures send nothing.
 p, _ = run([BEAD, "outer", "--", "sh", "-c", f"sleep 0.6; {sys.executable} {SPAN} {BEAD} inner -- true"],

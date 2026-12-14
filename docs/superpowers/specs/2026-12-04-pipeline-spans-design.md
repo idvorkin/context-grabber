@@ -74,13 +74,15 @@ remembering to name a bead.
   sent after a merge had ever arrived: the lane returned its pool slot right after merging, and returning a slot stops
   every program still working in it, the waiting report included. The report now waits outside the branch's checkout
   and apart from the lane's programs, so neither returning the slot nor the lane ending stops it.
-- **Every report sweeps.** After its own branch, each report also sends every run of the last two days, in every repo,
-  that has ended and not been sent, oldest first, so a report that was stopped or failed is made up by the next.
+- **Every report sweeps (story 1986).** After its own branch, each report also sends every run of the last two days, in
+  every repo, that has ended and not been sent, oldest first, so a report that was stopped or failed is made up by the
+  next. A branch with a newer run still going is left to that branch's own report, so the bead's top span reaches the
+  end of its last run.
 - **Each report says what it did.** Every report writes, to a log on the Mac, when it started and from where, each
   state it saw the run in, what it sent (how many spans, which trace) or why it sent nothing, a failed send's error,
   and a stop by a signal, so a missing trace has an answer.
 - **Once per run.** Running the merge check again starts no second report while one waits, and a run already
-  reported is not sent again, even when two reports or sweeps reach it at the same moment. The bead's top span is sent once, from its first pipeline run's start to the end of the
+  reported is not sent again, even when two reports or sweeps reach it at the same moment. The bead's top span is sent once, even when two reports of its runs run together, from its first pipeline run's start to the end of the
   run reported.
 - **Names and numbers only.** Spans carry the step, round, agent, model, token counts, tool calls, exit and the run
   id; never the intent, findings, prompts or diffs.

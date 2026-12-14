@@ -83,7 +83,7 @@ pre-merge *branch:
     # every after-merge report until 2026-12-14 (bead context-grabber-r7pk); the report also leaves this process group.
     here=$PWD main=$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd) log=${SPAN_STATE_DIR:-$HOME/tmp/agent/spans}/report.log
     mkdir -p "${log%/*}"
-    (cd "$main" && { "$here/scripts/native/pipeline-report.py" --wait "$b"; "$here/scripts/native/pipeline-week.py" --publish; }) </dev/null >>"$log" 2>&1 &
+    (trap '' HUP; cd "$main" && { "$here/scripts/native/pipeline-report.py" --wait "$b"; "$here/scripts/native/pipeline-week.py" --publish; }) </dev/null >>"$log" 2>&1 &
     scripts/native/story-commits-pre-merge.sh "$b" &&
       scripts/native/pre-merge.sh "$b" &&
       scripts/native/release-check.sh "$b" &&
