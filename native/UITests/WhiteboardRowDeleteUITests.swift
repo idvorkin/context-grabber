@@ -61,7 +61,9 @@ final class WhiteboardRowDeleteUITests: XCTestCase {
     app.launchEnvironment["GRABBER_LINK"] = "grabbernative://whiteboard?board=\(id)"
     app.launchEnvironment["GRABBER_SILENT"] = "1"
     app.launch()
-    XCTAssertTrue(app.buttons["copy-error"].appears(within: 20), app.debugDescription)
+    // Story 1376: by its words, since the list's sync card has Copy error too when the simulator's iCloud fails.
+    let missing = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "isn't on this device")).firstMatch
+    XCTAssertTrue(missing.appears(within: 20), app.debugDescription)
     XCTAssertEqual(iPadRows(app), before - 1, app.debugDescription)
   }
 

@@ -12,8 +12,8 @@ import UIKit
 @MainActor
 final class WhiteboardStore: ObservableObject {
   @Published private(set) var index = BoardIndex()
-  /// Why the list is not syncing right now, shown under it; nil while it is.
-  @Published private(set) var syncNote: String?
+  /// Why the list is not syncing right now, the app's one error card at its top (story 1376); nil while it is.
+  @Published private(set) var syncProblem: BugProblem?
   @Published private(set) var problem: BugProblem?
   /// Bumped when a picture on disk changes, so the rows draw it again.
   @Published private(set) var pictures = 0
@@ -210,7 +210,7 @@ final class WhiteboardStore: ObservableObject {
     let sync =
       ask == .noAnswer
       ? "iCloud hadn't answered within \(Int(BoardFind.answerSeconds)) seconds, so this is what this device has."
-      : syncNote ?? "ok"
+      : syncProblem.map { $0.extra["error"]?.display ?? $0.message } ?? "ok"
     log.event(
       "whiteboard", ["action": "board_missing", "board": id, "listed": index.board(id) != nil, "sync": sync])
     // #1254: with no iCloud in this build (the Mac's own) another device's board can never come; no fix can change it.
@@ -464,7 +464,7 @@ final class WhiteboardStore: ObservableObject {
       saveIndex()
       if let failed { throw failed }
       if !merged.fetch.isEmpty || !merged.dropped.isEmpty { pictures += 1 }
-      syncNote = nil
+      syncProblem = nil
       var fields: [String: Any] = [
         "ok": true, "why": reason, "boards": index.boards.count, "fetched": merged.fetch.count,
         "dropped": merged.dropped.count, "tombstones": listed.tombstones.count, "resend": merged.resend,
@@ -482,12 +482,14 @@ final class WhiteboardStore: ObservableObject {
       log.event("whiteboard_sync", fields)
     } catch let unavailable as BoardCloud.Unavailable {
       saveIndex()
-      syncNote = unavailable.note
+      // Story 1376: no fix in the app changes a build without iCloud or a device signed out, so it files nothing.
+      syncProblem = .grabber(
+        unavailable.note, context: "WhiteboardListView.sync",
+        extra: ["why": .string(reason), "skipped": .string(unavailable.reason)], autoFile: false)
       log.event("whiteboard_sync", ["ok": false, "why": reason, "skipped": unavailable.reason])
     } catch {
       // What was done before the failure is kept; the rest waits for the next sync.
       saveIndex()
-      syncNote = "Boards are not syncing right now: \(error.localizedDescription)"
       let write = error as? BoardCloud.WriteFailed
       // A download's own failure is logged with its board where it happens; this is the step that threw.
       let failure = BoardSyncFailure(
@@ -499,6 +501,7 @@ final class WhiteboardStore: ObservableObject {
       var fields = failure.fields
       if let wait { fields["retry_in"] = wait }
       fields["failures"] = retry.failures
+      syncProblem = Self.syncProblem(failure, why: reason, retryIn: wait, failures: retry.failures)
       log.event("whiteboard_sync", fields)
       retryTask?.cancel()
       retryTask = nil

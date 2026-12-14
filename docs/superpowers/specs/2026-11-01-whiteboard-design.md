@@ -129,6 +129,11 @@ Lavish page with a working board: four rounds of drawing, and Igor's answers to 
   look.
 - **Without iCloud** (signed out, or no network), the list shows what this device already has and says that boards
   aren't syncing. Drawing still works, and the board goes up the next time it can.
+- **The list's sync error is the app's one error card** (story 1376, UI review 2026-12-13): a red line with *Copy
+  error*, a short sentence first (*Boards aren't syncing right now. They'll try again by themselves.*, or *Boards
+  stopped syncing after 8 tries. Pull down to try again.*, or why this device can't reach iCloud), never iCloud's own
+  paragraph. Copy error carries iCloud's text, the step that failed and how many tries in a row have failed. When it
+  files a report is in the [errors spec](2026-11-19-errors-file-themselves-design.md#one-look-for-every-error).
 - **A sync iCloud turns down tries again by itself** (#1002: on the iPad, the first sync after the app was closed with
   ink not yet sent was sometimes refused as *Batch Request Failed / Atomic failure*, and the board then waited for the
   next time the list opened or the app came forward). The board stays on the device as drawn and the list says boards

@@ -636,6 +636,30 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+### User Story 5000:
+
+- **Summary:** Every error looks the same and copies the same
+- **Issues:** UI review 2026-12-13, finding 6 (*Errors*: three looks for one kind of thing), chosen by Igor
+- **Status:** the rule and the Boards list (story 1376) on branch `native/boards-sync-error`; verified by the host rung and the previews (rung 1.7); the call, live heart rate and the Cockpit page still to move
+- **Spec:** [One look for every error](../superpowers/specs/2026-11-19-errors-file-themselves-design.md#one-look-for-every-error)
+
+#### Use Case:
+- **As** Igor, meeting an error on any screen
+- **I want to** see the same red card, a short sentence and Copy error, everywhere
+- **so that** I can tell an error from a status at a glance, and every one reaches an agent the same way
+
+#### Acceptance Criteria:
+- **Scenario:** An error anywhere
+- **Given:** any screen shows an error
+- **When:** I look at it
+- **Then:** it is a red line with the warning triangle, a short plain sentence and Copy error under it, with no raw system text on screen; Copy error copies the sentence, where it happened, the build and the state, the raw error included
+- **Scenario:** A status is not an error
+- **Given:** a screen shows a status (*Not run yet*, *Not sent yet*) or a hint about a choice
+- **When:** I look at it
+- **Then:** it keeps its grey or orange look, without Copy error
+
+---
+
 ### User Story 158:
 
 - **Summary:** Speak several reports in a row without tapping the mic each time

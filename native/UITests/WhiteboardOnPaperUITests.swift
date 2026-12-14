@@ -236,7 +236,9 @@ final class WhiteboardOnPaperUITests: XCTestCase {
     sleep(1)
     app.navigationBars.buttons.element(boundBy: 0).tap()
     XCTAssertTrue(app.buttons["whiteboard-new"].appears(within: 10), app.debugDescription)
-    XCTAssertTrue(copy.appears(within: 10), "on the list" + app.debugDescription)
+    // Story 1376: by its words on the list, where the sync's card has Copy error too when the simulator's iCloud fails.
+    let unsaved = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'saved'")).firstMatch
+    XCTAssertTrue(unsaved.appears(within: 10), "on the list" + app.debugDescription)
     keep(app, "a failed save on the list")
   }
 }

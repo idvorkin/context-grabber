@@ -71,6 +71,32 @@ he sees, he does not have time to report, so they are never fixed.
   doesn't file, since it is no failure; every real read or write failure files.
   The recent chats being out of reach stays a small line with Copy and Retry: that is normal offline, not a bug.
 
+## One look for every error
+
+Added 2026-12-14, from the UI review of 2026-12-13 (its finding 6, *Errors*, chosen by Igor; story 5000). Errors came
+in three looks: a red line with a warning triangle and *Copy error*, a grey paragraph of raw system text with nothing
+to copy (the Boards list's iCloud error), and a few screens' own cards. Now every error has the same look:
+
+- **One card.** A red line with the warning triangle, a short plain sentence saying what went wrong and what happens
+  next, and *Copy error* under it. It is the same card on every screen.
+- **The system's text is behind Copy.** The raw error (CloudKit's paragraph, an HTTP status, a server's message) is
+  not on screen. *Copy error* copies the sentence, where it happened (the screen and the operation), the build, and
+  the state that explains it, the raw error included.
+- **What is not an error keeps its own look.** A status line (*Not run yet*, *Not sent yet*, *Caught up*), a hint
+  about a choice (the drill's *Misses first needs the ledger*), or a fact about the device (*Health lives on your
+  phone*) is not an error, and stays grey or orange without *Copy error*.
+- **Filing follows the rules above.** The card files a report as any error does, except where this spec says an
+  error is expected. The Boards list's sync error:
+  - *This build cannot reach iCloud* and *Not signed into iCloud* file nothing: no fix in the app changes them.
+  - *Boards aren't syncing right now*, while the sync is still trying again by itself (story 1093), files nothing: a
+    refusal iCloud heals on the next try is a blink, as the Cockpit's are.
+  - *Boards stopped syncing* after the eighth failed try in a row, about twenty minutes, files once: by then it is
+    not a blink. A sync that gets through takes the card away.
+- **Where this stands.** The Boards list is the first screen moved (story 1376). The call's ending and its mid-call
+  line, live heart rate on calls, and the Cockpit page's *Can't reach the Cockpit* card each copy their error with
+  their own look today, and move to the one card next; each keeps filing what it files now (the call files its own
+  report when it goes wrong, so its card files nothing more).
+
 ## Not in this change
 
 - A switch to turn self-filing off. Igor asked for every error.
@@ -97,3 +123,7 @@ he sees, he does not have time to report, so they are never fixed.
   and the log has `whiteboard` `cockpit_outage` `ended` with `filed: false`.
 - An error on the share card is saved in the shared space; the app's next launch or foreground takes it into its own
   reports (`bug_report_adopted` in the app's log), and it is queued for iCloud like any report.
+- The Boards list with iCloud failing shows the one error card: a short sentence and Copy error, no raw CloudKit text
+  on screen; Copy error carries CloudKit's text, the step and the failures in a row. While the sync still tries again
+  by itself nothing is saved; after the eighth failure in a row one report is saved; without iCloud (signed out, a
+  build with no iCloud) nothing is saved.
