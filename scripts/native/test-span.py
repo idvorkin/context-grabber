@@ -954,7 +954,9 @@ for threshold in ("", "invalid", "inf", "nan"):
     p, _ = run([BEAD, "quick", "--", "printf", "ok"], SPAN_SHORT_MS=threshold, SPAN_STATE_DIR=local_state)
     check(f"live: threshold {threshold!r} uses the 5 s default",
           p.returncode == 0 and p.stdout == "ok" and not spans(), p.stderr)
-p, _ = run(["finish", BEAD], SPAN_STATE_DIR=local_state)
+# The send gives up after SPAN_TIMEOUT (2 s); with four host checks at once the root span missed the collector and
+# this check saw nothing (gate run 01M9VA99, 2026-12-14). It counts children, not the timeout, so give it room.
+p, _ = run(["finish", BEAD], SPAN_STATE_DIR=local_state, SPAN_TIMEOUT="20")
 check("live: the bead root includes its four quick children",
       [(x["spanId"], attrs(x).get("short_children")) for x in spans()] == [(root, "4")], p.stderr)
 
