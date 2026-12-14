@@ -37,9 +37,13 @@ final class CallUnheardWatch {
 
   /// Starts the 8 seconds when the live line turns *sent*, and stops them when it stops being sent: new words, heard,
   /// settled, or the call gone. A sentence that ends heard is logged with its wait, and so is one whose mark showed.
+  /// The 8 seconds start over when a mute, a hold or a reconnect that kept the mark away ends.
   func follow(_ s: CallSnapshot) {
     let live = s.isActive ? s.captions.last { $0.who == .igor && $0.pending && $0.sent } : nil
-    if let live, live.id == watched?.id { return }
+    if let live, live.id == watched?.id {
+      if watched?.timer == nil, !live.unheard, Self.canMark(live, in: s) { arm(live.id) }
+      return
+    }
     if let w = watched {
       w.timer?.cancel()
       let row = s.captions.first { $0.id == w.id }
@@ -52,13 +56,16 @@ final class CallUnheardWatch {
       watched = nil
     }
     guard let live else { return }
-    let id = live.id
-    let timer = scheduler.after(Self.afterMs) { [weak self] in
+    watched = (live.id, scheduler.elapsed, nil, false)
+    if Self.canMark(live, in: s) { arm(live.id) }
+  }
+
+  private func arm(_ id: Int) {
+    watched?.timer = scheduler.after(Self.afterMs) { [weak self] in
       guard let self, self.watched?.id == id else { return }
       self.watched?.timer = nil
       self.mark(id)
     }
-    watched = (id, scheduler.elapsed, timer, false)
   }
 
   /// The session set the mark: the wait is logged when it ends.

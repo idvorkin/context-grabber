@@ -101,14 +101,20 @@ final class CallUnheardTests: XCTestCase {
     t.clock.advance(9_000)
     XCTAssertFalse(t.session.snapshot.captions.contains { $0.unheard }, "muted: the bridge was told the mic is off")
     t.session.setMuted(false)
+    t.clock.advance(7_999)
+    XCTAssertFalse(t.session.snapshot.captions.contains { $0.unheard }, "unmuted, the 8 seconds start over")
+    t.clock.advance(1)
+    XCTAssertEqual(t.texts.last, "igor?+~:Are you there?")
 
-    sent(t, "Hello?")
-    t.clock.advance(8_000)
-    XCTAssertTrue(t.session.snapshot.captions.contains { $0.unheard })
     t.session.setOnHold(true)
     XCTAssertFalse(t.session.snapshot.captions.contains { $0.unheard }, "on hold the mark goes")
+    t.clock.advance(20_000)
+    XCTAssertFalse(t.session.snapshot.captions.contains { $0.unheard }, "and stays away while held")
     t.session.setOnHold(false)
-    XCTAssertFalse(t.session.snapshot.captions.contains { $0.unheard }, "and doesn't come back by itself")
+    t.clock.advance(7_999)
+    XCTAssertFalse(t.session.snapshot.captions.contains { $0.unheard })
+    t.clock.advance(1)
+    XCTAssertTrue(t.session.snapshot.captions.contains { $0.unheard }, "back from hold, 8 s more and it says so again")
   }
 
   func testADroppedConnectionNeverShowsTheMarkAndHangingUpStopsTheClock() {

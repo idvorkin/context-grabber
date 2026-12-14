@@ -644,7 +644,8 @@ The screen is the conversation and nothing else (Cockpit DESIGN P23/P24):
   time he stops), when Larry answers, when the turn ends and when the
   call ends; it is never shown while he is muted, while the call is on
   hold for a phone call, or while it is reconnecting, when the bridge
-  could not have answered. Why 8 seconds: in Igor's calls of 3–7 December
+  could not have answered, and when that ends the 8 seconds start over.
+  Why 8 seconds: in Igor's calls of 3–7 December
   2026, of the 149 sentences that were *sent* and then *heard* with no new
   words between, half were heard within 1.5 s, nine in ten within 4.4 s,
   and the slowest took 8.3 s; at 5 seconds one heard sentence in twenty-five
@@ -1504,7 +1505,8 @@ delivers is separate and unchanged: once per dead burst.
     *sent*. If the agent doesn't have it 8 seconds later, the mark reads *not heard yet* in a warning colour, beside
     the words, which stay readable. Say more: the mark goes while you talk, and comes back as *sent* when you stop.
     When the agent has the sentence, even late, it drops into the transcript marked *heard*. Mute, or a call on hold
-    or reconnecting, never shows *not heard yet*.
+    or reconnecting, never shows *not heard yet*; unmuted or back, it shows 8 seconds later if the agent still
+    doesn't have the sentence.
 
 - A call whose connection drops while live says *Reconnecting…* and plays the reconnecting tone; within 90 seconds
   it is back on the same conversation with the "back" tone, the timer still counting, muted still muted, and no
