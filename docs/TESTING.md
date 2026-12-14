@@ -37,7 +37,7 @@ them too, or a change there won't run it until the full run does (story 1951). `
 (story 1502).
 
 - `scripts/native/test-host-checks.sh`: the host runner on stand-in checks (stories 1940–1942)
-- `scripts/native/test-signing-guard.sh`: the device build's signing path with fakes (BugKit's screen-lock guard and "No Accounts", bug-kit#53), with the guard's App Store Connect key lookup off so the Mac's own key can't skip the locked-Mac wait, then a locked Mac with a fake key building at once (bead `context-grabber-of3e`)
+- `scripts/native/test-signing-guard.sh`: the device build's signing path with fakes (BugKit's screen-lock guard and "No Accounts", bug-kit#53), with the guard's App Store Connect key lookup off so the Mac's own key can't skip the locked-Mac wait, then a locked Mac with a fake key building at once, a case that prints a skip line when the guard predates bug-kit story 029 (the BugKit pinned under `native/Build`) or the temp folder is inside a Git checkout (bead `context-grabber-of3e`)
 - `scripts/native/test-breath-clips.py`: the breathing clips, each ending in silence, not on a click (#279)
 - `scripts/native/test-tile-art.sh`: the asset catalog compiled with actool with every home tile's art present and square (#304, #299)
 - `scripts/native/test-host-test-summary.sh`: the host tests' summary on a real failing run: each bundle's totals, then every failing test's name and its assertion lines last, and where the whole output was kept (`native/Build/logs/host-tests.log`); a passing run prints only the totals, and a compile error or a crash shows its line, coloured as swift test writes it (story 1913, context-grabber-h0ma)
