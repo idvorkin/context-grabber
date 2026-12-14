@@ -20,7 +20,7 @@ on its `Issues:` line.
 | Journey | What it covers | IDs |
 |---|---|---|
 | [The mirror](01-mirror.md) | Today and the week at a glance: the metric cards, the detail sheets, sleep, movement, mind; Settings and About. | 001–019, 440–459 |
-| [Feeding Larry](02-larry.md) | Grab Context: the summary and raw exports, the 7-day window, what the coach sees. | 020–039, 260–279, 300–319, 480–499, 500–519, 540–559, 728–729, 740–744, 747–749, 820–824, 830–835, 838–839, 1120–1139, 1600–1619, 1700–1799, 2000–2099 |
+| Feeding Larry: [the context export](02-larry-export.md), [the Inbox and the share card](02-larry-inbox-and-share.md), [chat threads and the list](02-larry-chat.md), [files and pictures in chat](02-larry-chat-files.md), [links and chips](02-larry-chat-links.md), [unsent words](02-larry-drafts.md), [when the Cockpit is away](02-larry-cockpit.md), [decisions](02-larry-decisions.md), [on the Apple Watch](02-larry-watch.md), [the Larry widget](02-larry-widget.md) | Grab Context: the summary and raw exports, the 7-day window, what the coach sees. | 020–039, 260–279, 300–319, 480–499, 500–519, 540–559, 728–729, 740–744, 747–749, 820–824, 830–835, 838–839, 1120–1139, 1600–1619, 1700–1799, 2000–2099 |
 | [Places](03-places.md) | Background location, stays and known places, the per-day breakdown, the map, the database export. | 040–059, 3000–3999 |
 | [Roles and the journal](04-roles-and-journal.md) | Who I have been: the identity threads, time-since, the journal and its tags, gratitude, affirmations, mood. | 060–079, 4000–4999 |
 | [Calling Larry](05-call.md) | The native Call tab that survives the lock, the Cockpit page, voices, diagnostics that reach Larry. | 080–099, 200–219, 248, 320–339, 751–752, 829, 1070–1089, 1800–1899 |
@@ -45,7 +45,7 @@ out (bead context-grabber-k5y1).
 
 The IDs column is the allocation: no two journeys hold the same ID,
 and `just test` fails on an ID used twice or outside its own journey's IDs (`scripts/native/test-story-ids.sh`,
-story 789). A journey can span several files (the whiteboard's, by feature area, story 796): its row links each
+story 789). A journey can span several files (the whiteboard's and Feeding Larry's, by feature area, story 796): its row links each
 of them, they share its IDs column, and a new story goes in the file of its feature area with any free ID of the
 journey's. The scattered single IDs are stories that took another journey's number before this was checked; they
 keep their numbers, as commits and issues name them.

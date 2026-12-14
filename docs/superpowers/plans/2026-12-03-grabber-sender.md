@@ -113,7 +113,7 @@ with a slow upload, memory measured on a 100 MB file before and after. Phone: on
 
 ## Order with the open lanes
 
-- **Share card #1620** changes the card and `AppModel`, not the sender. It shares the chat spec, `02-larry.md`,
+- **Share card #1620** changes the card and `AppModel`, not the sender. It shares the chat spec, `02-larry.md` (since split into `02-larry-*.md`),
   `TESTING.md` and `fake-cockpit.py`: start PR 1's docs after it merges.
 - **Widget and wrong-count fix** change `ChatModel` and chat views. These PRs don't, so code can run beside them;
   `02-larry.md` will clash, so merge one at a time.
