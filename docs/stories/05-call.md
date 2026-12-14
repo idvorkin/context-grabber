@@ -151,7 +151,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1837:
 
 - **Summary:** See *not heard yet* when a sentence I sent hasn't reached the agent after 8 seconds
-- **Status:** in progress (bead `context-grabber-dev`)
+- **Status:** implemented in [f4db643](https://github.com/idvorkin/context-grabber/commit/f4db643f2); verified by `just test` on the host (`CallUnheardTests` — *not heard yet* at 8 s and not before, heard late drops in marked heard with its wait logged, speaking again starts the 8 s over, Larry answering or the turn ending stops the clock, never while muted, on hold or reconnecting, hanging up stops it) and on the simulator (`ChatCallTurnMarkUITests` on the fake bridge's slow agent: *sent*, then *not heard yet* with the words readable, then heard when the agent has it); the phone still to check that a real *not heard yet* is rare and right
 - **Issues:** bead `context-grabber-dev`, [#897](https://github.com/idvorkin/context-grabber/issues/897)
 - **Spec:** [Native call — the live line](../superpowers/specs/2026-08-28-native-call-screen-design.md)
 
