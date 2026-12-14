@@ -3681,3 +3681,34 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** ContextCore code that shares mutable state across threads or tasks without a guarantee
 - **When:** ContextCore builds on the host or in the app
 - **Then:** the build warns, naming the line, and still succeeds: the check is a warning, never an error, until a later change says otherwise
+
+---
+
+### User Story 1987:
+
+- **Summary:** The audio floor's order and a link's effects are pinned by host tests, outside AppModel
+- **Status:** implemented on branch `native/appmodel-arbiter-4gg7` (bead `context-grabber-4gg7`); verification below
+- **Issues:** bead `context-grabber-4gg7` (the 2026-12-14 review's fix #7, finding A4; Igor approved it 2026-12-14)
+- **Spec:** [one microphone, one holder](../superpowers/specs/2026-11-10-microphone-floor-design.md), Order; plan: [AppModel's audio arbiter and link runner](../superpowers/plans/2026-12-14-appmodel-audio-and-links-plan.md)
+
+#### Use Case:
+- **As Igor,** whose calls, Gym Timer, dictation and card voice share one audio session
+- **I want to** have the order in which the app pauses, stops and hands over the audio and microphone checked by host tests, not only by ear on the phone
+- **so that** a change to the app's wiring can't silently reorder who gives way, and the mirror, the strip and the reporter are never nil
+
+#### Acceptance Criteria:
+- **Scenario:** A call starts while chat's dictation records
+- **Given:** chat's dictation holds the microphone and the eulogy song is playing
+- **When:** a call starts
+- **Then:** the song pauses first; then the call takes the microphone (`mic_floor` `taken`) and chat's dictation stops; then the call asks where Igor is
+- **Scenario:** A call starts while the report dictates
+- **Given:** the report's dictation holds the microphone
+- **When:** a call starts
+- **Then:** the dictation stops with `call_started` after chat's yield, and the call keeps the microphone when that stop hands it back, with no `released` logged
+- **Scenario:** A call goes live or ends
+- **When:** the call goes live, or ends
+- **Then:** the microphone is taken before the Gym Timer and breathing go silent; on the end it is let go before they may sound again
+- **Scenario:** A link waits for a cover to go down
+- **Given:** the Gym Timer covers home
+- **When:** a link to Places arrives
+- **Then:** the timer goes down, the link waits; when the timer says it has gone (or the wait's ceiling passes) the `links` `settled` line is written and then Places comes up
