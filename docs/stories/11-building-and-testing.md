@@ -1502,8 +1502,8 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1020:
 
 - **Summary:** What PaperKit does with a real touch, that the whiteboard relies on, is checked on the simulator
-- **Status:** implemented in 53a78aec; verified on the simulator rung (iOS 27.2, 2026-11-21: `just native-test-contracts` on lane 2's *iPad Pro 11-inch (M5)*, the 12 hosted contracts and the 3 touch contracts passing) and the Mac build
-- **Issues:** bead `context-grabber-8o93` (follow-up of story 1019's bead `context-grabber-0u3k`); the contracts pin what #883, #965 and #1105 rest on. The eraser picked with a finger in the tool picker (#1078) is another agent's, under the same bead
+- **Status:** implemented in 53a78aec and verified on the simulator rung (`just native-test-contracts` on lane 2's *iPad Pro 11-inch (M5)*, iOS 27.2, 2026-11-21, all 12 hosted contracts and 3 touch contracts passed) and the Mac build. The stroke gesture fix in 5690b3e80 was verified on the simulator rung (ladder's contract tests on *iPad Pro 11-inch (M5)*, iOS 27.2, 2026-12-14, all 3 touch contracts passed).
+- **Issues:** bead `context-grabber-8o93` (follow-up of story 1019's bead `context-grabber-0u3k`); the contracts pin what #883, #965 and #1105 rest on. The eraser picked with a finger in the tool picker (#1078) is another agent's, under the same bead. Bead `context-grabber-cd3c.2` tracks the stroke gesture fix from the 2026-12-13 store walk.
 
 #### Use Case:
 - **As Igor,** drawing on the iPad on a new iOS
@@ -1514,7 +1514,9 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** The platform changes what a touch does
 - **Given:** a bare PaperKit paper set up as the board sets it up, with the board's own touch watcher and none of its handling, opened by a launch hook
 - **When:** `just native-test-contracts` runs and a UI test touches it with a finger
-- **Then:** a finger's stroke is one step on PaperKit's undo stack named *Add Strokes* (the name the bar's Undo reads as plain *Undo*), and its lift reaches the watcher as ended; a touch called off while it is down reaches the watcher as cancelled and never also as ended (the fold erase takes no fold by its marker on that); and with the finger set to select, as the board sets it while marks show, a tap still leaves a dot that PaperKit's own undo takes back (what the board's tap-dot take-back rests on)
+- **Then:** a finger stroke lifted immediately at the end of the drag is one step on PaperKit's undo stack named *Add Strokes* (the name the bar's Undo reads as plain *Undo*), and its lift reaches the watcher as ended
+- **And:** a touch called off while it is down reaches the watcher as cancelled and never also as ended (the fold erase takes no fold by its marker on that)
+- **And:** with the finger set to select, as the board sets it while marks show, a tap still leaves a dot that PaperKit's own undo takes back (what the board's tap-dot take-back rests on)
 - **And:** each test names the board's behaviour that rests on it, and a failure is never retried into a pass
 
 ---

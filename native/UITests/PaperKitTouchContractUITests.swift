@@ -1,8 +1,8 @@
 //  Story 1020 (bead 8o93): the touch contracts on real PaperKit, the half of story 1019's that needs a real touch. Each
 //  test launches the bare PaperKit stage (`GRABBER_PAPER_STAGE`, the board's feature set and its touch watcher, none of
 //  its handling) and touches it with a finger, as XCUITest's touches are on the simulator, reading what PaperKit did off
-//  the stage's state line. Each names the board's code that rests on it. When one fails, the platform moved: read what
-//  the board does with that behaviour before changing the test. `just native-test-contracts` runs them, with no retry.
+//  the stage's state line. Each names the board's code that rests on it. See docs/TESTING.md for running and diagnosing
+//  the contracts.
 
 import XCTest
 
@@ -40,14 +40,14 @@ final class PaperKitTouchContractUITests: XCTestCase {
     app.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: dy))
   }
 
-  /// A short finger stroke across the paper.
+  /// Keep the release timing explicit to avoid triggering PaperKit's shape snap at the end of the drag.
   private func stroke(_ app: XCUIApplication, hold: TimeInterval = 0.05) {
-    spot(app, 0.3, 0.5).press(forDuration: hold, thenDragTo: spot(app, 0.6, 0.5))
+    spot(app, 0.3, 0.5).press(
+      forDuration: hold, thenDragTo: spot(app, 0.6, 0.5), withVelocity: .fast, thenHoldForDuration: 0)
   }
 
-  /// #965 (stories 1008, 1009): a finger's stroke is one step on PaperKit's undo stack, named *Add Strokes*, the name the
-  /// bar's Undo reads as plain *Undo* (`BoardUndoButtons.unnamed`). And #1105: the lift of a stroke PaperKit drew
-  /// reaches the board's touch watcher as ended, its touch's phase ended (the fold erase takes a fold only on that).
+  /// See story 1020 for the step `BoardUndoButtons.unnamed` displays as plain *Undo* (stories 1008 and 1009)
+  /// and the ended lift that the fold erase relies on (#1105).
   func testAFingerStrokeIsOneUndoStepNamedAddStrokesAndItsLiftEnds() {
     let app = launch("draw")
     stroke(app)
