@@ -1681,8 +1681,8 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1029:
 
 - **Summary:** After each merge batch, main is built over the air and Igor's thread says what it holds
-- **Status:** implemented in a00720be. The host fixture in `scripts/native/test-ota.sh` exercises polling remote merges, a merge arriving before OTA selects the checkout, announcement retry across restart, and the build exit codes
-- **Issues:** bead `context-grabber-omes`
+- **Status:** implemented in a00720be; the two-minute batch, the merge that lands while the publish waits, and failures that no longer stop the watcher in 9f6decf64. The host fixture in `scripts/native/test-ota.sh` exercises polling remote merges, a merge arriving while the publish waits, announcement retry across restart, and the build exit codes
+- **Issues:** bead `context-grabber-omes`; bead `context-grabber-wsx1` (Igor, 2026-12-14: merge to /builds was a median of 212 minutes, because the watcher wasn't running)
 
 #### Use Case:
 - **As Igor,** whose agents merge several PRs in a row
@@ -1692,8 +1692,81 @@ Part of the [user stories](README.md); persona and format are described there.
 #### Acceptance Criteria:
 - **Scenario:** A batch of merges settles
 - **Given:** the watcher is running and main has merges since the last build
-- **When:** ten minutes pass with no newer merge
-- **Then:** it builds the checked commit, posts *New build on /builds: <version> (<build>) <commit>, with: <the PRs merged since the last build>* to `igor2-88g.1620`, and remembers the build outside the repository. A newer merge before the build is selected makes it wait again. A failed post is retried after a restart without rebuilding. Busy and locked builds are retried at the next poll, and other build failures stop the watcher with local diagnostics
+- **When:** two minutes pass with no newer merge
+- **Then:** it builds main as it is when the build starts (a merge that landed while it waited for a build lane is in it), posts *New build on /builds: <version> (<build>) <commit>, with: <the PRs merged since the last build>* to `igor2-88g.1620`, and remembers the build outside the repository. A failed post is retried after a restart without rebuilding. Busy and locked builds are retried at the next poll; other failures are story 1976's, and never stop the watcher
+
+---
+
+### User Story 1975:
+
+- **Summary:** The over-the-air watcher runs as a service on the Mac, so every merge reaches /builds without anyone starting it
+- **Status:** implemented in 9f6decf64; verified on the host by `scripts/native/test-ota.sh` (the LaunchAgent it writes, a build posted by hand counted as published)
+- **Issues:** bead `context-grabber-wsx1` (Igor, 2026-12-14, approving the build-deploy study's first fix: 17 over-the-air builds for 120 merges, all by hand)
+- **Spec:** [OTA builds](../superpowers/specs/2026-11-22-ota-builds-design.md), the watcher as a service
+
+#### Use Case:
+- **As Igor,** whose agents merge all day while nobody keeps a watcher open
+- **I want to** have the watcher run as a service that starts at login, comes back if it stops and survives the Mac sleeping
+- **so that** the iPad's /builds page is minutes behind main, not hours
+
+#### Acceptance Criteria:
+- **Scenario:** Installed once
+- **Given:** `just ota-watch-install` run once from the main checkout
+- **When:** the Mac logs in, wakes from sleep, or the watcher stops
+- **Then:** the watcher is running again and polls main every 30 seconds, and publishes in a build lane at a lower priority than the lanes' own work
+- **And:** each poll runs the watcher's newest version, the one the publish brought onto main
+- **And:** a build posted by hand (`just ota`) counts as published: it is neither rebuilt nor announced again
+- **And:** a second watcher, by hand or a second service, stops at once and says one is running
+
+---
+
+### User Story 1976:
+
+- **Summary:** A publish that fails is written up for the lead and tried again later, never stopping the watcher
+- **Status:** implemented in 9f6decf64; verified on the host by `scripts/native/test-ota.sh` (a build failure tried three times then held to the next merge, the lead told once, the Tailscale link passed on, a copy retried on the same package, the Cockpit's reachability checked before the archive)
+- **Issues:** bead `context-grabber-wsx1`
+- **Spec:** [OTA builds](../superpowers/specs/2026-11-22-ota-builds-design.md), failures
+
+#### Use Case:
+- **As the lead,** on the Mac while the service publishes alone
+- **I want to** be told once, with something I can copy, when a publish can't finish, and have it retried without rebuilding at every poll
+- **so that** a stuck publish is fixed in minutes and the Mac isn't spent re-archiving the same commit
+
+#### Acceptance Criteria:
+- **Scenario:** The copy to the Cockpit fails
+- **Given:** a built package
+- **When:** its copy fails or runs past its time limit
+- **Then:** it is copied again, the same package, up to three times, and the build already on /builds stays until a copy completes
+
+- **Scenario:** Tailscale SSH waits for an approval
+- **Given:** the Cockpit's SSH asks for an additional check
+- **When:** a publish starts
+- **Then:** it stops before the archive with the login link, the lead is told on `igor2-88g.1620` with that link, and the publish is tried again every two minutes until the approval is given
+
+- **Scenario:** A build fails
+- **Given:** a publish of main that fails for any other reason
+- **When:** the watcher sees the failure
+- **Then:** it writes the problem (the reason, the commit, the publish's own lines and where its full output is) to its problems log, tells the lead once, and tries that commit again after ten minutes, three times in all, then not until main moves; a person-must-act failure (the Xcode account, the profile, the iPad's id) or an unreachable Cockpit is tried every ten minutes until it passes
+
+---
+
+### User Story 1977:
+
+- **Summary:** Each publish is logged with how long its merges took to reach /builds
+- **Status:** implemented in 9f6decf64; verified on the host by `scripts/native/test-ota.sh` (a publish's PRs, newest and oldest merge to published)
+- **Issues:** bead `context-grabber-wsx1`; bead `context-grabber-9ybw` (the publish as a device span, kind offer, once the device spans' rework lands)
+- **Spec:** [OTA builds](../superpowers/specs/2026-11-22-ota-builds-design.md), the publish log
+
+#### Use Case:
+- **As Igor,** asking whether the merge-to-device wait really fell
+- **I want to** have every publish say when its merges landed and when it reached /builds
+- **so that** merge to /builds is a measured number, not an estimate
+
+#### Acceptance Criteria:
+- **Scenario:** A batch is published
+- **Given:** the watcher publishes a batch of merges
+- **When:** the package reaches /builds
+- **Then:** one line in its publish log names the commit, version, build and PRs, when its oldest and newest merges landed, when the publish started and finished, and the seconds from the newest and the oldest merge to published; `just ota-watch status` shows the last ones
 
 ---
 

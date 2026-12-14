@@ -13,7 +13,7 @@ While the whiteboard work is in progress (Igor, 2026-11-22), nothing is deployed
 |---|---|---|---|---|
 | Cable or network, one device | `just native-run-device` (`DEVICE=<udid>` for the iPad) | Debug, development-signed | about a minute after the build; the device unlocked, on the cable or the same network | yes |
 | Cable or network, every device | `just deploy --only <device>` (BugKit's `deploy-all.sh`) | Debug, development-signed, built once | the same | yes |
-| Over the air | `just ota`, or `just ota-watch` after each merge batch | Release, development-signed | the iPad installs it from the Cockpit's /builds page, anywhere | yes (a development build) |
+| Over the air | `just ota`, or the watcher service after each merge batch | Release, development-signed | the iPad installs it from the Cockpit's /builds page, anywhere | yes (a development build) |
 | TestFlight | `just testflight` | Release, App Store-signed | the TestFlight app, 5-30 minutes after the upload | no |
 
 ## The cable and network install
@@ -85,7 +85,7 @@ run it** rather than relying on memory.
 iPad to install over the air, from anywhere:
 
 1. Switches the checkout it runs in to main and pulls (run it from the main checkout; a pool slot can't check out
-   main while the main checkout has it). When the watcher starts OTA, it defers if main has advanced since the poll.
+   main while the main checkout has it). It builds origin/main as it is then, the watcher's publishes included.
 2. Archives main with `just testflight --archive-only`: Release, the build stamps, the build number from the commit
    count, under the signing lock and BugKit's guard (`native/Build/logs/ota-testflight.log`). Archive only: it never
    makes the App Store export, which needs a distribution certificate /builds doesn't.
@@ -119,21 +119,47 @@ uncommitted changes), touches rather than copies a commit already there, and log
 "Over the air"), so it does nothing until `~/gits/bug-kit` has the script. This copy is the Debug build the devices
 run; `just ota`'s is Release.
 
-## After each merge batch: `just ota-watch`
+## After each merge batch: the OTA watcher service
 
-`just ota-watch` (story 1029) polls origin/main every minute. When main has merges since the last build and then ten
-minutes pass with no newer merge (a batch), it runs `just ota` and posts to Igor's Cockpit thread
-(`larry post --thread igor2-88g.1620 --id cc-ota-<sha>`):
+The watcher (stories 1029, 1975-1977) publishes main after every merge batch: merges, then two quiet minutes. It runs
+as a LaunchAgent, installed once from the main checkout:
 
-> New build on /builds: 2.0.0 (2990) 1a2b3c4d, with: #1232 feat(native): …; #1231 fix(native): …
+```bash
+just ota-watch-install     # com.idvorkin.ota-watch.grabber: starts at login, comes back if it stops
+just ota-watch status      # running or not, the last publishes, any open problem
+just ota-watch-uninstall
+just ota-watch             # the same watcher in the foreground (stops at once while the service runs)
+```
 
-- It runs in the foreground; the lead keeps it running as a background task. There is no LaunchAgent.
-- The last commit built is in `~/tmp/agent/ota-last-sha`, so a restart neither rebuilds nor skips a batch. With no
-  such file it starts from main as it is and builds from the next batch. If the post fails, the watcher retries the
-  saved announcement at the next poll, even after a restart.
-- The batch is judged on the merges' commit times, so a watcher started after a batch builds it on its first poll.
-- OTA busy, main advanced before build selection, or the Mac locked (75, 80): tried again at the next poll.
-  Other build failures stop the watcher and report the reason in its local output.
+- It polls origin/main every 30 s. When main has merges since the last build and then two minutes pass with no newer
+  merge, it runs `just ota` in a build lane (`build-lane.sh run nice -n 10 scripts/native/ota.sh`) and posts to
+  Igor's Cockpit thread (`larry post --thread igor2-88g.1620 --id cc-ota-<sha>`):
+
+  > New build on /builds: 2.0.0 (2990) 1a2b3c4d, with: #1232 feat(native): …; #1231 fix(native): …
+
+- `just ota` builds main as it is when it gets its lane, so a merge that lands during the wait is in the build and the
+  post. Expected merge to /builds: two quiet minutes, up to 30 s of polling and a three-minute archive, about 6 min.
+- Its state is in `~/tmp/agent/ota-watch/grabber/`: `last-sha` (a restart neither rebuilds nor skips a batch; a
+  pending post is retried there, even after a restart), `publishes.jsonl` (one line per publish, with
+  `newest_merge_to_published_s` and `oldest_merge_to_published_s`), `problems.log`, `failed`, `builds/<sha>-<time>.log`
+  (each publish's full output) and `launchd.log`. A build posted by hand (`ota_posted` in the deploys ledger) counts
+  as published.
+- Each poll is a fresh process, so the watcher that `just ota` fast-forwarded onto main is the one that runs next.
+- Locked Mac or every lane busy (75, 80): tried at the next poll. Any other failure is written up in
+  `problems.log`, a block to paste (the reason, the commit, the publish's own lines, its full log) and posted once
+  to the thread for the lead (`--id cc-ota-problem-<sha>-<exit>`):
+  - **76, Tailscale SSH waits for an approval:** `just ota` checks the Cockpit before archiving, so nothing is
+    built; the post carries the login link. Open it on this Mac (`open <url>`). Retried every two minutes.
+  - **69, the Cockpit unreachable; 78, a person must act** (the Xcode account, the profile, the iPad's id): retried
+    every ten minutes.
+  - **Anything else** (a broken build): three tries ten minutes apart, then it waits for the next merge.
+- A copy that fails is retried on the same package, three times (`OTA_COPY_TRIES`), each call to the Cockpit within
+  `OTA_REMOTE_TIMEOUT` (300 s); the check before the archive that the Cockpit answers gives up after
+  `OTA_PROBE_TIMEOUT` (30 s). A failed try prints the copy's own error lines.
+- **Another app's watcher:** the same script with `OTA_WATCH_APP` (its name), `OTA_WATCH_REPO` (its main checkout)
+  and `OTA_WATCH_CMD` (its publish, which must build origin/main and print
+  `ota-built: <version> <build> <short sha> <full sha>`) set when it runs `ota-watch.sh install`;
+  `OTA_WATCH_THREAD`, `OTA_WATCH_LEDGER_APP` and the timings are settings too (`ota-watch.sh --help`).
 
 ## Signing
 

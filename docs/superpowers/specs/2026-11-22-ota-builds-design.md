@@ -13,14 +13,16 @@ development-signed package to the Cockpit's `/builds` page, from where the iPad 
   step took.
 - It refuses to publish a package the iPad could not install: one whose profile does not list the iPad.
 - A watcher builds main by itself after each batch of merges, and tells Igor in his Cockpit thread what the new
-  build holds.
+  build holds. It runs as a service on the Mac (Igor, 2026-12-14), so main reaches /builds minutes after a merge
+  without anyone starting it.
 - One document explains every way a build reaches a device, signing and its renewal, adding a device, and what
   would make the loop faster.
 
 ## Non-goals
 
 - Replacing the cable or network install, or TestFlight. They stay as they are.
-- A login item or a daemon: the watcher runs in the foreground, kept running by whoever started it.
+- Debug builds over the air. The package stays a Release archive until Igor decides (open question in the
+  2026-12-14 build-deploy study).
 - Building branches: what `just ota` builds is always main. (A build installed on a device, from whatever commit, is
   also copied to the page as it is: see "Every install lands on /builds".)
 - Making the loop faster in this change. The document lists the options with their estimated savings; each is its own
@@ -43,25 +45,40 @@ development-signed package to the Cockpit's `/builds` page, from where the iPad 
   switching branches, building, signing or copying.
 - Only one runs at a time on the Mac: a second one, by hand or from the watcher, stops at once and says another is
   running.
+- Checks that the Cockpit answers before it archives. Every call to the Cockpit has a time limit. When Tailscale SSH
+  waits for an approval, it stops at once, before the archive, prints the login link and ends with its own exit code.
+- A copy that fails or runs past its limit is tried again with the same package, up to three times, never a second
+  archive.
 - A Mac that stays locked, a lost Xcode account and a missing iPad end it with distinct exit codes, so the watcher can
   tell "try again later" from "a person must act".
 
 ## `just ota-watch`
 
-- Polls main on GitHub every minute.
-- A batch is one or more merges into main followed by ten minutes with no further merge. When a batch ends, the
-  watcher builds the commit it checked. If main has advanced when OTA selects the build, the watcher polls again.
-  After publishing the checked commit, it posts to Cockpit thread `igor2-88g.1620`: *New build on /builds:
-  <version> (<build>) <commit>, with: <the pull requests merged since the last build>*.
+- Runs as a service: installed once from the main checkout, it starts at login, comes back if it stops, and carries
+  on after the Mac sleeps. It can also run in the foreground; only one watcher runs at a time.
+- Polls main on GitHub every 30 seconds, and each poll runs the newest watcher on main.
+- A batch is one or more merges into main followed by two minutes with no further merge. When a batch ends, the
+  watcher publishes main in a build lane, at a lower priority than the lanes' own work, so it never slows a merge.
+  The publish builds main as it is when it starts: a merge that landed while it waited for a lane is in it.
+  After publishing, it posts to Cockpit thread `igor2-88g.1620`: *New build on /builds: <version> (<build>)
+  <commit>, with: <the pull requests merged since the last build>*.
 - It remembers the last commit it built in a file outside the repository, so a restart neither rebuilds nor skips a
-  batch. On its first run, with no such file, it starts from main as it is and builds nothing until the next batch.
+  batch. A build posted by hand counts as published. On its first run, with neither, it starts from main as it is and
+  builds nothing until the next batch.
 - If a published build's announcement fails, the watcher remembers the pending announcement and retries it on
   the next poll, including after a restart. It finishes that announcement before starting another build.
 - The batch is judged on when the merges happened, not when the watcher saw them, so a watcher started after a batch
-  builds it on its first poll.
-- A build that could not start because the Mac was locked or another build was running is tried again at the next
-  poll. Other build failures stop the watcher with diagnostics in its local output.
-- Only one watcher runs at a time.
+  builds it on its first poll. The Mac is kept awake while a batch is open.
+- A publish that could not start because the Mac was locked or every build lane was busy is tried again at the next
+  poll. No failure stops the watcher:
+  - a failure is written up in its problems log (the reason, the commit, the publish's own lines and where its full
+    output is) and told to the lead on the thread once per commit and reason;
+  - a Tailscale approval is retried every two minutes; a person-must-act failure or an unreachable Cockpit every ten;
+  - any other failure three times, ten minutes apart, then not until main moves.
+- Each publish is one line in its publish log: the commit, version, build and PRs, when its oldest and newest merges
+  landed, when it started and finished, and the seconds from each to published. Its status shows whether the service
+  runs, the last publishes and any open problem.
+- Another app runs its own watcher with the same service, naming its checkout, its publish command and its thread.
 
 ## Every install lands on /builds
 
@@ -91,9 +108,13 @@ each with an estimated saving.
 - With no iPad id, or a profile without the iPad, nothing is copied and the reason is printed; the full id never is.
 - `just ota --dry-run` builds and changes nothing and prints the plan.
 - Two ota runs at once: the second stops at once.
-- With merges on main ten minutes old and none newer, the watcher builds and posts the build's version, build, commit
+- With merges on main two minutes old and none newer, the watcher builds and posts the build's version, build, commit
   and the merged pull requests' titles; with a merge newer than that, it waits; with nothing new, it does nothing.
-- A watcher restarted between batches neither rebuilds the last build nor misses the next batch.
+- A watcher restarted between batches neither rebuilds the last build nor misses the next batch; a build posted by
+  hand is neither rebuilt nor announced again.
+- Installed as a service, the watcher is running after a login, a sleep or its own exit.
+- A failed build, an unreachable Cockpit or a pending Tailscale approval never stops the watcher; the lead is told
+  once, with the login link for an approval, and the publish log names every publish's merge-to-published seconds.
 - The deploy document is linked from the agent instructions and the testing guide.
 - After `just deploy` or `just native-run-device` installs a commit, the page lists `grabber-<that commit>.ipa` within
   the copy's time, the install having finished without waiting for it; a second install of that commit copies

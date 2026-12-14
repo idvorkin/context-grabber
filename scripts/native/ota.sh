@@ -10,9 +10,12 @@
 #   --check-ipa <ipa>  only check that an .ipa's profiles list the iPad (and say when they expire)
 #
 # Environment: OTA_HOST (developer@c-5004) and OTA_DIR (gits/igor2/cockpit-data/builds), where the package goes.
+# OTA_PROBE_TIMEOUT (30) seconds for the check that the Cockpit answers, OTA_REMOTE_TIMEOUT (300) for each call that
+# copies the package; OTA_COPY_TRIES (3) copies, OTA_COPY_BACKOFF (15) s times the try between them (story 1976).
 # The iPad's UDID comes from the gitignored scripts/native/ipad-udid.local (never printed whole).
-# Exits: 0 built and copied; 64 usage; 65 main can't be checked out or pulled; 66 no such .ipa; 75 another OTA is
-# running or main advanced since the watcher polled; 78 a person must act (ID, profile or Xcode account);
+# Exits: 0 built and copied; 64 usage; 65 main can't be checked out or pulled; 66 no such .ipa; 69 the Cockpit can't
+# be reached; 75 another OTA is running; 76 Tailscale SSH waits for an
+# approval (its login link is printed); 78 a person must act (ID, profile or Xcode account);
 # 80 the Mac stayed locked (BugKit's guard); a failed build's own code otherwise.
 set -uo pipefail
 # Stories 1927-1929: with BEAD set and a collector, this run is a span "ota" in the bead's trace (span.py passes the
@@ -128,7 +131,38 @@ if [ -z "${OTA_LOCKED:-}" ]; then
   OTA_LOCKED=1 exec lockf -k -t 0 "$lock" "$repo/scripts/native/ota.sh" ${args[@]+"${args[@]}"}
 fi
 
+# Story 1976: every call to the Cockpit has a time limit. A pending Tailscale SSH check holds ssh with no timeout of its
+# own, printing a login link; that link is the problem a person acts on (exit 76).
+remote=(ssh -n -o BatchMode=yes -o ConnectTimeout=15 -- "$host")
+remote_errs=$(mktemp) || exit
+trap 'rm -f "$remote_errs"' EXIT
+within() { # <seconds> <command…>: within that many seconds, its stderr kept in $remote_errs
+  local limit=$1
+  shift
+  if command -v timeout >/dev/null; then
+    timeout -k 5 "$limit" "$@" 2>"$remote_errs"
+  else
+    "$@" 2>"$remote_errs"
+  fi
+}
+approval() { # prints the Tailscale login link, if the last call to the Cockpit asked for one
+  grep -o 'https://login\.tailscale\.com/[^[:space:]]*' "$remote_errs" | tail -1
+}
+reach() { # 0 when the Cockpit answers; else says why and returns 76 (an approval) or 69
+  local url
+  within "${OTA_PROBE_TIMEOUT:-30}" "${remote[@]}" true && return 0
+  url=$(approval)
+  if [ -n "$url" ]; then
+    echo "ota: Tailscale SSH waits for an approval before $host takes the package: open $url on this Mac" >&2
+    return 76
+  fi
+  echo "ota: can't reach $host: $(tail -1 "$remote_errs")" >&2
+  return 69
+}
+
 t0=$(date +%s)
+# Before the three-minute archive, not after it.
+reach || exit
 if [ "$(git branch --show-current)" != main ]; then
   git checkout -q main || {
     echo "ota: can't check out main here (is it checked out in another worktree?)" >&2
@@ -137,10 +171,6 @@ if [ "$(git branch --show-current)" != main ]; then
 fi
 git fetch -q origin +refs/heads/main:refs/remotes/origin/main || exit 65
 selected=$(git rev-parse refs/remotes/origin/main) || exit 65
-if [ -n "${OTA_EXPECTED_SHA:-}" ] && [ "$selected" != "$OTA_EXPECTED_SHA" ]; then
-  echo "ota: origin/main advanced since the watcher polled" >&2
-  exit 75
-fi
 if ! git merge -q --ff-only "$selected" || [ "$(git rev-parse HEAD)" != "$selected" ]; then
   echo "ota: main can't be pulled fast-forward" >&2
   exit 65
@@ -197,7 +227,7 @@ scripts/native/hot.py check "$ipa" || exit
 
 # What the package says it is, read back rather than assumed.
 plist=$(mktemp) || exit
-trap 'rm -f "$plist"' EXIT
+trap 'rm -f "$plist" "$remote_errs"' EXIT
 if ! unzip -p "$ipa" 'Payload/GrabberNative.app/Info.plist' >"$plist" ||
   ! version=$(plutil -extract CFBundleShortVersionString raw "$plist") ||
   ! build=$(plutil -extract CFBundleVersion raw "$plist") ||
@@ -210,20 +240,36 @@ fi
 sum=$(shasum -a 256 "$ipa" | cut -c1-16) || exit
 published="$dir/grabber-$sha.ipa"
 stage="$dir/.grabber-$sha.ipa.$$.$RANDOM.part"
-remote=(ssh -o BatchMode=yes -o ConnectTimeout=15 -- "$host")
 apostrophe="'"
 escaped_apostrophe="'\"'\"'"
 quoted_stage="'${stage//"$apostrophe"/$escaped_apostrophe}'"
 quoted_published="'${published//"$apostrophe"/$escaped_apostrophe}'"
 dest="$host:$published"
 t3=$(date +%s)
-scp -q -o BatchMode=yes -o ConnectTimeout=15 -- "$ipa" "$host:$stage" &&
-  "${remote[@]}" "mv -f -- $quoted_stage $quoted_published" || {
+# Story 1976: a failed copy is tried again on the same package (never a second archive); an approval stops it at once.
+tries=${OTA_COPY_TRIES:-3}
+copy_limit=${OTA_REMOTE_TIMEOUT:-300}
+for ((try = 1; ; try++)); do
+  within "$copy_limit" scp -o BatchMode=yes -o ConnectTimeout=15 -- "$ipa" "$host:$stage" </dev/null &&
+    within "$copy_limit" "${remote[@]}" "mv -f -- $quoted_stage $quoted_published" && break
   rc=$?
-  "${remote[@]}" "rm -f -- $quoted_stage" >/dev/null 2>&1 || :
-  echo "ota: the copy to $dest failed; the package is at $ipa" >&2
-  exit "$rc"
-}
+  why="exit $rc"
+  [ "$rc" != 124 ] || why="timed out after $copy_limit s, exit 124"
+  tail -3 "$remote_errs" | sed 's/^/ota:   /' >&2
+  url=$(approval)
+  within "${OTA_PROBE_TIMEOUT:-30}" "${remote[@]}" "rm -f -- $quoted_stage" >/dev/null || :
+  [ -n "$url" ] || url=$(approval)
+  if [ -n "$url" ]; then
+    echo "ota: Tailscale SSH waits for an approval before $host takes the package: open $url on this Mac; the package is at $ipa" >&2
+    exit 76
+  fi
+  if [ "$try" -ge "$tries" ]; then
+    echo "ota: the copy to $dest failed $tries times ($why); the package is at $ipa" >&2
+    exit "$rc"
+  fi
+  echo "ota: the copy to $dest failed ($why, try $try of $tries); trying again" >&2
+  sleep $((${OTA_COPY_BACKOFF:-15} * try))
+done
 t4=$(date +%s)
 times="archive and App Store export $((t1 - t0)) s, development export $((t2 - t1)) s, check $((t3 - t2)) s, copy $((t4 - t3)) s, total $((t4 - t0)) s"
 echo "ota: $version ($build) $sha -> $dest (sha256 $sum)"
