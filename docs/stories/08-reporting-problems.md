@@ -724,3 +724,36 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** I tap *Log it and another*
 - **Then:** the first report is stored with my typed note, the next report opens empty with the microphone off, and
   the log has no `dictation_carried` or `dictation_start` after the report
+
+---
+
+### User Story 5001:
+
+- **Summary:** A part of the database that won't open says so, and the rest still works
+- **Issues:** bead context-grabber-eb5n (the 2026-12-14 review, C1)
+- **Status:** implemented in [d219f71ca](https://github.com/idvorkin/context-grabber/commit/d219f71ca); verified on the host by `AppStoresTests` with `just test` (failed to compile before the change; a `locations` view makes the trail's open throw and every other store still opens) and the Mac build (`just native-build-mac`); the error on home is not yet seen on a device
+- **Spec:** [Swift native app](../superpowers/specs/2026-10-04-swift-native-app-design.md)
+
+#### Use Case:
+- **As** the person whose app remembers my settings, my trail and my strip
+- **I want to** be told when part of what it keeps can't be opened, and keep the rest
+- **so that** the app never quietly forgets, and the report says which part and why
+
+#### Acceptance Criteria:
+- **Scenario:** One store fails to open at launch
+- **Given:** the database file opens, but one of its stores (the trail, say) fails to set up its table
+- **When:** the app launches
+- **Then:** every other store opens and works as before (settings are remembered, the strip saves), home shows a
+  copyable error naming the store that failed, SQLite's words and the file's path, the session log has `error`
+  database naming the store, and an automatic report is filed once
+
+- **Scenario:** The file itself won't open
+- **Given:** the database file can't be opened at all
+- **When:** the app launches
+- **Then:** home shows one copyable error naming the database and the path, not one per store, and the screens still
+  open with nothing remembered
+
+- **Scenario:** Everything opens
+- **Given:** the database opens normally
+- **When:** the app launches
+- **Then:** home shows no database error

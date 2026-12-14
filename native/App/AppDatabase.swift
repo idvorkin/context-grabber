@@ -1,6 +1,7 @@
 //  The app's one SQLite file, where the React Native app keeps its own: Documents/SQLite/context-grabber.db,
 //  with the same tables, so the cutover opens that file in place. Used from the main actor only.
 
+import BugKit
 import ContextCore
 import Foundation
 
@@ -22,39 +23,36 @@ final class AppDatabase {
   let healthCache: HealthCache?
   private let log: SessionLog
 
+  /// What failed to open at launch, as home's copyable problem (story 5001); nil when everything opened.
+  let openProblem: BugProblem?
+
   init(log: SessionLog) {
     self.log = log
-    var settings: SettingsStore?
-    var accessoryLog: AccessoryLog?
-    var activityLog: ActivityLog?
-    var locations: LocationStore?
-    var archiveCursors: ArchiveCursorStore?
-    var dailyStrip: DailyStrip?
     let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
       .appendingPathComponent("SQLite", isDirectory: true)
-    url = dir.appendingPathComponent("context-grabber.db")
-    var healthCache: HealthCache?
-    do {
-      try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-      let db = try SQLiteDatabase(path: url.path)
-      settings = try SettingsStore(db: db)
-      accessoryLog = try AccessoryLog(db: db)
-      activityLog = try ActivityLog(db: db)
-      locations = try LocationStore(db: db)
-      archiveCursors = try ArchiveCursorStore(db: db)
-      dailyStrip = try DailyStrip(db: db)
-      healthCache = try HealthCache(db: SQLiteDatabase(path: dir.appendingPathComponent("context-grabber.db").path))
-    } catch {
-      // Without it nothing is remembered; the screens still work and every write says so again.
-      log.event("error", ["where": "database", "message": "\(error)"])
+    let url = dir.appendingPathComponent("context-grabber.db")
+    self.url = url
+    // Each store on its own (story 5001, bead context-grabber-eb5n): one that throws costs only itself, and says so.
+    let stores = AppStores(path: url.path)
+    settings = stores.settings
+    accessoryLog = stores.accessoryLog
+    activityLog = stores.activityLog
+    locations = stores.locations
+    archiveCursors = stores.archiveCursors
+    dailyStrip = stores.dailyStrip
+    healthCache = stores.healthCache
+    for failure in stores.failures {
+      log.event("error", ["where": "database", "store": failure.store, "message": failure.message, "path": url.path])
     }
-    self.settings = settings
-    self.accessoryLog = accessoryLog
-    self.activityLog = activityLog
-    self.locations = locations
-    self.archiveCursors = archiveCursors
-    self.dailyStrip = dailyStrip
-    self.healthCache = healthCache
+    openProblem = stores.problem.map { message in
+      .grabber(
+        message, context: "AppDatabase.open",
+        extra: [
+          "path": .string(url.path),
+          "failed": .array(stores.failures.map { .string($0.store) }),
+          "errors": .object(Dictionary(uniqueKeysWithValues: stores.failures.map { ($0.store, .string($0.message)) })),
+        ])
+    }
   }
 
   /// Story 037: a finished workout or breathing session, recorded for the summary.

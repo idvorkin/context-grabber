@@ -68,6 +68,12 @@ Until step 8 the native app is a separate app with its own name, its own Health 
 permissions, and no access to the old app's data. Journeys that need history (places, the journal) can import
 the old app's database export.
 
+**Part of the database that won't open.** The app keeps its settings, the trail, the strip, the activity log and the
+health cache in one file. Each part opens on its own: if one can't (a failed upgrade of its table, say), every other
+part still opens and works, and home shows a copyable error naming the part, the database's words and the file. If
+the file itself won't open, that is one error, not one per part. The error stays on home until the next launch, files
+an automatic report once, and the session log says the same.
+
 ## Explaining itself (step 1)
 
 **The session log.** Every launch starts a new log that the app writes as it goes: what started, what the user
