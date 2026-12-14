@@ -22,27 +22,6 @@
    "until": "2026-12-15T03:05:44Z"
   },
   {
-   "id": 5000,
-   "journey": "08-reporting-problems.md",
-   "branch": "native/boards-sync-error",
-   "at": 1797260407.093905,
-   "until": "2026-12-15T15:00:07Z"
-  },
-  {
-   "id": 1376,
-   "journey": "10-whiteboard-boards.md",
-   "branch": "native/boards-sync-error",
-   "at": 1797260410.953144,
-   "until": "2026-12-15T15:00:10Z"
-  },
-  {
-   "id": 1972,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/cd3c1-bounded-simctl",
-   "at": 1797260636.606424,
-   "until": "2026-12-15T15:03:56Z"
-  },
-  {
    "id": 1973,
    "journey": "11-building-and-testing.md",
    "branch": "native/asc-key-device-builds",
@@ -69,27 +48,6 @@
    "branch": "main",
    "at": 1797263945.600994,
    "until": "2026-12-15T15:59:05Z"
-  },
-  {
-   "id": 1377,
-   "journey": "10-whiteboard-boards.md",
-   "branch": "?",
-   "at": 1797264200.4144142,
-   "until": "2026-12-15T16:03:20Z"
-  },
-  {
-   "id": 1378,
-   "journey": "10-whiteboard-boards.md",
-   "branch": "?",
-   "at": 1797264200.4144142,
-   "until": "2026-12-15T16:03:20Z"
-  },
-  {
-   "id": 5002,
-   "journey": "08-reporting-problems.md",
-   "branch": "?",
-   "at": 1797264208.4573529,
-   "until": "2026-12-15T16:03:28Z"
   },
   {
    "id": 448,
@@ -181,6 +139,34 @@
    "branch": "native/devices-page",
    "at": 1797273686.749415,
    "until": "2026-12-15T18:41:26Z"
+  },
+  {
+   "id": 1833,
+   "journey": "05-call.md",
+   "branch": "native/call-cockpit-errors",
+   "at": 1797274177.8457851,
+   "until": "2026-12-15T18:49:37Z"
+  },
+  {
+   "id": 1834,
+   "journey": "05-call.md",
+   "branch": "native/call-cockpit-errors",
+   "at": 1797274177.8457851,
+   "until": "2026-12-15T18:49:37Z"
+  },
+  {
+   "id": 1835,
+   "journey": "05-call.md",
+   "branch": "native/call-cockpit-errors",
+   "at": 1797274177.8457851,
+   "until": "2026-12-15T18:49:37Z"
+  },
+  {
+   "id": 1836,
+   "journey": "05-call.md",
+   "branch": "native/call-cockpit-errors",
+   "at": 1797274177.8457851,
+   "until": "2026-12-15T18:49:37Z"
   }
  ]
 }
