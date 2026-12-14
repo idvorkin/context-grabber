@@ -55,6 +55,13 @@
    "branch": "native/asc-key-device-builds",
    "at": 1797262061.0847628,
    "until": "2026-12-15T15:27:41Z"
+  },
+  {
+   "id": 447,
+   "journey": "01-mirror.md",
+   "branch": "feat/bugkit-auto-update",
+   "at": 1797263482.4893062,
+   "until": "2026-12-15T15:51:22Z"
   }
  ]
 }
