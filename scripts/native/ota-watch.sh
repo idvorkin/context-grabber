@@ -266,6 +266,9 @@ primary_checkout() {
   [ "$(git rev-parse --absolute-git-dir)" = "$(cd "$(git rev-parse --git-common-dir)" && pwd -P)" ]
 }
 
+xml() { # <text>: escaped for a plist string
+  sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' <<<"$1"
+}
 install() {
   local var env=""
   if ! primary_checkout || ! (cd "$(dirname "$self")" && primary_checkout); then
@@ -274,22 +277,22 @@ install() {
   fi
   for var in OTA_WATCH_APP OTA_WATCH_REPO OTA_WATCH_CMD OTA_WATCH_THREAD OTA_WATCH_QUIET OTA_WATCH_POLL OTA_WATCH_RETRY \
     OTA_WATCH_STATE OTA_WATCH_LEDGER OTA_WATCH_LEDGER_APP; do
-    [ -z "${!var:-}" ] || env="$env<key>$var</key><string>$(sed 's/&/\&amp;/g; s/</\&lt;/g' <<<"${!var}")</string>"
+    [ -z "${!var:-}" ] || env="$env<key>$var</key><string>$(xml "${!var}")</string>"
   done
   mkdir -p "${plist%/*}" || exit
   cat >"$plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>Label</key><string>$label</string>
-  <key>ProgramArguments</key><array><string>$self</string></array>
-  <key>WorkingDirectory</key><string>$repo</string>
+  <key>Label</key><string>$(xml "$label")</string>
+  <key>ProgramArguments</key><array><string>$(xml "$self")</string></array>
+  <key>WorkingDirectory</key><string>$(xml "$repo")</string>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>ThrottleInterval</key><integer>120</integer>
-  <key>StandardOutPath</key><string>$state/launchd.log</string>
-  <key>StandardErrorPath</key><string>$state/launchd.log</string>
-  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>$env</dict>
+  <key>StandardOutPath</key><string>$(xml "$state/launchd.log")</string>
+  <key>StandardErrorPath</key><string>$(xml "$state/launchd.log")</string>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:$(xml "$HOME")/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>$env</dict>
 </dict></plist>
 PLIST
   [ -z "$test_dir" ] || { echo "ota-watch: wrote $plist"; return 0; }

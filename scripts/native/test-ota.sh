@@ -364,12 +364,17 @@ expect $? "watch: a hand-run publish moves the checkpoint" 0 "was published by h
   bad "watch: a hand-run publish is neither rebuilt nor announced"
 
 # The LaunchAgent: what it runs and that it comes back.
-watch "$T0" install
+thread='a & <b> thread'
+OTA_WATCH_THREAD=$thread watch "$T0" install
 expect $? "watch: install writes the LaunchAgent" 0 "wrote"
 agent=$tmp/com.idvorkin.ota-watch.grabber.plist
-grep -qF "<string>$repo/scripts/native/ota-watch.sh</string>" "$agent" && grep -qF '<key>KeepAlive</key><true/>' "$agent" &&
-  grep -qF '.local/bin' "$agent" && ok "watch: the agent runs this watcher, kept alive, with larry on its PATH" ||
-  { cat "$agent"; bad "watch: the agent runs this watcher, kept alive, with larry on its PATH"; }
+plutil -lint -s "$agent" &&
+  [ "$(plutil -extract ProgramArguments.0 raw "$agent")" = "$repo/scripts/native/ota-watch.sh" ] &&
+  [ "$(plutil -extract KeepAlive raw "$agent")" = true ] &&
+  [ "$(plutil -extract EnvironmentVariables.OTA_WATCH_THREAD raw "$agent")" = "$thread" ] &&
+  [[ ":$(plutil -extract EnvironmentVariables.PATH raw "$agent"):" == *":$HOME/.local/bin:"* ]] &&
+  ok "watch: the agent runs this watcher, kept alive, with larry on its PATH and its settings as given" ||
+  { cat "$agent"; bad "watch: the agent runs this watcher, kept alive, with larry on its PATH and its settings as given"; }
 watch "$T0" status
 expect $? "watch: status names the last publish" 0 "last publishes:"
 [ "$fails" = 0 ] || exit 1

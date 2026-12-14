@@ -10,11 +10,11 @@
 #   --check-ipa <ipa>  only check that an .ipa's profiles list the iPad (and say when they expire)
 #
 # Environment: OTA_HOST (developer@c-5004) and OTA_DIR (gits/igor2/cockpit-data/builds), where the package goes.
-# OTA_REMOTE_TIMEOUT (300) seconds for each call to the Cockpit; OTA_COPY_TRIES (3) copies, OTA_COPY_BACKOFF (15) s
-# times the try between them (story 1976).
+# OTA_PROBE_TIMEOUT (30) seconds for the check that the Cockpit answers, OTA_REMOTE_TIMEOUT (300) for each call that
+# copies the package; OTA_COPY_TRIES (3) copies, OTA_COPY_BACKOFF (15) s times the try between them (story 1976).
 # The iPad's UDID comes from the gitignored scripts/native/ipad-udid.local (never printed whole).
 # Exits: 0 built and copied; 64 usage; 65 main can't be checked out or pulled; 66 no such .ipa; 69 the Cockpit can't
-# be reached; 75 another OTA is running or main advanced since the watcher polled; 76 Tailscale SSH waits for an
+# be reached; 75 another OTA is running; 76 Tailscale SSH waits for an
 # approval (its login link is printed); 78 a person must act (ID, profile or Xcode account);
 # 80 the Mac stayed locked (BugKit's guard); a failed build's own code otherwise.
 set -uo pipefail
@@ -136,9 +136,11 @@ fi
 remote=(ssh -n -o BatchMode=yes -o ConnectTimeout=15 -- "$host")
 remote_errs=$(mktemp) || exit
 trap 'rm -f "$remote_errs"' EXIT
-within() { # <command…>: within OTA_REMOTE_TIMEOUT seconds, its stderr kept in $remote_errs
+within() { # <seconds> <command…>: within that many seconds, its stderr kept in $remote_errs
+  local limit=$1
+  shift
   if command -v timeout >/dev/null; then
-    timeout -k 5 "${OTA_REMOTE_TIMEOUT:-300}" "$@" 2>"$remote_errs"
+    timeout -k 5 "$limit" "$@" 2>"$remote_errs"
   else
     "$@" 2>"$remote_errs"
   fi
@@ -148,7 +150,7 @@ approval() { # prints the Tailscale login link, if the last call to the Cockpit 
 }
 reach() { # 0 when the Cockpit answers; else says why and returns 76 (an approval) or 69
   local url
-  within "${remote[@]}" true && return 0
+  within "${OTA_PROBE_TIMEOUT:-30}" "${remote[@]}" true && return 0
   url=$(approval)
   if [ -n "$url" ]; then
     echo "ota: Tailscale SSH waits for an approval before $host takes the package: open $url on this Mac" >&2
@@ -169,10 +171,6 @@ if [ "$(git branch --show-current)" != main ]; then
 fi
 git fetch -q origin +refs/heads/main:refs/remotes/origin/main || exit 65
 selected=$(git rev-parse refs/remotes/origin/main) || exit 65
-if [ -n "${OTA_EXPECTED_SHA:-}" ] && [ "$selected" != "$OTA_EXPECTED_SHA" ]; then
-  echo "ota: origin/main advanced since the watcher polled" >&2
-  exit 75
-fi
 if ! git merge -q --ff-only "$selected" || [ "$(git rev-parse HEAD)" != "$selected" ]; then
   echo "ota: main can't be pulled fast-forward" >&2
   exit 65
@@ -250,22 +248,26 @@ dest="$host:$published"
 t3=$(date +%s)
 # Story 1976: a failed copy is tried again on the same package (never a second archive); an approval stops it at once.
 tries=${OTA_COPY_TRIES:-3}
+copy_limit=${OTA_REMOTE_TIMEOUT:-300}
 for ((try = 1; ; try++)); do
-  within scp -o BatchMode=yes -o ConnectTimeout=15 -- "$ipa" "$host:$stage" </dev/null &&
-    within "${remote[@]}" "mv -f -- $quoted_stage $quoted_published" && break
+  within "$copy_limit" scp -o BatchMode=yes -o ConnectTimeout=15 -- "$ipa" "$host:$stage" </dev/null &&
+    within "$copy_limit" "${remote[@]}" "mv -f -- $quoted_stage $quoted_published" && break
   rc=$?
+  why="exit $rc"
+  [ "$rc" != 124 ] || why="timed out after $copy_limit s, exit 124"
+  tail -3 "$remote_errs" | sed 's/^/ota:   /' >&2
   url=$(approval)
-  within "${remote[@]}" "rm -f -- $quoted_stage" >/dev/null || :
+  within "${OTA_PROBE_TIMEOUT:-30}" "${remote[@]}" "rm -f -- $quoted_stage" >/dev/null || :
   [ -n "$url" ] || url=$(approval)
   if [ -n "$url" ]; then
     echo "ota: Tailscale SSH waits for an approval before $host takes the package: open $url on this Mac; the package is at $ipa" >&2
     exit 76
   fi
   if [ "$try" -ge "$tries" ]; then
-    echo "ota: the copy to $dest failed $tries times (exit $rc); the package is at $ipa" >&2
+    echo "ota: the copy to $dest failed $tries times ($why); the package is at $ipa" >&2
     exit "$rc"
   fi
-  echo "ota: the copy to $dest failed (exit $rc, try $try of $tries); trying again" >&2
+  echo "ota: the copy to $dest failed ($why, try $try of $tries); trying again" >&2
   sleep $((${OTA_COPY_BACKOFF:-15} * try))
 done
 t4=$(date +%s)

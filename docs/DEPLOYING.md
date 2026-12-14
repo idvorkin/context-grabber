@@ -154,7 +154,8 @@ just ota-watch             # the same watcher in the foreground (stops at once w
     every ten minutes.
   - **Anything else** (a broken build): three tries ten minutes apart, then it waits for the next merge.
 - A copy that fails is retried on the same package, three times (`OTA_COPY_TRIES`), each call to the Cockpit within
-  `OTA_REMOTE_TIMEOUT` (300 s).
+  `OTA_REMOTE_TIMEOUT` (300 s); the check before the archive that the Cockpit answers gives up after
+  `OTA_PROBE_TIMEOUT` (30 s). A failed try prints the copy's own error lines.
 - **Another app's watcher:** the same script with `OTA_WATCH_APP` (its name), `OTA_WATCH_REPO` (its main checkout)
   and `OTA_WATCH_CMD` (its publish, which must build origin/main and print
   `ota-built: <version> <build> <short sha> <full sha>`) set when it runs `ota-watch.sh install`;
