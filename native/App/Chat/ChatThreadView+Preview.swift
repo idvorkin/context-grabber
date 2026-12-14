@@ -11,7 +11,8 @@
   }
   // Bead context-grabber-l4ly: Larry's thread on the fixture messages, and the same thread with no Cockpit address.
   #Preview("Chat thread: Larry") {
-    NavigationStack {
+    PreviewFixtures.seedThreadCopy("igor2-88g.1620")
+    return NavigationStack {
       ChatThreadView(
         chat: PreviewFixtures.chat, voice: PreviewFixtures.voice, key: "igor2-88g.1620", title: "Larry",
         logger: PreviewFixtures.logger)
