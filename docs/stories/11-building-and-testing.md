@@ -3687,7 +3687,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1987:
 
 - **Summary:** The audio floor's order is pinned by host tests, outside AppModel: a call starting while chat dictates
-- **Status:** implemented in 9263886c and 9c5b65b2 (bead `context-grabber-4gg7`); verified by AudioArbiterTests on the host (swapping the call's two steps turned 6 of 15 AudioArbiterTests red), just test, the Mac build, and the simulator rung (LinksUITests, HomeTodayCardUITests, MetricDetailUITests and the full smoke); the phone not yet
+- **Status:** implemented in afc80eab and f692f3f3 (bead `context-grabber-4gg7`); verified by AudioArbiterTests on the host (swapping the call's two steps turned 6 of 15 AudioArbiterTests red), just test, the Mac build, and the simulator rung (LinksUITests, HomeTodayCardUITests, MetricDetailUITests and the full smoke); the phone not yet
 - **Issues:** bead `context-grabber-4gg7` (the 2026-12-14 review's fix #7, finding A4; Igor approved it 2026-12-14)
 - **Spec:** [one microphone, one holder](../superpowers/specs/2026-11-10-microphone-floor-design.md), Order; plan: [AppModel's audio arbiter and link runner](../superpowers/plans/2026-12-14-appmodel-audio-and-links-plan.md)
 
@@ -3707,7 +3707,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1989:
 
 - **Summary:** A call starting while the report dictates keeps the microphone, pinned by host tests
-- **Status:** implemented in 9263886c and 9c5b65b2 (bead `context-grabber-4gg7`); verified by AudioArbiterTests on the host (swapping the call's two steps turned 6 of 15 AudioArbiterTests red), just test, the Mac build, and the simulator rung (LinksUITests, HomeTodayCardUITests, MetricDetailUITests and the full smoke); the phone not yet
+- **Status:** implemented in afc80eab and f692f3f3 (bead `context-grabber-4gg7`); verified by AudioArbiterTests on the host (swapping the call's two steps turned 6 of 15 AudioArbiterTests red), just test, the Mac build, and the simulator rung (LinksUITests, HomeTodayCardUITests, MetricDetailUITests and the full smoke); the phone not yet
 - **Issues:** bead `context-grabber-4gg7` (the 2026-12-14 review's fix #7, finding A4; Igor approved it 2026-12-14)
 - **Spec:** [one microphone, one holder](../superpowers/specs/2026-11-10-microphone-floor-design.md), Order; plan: [AppModel's audio arbiter and link runner](../superpowers/plans/2026-12-14-appmodel-audio-and-links-plan.md)
 
@@ -3727,7 +3727,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1990:
 
 - **Summary:** A call going live takes the microphone before the Gym Timer goes silent, pinned by host tests (its end, letting go before they may sound again, is pinned too)
-- **Status:** implemented in 9263886c and 9c5b65b2 (bead `context-grabber-4gg7`); verified by AudioArbiterTests on the host (swapping the call's two steps turned 6 of 15 AudioArbiterTests red), just test, the Mac build, and the simulator rung (LinksUITests, HomeTodayCardUITests, MetricDetailUITests and the full smoke); the phone not yet
+- **Status:** implemented in afc80eab and f692f3f3 (bead `context-grabber-4gg7`); verified by AudioArbiterTests on the host (swapping the call's two steps turned 6 of 15 AudioArbiterTests red), just test, the Mac build, and the simulator rung (LinksUITests, HomeTodayCardUITests, MetricDetailUITests and the full smoke); the phone not yet
 - **Issues:** bead `context-grabber-4gg7` (the 2026-12-14 review's fix #7, finding A4; Igor approved it 2026-12-14)
 - **Spec:** [one microphone, one holder](../superpowers/specs/2026-11-10-microphone-floor-design.md), Order; plan: [AppModel's audio arbiter and link runner](../superpowers/plans/2026-12-14-appmodel-audio-and-links-plan.md)
 
@@ -3747,7 +3747,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1991:
 
 - **Summary:** A link waits for a cover to go down before it opens its screen, pinned by host tests outside AppModel
-- **Status:** implemented in 9263886c and 9c5b65b2 (bead `context-grabber-4gg7`); verified by LinkRunnerTests on the host, just test, the Mac build, and the simulator rung (LinksUITests, HomeTodayCardUITests, MetricDetailUITests and the full smoke); the phone not yet
+- **Status:** implemented in afc80eab and f692f3f3 (bead `context-grabber-4gg7`); verified by LinkRunnerTests on the host, just test, the Mac build, and the simulator rung (LinksUITests, HomeTodayCardUITests, MetricDetailUITests and the full smoke); the phone not yet
 - **Issues:** bead `context-grabber-4gg7` (the 2026-12-14 review's fix #7, finding A4; Igor approved it 2026-12-14)
 - **Spec:** [one microphone, one holder](../superpowers/specs/2026-11-10-microphone-floor-design.md), Order; plan: [AppModel's audio arbiter and link runner](../superpowers/plans/2026-12-14-appmodel-audio-and-links-plan.md)
 
