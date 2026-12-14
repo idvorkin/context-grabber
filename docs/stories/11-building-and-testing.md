@@ -3336,9 +3336,9 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1960:
 
 - **Summary:** Each check of `just test` is its own span, after its wait for a slot
-- **Status:** implemented in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b); host: `scripts/native/test-span.py` (the gate-checkout parent for live checks, queue spans before slot jobs; test-host-lane.sh, test-build-lane.sh and test-host-checks.sh pass); [8b9e9bebd](https://github.com/idvorkin/context-grabber/commit/8b9e9bebd): a check run after a round or turn of its step finished nests under the step
+- **Status:** implemented in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b); host: `scripts/native/test-span.py` (the gate-checkout parent for live checks, queue spans before slot jobs; test-host-lane.sh, test-build-lane.sh and test-host-checks.sh pass); [8b9e9bebd](https://github.com/idvorkin/context-grabber/commit/8b9e9bebd): a check run after a round or turn of its step finished nests under the step; its host-slot wait case made event-ordered in 1f0e0e063 (bead context-grabber-q184), passing on the host rung 2026-12-14
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
-- **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
+- **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4; bead context-grabber-q184 (the host-slot wait case failed under load: 0.3 s of slack on the 5 s threshold)
 
 #### Use Case:
 - **As Igor,** asking why the test step took four minutes

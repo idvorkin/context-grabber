@@ -392,10 +392,32 @@ check("a host slot with no BEAD lands in its branch's bead's trace, named for it
       and services().get(s[0]["spanId"]) == "check"
       and s[0]["traceId"] == hashlib.sha256(b"context-grabber-ab12").hexdigest()[:32], (p.returncode, p.stderr, s))
 locks = os.path.join(fx, "locks")
-holder = subprocess.Popen(["lockf", "-k", os.path.join(locks, "host-1.lock"), "sleep", "5.6"])
-time.sleep(0.3)
-p = tool(["bash", HOST_LANE, "run", "true"], slot, HOST_LANES="1", BUILD_LOCK_DIR=locks, HOST_LANE_POLL="0.2")
-holder.wait()
+# Bead context-grabber-q184: ordered by events, not sleeps. The holder takes the slot and says so; the job starts only
+# then, so it can't take the slot first; the slot is let go only once the job has said it is waiting (its ask time is
+# set before that line) and a further 5.3 s have passed, so its wait is over the 5 s queue threshold however slow a
+# loaded Mac starts processes. Before, a 5.6 s holder and a 0.3 s head start left 0.3 s of slack, and the check failed
+# under load.
+acquired, release = os.path.join(fx, "slot-held"), os.path.join(fx, "slot-release")
+holder = subprocess.Popen(["lockf", "-k", os.path.join(locks, "host-1.lock"), "sh", "-c",
+                           f'touch "{acquired}"; while [ ! -e "{release}" ]; do sleep 0.05; done'])
+deadline = time.monotonic() + 30
+while not os.path.exists(acquired) and time.monotonic() < deadline:
+    time.sleep(0.05)
+env = {k: v for k, v in os.environ.items() if k not in ("BEAD", "SPAN_PARENT", "PIPELINE_TRACES", "HOST_LANE",
+                                                         "HOST_LANE_HELD", "BUILD_LANE", "LANE", "HOST_CHECKS_SPAN")}
+env.update(SPAN_STATE_DIR=state, SPAN_SHORT_MS="0", **fx_env, PIPELINE_TRACES=UP, HOST_LANES="1", BUILD_LOCK_DIR=locks,
+           HOST_LANE_POLL="0.2")
+fresh()
+job = subprocess.Popen(["bash", HOST_LANE, "run", "true"], cwd=slot, env=env, stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE, text=True)
+said = ""
+while "waiting for a host slot" not in said and job.poll() is None and time.monotonic() < deadline:
+    said += job.stderr.readline()
+time.sleep(5.3)
+open(release, "w").close()
+out, err = job.communicate(timeout=60)
+p = subprocess.CompletedProcess(job.args, job.returncode, out, said + err)
+holder.wait(timeout=30)
 s = sorted(spans(), key=lambda x: int(x["startTimeUnixNano"]))
 check("a job that waited for its host slot: a queue span in the wait service, then its own (story 1960)",
       p.returncode == 0 and [x["name"] for x in s] == ["queue: host slot", "true"]
