@@ -13,6 +13,13 @@
    "branch": "native/ladder-previews-rung",
    "at": 1797213440.977611,
    "until": "2026-12-15T01:57:20Z"
+  },
+  {
+   "id": 1969,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/preview-check-ladz",
+   "at": 1797215783.549547,
+   "until": "2026-12-15T02:36:23Z"
   }
  ]
 }
