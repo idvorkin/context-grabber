@@ -15,6 +15,10 @@ struct DiagnosticsView: View {
   var body: some View {
     NavigationStack {
       Form {
+        // Story 5001: a store that didn't open says so first, until the next launch.
+        if let problem = model.database.openProblem {
+          DatabaseProblemSection(problem: problem, logger: model.bugLogger)
+        }
         UsageSection(usage: model.usage)
         // Until its ✕; after that it lives in the Settings sheet (story 148).
         if model.whatsNewOnHome {
