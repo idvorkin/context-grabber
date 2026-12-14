@@ -4,6 +4,7 @@
 //  The model owns the web view and lives as long as the app, so closing the screen hides the page rather than
 //  throwing it away: scroll, expanded rows and a recording in progress survive, as they did across the tab switch.
 
+import BugKit
 import ContextCore
 import SwiftUI
 import UIKit
@@ -186,14 +187,16 @@ final class CockpitModel: NSObject, ObservableObject {
     }
   }
 
-  /// What Copy error puts on the clipboard: enough to debug without the session log.
-  func errorReport() -> String {
-    guard case .failed(let why, let url) = state.page else { return "" }
-    return [
-      "Error: \(why)", "Context: CockpitView.load", "URL: \(url)",
-      "Build: \(BuildInfo.sha) \(BuildInfo.branch)", "Log: \(log.url.lastPathComponent)",
-    ].joined(separator: "\n")
+  /// Story 1836: the page's failure as the app's one copyable card, enough to debug without the session log. It files
+  /// nothing: the Cockpit away is the chat spec's outage, which files on its own terms.
+  func errorProblem() -> BugProblem? {
+    guard case .failed(let why, let url) = state.page else { return nil }
+    return .grabber(
+      why, context: "CockpitView.load", extra: ["url": .string(url), "log": .string(log.url.lastPathComponent)],
+      autoFile: false)
   }
+
+  var bugLogger: BugLogger { log.bugLogger }
 
   // MARK: - keep awake
 

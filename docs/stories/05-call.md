@@ -2387,3 +2387,83 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** *Use the iPhone's call screen* is on or off
 - **When:** a call starts, or redials by itself
 - **Then:** its `call_start` line says `callkit` on or off, matching how that call was placed
+
+---
+
+### User Story 1833:
+
+- **Summary:** A failed call ends with the one copyable error card
+- **Issues:** UI review 2026-12-13, finding 6 (*Errors*), chosen by Igor; story 5000
+- **Status:** implemented in [f057a2cc3](https://github.com/idvorkin/context-grabber/commit/f057a2cc3); verified by the previews (rung 1.7: *A failed call*), the Mac build and the host rung; a real failed call on the phone not yet seen
+- **Spec:** [One look for every error](../superpowers/specs/2026-11-19-errors-file-themselves-design.md#one-look-for-every-error)
+
+#### Use Case:
+- **As someone** whose call to Larry failed
+- **I want to** see why on the same red card every other error uses, and copy it with the call's diagnostics
+- **so that** an agent gets the whole call from one paste
+
+#### Acceptance Criteria:
+- **Scenario:** A call that fails
+- **Given:** a call to Larry is live
+- **When:** the bridge drops it and the call ends badly
+- **Then:** under the captions is the red card with the reason as its sentence and Copy error; Copy error copies the reason, `CallView.ending`, the build and the call's diagnostics; the card files no report of its own, the call's own report being the one filed
+
+---
+
+### User Story 1834:
+
+- **Summary:** Trouble during a call shows as the one copyable error card
+- **Issues:** UI review 2026-12-13, finding 6 (*Errors*), chosen by Igor; story 5000
+- **Status:** implemented in [f057a2cc3](https://github.com/idvorkin/context-grabber/commit/f057a2cc3); verified by the previews (rung 1.7: *Trouble during the call*), the Mac build and the host rung; a real trouble line on the phone not yet seen
+- **Spec:** [One look for every error](../superpowers/specs/2026-11-19-errors-file-themselves-design.md#one-look-for-every-error)
+
+#### Use Case:
+- **As someone** on a call whose audio is in trouble
+- **I want to** see the trouble line on the red card with Copy error, not an orange banner
+- **so that** the trouble looks like what it is, an error, and its diagnostics copy the same way
+
+#### Acceptance Criteria:
+- **Scenario:** The mic hears nothing
+- **Given:** a call is live
+- **When:** the call's trouble line appears (say, the mic hears nothing)
+- **Then:** above the captions is the red card with that line and Copy error, which copies the line, `CallView.trouble`, the build and the call's diagnostics; it files nothing, and it goes when the trouble does
+
+---
+
+### User Story 1835:
+
+- **Summary:** Live heart rate that could not start is the one copyable error card
+- **Issues:** UI review 2026-12-13, finding 6 (*Errors*), chosen by Igor; story 5000
+- **Status:** implemented in [f057a2cc3](https://github.com/idvorkin/context-grabber/commit/f057a2cc3); verified by `ChatCallLiveHeartRateUITests` on the simulator (rung 2: the card with its words and Copy error, none with the switch off) and the previews (rung 1.7)
+- **Spec:** [One look for every error](../superpowers/specs/2026-11-19-errors-file-themselves-design.md#one-look-for-every-error)
+
+#### Use Case:
+- **As someone** with *Live heart rate on calls* on
+- **I want to** see why the watch session didn't start on the red card with Copy error
+- **so that** I can copy it without knowing to long-press a grey line
+
+#### Acceptance Criteria:
+- **Scenario:** Exercise Analyzer missing
+- **Given:** the switch is on and Exercise Analyzer isn't installed
+- **When:** a call goes live
+- **Then:** under the call line is the red card *Live heart rate couldn't start: Exercise Analyzer isn't installed.* with Copy error, the call carries on, and nothing is filed
+
+---
+
+### User Story 1836:
+
+- **Summary:** Can't reach the Cockpit carries the one copyable error card
+- **Issues:** UI review 2026-12-13, finding 6 (*Errors*), chosen by Igor; story 5000
+- **Status:** implemented in [f057a2cc3](https://github.com/idvorkin/context-grabber/commit/f057a2cc3); verified by the previews (rung 1.7: the panel with the card, with and without the hint), the Mac build and the host rung; a real outage on the phone not yet seen
+- **Spec:** [One look for every error](../superpowers/specs/2026-11-19-errors-file-themselves-design.md#one-look-for-every-error)
+
+#### Use Case:
+- **As someone** opening the Cockpit page while it is out of reach
+- **I want to** see the page's own panel with the error as the one red card
+- **so that** the error copies like every other, with the address and the session log's name
+
+#### Acceptance Criteria:
+- **Scenario:** The Cockpit is away
+- **Given:** the Cockpit page is open and its address doesn't answer
+- **When:** the page fails to load
+- **Then:** the dark panel says *Can't reach the Cockpit* with the address and *Try again*, and under them the red card with the failure and Copy error, which copies it, `CockpitView.load`, the build, the address and the log's name; nothing is filed

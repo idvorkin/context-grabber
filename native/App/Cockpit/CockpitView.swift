@@ -6,7 +6,7 @@ import SwiftUI
 import UIKit
 import WebKit
 
-private let accent = Color(red: 0.298, green: 0.788, blue: 0.941)
+let cockpitAccent = Color(red: 0.298, green: 0.788, blue: 0.941)
 
 /// Hands SwiftUI the model's one web view each time the screen appears, rather than making a new one.
 private struct WebViewHost: UIViewRepresentable {
@@ -18,7 +18,6 @@ private struct WebViewHost: UIViewRepresentable {
 struct CockpitView: View {
   @ObservedObject var model: CockpitModel
   let onDone: () -> Void
-  @State private var copied = false
 
   var body: some View {
     VStack(spacing: 0) {
@@ -26,10 +25,14 @@ struct CockpitView: View {
         WebViewHost(webView: model.webView)
           .opacity(failure == nil ? 1 : 0)
         if let failure {
-          errorPanel(why: failure.why, url: failure.url)
+          if let problem = model.errorProblem() {
+            CockpitErrorPanel(
+              problem: problem, url: failure.url, hint: model.address != ChatCockpit.nowhere, retry: model.retry,
+              logger: model.bugLogger)
+          }
         } else if model.state.isLoading {
           VStack(spacing: 10) {
-            ProgressView().controlSize(.large).tint(accent)
+            ProgressView().controlSize(.large).tint(cockpitAccent)
             Text("Cockpit").font(.footnote).kerning(1).foregroundStyle(.gray)
           }
           .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -78,44 +81,9 @@ struct CockpitView: View {
       }
       .accessibilityIdentifier("cockpit-done")
     }
-    .foregroundStyle(accent)
+    .foregroundStyle(cockpitAccent)
     .padding(.horizontal, 16)
     .padding(.vertical, 8)
     .background(Color.black.opacity(0.35))
-  }
-
-  private func errorPanel(why: String, url: String) -> some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 12) {
-        Text("Can't reach the Cockpit").font(.title3.weight(.bold)).foregroundStyle(.white)
-        if model.address != ChatCockpit.nowhere {
-          Text("Check that Tailscale is connected and the machine serving the Cockpit is awake.")
-            .font(.subheadline).foregroundStyle(Color(white: 0.67))
-        }
-        Text(url).font(.system(.footnote, design: .monospaced)).foregroundStyle(accent).textSelection(.enabled)
-        Button("Try again") { model.retry() }
-          .font(.system(size: 15, weight: .semibold))
-          .padding(.horizontal, 18).padding(.vertical, 10)
-          .background(Color(red: 0.141, green: 0.204, blue: 0.278), in: RoundedRectangle(cornerRadius: 8))
-          .foregroundStyle(accent)
-          .accessibilityIdentifier("cockpit-retry")
-        // The app's copyable error: the message, and a button that carries it with the address and the build.
-        VStack(alignment: .leading, spacing: 8) {
-          Text(why).font(.footnote).foregroundStyle(Color(red: 1, green: 0.55, blue: 0.55))
-            .textSelection(.enabled)
-          Button(copied ? "Copied" : "Copy error") {
-            UIPasteboard.general.string = model.errorReport()
-            copied = true
-          }
-          .font(.footnote.weight(.semibold)).foregroundStyle(accent)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
-      }
-      .padding(24)
-    }
-    .accessibilityIdentifier("cockpit-error")
-    .onChange(of: model.state.page) { copied = false }
   }
 }

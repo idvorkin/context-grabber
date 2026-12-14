@@ -725,6 +725,9 @@ final class CallModel: ObservableObject {
 
   func diagnosticsText() -> String { events.render(header: header()) }
 
+  /// Stories 1833-1834: the call's cards log their Copy error here.
+  var bugLogger: BugLogger { log.bugLogger }
+
   func copyDiagnostics() {
     UIPasteboard.general.string = diagnosticsText()
     log.event("ui", ["action": "copy_diagnostics", "events": events.events.count])

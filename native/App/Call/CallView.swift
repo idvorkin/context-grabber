@@ -17,6 +17,7 @@ struct CallView: View {
   @State private var diagnosticsOpen = false
   @State private var copied = false
   @State private var expanded: Set<Int> = []
+  @State private var problemDiagnostics = ""
 
   var body: some View {
     VStack(spacing: 0) {
@@ -32,6 +33,13 @@ struct CallView: View {
     .onAppear { keepAwake() }
     .onDisappear { setAwake(false) }
     .onChange(of: call.snapshot.isActive) { _, _ in keepAwake() }
+    .onChange(of: call.snapshot.problem, initial: true) { _, _ in refreshProblemDiagnostics() }
+    .onChange(of: call.snapshot.state == .ended) { _, _ in refreshProblemDiagnostics() }
+  }
+
+  private func refreshProblemDiagnostics() {
+    guard call.snapshot.problem != nil || call.snapshot.state == .ended else { return }
+    problemDiagnostics = call.diagnosticsText()
   }
 
   /// While this screen is in front during a call the screen stays lit; the call no longer depends on it.
@@ -276,15 +284,13 @@ struct CallView: View {
     }
   }
 
+  /// Story 1834: the one copyable card, its diagnostics behind Copy error.
   @ViewBuilder private var problemBanner: some View {
     if let problem = call.snapshot.problem {
-      HStack {
-        Image(systemName: "exclamationmark.triangle.fill")
-        Text(problem).font(.callout)
-        Spacer()
-        Button("Copy") { call.copyDiagnostics() }.font(.callout)
-      }
-      .foregroundStyle(.orange)
+      CallProblemCard(
+        problem: CallProblems.trouble(problem, diagnostics: problemDiagnostics), logger: call.bugLogger,
+        id: "call-trouble"
+      )
       .padding(.horizontal, 12).padding(.vertical, 6)
     }
   }
@@ -340,15 +346,10 @@ struct CallView: View {
   @ViewBuilder private var ending: some View {
     // #582: a held call's five-minute ending is a hang-up's, yet its reason is copyable like a failure's.
     if call.snapshot.endedBadly || call.snapshot.endedReason == CallHold.timedOut {
-      VStack(alignment: .leading, spacing: 6) {
-        Text(call.snapshot.endedReason ?? "the call failed").foregroundStyle(.red)
-        Button(copied ? "Copied" : "Copy error") {
-          call.copyDiagnostics()
-          copied = true
-        }
-        .font(.callout)
-      }
-      .accessibilityIdentifier("call-error")
+      // Story 1833: the one copyable card; the call files its own report, so the card files none.
+      CallProblemCard(
+        problem: CallProblems.ending(call.snapshot.endedReason, diagnostics: problemDiagnostics),
+        logger: call.bugLogger, id: "call-error")
     }
   }
 

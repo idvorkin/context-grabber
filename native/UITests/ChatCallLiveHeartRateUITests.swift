@@ -7,9 +7,13 @@ import XCTest
 final class ChatCallLiveHeartRateUITests: XCTestCase {
   func testWithTheSwitchOnAMissingExerciseAnalyzerLeavesTheCallLiveWithANote() throws {
     let app = try launchCall(switchOn: true)
-    let note = app.staticTexts["call-live-hr-note"]
-    XCTAssertTrue(note.appears(within: 20), app.debugDescription)
-    XCTAssertEqual(note.label, "Live heart rate couldn't start: Exercise Analyzer isn't installed.")
+    // Story 1835: the one copyable card, with its words and its Copy error.
+    let card = app.otherElements["call-live-hr-note"]
+    XCTAssertTrue(card.appears(within: 20), app.debugDescription)
+    XCTAssertTrue(
+      card.staticTexts["Live heart rate couldn't start: Exercise Analyzer isn't installed."].exists,
+      app.debugDescription)
+    XCTAssertTrue(card.buttons["copy-error"].exists, "copyable: \(app.debugDescription)")
     XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "Grabber is back in front")
     XCTAssertTrue(
       app.staticTexts["call-status"].label.hasPrefix("live"), "the call carries on: \(app.debugDescription)")
@@ -21,7 +25,7 @@ final class ChatCallLiveHeartRateUITests: XCTestCase {
     let live = expectation(for: NSPredicate(format: "label BEGINSWITH 'live'"), evaluatedWith: status)
     wait(for: [live], timeout: 20)
     sleep(2)
-    XCTAssertFalse(app.staticTexts["call-live-hr-note"].exists, app.debugDescription)
+    XCTAssertFalse(app.otherElements["call-live-hr-note"].exists, app.debugDescription)
   }
 
   private func launchCall(switchOn: Bool) throws -> XCUIApplication {

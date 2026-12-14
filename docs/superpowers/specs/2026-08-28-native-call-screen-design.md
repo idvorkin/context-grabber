@@ -809,6 +809,10 @@ The call ends and the screen says why, in the same words the page uses:
 *stopped*, *idle 2 min*, *hang-up intent*, *Larry hung up*, *vendor ended
 the call*, *vendor max duration*, *connection lost*, *can't reach the Cockpit: is Tailscale on?*. The captions stay on
 screen until the next call starts; the **Call Larry** button is back.
+A call that failed, or a held call that timed out, shows its reason as the
+one error card under the captions, with **Copy error** carrying the call's
+diagnostics (story 1833); the call's own trouble report files it, so the
+card files nothing more.
 
 Gemini Live caps a call at roughly fifteen minutes and the bridge warns
 before it does; the warning shows as a row.
@@ -1063,12 +1067,12 @@ every few seconds while he talks. The call ends that session when it ends.
   phone, or swipes home), the end is asked at once, since a link can't be opened from the background. It never ends
   a gym workout; Exercise Analyzer refuses that.
 - **When it can't:** if Exercise Analyzer isn't installed, or it says it couldn't start or end the session (a workout
-  already running, the watch out of reach), the call carries on. A quiet line under the call says so, with the reason,
-  and the line can be copied. Nothing else interrupts the call. The line stays until the next call begins, and a new
-  call (not a redial) starts without it.
+  already running, the watch out of reach), the call carries on. The one error card under the call line says so, with
+  the reason and **Copy error**, and files nothing (story 1835). Nothing else interrupts the call. The card stays
+  until the next call begins, and a new call (not a redial) starts without it.
 - **One ask per call:** a redial or a reconnect within the same call doesn't ask again. The end is asked only when the
   start went out and Exercise Analyzer didn't refuse it: when Exercise Analyzer isn't installed, iOS didn't open it,
-  or it answered that it couldn't start, the call's end asks nothing and the line keeps the start's reason. A start
+  or it answered that it couldn't start, the call's end asks nothing and the card keeps the start's reason. A start
   that went out with no answer yet is still ended, so a running session is never left running.
 - **The log:** every ask and every answer is in the session log, as `live_hr_link`, with which ask, whether it went
   out, and the reason Exercise Analyzer gave.
@@ -1158,8 +1162,9 @@ ended, the row is gone and **Call Larry** is back.
 
 ### The problem line
 
-A problem that does not end the call shows as one orange line above the
-captions, with **Copy** beside it. Five things can put a line there, and
+A problem that does not end the call shows as the one red error card above
+the captions, with **Copy error**, which carries the call's diagnostics
+(story 1834). Five things can put a line there, and
 more than one can be true at once: the phone's own audio saying something
 is wrong (*the microphone stopped delivering*, *Tony's audio is arriving
 but not playing*, *the phone's audio stopped: hang up and call again*); the
