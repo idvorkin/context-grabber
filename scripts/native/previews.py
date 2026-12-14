@@ -45,6 +45,7 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from functools import cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 APP = "native/App/"
 PREVIEWS_DIR = "native/App/Previews/"
@@ -70,7 +71,8 @@ INVOCATION = re.compile(r"\s*(?=[({])")
 TRAILING_CLOSURE = re.compile(r"\s*(?:(\w+)\s*:\s*)?(?=\{)")
 DEFERRED_LABELS = {"destination", "content", "menuItems", "menu", "preview", "actions", "message",
                    "onDismiss", "primaryAction"}
-CLOSURE_BINDING = re.compile(r"\b(?:let|var)\s+(\w+)(?:\s*:[^={};]+)?\s*=\s*(?=\{)")
+BUILDER_BINDING = re.compile(r"\b(?:let|var)\s+(\w+)(?:\s*:[^={};]+)?\s*=\s*"
+                             r"(?:([A-Za-z_]\w*)(?=[^\S\n]*[;\n}])|(?=\{))")
 
 # What a still picture can't show, by kind. A changed line (comments left out) that matches one sends the file to the
 # simulator, as before.
@@ -91,7 +93,8 @@ MARKERS: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 
-def string_end(text: str, start: int, quote: str, hashes: str) -> int:
+def string_end(text: str, start: int, quote: str, hashes: str,
+               interpolations: list[tuple[int, int]] | None = None) -> int:
     escape = re.escape("\\" + hashes)
     end = re.escape(quote + hashes)
     tokens = re.compile(rf"{escape}(?P<escaped>.)|{end}", re.S)
@@ -100,7 +103,10 @@ def string_end(text: str, start: int, quote: str, hashes: str) -> int:
         if token.group("escaped") is None:
             return start
         if token.group("escaped") == "(":
+            opening = start - 1
             start = interpolation_end(text, start)
+            if interpolations is not None:
+                interpolations.append((opening, start))
     return len(text)
 
 
@@ -126,22 +132,33 @@ def block_comment_end(text: str, start: int) -> int:
     return start if depth == 0 else len(text)
 
 
-def swift_code(text: str) -> tuple[str, str]:
+def swift_code(text: str, *, executable_interpolations: bool = False) -> tuple[str, str]:
     code, syntax = [], []
     start = 0
     while token := SWIFT_TOKEN.search(text, start):
         plain = text[start:token.start()]
+        code.append(plain)
+        syntax.append(plain)
         start = token.end()
         quote = token.group("quote")
         if quote:
-            start = string_end(text, start, quote, token.group("hashes"))
-        elif token.group() == "/*":
-            start = block_comment_end(text, start)
-        piece = text[token.start():start]
-        blank = re.sub(r"[^\n]", " ", piece)
-        comment = re.sub(r"[^\n]", "\0", piece) if not quote else piece
-        code.extend((plain, comment))
-        syntax.extend((plain, blank))
+            interpolations: list[tuple[int, int]] = []
+            start = string_end(text, start, quote, token.group("hashes"), interpolations)
+            tail = token.start()
+            for a, b in interpolations:
+                literal = text[tail:a]
+                expression, tokens = swift_code(text[a:b], executable_interpolations=executable_interpolations)
+                code.extend((literal, expression))
+                syntax.append(re.sub(r"[^\n]", " ", literal))
+                syntax.append(tokens if executable_interpolations else re.sub(r"[^\n]", " ", tokens))
+                tail = b
+            code.append(text[tail:start])
+        else:
+            if token.group() == "/*":
+                start = block_comment_end(text, start)
+            tail = token.start()
+            code.append(re.sub(r"[^\n]", "\0", text[tail:start]))
+        syntax.append(re.sub(r"[^\n]", " ", text[tail:start]))
     return "".join([*code, text[start:]]), "".join([*syntax, text[start:]])
 
 
@@ -227,17 +244,23 @@ def visible_constructors(syntax: str, body: Scope, by_opening: dict[int, Scope])
     hidden = deferred_ranges(syntax, body, by_opening)
     if not hidden:
         return set(INITIALIZER_CALL.findall(syntax, body.opening, body.end))
-    bindings = []
-    for binding in CLOSURE_BINDING.finditer(syntax, body.opening + 1, body.end):
-        closure = by_opening[binding.end()]
-        owner = by_opening[closure.parent]
+    bindings = list(BUILDER_BINDING.finditer(syntax, body.opening + 1, body.end))
+    for binding in reversed(bindings):
+        if binding.group(2):
+            start, end = binding.span(2)
+            owner = next(scope for scope in reversed(by_opening.values())
+                         if scope.opening < binding.start() < scope.end)
+        else:
+            closure = by_opening[binding.end()]
+            start, end = closure.opening, closure.end
+            owner = by_opening[closure.parent]
         name = re.escape(binding.group(1))
-        references = re.compile(rf"\b{name}\b(?!\s*:)").finditer(syntax, closure.end, owner.end)
+        references = re.compile(rf"\b{name}\b(?!\s*:)").finditer(syntax, end, owner.end)
         uses = [any(start <= ref.start() < end for start, end in hidden) for ref in references]
         if uses and all(uses):
-            bindings.append((closure.opening, closure.end))
+            hidden.append((start, end))
     shown = list(syntax[body.opening:body.end])
-    for start, end in hidden + bindings:
+    for start, end in hidden:
         shown[start - body.opening:end - body.opening] = " " * (end - start)
     return set(INITIALIZER_CALL.findall("".join(shown)))
 
@@ -248,6 +271,11 @@ class Preview:
     start: int
     end: int
     constructors: set[str]
+    branches: list[ConditionalBranch]
+
+    @property
+    def debug_only(self) -> bool:
+        return bool(self.branches) and self.branches[-1].debug_only
 
 
 def previews_in(code: str, syntax: str) -> list[Preview]:
@@ -255,6 +283,7 @@ def previews_in(code: str, syntax: str) -> list[Preview]:
         return []
     code = code.replace("\0", " ")
     by_opening = {scope.opening: scope for scope in scopes(syntax)}
+    branches = conditional_branches(syntax)
     previews = []
     for macro in PREVIEW.finditer(syntax):
         start = macro.start(1)
@@ -275,7 +304,9 @@ def previews_in(code: str, syntax: str) -> list[Preview]:
                         break
         name = PREVIEW_NAME.match(code, start)
         constructors = visible_constructors(syntax, body, by_opening) if body else set()
-        previews.append(Preview(name.group(1) if name else "", start, max(end, body.end) if body else end, constructors))
+        guards = [branch for branch in branches if branch.start <= start < branch.end]
+        previews.append(Preview(name.group(1) if name else "", start, max(end, body.end) if body else end,
+                                constructors, guards))
     return previews
 
 
@@ -359,36 +390,43 @@ def plan(root: Path, paths: list[str], base: str | None) -> list[str]:
     out: list[str] = []
     rendered: set[tuple[str, int]] = set()
 
-    def render(f: str, source: tuple[str, str] | None = None) -> tuple[int, set[str]]:
+    def render(f: str, source: tuple[str, str] | None = None) -> tuple[list[Preview], set[str]]:
         p = root / f
         if not p.is_file():
-            return 0, set()
+            return [], set()
         previews = previews_in(*(source or swift_code(p.read_text(errors="replace"))))
         constructors = set()
         for i, preview in enumerate(previews):
+            if not preview.debug_only:
+                continue
             constructors.update(preview.constructors)
             if (f, i) not in rendered:
                 rendered.add((f, i))
                 out.append(f"render\t{f}\t{i}\t{preview.name}")
-        return len(previews), constructors
+        return previews, constructors
 
     for path in paths:
         if not path.startswith(APP) or not path.endswith(".swift") or not (root / path).is_file():
             continue
         code, syntax = swift_code((root / path).read_text(errors="replace"))
         if is_preview_file(path):
-            count, _ = render(path, (code, syntax))
-            if count == 0 and path.startswith(PREVIEWS_DIR):
+            previews, _ = render(path, (code, syntax))
+            if previews and not any(p.debug_only for p in previews):
+                out.append(f"uncovered\t{path}\tno #Preview can run exclusively in Debug")
+                continue
+            if not previews and path.startswith(PREVIEWS_DIR):
                 for other in sorted((root / PREVIEWS_DIR).glob("*.swift")):
                     render(str(other.relative_to(root)))
             out.append(f"covered\t{path}")
             continue
         if not VIEW.search(syntax):
             continue
-        count, constructors = render(path, (code, syntax))
-        sibling_count, sibling_constructors = render(sibling(path))
-        if count + sibling_count == 0:
-            out.append(f"uncovered\t{path}\tno #Preview in it or in {Path(sibling(path)).name}")
+        own, constructors = render(path, (code, syntax))
+        side, sibling_constructors = render(sibling(path))
+        if not any(p.debug_only for p in own + side):
+            why = ("no #Preview can run exclusively in Debug" if own or side
+                   else f"no #Preview in it or in {Path(sibling(path)).name}")
+            out.append(f"uncovered\t{path}\t{why}")
             continue
         why = uncovered_reason(root, path, base, code, syntax, constructors | sibling_constructors)
         out.append(f"uncovered\t{path}\t{why}" if why else f"covered\t{path}")
@@ -397,7 +435,7 @@ def plan(root: Path, paths: list[str], base: str | None) -> list[str]:
 
 EXEMPT = "scripts/native/preview-exempt.txt"
 ERROR_NAME = re.compile(r"error|problem|broken|fail|offline|outage|no cockpit", re.I)
-LIVE_URL = re.compile(r"https?://([A-Za-z0-9.-]+)")
+WEB_ADDRESS = re.compile(r"""https?://[^\s"'<>\x00]*""", re.I)
 APP_MODEL = re.compile(r"\bAppModel\s*(?:\(|\.\s*init\b)")
 COPYABLE_ERROR = re.compile(r"\bBugProblemView\s*(?:\(|\.\s*init\b)")
 CONDITIONAL = re.compile(r"^[^\S\n]*#(if|elseif|else|endif)\b([^\n]*)", re.M)
@@ -432,20 +470,42 @@ def conditional_value(condition: str, debug: bool) -> bool | None:
     return {"DEBUG": debug, "false": False, "true": True}.get(condition)
 
 
-def debug_regions(syntax: str) -> list[tuple[int, int]]:
-    active: list[int | None] = []
-    regions = []
+@dataclass
+class ConditionalBranch:
+    start: int
+    end: int
+    debug: bool
+    release: bool
+    remaining_debug: bool
+    remaining_release: bool
+
+    @property
+    def debug_only(self) -> bool:
+        return self.debug and not self.release
+
+
+def conditional_branches(syntax: str) -> list[ConditionalBranch]:
+    active: list[ConditionalBranch] = []
+    branches = []
     for directive in CONDITIONAL.finditer(syntax):
         kind, condition = directive.groups()
+        debug = release = True
         if kind != "if" and active:
-            start = active.pop()
-            if start is not None:
-                regions.append((start, directive.start()))
-        if kind != "endif":
-            guarded = (kind in {"if", "elseif"} and conditional_value(condition, debug=False) is False
-                       and conditional_value(condition, debug=True) is not False)
-            active.append(directive.end() if guarded else None)
-    return regions
+            previous = active.pop()
+            previous.end = directive.start()
+            debug, release = previous.remaining_debug, previous.remaining_release
+        elif active:
+            debug, release = active[-1].debug, active[-1].release
+        if kind == "endif":
+            continue
+        in_debug = True if kind == "else" else conditional_value(condition, debug=True)
+        in_release = True if kind == "else" else conditional_value(condition, debug=False)
+        branch = ConditionalBranch(directive.end(), len(syntax), debug and in_debug is not False,
+                                   release and in_release is not False, debug and in_debug is not True,
+                                   release and in_release is not True)
+        active.append(branch)
+        branches.append(branch)
+    return branches
 
 
 def error_views(syntax: str) -> set[str]:
@@ -503,29 +563,36 @@ def check(root: Path, paths: list[str]) -> list[str]:
         file = root / f
         if not file.is_file():
             return "", []
-        code, syntax = swift_code(file.read_text(errors="replace"))
+        text = file.read_text(errors="replace")
+        code, syntax = swift_code(text)
         previews = previews_in(code, syntax)
-        regions = debug_regions(syntax) if previews else []
         preview_regions = set()
         for preview in previews:
             start, end = preview.start, preview.end
             n = syntax.count("\n", 0, start) + 1
-            guards = [(a, b) for a, b in regions if a <= start < b]
-            if not guards:
-                problems.append(f"{f}:{n}: a #Preview outside #if DEBUG; previews and their fixtures are Debug-only")
-            preview_regions.update(guards)
+            if not preview.debug_only:
+                problems.append(f"{f}:{n}: a #Preview outside #if DEBUG or unreachable in Debug; "
+                                "previews must be reachable only in Debug")
+            preview_regions.update((branch.start, branch.end) for branch in preview.branches if branch.debug_only)
             preview_regions.add((start, end))
             block = code[start:end]
-            for host in LIVE_URL.findall(block):
-                if not host.endswith(".invalid"):
-                    problems.append(f"{f}:{n}: a preview reaches {host}; use fixtures, or a .invalid address a "
-                                    "stand-in answers (PreviewCockpit)")
-        for model in APP_MODEL.finditer(syntax):
-            if is_preview_file(f) or any(a <= model.start() < b for a, b in preview_regions):
-                n = syntax.count("\n", 0, model.start()) + 1
-                problems.append(f"{f}:{n}: a preview makes the whole AppModel, which starts Health, location and the "
-                                "Cockpit; give the view its parts on PreviewFixtures")
-        return syntax, previews
+            for address in WEB_ADDRESS.findall(block):
+                try:
+                    host = urlsplit(address).hostname
+                except ValueError:
+                    host = None
+                if not host or not host.endswith(".invalid"):
+                    destination = host or "an address with no valid hostname"
+                    problems.append(f"{f}:{n}: a preview reaches {destination}; use fixtures, or a .invalid "
+                                    "address a stand-in answers (PreviewCockpit)")
+        if preview_regions or is_preview_file(f):
+            _, executable = swift_code(text, executable_interpolations=True)
+            for model in APP_MODEL.finditer(executable):
+                if is_preview_file(f) or any(a <= model.start() < b for a, b in preview_regions):
+                    n = syntax.count("\n", 0, model.start()) + 1
+                    problems.append(f"{f}:{n}: a preview makes the whole AppModel, which starts Health, location and "
+                                    "the Cockpit; give the view its parts on PreviewFixtures")
+        return syntax, [preview for preview in previews if preview.debug_only]
 
     for path in paths:
         if not path.startswith(APP) or not path.endswith(".swift"):
@@ -538,8 +605,8 @@ def check(root: Path, paths: list[str]) -> list[str]:
         if path in listed:
             continue
         if not previews:
-            problems.append(f"{path}: a changed SwiftUI view with no #Preview; add one on PreviewFixtures (in it, or in "
-                            f"{Path(sibling(path)).name})")
+            problems.append(f"{path}: a changed SwiftUI view with no #Preview that can run exclusively in Debug; "
+                            f"add one on PreviewFixtures (in it, or in {Path(sibling(path)).name})")
             continue
         shown_errors = {name for preview in previews if ERROR_NAME.search(preview.name)
                         for name in preview.constructors}

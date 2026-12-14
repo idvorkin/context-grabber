@@ -304,8 +304,25 @@ with tempfile.TemporaryDirectory() as d:
     says("check: a preview that reaches the web fails", checked(root, h("Live.swift")), 1,
          "Live.swift:7: a preview reaches idvorkin.com")
     says("check: a .invalid stand-in passes", checked(root, h("Stand.swift")), 0)
+    for address, host in (
+        ("https://preview.cockpit.invalid@example.com/", "example.com"),
+        ("HTTPS://EXAMPLE.COM/path", "example.com"),
+        ("http://[2001:db8::1]:8080/path", "2001:db8::1"),
+    ):
+        link = f'Link("fixture", destination: URL(string: "{address}")!)'
+        w("Side+Preview.swift", f"#if DEBUG\n#Preview {{ {link} }}\n#endif\n")
+        says(f"check: {address} targets the actual host", checked(root, h("Side.swift")), 1,
+             f"a preview reaches {host}", "preview-exempt.txt")
+    w("Side+Preview.swift", '#if DEBUG\n#Preview { Link("fixture", destination: '
+                           'URL(string: "HTTPS://example.com@PREVIEW.COCKPIT.INVALID:8443/path")!) }\n#endif\n')
+    says("check: an uppercase fixture hostname with user info and a port passes", checked(root, h("Side.swift")), 0)
     says("check: the whole AppModel in a preview fails", checked(root, h("Whole.swift")), 1,
          "Whole.swift:7: a preview makes the whole AppModel")
+    w("Whole.swift", view("Whole", extra='#if DEBUG\n#Preview { Text("Screen: \\(AppModel().screen)") }\n#endif\n'))
+    says("check: executable string interpolation constructs the app model", checked(root, h("Whole.swift")), 1,
+         "Whole.swift:7: a preview makes the whole AppModel")
+    w("Whole.swift", view("Whole", extra='#if DEBUG\n#Preview { Text("AppModel()") }\n#endif\n'))
+    says("check: literal text can name the app model", checked(root, h("Whole.swift")), 0)
     says("check: an error the view can show needs an error preview", checked(root, h("Oops.swift")), 1,
          "Oops.swift: it can show an error (BugProblemView)")
     says("check: an error preview by name passes", checked(root, h("Shown.swift")), 0)
@@ -319,12 +336,17 @@ with tempfile.TemporaryDirectory() as d:
     says("check: a preview in a non-view file still has to be Debug-only and offline", checked(root, h("Model.swift")),
          1, "Model.swift:2: a #Preview outside #if DEBUG", "Model.swift:2: a preview reaches example.com",
          "preview-exempt.txt")
-    for guard in ("#if DEBUG || os(iOS)", "#if ! DEBUG", "#if DEBUG\n#elseif os(iOS)", "#if DEBUG\n#else"):
-        w("Side+Preview.swift", f"{guard}\n#Preview {{ Side() }}\n#endif\n")
-        says(f"check: {guard!r} can expose the sibling preview to Release", checked(root, h("Side.swift")),
+    for guard in ("#if DEBUG || os(iOS)", "#if ! DEBUG", "#if DEBUG\n#elseif os(iOS)", "#if DEBUG\n#else",
+                  "#if DEBUG\n#elseif DEBUG", "#if DEBUG\n#if DEBUG\n#else"):
+        close = "#endif\n" * guard.count("#if ")
+        w("Side+Preview.swift", f"{guard}\n#Preview {{ Side() }}\n{close}")
+        says(f"check: {guard!r} is ineligible for the sibling preview", checked(root, h("Side.swift")),
              1, "a #Preview outside #if DEBUG")
+        check(f"plan: {guard!r} gives no preview coverage", plan(root, h("Side.swift")), [
+            f"uncovered\t{h('Side.swift')}\tno #Preview can run exclusively in Debug",
+        ])
     for guard in ("#if (DEBUG) && (os(iOS))", "#if DEBUG && (os(iOS) || os(macOS))",
-                  "#if os(macOS)\n#elseif DEBUG", "#if DEBUG\n#if os(macOS)\n#else"):
+                  "#if os(macOS)\n#elseif DEBUG", "#if DEBUG\n#if os(macOS)\n#else", "#if !DEBUG\n#else"):
         close = "#endif\n" * guard.count("#if ")
         w("Side+Preview.swift", f"{guard}\n#Preview {{ Side() }}\n{close}")
         says(f"check: {guard!r} guards the sibling preview", checked(root, h("Side.swift")), 0)
@@ -332,14 +354,19 @@ with tempfile.TemporaryDirectory() as d:
                            '#Preview { Side() }\n#endif\n')
     says("check: a sibling preview helper cannot construct the app model", checked(root, h("Side.swift")), 1,
          "Side+Preview.swift:2: a preview makes the whole AppModel")
+    w("Side+Preview.swift", '#if DEBUG\n#Preview { Text(sideTitle()) }\n'
+                           + r'func sideTitle() -> String { #"Nested: \#("Screen: \(AppModel.init().screen)")"# }'
+                           + "\n#endif\n")
+    says("check: nested raw interpolation in a sibling helper is executable", checked(root, h("Side.swift")), 1,
+         "Side+Preview.swift:3: a preview makes the whole AppModel")
     w("Whole.swift", view("Whole", extra="#if DEBUG\n#Preview { Whole() }\n"
                           "func helper() -> AppModel { AppModel . init() }\n#endif\n"))
     says("check: a helper in the inline preview's Debug branch cannot construct the app model",
          checked(root, h("Whole.swift")), 1, "Whole.swift:8: a preview makes the whole AppModel")
     w("Whole.swift", view("Whole", extra='let live = AppModel()\n#if DEBUG\n#Preview { Whole() }\n#endif\n'))
     says("check: the app can still construct its model outside preview code", checked(root, h("Whole.swift")), 0)
-    (app.parent / "Previews/Fixtures.swift").write_text("#if DEBUG\nlet factory = AppModel.init\n#endif\n")
-    says("check: a dedicated fixture without a macro cannot reference the app initializer",
+    (app.parent / "Previews/Fixtures.swift").write_text('#if DEBUG\nlet title = "\\(AppModel.init().screen)"\n#endif\n')
+    says("check: interpolation in a dedicated fixture without a macro cannot construct the app model",
          checked(root, "native/App/Previews/Fixtures.swift"), 1, "Fixtures.swift:2: a preview makes the whole AppModel")
 
     w("Oops.swift", view("Oops", "BugProblemView . init(problem: p)",
@@ -347,6 +374,18 @@ with tempfile.TemporaryDirectory() as d:
                         '#if DEBUG\n#Preview("Healthy") { Oops() }\n#Preview("Broken badge") { Badge() }\n#endif\n'))
     says("check: an unrelated error preview doesn't cover the view that shows the error",
          checked(root, h("Oops.swift")), 1, "BugProblemView) in Oops")
+    w("Oops+Preview.swift", '#if DEBUG\n#elseif DEBUG\n#Preview("Offline") { Oops() }\n#endif\n')
+    says("check: an unreachable error preview cannot cover the view", checked(root, h("Oops.swift")), 1,
+         "unreachable in Debug", "BugProblemView) in Oops")
+    check("plan: a dedicated preview file with only unreachable macros has no coverage",
+          plan(root, h("Oops+Preview.swift")), [
+              f"uncovered\t{h('Oops+Preview.swift')}\tno #Preview can run exclusively in Debug",
+          ])
+    w("Oops+Preview.swift", '#if DEBUG\n#Preview("Offline") {\nlet makeError = { Oops() }\n'
+                           'let contents = { makeError().padding() }\nMenu(content: contents, label: { Badge() })\n'
+                           '}\n#endif\n')
+    says("check: a chained builder behind a menu cannot supply the error-state preview", checked(root, h("Oops.swift")),
+         1, "BugProblemView) in Oops")
     w("Oops+Preview.swift", '#if DEBUG\n#Preview("Offline") { Oops.init() }\n#endif\n')
     says("check: a sibling error preview can explicitly initialize the affected view", checked(root, h("Oops.swift")), 0)
     listed.unlink()
@@ -443,15 +482,18 @@ struct Holder: View {
         "Menu(content: { Holder() }) { Row() }",
         "NavigationLink(value: 1) { Row() }.navigationDestination(for: Int.self) { _ in Holder() }",
         "let content = { Holder() }\nRow().sheet(isPresented: .constant(false), content: content)",
+        "let make = { Holder() }; let content = { make().padding() }; "
+        "Row().sheet(isPresented: .constant(false), content: content)",
+        "let make = { Holder() }; let content = make; Row().sheet(isPresented: .constant(false), content: content)",
         "var makeDetail: () -> Holder = { Holder() }\nRow().popover(isPresented: .constant(false)) { makeDetail() }",
         "Row().fullScreenCover(isPresented: .constant(false)) { Holder() }",
         "Row().contextMenu(menuItems: { Holder() })",
         "Row().alert(\"Problem\", isPresented: .constant(false)) {} message: { Holder() }",
         "Row().confirmationDialog(\"Confirm\", isPresented: .constant(false)) { Holder() }",
         "Row().inspector(isPresented: .constant(false)) { Holder() }",
+        'Row()\nText("Description: \\(Holder())")',
     ):
         (home / "Row+Preview.swift").write_text(f'#if DEBUG\n#Preview("Controls") {{\n{builder}\n}}\n#endif\n')
-        views_only = row.split("#if DEBUG")[0]
         for old, new, expected in [
             ('Text("holder")', 'Text("holder").padding(4)', "uncovered\tnative/App/Home/Row.swift\tno #Preview shows Holder"),
             (".padding(8)", ".padding(12)", "covered\tnative/App/Home/Row.swift"),
@@ -460,9 +502,18 @@ struct Holder: View {
             check(f"preview visibility for {builder!r} with {new!r}",
                   plan(root, "--base", "HEAD", "native/App/Home/Row.swift")[-1:], [expected])
     (home / "Row+Preview.swift").write_text(
-        "#if DEBUG\n#Preview {\nlet makeHolder = { Holder() }\nMenu(content: makeHolder, label: makeHolder)\n}\n#endif\n")
+        "#if DEBUG\n#Preview {\nlet makeHolder = { Holder() }\nlet content = { makeHolder().padding() }\n"
+        "Menu(content: content, label: { makeHolder() })\n}\n#endif\n")
     (home / "Row.swift").write_text(views_only.replace('Text("holder")', 'Text("holder").padding(4)'))
     check("a builder shared with the visible label still counts",
           plan(root, "--base", "HEAD", "native/App/Home/Row.swift")[-1:], ["covered\tnative/App/Home/Row.swift"])
+    (home / "Row+Preview.swift").write_text(
+        '#if DEBUG\n#elseif DEBUG\n#Preview("Unreachable") { Holder() }\n#endif\n'
+        '#if DEBUG\n#Preview("Row") { Row() }\n#endif\n')
+    check("an unreachable preview cannot skip simulator coverage or renumber the next source macro",
+          plan(root, "--base", "HEAD", "native/App/Home/Row.swift"), [
+              "render\tnative/App/Home/Row+Preview.swift\t1\tRow",
+              "uncovered\tnative/App/Home/Row.swift\tno #Preview shows Holder",
+          ])
 
 sys.exit(failed)

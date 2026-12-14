@@ -45,8 +45,8 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967,
 ## When the simulator is skipped (story 1968)
 - The ladder looks for a call that constructs each affected view in a preview and checks the changed lines for
   markers of behavior a still picture can't show. A call to a view's static helper alone gives it no coverage, and
-  neither does a view the preview builds only after an interaction, even when a separately declared builder supplies
-  the destination or content. This includes links, navigation destinations, sheets, full-screen covers, popovers,
+  neither does a view the preview builds only after an interaction, even through several builders that supply the
+  destination or content. This includes links, navigation destinations, sheets, full-screen covers, popovers,
   menus, context menus, alerts, confirmation dialogs and inspectors. A link or menu's visible label still counts
   (bead context-grabber-h0vg).
   - going between screens: navigation, a sheet, a popover, an alert, a dialog, a link opened, dismissing
@@ -79,11 +79,12 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967,
   any change to the app's code.
 - Only changed views are held to it, including SwiftUI wrappers around UIKit views and controllers. A view nobody
   touches keeps working without a preview. There is no backlog list.
-- Previews and fixtures must be Debug-only. The branch containing a preview must require Debug. Fixture data replaces
-  the network and the app's whole model, which starts Health, location and the Cockpit. The only allowed web
-  addresses end in `.invalid` and have an in-app stand-in. These preview checks also apply in changed app files
+- Previews and fixtures must be Debug-only. A preview counts when its branch can run in Debug and is unavailable in
+  Release. An earlier branch that always runs in Debug makes later alternatives ineligible. Fixture data replaces the
+  network and the app's whole model, which starts Health, location and the Cockpit. The only allowed web addresses
+  have a hostname ending in `.invalid` and an in-app stand-in. These preview checks also apply in changed app files
   without a view declaration. The whole-model check includes explicit construction in the preview and its Debug-only
-  fixture code. It cannot detect an initializer whose type is inferred.
+  fixture code, including expressions evaluated inside strings. It cannot detect an initializer whose type is inferred.
 - Each view that can show the app's copyable error needs a preview of that view whose name says it shows an error
   (error, problem, broken, fail, offline, outage, no Cockpit).
 - A file that isn't really a view, or a view that can't be previewed, goes on a reviewed list with the reason, as the
