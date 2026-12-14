@@ -1050,7 +1050,9 @@ and its own touch watcher, none of its handling) and touches it with a finger, r
 state line. It pins:
 
 - **A stroke's undo name.** A finger's stroke is one step on PaperKit's undo stack named *Add Strokes*, the name the
-  bar's Undo reads as plain *Undo* (#965), and its lift reaches the watcher as ended.
+  bar's Undo reads as plain *Undo* (#965), and its lift reaches the watcher as ended. The test's stroke lifts the
+  moment it arrives: one that rests at its end is snapped to a shape, a step named *Snap to Shape*, and a plain drag
+  rested there on a loaded Mac (the store walk of 2026-12-13, bead context-grabber-cd3c.2).
 - **Cancelled against ended.** A touch called off while it is down (the stage takes its view out of the window and puts
   it back, as the system calls off a palm) reaches the watcher as cancelled, its phase cancelled, and never also as
   ended: the fold erase reads that to take no fold by its marker (#1105).

@@ -40,9 +40,12 @@ final class PaperKitTouchContractUITests: XCTestCase {
     app.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: dy))
   }
 
-  /// A short finger stroke across the paper.
+  /// A short finger stroke across the paper, lifted the moment it arrives. A stroke that rests at its end before the lift
+  /// is one PaperKit snaps to a shape, its step named *Snap to Shape*: the plain drag rested there on a loaded Mac and
+  /// read that way on the store walk of 2026-12-13 (bead context-grabber-cd3c.2), so the drag is fast and holds nothing.
   private func stroke(_ app: XCUIApplication, hold: TimeInterval = 0.05) {
-    spot(app, 0.3, 0.5).press(forDuration: hold, thenDragTo: spot(app, 0.6, 0.5))
+    spot(app, 0.3, 0.5).press(
+      forDuration: hold, thenDragTo: spot(app, 0.6, 0.5), withVelocity: .fast, thenHoldForDuration: 0)
   }
 
   /// #965 (stories 1008, 1009): a finger's stroke is one step on PaperKit's undo stack, named *Add Strokes*, the name the
