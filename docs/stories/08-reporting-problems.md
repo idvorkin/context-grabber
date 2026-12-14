@@ -731,7 +731,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** A part of the database that won't open says so, and the rest still works
 - **Issues:** bead context-grabber-eb5n (the 2026-12-14 review, C1)
-- **Status:** in progress
+- **Status:** implemented in [d219f71ca](https://github.com/idvorkin/context-grabber/commit/d219f71ca); verified on the host by `AppStoresTests` with `just test` (failed to compile before the change; a `locations` view makes the trail's open throw and every other store still opens) and the Mac build (`just native-build-mac`); the error on home is not yet seen on a device
 - **Spec:** [Swift native app](../superpowers/specs/2026-10-04-swift-native-app-design.md)
 
 #### Use Case:
