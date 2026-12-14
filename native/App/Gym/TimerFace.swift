@@ -143,6 +143,7 @@ struct TurnedTimer: View {
             Text("RESET").font(.system(size: 15, weight: .semibold)).tracking(2)
               .padding(.horizontal, 28).frame(minHeight: 48)
               .overlay(Capsule().stroke(Color(white: 0.4), lineWidth: 1))
+              .contentShape(Capsule())
           }
           .foregroundStyle(Color(white: 0.75))
           .accessibilityIdentifier("timer-turned-reset")

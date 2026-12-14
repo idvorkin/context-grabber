@@ -1,5 +1,6 @@
 //  The Gym Timer's previews (story 194): the screen upright on fixture models, in each mode, so its controls' sizes
-//  and spacing are seen without the simulator. A preview's models never play a cue: nothing here starts a workout.
+//  and spacing are seen without the simulator. Each preview opens idle. Tapping START or the face in Xcode's live
+//  canvas starts the timer as it does in the app.
 //  Debug builds only.
 
 #if DEBUG
@@ -19,10 +20,8 @@
       return model
     }
 
-    static let call = CallModel(log: PreviewFixtures.log, database: PreviewFixtures.database, environment: [:])
-
     static func screen(_ model: GymTimerModel) -> some View {
-      GymTimerView(model: model, call: call, launch: GymTimerLaunch(), onExit: {})
+      GymTimerView(model: model, call: nil, launch: GymTimerLaunch(), onExit: {})
     }
   }
 

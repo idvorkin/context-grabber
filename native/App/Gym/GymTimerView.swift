@@ -16,11 +16,13 @@ private let barGrey = Color(white: 0.78)
 private let minTap: CGFloat = 44
 /// Story 194: the empty space at least between a side button (RESET, LAP, UNDO) and the round button.
 private let sideGap: CGFloat = 48
+private let roundButtonSize: CGFloat = 84
+private let sideButtonMinWidth: CGFloat = 64
 
 struct GymTimerView: View {
   /// The app's, not this view's: a workout outlives the screen (story 188).
   @ObservedObject private var model: GymTimerModel
-  private let call: CallModel
+  private let call: CallModel?
   @Environment(\.scenePhase) private var scenePhase
   @State private var showAccessory = false
   @State private var showSettings = false
@@ -34,7 +36,7 @@ struct GymTimerView: View {
   }
 
   /// The models alone, so a preview can draw the screen without the whole app.
-  init(model: GymTimerModel, call: CallModel, launch: GymTimerLaunch, onExit: @escaping () -> Void) {
+  init(model: GymTimerModel, call: CallModel?, launch: GymTimerLaunch, onExit: @escaping () -> Void) {
     self.model = model
     self.call = call
     self.launch = launch
@@ -105,7 +107,8 @@ struct GymTimerView: View {
           }
         } label: {
           Text(copied ? "Copied" : "Log").font(.system(size: 17, weight: .semibold)).foregroundStyle(barGrey)
-            .frame(minWidth: minTap, minHeight: minTap).contentShape(Rectangle())
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .frame(width: minTap, height: minTap).contentShape(Rectangle())
         }
         .accessibilityLabel("Copy timer log")
       }
@@ -113,19 +116,23 @@ struct GymTimerView: View {
       .padding(.horizontal, 12).padding(.vertical, 2)
       .overlay(alignment: .bottom) { chip.frame(height: 1) }
 
-      CallSoundsNote(call: call).padding(.top, 6)
+      if let call { CallSoundsNote(call: call).padding(.top, 6) }
       if model.mode == .rounds { presetRow }
 
       GeometryReader { geo in
+        let minRowWidth = roundButtonSize + 2 * (sideButtonMinWidth + sideGap)
+        let inset = min(24, max(0, (geo.size.width - minRowWidth) / 2))
+        let width = geo.size.width - 2 * inset
         VStack {
           Spacer(minLength: 0)
           switch model.mode {
-          case .rounds: RoundsMode(model: model, dial: launch.dial ?? .shipped, width: geo.size.width - 48)
-          case .stopwatch: StopwatchMode(model: model, width: geo.size.width - 48)
-          case .sets: SetsMode(model: model, width: geo.size.width - 48)
+          case .rounds: RoundsMode(model: model, dial: launch.dial ?? .shipped, width: width)
+          case .stopwatch: StopwatchMode(model: model, width: width)
+          case .sets: SetsMode(model: model, width: width)
           }
           Spacer(minLength: 0)
         }
+        .padding(.horizontal, inset)
         .frame(maxWidth: .infinity)
       }
 
@@ -137,6 +144,7 @@ struct GymTimerView: View {
           .padding(.horizontal, 20).frame(minHeight: minTap)
           .background(logged ? Color(red: 0.024, green: 0.839, blue: 0.627) : chip, in: Capsule())
           .overlay(Capsule().stroke(logged ? .clear : accent, lineWidth: 1))
+          .contentShape(Capsule())
       }
       .padding(.bottom, 8)
 
@@ -170,7 +178,7 @@ struct GymTimerView: View {
             .font(.system(size: 14, weight: .semibold))
             .lineLimit(1).minimumScaleFactor(0.7)
             .foregroundStyle(model.presetId == id ? .white : Color(white: 0.7))
-            .frame(maxWidth: .infinity, minHeight: minTap)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: minTap)
             .background(model.presetId == id ? accent : chip, in: Capsule())
             .contentShape(Capsule())
         }
@@ -259,7 +267,8 @@ private struct RoundButton: View {
   var body: some View {
     Button(action: action) {
       Text(title).font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
-        .frame(width: 84, height: 84).background(color, in: Circle())
+        .frame(width: roundButtonSize, height: roundButtonSize)
+        .background(color, in: Circle()).contentShape(Circle())
     }
   }
 }
@@ -271,8 +280,9 @@ private struct SideButton: View {
   var body: some View {
     Button(action: action) {
       Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color(white: 0.75))
-        .frame(minWidth: 84, minHeight: 52)
+        .frame(minWidth: sideButtonMinWidth, minHeight: 52)
         .background(chip, in: RoundedRectangle(cornerRadius: 10))
+        .contentShape(RoundedRectangle(cornerRadius: 10))
     }
     .disabled(!enabled).opacity(enabled ? 1 : 0.3)
   }
@@ -338,11 +348,10 @@ private struct RoundsMode: View {
           title: model.timer.isRunning ? "STOP" : model.timer.isPaused ? "RESUME" : "START",
           color: model.timer.isRunning ? stopRed : accent, action: model.toggleTimer)
       } trailing: {
-        Color.clear.frame(width: 84, height: 1)
+        Color.clear.frame(height: 1)
       }
       .padding(.top, 32)
     }
-    .padding(.horizontal, 24)
   }
 }
 
@@ -384,7 +393,6 @@ private struct StopwatchMode: View {
         .frame(maxHeight: 160).padding(.top, 24)
       }
     }
-    .padding(.horizontal, 24)
   }
 }
 
@@ -430,7 +438,6 @@ private struct SetsMode: View {
       }
       .padding(.top, 32)
     }
-    .padding(.horizontal, 24)
   }
 
   private func tallyGroup(_ marks: Int, struck: Bool) -> some View {
@@ -490,7 +497,7 @@ private struct StepSlider: View {
       set(value + delta)
     } label: {
       Text(title).font(.system(size: 18, weight: .bold)).foregroundStyle(LED.white)
-        .frame(width: minTap, height: minTap).background(chip, in: Circle())
+        .frame(width: minTap, height: minTap).background(chip, in: Circle()).contentShape(Circle())
     }
   }
 }

@@ -1,6 +1,5 @@
 # Gym Timer: controls for sweaty hands — design spec
 
-**Status:** Implemented — on-device check pending
 **Date:** 2026-12-14
 **Owner:** Igor
 **Story:** [194](../../stories/06-gym-timer.md#user-story-194)
@@ -37,7 +36,7 @@ cues and sounds, the same behaviour on every tap.
 **The top bar.** *Done* on the left, the gear and *Log* on the right, the title in the middle as today. Each of the
 three answers a tap in at least a 44 pt square. The gear is drawn larger than today and in the same light grey as
 *Log*; *Log* is no longer the dim, disabled-looking grey. Tapping *Log* still copies the timer log and shows *Copied*
-for a moment.
+for a moment in the same 44 pt square, with the gear in the same position.
 
 **The preset chips.** The five chips (30 SEC, 1 MIN, 2 MIN, 5-1, CUSTOM) share the row's width equally and are each
 at least 44 pt tall, with the words a little larger than today. The chosen chip is still the filled blue one; while a
