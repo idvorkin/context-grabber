@@ -4,6 +4,7 @@
 //  x-success or x-error. Asked once the call is live, never before: iOS doesn't let a call start its audio from the
 //  background, and a live call's audio keeps running there as it does with the phone locked.
 
+import BugKit
 import ContextCore
 import SwiftUI
 import UIKit
@@ -16,6 +17,7 @@ final class LiveHeartRateOnCalls: ObservableObject {
   }
   /// Why live heart rate didn't start or end, for the quiet line under the call; nil when it went, or wasn't asked.
   @Published private(set) var note: String?
+  var bugLogger: BugLogger { log.bugLogger }
 
   static let key = "live_hr_on_calls"
   /// Only the iPhone, not the iPad and not the Mac app.
@@ -117,18 +119,13 @@ final class LiveHeartRateOnCalls: ObservableObject {
   }
 }
 
-/// The quiet line under the call, copyable (AGENTS.md: every user-visible error is copyable).
+/// Story 1835: under the call, the app's one copyable card; it files nothing.
 struct LiveHeartRateNote: View {
   @ObservedObject var live: LiveHeartRateOnCalls
 
   var body: some View {
     if let note = live.note {
-      Text(note)
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-        .textSelection(.enabled)
-        .contextMenu { Button("Copy") { UIPasteboard.general.string = note } }
-        .accessibilityIdentifier("call-live-hr-note")
+      CallProblemCard(problem: CallProblems.liveHeartRate(note), logger: live.bugLogger, id: "call-live-hr-note")
     }
   }
 }

@@ -92,10 +92,19 @@ to copy (the Boards list's iCloud error), and a few screens' own cards. Now ever
     refusal iCloud heals on the next try is a blink, as the Cockpit's are.
   - *Boards stopped syncing* after the eighth failed try in a row, about twenty minutes, files once: by then it is
     not a blink. A sync that gets through takes the card away.
-- **Where this stands.** The Boards list is the first screen moved (story 1376). The call's ending and its mid-call
-  line, live heart rate on calls, and the Cockpit page's *Can't reach the Cockpit* card each copy their error with
-  their own look today, and move to the one card next; each keeps filing what it files now (the call files its own
-  report when it goes wrong, so its card files nothing more).
+- **Where this stands.** The Boards list was the first screen moved (story 1376). The call and the Cockpit page
+  follow (stories 1833-1836), each filing what it filed before, which is nothing from the card itself:
+  - *The call's ending* (it failed, or a held call timed out): the one card under the captions, the reason as its
+    sentence; Copy error carries the call's diagnostics (its events, the backend, the bridge). The call already files
+    its own report when it goes wrong (story 248), so the card files nothing more.
+  - *A trouble line during the call* (the mic hears nothing, the bridge is slow): the one card above the captions,
+    in red rather than orange, while the trouble lasts; Copy error carries the diagnostics. It files nothing: the
+    call's own report covers it.
+  - *Live heart rate on calls* that couldn't start or end: the one card under the call line, not a grey line with a
+    hidden Copy. It files nothing: Exercise Analyzer missing is no bug, and the call goes on.
+  - *Can't reach the Cockpit*: the page keeps its dark panel (the title, the Tailscale hint, the address, *Try
+    again*), and the error under it is the one card; Copy error carries the address and the session log's name. It
+    files nothing: the Cockpit away is the chat spec's outage, which files on its own terms.
 
 ## Not in this change
 
