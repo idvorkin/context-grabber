@@ -39,10 +39,9 @@ final class AppModel: ObservableObject {
   let locationUploads: LocationArchiveUploads
   /// Stories 1611-1613: the day, summed up, to Larry after each grab (the iPhone only).
   let dailyPush: DailyPushModel
-  /// Shake (hard or gentle), ⌘I or the Settings button opens BugKit's report dialog (stories 142, 146). Set at the
-  /// end of init: its hooks read this model.
-  // swiftlint:disable:next implicitly_unwrapped_optional
-  private(set) var reporter: BugReporter!
+  /// Shake (hard or gentle), ⌘I or the Settings button opens BugKit's report dialog (stories 142, 146). Made where
+  /// init asks for it, after the mirror (its hooks read this model); never nil (bead context-grabber-4gg7).
+  private(set) lazy var reporter: BugReporter = makeReporter()
   private var reporterStatus: AnyCancellable?
   private var reporterPresentationWatch: AnyCancellable?
   private var chatWindowWaitingForReport = false
@@ -52,9 +51,11 @@ final class AppModel: ObservableObject {
   @Published private(set) var reportWindow: String?
   /// #107: the tracker's fixes, passed to a live call.
   private var callLocationWatch: AnyCancellable?
-  /// Audit finding 4: who has the microphone, one holder or nobody (`MicFloor`, ContextCore, host-tested).
-  private var mic = MicFloor()
-  private var callMicWatch: AnyCancellable?
+  /// #802 and audit finding 4: who plays and who records, and the order each ask is carried out in (`AudioArbiter`,
+  /// ContextCore, host-tested). Its ports are AppModel+Audio.swift's (bead context-grabber-4gg7).
+  private(set) lazy var audio = AudioArbiter(ports: audioPorts())
+  /// The call going live or ending, to `audio` (AppModel+Audio.swift).
+  var callMicWatch: AnyCancellable?
 
   /// #808, #818: every screen up in the home window, and a link waiting to bring one up. Its reducer (ContextCore,
   /// host-tested) is the only writer: each flag below reads it, and AppModel carries out what it returns.
@@ -70,7 +71,8 @@ final class AppModel: ObservableObject {
   /// Non-nil while the Gym Timer covers the app; says how it was asked for.
   var gymTimer: GymTimerLaunch? { screens.isUp(.timer) ? gymLaunch : nil }
   @Published private var gymLaunch = GymTimerLaunch()
-  private var gymModel: GymTimerModel?
+  /// Nil until the timer first opens: the audio's yield reads this, never `gym`, so it makes no timer.
+  private(set) var gymModel: GymTimerModel?
   /// context-grabber-2r55: whether a call holds the audio session, for the timer's and breathing's audio queues.
   let audioGate = AudioFloorGate()
   /// The Gym Timer's state, made on first open and kept for the app's life: a workout outlives its screen (story
@@ -116,7 +118,7 @@ final class AppModel: ObservableObject {
   lazy var eulogySong: EulogySongPlayer = {
     let song = EulogySongPlayer(log: log)
     // A live call holds the audio: the song waits for it (#197).
-    song.heldBy = { [weak self] in self?.askAudio(.songPlays)?.rawValue }
+    song.heldBy = { [weak self] in self?.audio.ask(.songPlays)?.rawValue }
     return song
   }()
   /// The usage strip on the home screen (story 203). `GRABBER_USAGE_URL` points it at another Cockpit.
@@ -175,12 +177,16 @@ final class AppModel: ObservableObject {
   /// Which launchers the home screen shows, in Igor's order (story 147).
   @Published private(set) var homeLayout: HomeLayout
   var showHomeSettings: Bool { screens.isUp(.homeSettings) }
-  /// The mirror: the last grab and the exports. Set at the end of init (it reads the database and the log).
-  // swiftlint:disable:next implicitly_unwrapped_optional
-  private(set) var mirror: MirrorModel!
-  /// The daily strip (#236): made with the mirror, whose last grab says which days had a strength workout.
-  // swiftlint:disable:next implicitly_unwrapped_optional
-  private(set) var dailyStrip: DailyStripModel!
+  /// The mirror: the last grab and the exports. Made where init asks for it, late in the launch as before (it reads the
+  /// database and the log); never nil (bead context-grabber-4gg7).
+  private(set) lazy var mirror = MirrorModel(log: log, database: database, dailyPush: dailyPush)
+  /// The daily strip (#236): made just after the mirror, whose last grab says which days had a strength workout.
+  private(set) lazy var dailyStrip = DailyStripModel(log: log, database: database) { [weak self] in
+    self?.mirror.snapshot
+  }
+  /// What a link does once the home stack has answered, in order (`LinkRunner`, ContextCore, host-tested). Its ports
+  /// are `linkPorts()`.
+  private(set) lazy var links = LinkRunner(ports: linkPorts())
 
   init() {
     // BugKit's crash capture first (story 144), so a crash anywhere in the launch comes back: MetricKit, signal and
@@ -285,29 +291,15 @@ final class AppModel: ObservableObject {
     inbox.didSend = { [weak self] in Task { await self?.chat.refreshList(reason: "sent") } }
     // context-grabber-e3vb: a board's thread started (or lost) by the outbox goes up on its iCloud record now.
     inbox.boardThreadsChanged = { [weak self] in Task { await self?.whiteboards.sync(reason: "outbox_thread") } }
-    mirror = MirrorModel(app: self)
-    reporter = makeReporter()
+    // Bead context-grabber-4gg7: the mirror, the reporter and the strip are made here, in this order, as when they
+    // were set here; each is a lazy property so none is ever nil.
+    _ = mirror
+    _ = reporter
     startDelivery()
     takeShareReports(reason: "launch")
-    dailyStrip = DailyStripModel(log: log, database: database) { [weak self] in self?.mirror.snapshot }
-    call.willStart = { [weak self] in
-      // The song pauses (#197), then the call takes the microphone and whoever had it stops (#448). Before the call
-      // configures the session: chat dictation's restore must land first, or the call's mic is dead.
-      self?.askAudio(.callStarts)
-      _ = self?.requestMic(.call)
-      self?.locateForCall()
-    }
-    // A call going live takes the mic too (it may not have come through willStart); an ended one lets it go. No hop to
-    // the next run loop: a late stop would restore the session over the call's.
-    callMicWatch = call.$snapshot.map(\.isActive).removeDuplicates().dropFirst().sink { [weak self] live in
-      MainActor.assumeIsolated {
-        if live { _ = self?.requestMic(.call) } else { self?.mic.release(.call) }
-        // Story 1071: the call keeps the mic; the timer and breathing go silent while it holds the session.
-        self?.audioGate.set(.call, holding: live)
-      }
-    }
-    chatVoice.askMic = { [weak self] in self?.requestMic(.chatVoice) }
-    chatVoice.micHeldElsewhere = { [weak self] in self?.micHeld(otherThan: .chatVoice) }
+    _ = dailyStrip
+    mirror.refreshStrip = { [weak self] in self?.dailyStrip.refresh() }
+    wireAudio()  // the call's start and live edge and chat's dictation, to `audio` (AppModel+Audio.swift)
     // Story 217: a Direct call starts knowing the day so far: the last grab and the strip as the home screen shows it.
     call.today = { [weak self] in
       guard let self else { return nil }
@@ -440,33 +432,17 @@ final class AppModel: ObservableObject {
   /// Grabber's database export (story 055).
   /// `scene`: the persistent identifier of the scene the link was delivered to, for the session log (bead lsu3).
   func open(url: URL, scene: String? = nil) {
-    let received = sceneFields(id: scene)
-    if url.isFileURL {
-      log.event(
-        "open_url",
-        ["url": "file:" + url.lastPathComponent, "route": "import", "ok": true, "from": "file"].merging(received) {
-          kept, _ in kept
-        })
+    let intake = LinkIntake.classify(url)
+    log.event("open_url", intake.fields(url).merging(sceneFields(id: scene)) { kept, _ in kept })
+    switch intake {
+    case .importFile:
       if !showPlaces { openPlaces(from: "file") }
       places.importDatabase(url, from: "file")
-      return
-    }
-    // Stories 1088-1089: Exercise Analyzer's answer to a live heart rate ask; the call stays on screen.
-    if let answer = LiveHeartRateLink.callback(url), AppLink.schemes.contains(url.scheme?.lowercased() ?? "") {
-      log.event(
-        "open_url",
-        ["url": url.absoluteString, "route": "live_heart_rate", "ok": true, "from": "link"].merging(received) {
-          kept, _ in kept
-        })
+    case .liveHeartRate(let answer):
+      // Stories 1088-1089: Exercise Analyzer's answer to a live heart rate ask; the call stays on screen.
       call.liveHeartRate.handle(answer)
-      return
+    case .route(let parsed): go(to: parsed.route, from: "link")
     }
-    let parsed = AppLink.parse(url)
-    let fields: [String: Any] = [
-      "url": url.absoluteString, "route": parsed.route.name, "ok": parsed.understood, "from": "link",
-    ]
-    log.event("open_url", fields.merging(received) { kept, _ in kept })
-    go(to: parsed.route, from: "link")
   }
 
   /// A Shortcuts action, logged as the link it equals.
@@ -495,57 +471,30 @@ final class AppModel: ObservableObject {
         holdingInk: settingsHoldsInk))
   }
 
-  /// The effects of a change to `screens`, and nothing else.
-  private func apply(_ effects: [HomeStack.Effect]) {
-    for effect in effects {
-      switch effect {
-      case .showHomeWindow: showHomeWindow()
-      case .dismissed(let shown): closed(shown)
-      case .present(let route, let source): present(route, from: source)
-      case .wait(let milliseconds, let id):
-        waitStarted[id] = ProcessInfo.processInfo.systemUptime
-        // #818: a newer link replaces the one waiting here, so a settle for a dropped wait presents nothing. Bead
-        // context-grabber-mzdf: this is the most it waits; `screenGone` brings the screen up sooner.
-        Task {
-          try? await Task.sleep(for: .milliseconds(milliseconds))
-          let going = screens.pending.flatMap { $0.wait == id ? $0.going : nil } ?? []
-          settled(screens.settle(wait: id), wait: id, via: "ceiling", going: going)
-        }
-      }
-    }
-  }
-
-  /// When each link's wait began, to log how long its screen waited.
-  private var waitStarted: [Int: TimeInterval] = [:]
+  /// The effects of a change to `screens`, carried out in order by `links` (bead context-grabber-4gg7).
+  private func apply(_ effects: [HomeStack.Effect]) { links.apply(effects) }
 
   /// Bead context-grabber-mzdf: `screen` has finished going down — its cover's dismissal is over, its pushed view has
   /// left. A link waiting on it brings its screen up now rather than at the end of its wait.
-  func screenGone(_ screen: HomeStack.Screen) {
-    guard let waiting = screens.pending else { return }
-    settled(screens.gone(screen), wait: waiting.wait, via: "gone", last: screen)
-  }
+  func screenGone(_ screen: HomeStack.Screen) { links.screenGone(screen) }
 
-  /// A waiting link's screen comes up (or nothing, for a wait a newer link took over or dropped), logged with what
-  /// let it: every screen it closed said it had gone, or the most it waits ran out first.
-  private func settled(
-    _ effects: [HomeStack.Effect], wait id: Int, via: String, last: HomeStack.Screen? = nil,
-    going: Set<HomeStack.Screen> = []
-  ) {
-    let started = waitStarted[id]
-    // The wait's own end always comes, so nothing is left behind.
-    if via == "ceiling" || !effects.isEmpty { waitStarted[id] = nil }
-    for case .present(let route, _) in effects {
-      var fields: [String: Any] = [
-        "action": "settled", "route": route.name, "via": via,
-        "ms": started.map { Int((ProcessInfo.processInfo.systemUptime - $0) * 1000) } ?? -1,
-      ]
-      if let last { fields["screen"] = last.reportName }
-      if via == "ceiling" {
-        fields["going"] = going.map(\.reportName).sorted().joined(separator: ",")
-      }
-      log.event("links", fields)
-    }
-    apply(effects)
+  /// What `links` asks of the home stack and has it do. Every change to `screens` stays here, where it is published.
+  func linkPorts() -> LinkRunner.Ports {
+    LinkRunner.Ports(
+      showHomeWindow: { [unowned self] in self.showHomeWindow() },
+      dismissed: { [unowned self] in self.closed($0) },
+      present: { [unowned self] route, source in self.present(route, from: source) },
+      after: { milliseconds, fire in
+        Task { @MainActor in
+          try? await Task.sleep(for: .milliseconds(milliseconds))
+          fire()
+        }
+      },
+      pending: { [unowned self] in self.screens.pending },
+      settle: { [unowned self] in self.screens.settle(wait: $0) },
+      gone: { [unowned self] in self.screens.gone($0) },
+      uptime: { ProcessInfo.processInfo.systemUptime },
+      log: { [log] type, fields in log.event(type, fields) })
   }
 
   /// Takes one screen down: its Done, its cover's binding, another window taking it.
@@ -748,20 +697,12 @@ final class AppModel: ObservableObject {
         // #239, #559: the microphone's floor; a call or a chat recording has it, so the dialog's mic stands down.
         // context-grabber-m4ug (BugKit 0.4.8): asking only looks; the dictation takes the floor once, just before its
         // microphone opens. It holds the floor only while it is busy (isRecording), so a stopped one gives it back.
-        microphoneBusy: { [unowned self] in self.mic.reportLook(stillHolding: { self.isRecording($0) }) != nil },
+        microphoneBusy: { [unowned self] in self.audio.reportLook() },
         flushLog: { log.flush() },
-        acquireMicrophone: { [unowned self] in
-          guard let holder = self.mic.reportTake(stillHolding: { self.isRecording($0) }) else { return true }
-          self.logMicRefusal(.reportDictation, by: holder)
-          return false
-        },
+        acquireMicrophone: { [unowned self] in self.audio.reportTake() },
         // context-grabber-z5hn (BugKit 0.4.10): the dictation that took the floor gives it back the moment it ends,
         // by any stop, not at the next ask after the dialog closes. A call that took the mic from it keeps it.
-        releaseMicrophone: { [unowned self] in
-          if self.mic.reportGiveBack() {
-            log.event("mic_floor", ["action": "released", "by": AudioUser.reportDictation.rawValue])
-          }
-        }),
+        releaseMicrophone: { [unowned self] in self.audio.reportGiveBack() }),
       options: options, delivery: delivery)
     reporterStatus = reporter.$lastStatus.compactMap { $0 }.receive(on: RunLoop.main)
       .sink { [weak self] in self?.status = $0 }
@@ -783,80 +724,8 @@ final class AppModel: ObservableObject {
     return reporter
   }
 
-  /// #802: every "who gives way to whom" over the audio session is one row of `AudioFloor.rules` (ContextCore,
-  /// host-tested), asked here and carried out in the table's order. Returns the holder that refuses the asker, nil
-  /// when it may go ahead.
-  @discardableResult
-  private func askAudio(_ ask: AudioAsk) -> AudioUser? {
-    for decision in AudioFloor.decide(ask, isHolding: { self.holdsAudio($0) }) {
-      switch decision {
-      case .refuse(let holder): return holder
-      case .yield(let holder, let other):
-        // Each of these returns at once when it is not sounding.
-        switch holder {
-        case .timer: gymModel?.yield(to: other)
-        case .song: eulogySong.yield(to: other)
-        // The recorders give way through the microphone's floor (`requestMic`), not here.
-        case .call, .breathe, .card, .chatVoice, .reportDictation, .whiteboardMic, .cockpit: break
-        }
-      }
-    }
-    return nil
-  }
-
-  /// Whether a holder that refuses others (`AudioFloor.refusers`) has the session now.
-  private func holdsAudio(_ user: AudioUser) -> Bool {
-    switch user {
-    case .call: return call.snapshot.isActive
-    case .cockpit: return cockpit.callLive
-    case .timer, .breathe, .song, .card, .chatVoice, .reportDictation, .whiteboardMic: return false
-    }
-  }
-
-  /// Audit finding 4 (spec 2026-11-10-microphone-floor-design.md): `user` wants the microphone. Nil when it may
-  /// record; otherwise who has it. A call takes it from anyone, and the one it took from stops here.
-  private func requestMic(_ user: AudioUser) -> AudioUser? {
-    switch mic.request(user, stillHolding: { self.isRecording($0) }) {
-    case .refused(let holder):
-      logMicRefusal(user, by: holder)
-      return holder
-    case .granted(let took):
-      if let took { log.event("mic_floor", ["action": "taken", "by": user.rawValue, "from": took.rawValue]) }
-      if user == .call {
-        // Chat's dictation yields to any call, as before the floor: it ignores this when idle, and a listing of the
-        // microphones (which holds no floor) gives way too.
-        chatVoice.yieldToCall()
-        if took == .reportDictation { reporter.dictation.stop(why: "call_started") }
-      }
-      return nil
-    }
-  }
-
-  private func logMicRefusal(_ user: AudioUser, by holder: AudioUser) {
-    log.event("mic_floor", ["action": "refused", "asker": user.rawValue, "holder": holder.rawValue])
-  }
-
-  /// Who other than `user` has the microphone now, without asking for it.
-  private func micHeld(otherThan user: AudioUser) -> AudioUser? {
-    mic.heldByAnother(than: user) { self.isRecording($0) }
-  }
-
-  /// Whether a holder on record is still recording: one that stopped without saying so holds nothing.
-  private func isRecording(_ user: AudioUser) -> Bool {
-    switch user {
-    case .call: return call.snapshot.isActive
-    case .chatVoice: return chatVoice.recording
-    case .reportDictation: return reporter.dictation.busy
-    // ponytail: the board's screen neither asks the floor nor says its mic is on (WhiteboardView, rewritten by #821),
-    // so the floor never records it as a holder. Wiring it: tapMic asks `requestMic(.whiteboardMic)`, its dictation's
-    // hostMicrophoneBusy asks `micHeld(otherThan: .whiteboardMic)`, and this answers its `micOn || micStarting`.
-    case .whiteboardMic: return false
-    case .timer, .breathe, .song, .card, .cockpit: return false
-    }
-  }
-
   /// #107: the call starts with where Igor is. Only with permission already given: a call never prompts for it.
-  private func locateForCall() {
+  func locateForCall() {
     guard [.authorizedWhenInUse, .authorizedAlways].contains(tracker.authorization) else { return }
     if let you = tracker.you, -you.timestamp.timeIntervalSinceNow < 60 {
       call.offerLocation(you, knownPlaces: knownPlacesForCall())

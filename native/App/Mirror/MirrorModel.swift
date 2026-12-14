@@ -22,7 +22,11 @@ final class MirrorModel: ObservableObject {
   @Published var hookStatus: String?
 
   let clock = LocalClock.current
-  private let app: AppModel
+  private let log: SessionLog
+  private let database: AppDatabase
+  private let dailyPush: DailyPushModel
+  /// The home strip, refreshed after a grab (#404); AppModel sets it once the strip is made, nothing before.
+  var refreshStrip: () -> Void = {}
   private var source: HealthSource
   /// Set by the fixture hook: the grab's "now" (the fixture's week moved to this week).
   private var fixedNow: Double?
@@ -45,13 +49,16 @@ final class MirrorModel: ObservableObject {
   static let sleepTargetRange: ClosedRange<Double> = 4...12
 
   /// For the copyable problem's `copy_error` line.
-  var bugLogger: BugLogger { app.bugLogger }
+  var bugLogger: BugLogger { log.bugLogger }
 
-  init(app: AppModel) {
-    self.app = app
+  /// What the mirror needs of the app, and nothing else (bead context-grabber-4gg7: it took the whole app before).
+  init(log: SessionLog, database: AppDatabase, dailyPush: DailyPushModel) {
+    self.log = log
+    self.database = database
+    self.dailyPush = dailyPush
     source = HealthKitSource()
-    if let raw = app.database.setting(Self.sleepTargetKey), let v = Double(raw), v > 0 { sleepTarget = v }
-    if let raw = app.database.setting(Self.lastSnapshotKey), let json = JSValue.parse(raw),
+    if let raw = database.setting(Self.sleepTargetKey), let v = Double(raw), v > 0 { sleepTarget = v }
+    if let raw = database.setting(Self.lastSnapshotKey), let json = JSValue.parse(raw),
       let stamp = json["timestamp"]?.string, let health = json["health"].flatMap(HealthData.init(json:))
     {
       snapshot = MirrorSnapshot(timestamp: stamp, health: health)
@@ -86,7 +93,7 @@ final class MirrorModel: ObservableObject {
     let cards = MirrorText.cards(snapshot.health, weekly: snapshot.weekly, now: now(), clock: clock)
     UsageTileStore.writeToday(TodayGlance(cards: cards, day: AccessoryLog.dateKey(taken)))
     // #404, story 226: a grab can turn meditation green even while the home strip is off screen.
-    app.dailyStrip?.refresh()
+    refreshStrip()
   }
 
   var cards: [MetricCard] {
@@ -97,8 +104,8 @@ final class MirrorModel: ObservableObject {
 
   func setSleepTarget(_ hours: Double) {
     sleepTarget = hours
-    app.database.setSetting(Self.sleepTargetKey, SummaryText.js(hours))
-    app.log.event("ui", ["action": "sleep_target", "hours": hours])
+    database.setSetting(Self.sleepTargetKey, SummaryText.js(hours))
+    log.event("ui", ["action": "sleep_target", "hours": hours])
   }
 
   // MARK: - grabbing
@@ -127,7 +134,7 @@ final class MirrorModel: ObservableObject {
   /// type the grab asks for has been asked), so it can never put Health's sheet up by itself.
   func refresh(reason: String) {
     guard let hk = source as? HealthKitSource else { return }
-    let log = app.log
+    let log = self.log
     // Story 1630 (bead context-grabber-8dnk): a UI test that isn't about Health asks HealthKit nothing, so a crash
     // inside HealthKit's own logging on the simulator (bead context-grabber-2xyj) can't fail it.
     if ProcessInfo.processInfo.environment["GRABBER_HEALTH"] == "off" {
@@ -174,14 +181,14 @@ final class MirrorModel: ObservableObject {
       phase = nil
       grabStartedAt = nil
     }
-    let log = app.log
+    let log = self.log
     log.event("mirror_grab", ["reason": reason, "source": source is HealthKitSource ? "healthkit" : "fixture"])
     if let hk = source as? HealthKitSource {
       guard canReadHealth(reason: reason, started: started),
         await prepareHealth(hk, requestAuthorization: requestAuthorization, reason: reason, started: started)
       else { return }
     }
-    let grab = MirrorGrab(source: source, cache: fixtureCache ?? app.database.healthCache, clock: clock)
+    let grab = MirrorGrab(source: source, cache: fixtureCache ?? database.healthCache, clock: clock)
     let now = now()
     phase = "Today"
     let health = await grab.health(now: now)
@@ -209,12 +216,12 @@ final class MirrorModel: ObservableObject {
       todaySnapshot = snap
       publishToday()
       // Stories 1611-1613: the week, summed up, to Larry; never the fixture week (the hook pins the time).
-      if fixedNow == nil { app.dailyPush.afterGrab(snap) }
+      if fixedNow == nil { dailyPush.afterGrab(snap) }
       let stored = JSValue.object([
         ("timestamp", .string(snap.timestamp)), ("health", health.json), ("location", .null),
         ("locationHistory", .array([])),
       ])
-      app.database.setSetting(Self.lastSnapshotKey, stored.stringify())
+      database.setSetting(Self.lastSnapshotKey, stored.stringify())
     }
     let ms = Int(Date().timeIntervalSince(started) * 1000)
     log.event(
@@ -231,7 +238,7 @@ final class MirrorModel: ObservableObject {
   private func prepareHealth(
     _ hk: HealthKitSource, requestAuthorization: Bool, reason: String, started: Date
   ) async -> Bool {
-    let log = app.log
+    let log = self.log
     guard HealthKitSource.isAvailable else {
       log.event("health_auth", ["ok": false, "message": "Health is not available on this device"])
       if ProcessInfo.processInfo.isMacCatalystApp || ProcessInfo.processInfo.isiOSAppOnMac {
@@ -267,7 +274,7 @@ final class MirrorModel: ObservableObject {
   /// The grab's failures to the log and the problem line. Story 446: the questions the locked phone turned away
   /// are one `health_locked` event, no problem and no report; every other failure shows and files as before.
   private func settle(_ grab: MirrorGrab, reason: String, started: Date, phase: String) -> MirrorFailures {
-    let log = app.log
+    let log = self.log
     let failures = MirrorFailures(grab.takeFailures())
     for f in failures.reported { log.event("health_query_failed", ["query": f.query, "message": f.message]) }
     // The phone's own cache, not Health: logged, never counted in the problem line below.
@@ -294,7 +301,7 @@ final class MirrorModel: ObservableObject {
   /// if it already is (the lock lifted while the grab ran), once at once, never twice in a row.
   private func healthLocked(questions: Int, reason: String, started: Date, phase: String) {
     let available = UIApplication.shared.isProtectedDataAvailable
-    app.log.event(
+    log.event(
       "health_locked",
       [
         "questions": questions, "reason": reason, "phase": phase, "protected_data": available,
@@ -308,11 +315,11 @@ final class MirrorModel: ObservableObject {
 
   func accessoryEntries() -> [AccessoryLogEntry]? {
     if let fixtureAccessory { return fixtureAccessory }
-    guard let log = app.database.accessoryLog else { return nil }
+    guard let log = database.accessoryLog else { return nil }
     do {
       return try log.entries(since: jsDate(now() - Double(AccessoryLog.windowDays) * 24 * 3600 * 1000))
     } catch {
-      app.log.event("error", ["where": "accessory_history", "message": "\(error)"])
+      self.log.event("error", ["where": "accessory_history", "message": "\(error)"])
       return nil
     }
   }
@@ -321,11 +328,11 @@ final class MirrorModel: ObservableObject {
   /// app's byte for byte.
   func activityEntries() -> [ActivityEntry]? {
     if fixedNow != nil { return nil }
-    guard let log = app.database.activityLog else { return nil }
+    guard let log = database.activityLog else { return nil }
     do {
       return try log.entries(since: jsDate(now() - Double(ActivityLog.windowDays) * 24 * 3600 * 1000))
     } catch {
-      app.log.event("error", ["where": "activity_history", "message": "\(error)"])
+      self.log.event("error", ["where": "activity_history", "message": "\(error)"])
       return nil
     }
   }
@@ -334,7 +341,7 @@ final class MirrorModel: ObservableObject {
   /// current app's byte for byte) and when the trail has no stays.
   func placesSummary() -> PlacesSummary? {
     if fixedNow != nil { return nil }
-    guard let store = app.database.locations else { return nil }
+    guard let store = database.locations else { return nil }
     let started = Date()
     let now = Geo.ms(started)
     do {
@@ -343,7 +350,7 @@ final class MirrorModel: ObservableObject {
       let points = try store.points(since: PlacesSummaryText.readFrom(now: now))
       let clusters = StayClustering.cluster(points, knownPlaces: try store.knownPlaces())
       let summary = PlacesSummaryText.summary(clusters, now: now)
-      app.log.event(
+      log.event(
         "export_places",
         [
           "points": points.count, "stays": clusters.stays.count, "empty": summary == nil,
@@ -351,7 +358,7 @@ final class MirrorModel: ObservableObject {
         ])
       return summary
     } catch {
-      app.log.event("error", ["where": "export_places", "message": "\(error)"])
+      log.event("error", ["where": "export_places", "message": "\(error)"])
       return nil
     }
   }
@@ -372,9 +379,9 @@ final class MirrorModel: ObservableObject {
       try FileManager.default.createDirectory(at: Self.exportsDir, withIntermediateDirectories: true)
       try text.write(to: file, atomically: true, encoding: .utf8)
     } catch {
-      app.log.event("error", ["where": "export_file", "kind": kind.rawValue, "message": "\(error)"])
+      log.event("error", ["where": "export_file", "kind": kind.rawValue, "message": "\(error)"])
     }
-    app.log.event("export", ["kind": kind.rawValue, "bytes": text.utf8.count, "grabbed": snap.timestamp])
+    log.event("export", ["kind": kind.rawValue, "bytes": text.utf8.count, "grabbed": snap.timestamp])
     return text
   }
 
@@ -395,7 +402,7 @@ final class MirrorModel: ObservableObject {
   }
 
   private func run(_ mode: String) async {
-    let log = app.log
+    let log = self.log
     let parsed = await Task.detached { () -> HealthFixture? in
       guard let url = Bundle.main.url(forResource: "mirror-fixture", withExtension: "json"),
         let text = try? String(contentsOf: url, encoding: .utf8)
