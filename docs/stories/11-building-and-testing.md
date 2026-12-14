@@ -1741,7 +1741,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** Tailscale SSH waits for an approval
 - **Given:** the Cockpit's SSH asks for an additional check
 - **When:** a publish starts
-- **Then:** it stops before the archive with the login link, the lead is told on `igor2-88g.1620` with that link, and the publish is tried again every two minutes until the approval is given
+- **Then:** it stops before the archive with the login link, the lead is told on `igor2-88g.1620` with that link, the link opens in the Mac's browser once (a retry with the same link doesn't open it again, a new link does), and the publish is tried again every two minutes until the approval is given
 
 - **Scenario:** A build fails
 - **Given:** a publish of main that fails for any other reason

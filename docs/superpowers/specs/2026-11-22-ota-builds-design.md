@@ -73,7 +73,9 @@ development-signed package to the Cockpit's `/builds` page, from where the iPad 
   poll. No failure stops the watcher:
   - a failure is written up in its problems log (the reason, the commit, the publish's own lines and where its full
     output is) and told to the lead on the thread once per commit and reason;
-  - a Tailscale approval is retried every two minutes; a person-must-act failure or an unreachable Cockpit every ten;
+  - a Tailscale approval is retried every two minutes; the watcher also opens its login link in the Mac's browser,
+    once per link, so the approval is one click on the Mac; a person-must-act failure or an unreachable Cockpit every
+    ten;
   - any other failure three times, ten minutes apart, then not until main moves.
 - Each publish is one line in its publish log: the commit, version, build and PRs, when its oldest and newest merges
   landed, when it started and finished, and the seconds from each to published. Its status shows whether the service

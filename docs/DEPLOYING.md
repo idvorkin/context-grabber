@@ -141,7 +141,7 @@ just ota-watch             # the same watcher in the foreground (stops at once w
   post. Expected merge to /builds: two quiet minutes, up to 30 s of polling and a three-minute archive, about 6 min.
 - Its state is in `~/tmp/agent/ota-watch/grabber/`: `last-sha` (a restart neither rebuilds nor skips a batch; a
   pending post is retried there, even after a restart), `publishes.jsonl` (one line per publish, with
-  `newest_merge_to_published_s` and `oldest_merge_to_published_s`), `problems.log`, `failed`, `builds/<sha>-<time>.log`
+  `newest_merge_to_published_s` and `oldest_merge_to_published_s`), `problems.log`, `failed`, `opened-links` (the Tailscale links it has opened), `builds/<sha>-<time>.log`
   (each publish's full output) and `launchd.log`. A build posted by hand (`ota_posted` in the deploys ledger) counts
   as published.
 - Each poll is a fresh process, so the watcher that `just ota` fast-forwarded onto main is the one that runs next.
@@ -149,7 +149,8 @@ just ota-watch             # the same watcher in the foreground (stops at once w
   `problems.log`, a block to paste (the reason, the commit, the publish's own lines, its full log) and posted once
   to the thread for the lead (`--id cc-ota-problem-<sha>-<exit>`):
   - **76, Tailscale SSH waits for an approval:** `just ota` checks the Cockpit before archiving, so nothing is
-    built; the post carries the login link. Open it on this Mac (`open <url>`). Retried every two minutes.
+    built; the post carries the login link, and the watcher opens it in this Mac's browser once per link (remembered in
+    `opened-links`), so approving is one click here. Retried every two minutes.
   - **69, the Cockpit unreachable; 78, a person must act** (the Xcode account, the profile, the iPad's id): retried
     every ten minutes.
   - **Anything else** (a broken build): three tries ten minutes apart, then it waits for the next merge.
