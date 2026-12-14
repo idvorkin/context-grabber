@@ -5,7 +5,7 @@ Status: decided by Igor on 2026-11-14 (idvorkin/bug-kit#119), for #876. Stories 
 ## The idea in one line
 
 Every error Grabber Native shows, in the app or in the share sheet, reaches the Mac as an automatic report without
-anyone copying it, once per kind of error every 10 minutes.
+anyone copying it, once per kind of error every 10 minutes, except the errors this spec names as filing nothing.
 
 ## Why
 
@@ -112,7 +112,8 @@ to copy (the Boards list's iCloud error), and a few screens' own cards. Now ever
 
 ## Acceptance
 
-- An error on screen in the app saves one automatic report for its kind of error; the session log has
+- An error on screen in the app, other than one this spec says files nothing, saves one automatic report for its kind
+  of error; the session log has
   `bug_report_auto` with that kind as its reason.
 - The same kind again within 10 minutes saves nothing; the log has `bug_report_auto_skipped`.
 - An error shown while offline, or *Health is not available*, saves nothing; the log has `bug_report_auto_skipped`

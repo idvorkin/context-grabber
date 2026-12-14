@@ -37,7 +37,8 @@ Everything the four specs above promise, with the tab replaced by a screen:
 - **Links that leave the Cockpit** open in the phone's browser; the Cockpit stays where it was.
 - **Can't connect** — Tailscale off, no network, the serving machine asleep, or a server error: a panel saying
   *Can't reach the Cockpit*, the hint to check Tailscale and the machine, the address tried, **Try again**, and the
-  error itself with a **Copy error** button that carries the error, the address and the build. Never a blank page.
+  error itself as the one copyable error card, whose **Copy error** carries the error, the address, the build and the
+  session log's name (story 1836). Never a blank page.
   A web page that crashes in the background is reloaded rather than left empty.
 - **The panel belongs to the page that failed, not to the screen.** The screen is always in exactly one of three
   states: *loading* (a spinner over the page), *showing a page*, or *failed* (the panel). Every navigation that
