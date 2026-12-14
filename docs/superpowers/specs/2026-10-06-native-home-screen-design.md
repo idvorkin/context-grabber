@@ -199,6 +199,10 @@ usually within a minute, and offline changes catch up when the device is back on
   again later, so iCloud's days are never replaced by a partial copy. That holds at every launch and every later
   arrival, not only the first sync: until taking back succeeds, a tap still counts on the device but sends nothing;
   the next tap tries again, and once it succeeds every day goes up, that tap's included (#384).
+- If the phone can't read, at launch, whether it has days of its own or whether it is still waiting for iCloud, it
+  doesn't guess: it sends nothing and remembers nothing about the wait, says so in its log, and reads again when the
+  app next comes to the front or the next tap. A passing read error never leaves the phone waiting for iCloud when it
+  has days of its own, and never lets a phone that was waiting send its days over iCloud's.
 - A tap whose count could not be saved changes nothing, before the first sync too: it is not remembered for later,
   so tapping again counts once, not twice (#384).
 - If one device's days can't be saved when they arrive, the other devices' days still arrive, and the missed ones

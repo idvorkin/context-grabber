@@ -34,10 +34,15 @@ final class StripCloudSync {
   private var missed: Set<String> = []
   /// Called after another device's months arrive, so the strip redraws.
   var onArrived: () -> Void = {}
+  /// The launch's reads failed this many times (bead context-grabber-vchv): 0 once they are known. The gate stays
+  /// closed meanwhile, and nothing is stored, so a passing error can't leave the sync waiting or open it wrongly.
+  private var undecided = 0
+  private let settings: SettingsStore
 
   init?(database: AppDatabase, log: SessionLog) {
     guard let strip = database.dailyStrip, let settings = database.settings else { return nil }
     self.strip = strip
+    self.settings = settings
     held = StripHeldSteps(strip: strip, settings: settings)
     self.log = log
     self.database = database
@@ -46,13 +51,15 @@ final class StripCloudSync {
     // even with iCloud Drive off, so no account check can say there is nothing to download (local review); with no
     // account at all, five quiet minutes online open it. A database already waiting stays waiting, even once its own
     // taps have given it rows (local review).
-    let state = database.setting("strip_initial_sync")
-    let empty = ((try? strip.ownRows()) ?? []).isEmpty
-    gate = StripPublishGate(ready: state == "done" || (state != "waiting" && !empty))
-    if !gate.ready {
-      database.setSetting("strip_initial_sync", "waiting")
-    } else if state != "done" && !empty {
-      database.setSetting("strip_initial_sync", "done")
+    // A read that throws is unknown, never "empty" or "no state" (bead context-grabber-vchv): closed, nothing stored,
+    // and read again when the app comes to the front or a tap needs it.
+    let launch = StripLaunchState.decide(
+      state: Result { try settings.get("strip_initial_sync") }, ownRowsEmpty: Result { try strip.ownRows().isEmpty })
+    gate = StripPublishGate(ready: launch.ready)
+    if let store = launch.store { database.setSetting("strip_initial_sync", store) }
+    if case .unknown(let read, let message) = launch {
+      undecided = 1
+      log.event("error", ["where": "strip_sync_launch_read", "read": read, "message": message, "publishing": "closed"])
     }
     // The vendor id, not one kept in the database: a backup restored onto another phone gets a new one, so two
     // phones never write the same keys (Codex on #378). The database only reaches a new id by a restore or a
@@ -98,7 +105,39 @@ final class StripCloudSync {
     NotificationCenter.default.addObserver(
       forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
     ) { [weak self] _ in
-      MainActor.assumeIsolated { self?.retryMissed(why: "foreground") }
+      MainActor.assumeIsolated {
+        self?.decideAgain(why: "foreground")
+        self?.retryMissed(why: "foreground")
+      }
+    }
+  }
+
+  /// The launch's reads again, after one failed (bead context-grabber-vchv). Known now: a database with rows of its
+  /// own opens as the first sync does (held steps replayed onto its own months, then everything goes up), an empty one
+  /// starts waiting as at launch, and one already waiting keeps waiting. Failed again: still closed, and logged.
+  private func decideAgain(why: String) {
+    guard undecided > 0, !ready else {
+      undecided = 0
+      return
+    }
+    let launch = StripLaunchState.decide(
+      state: Result { try settings.get("strip_initial_sync") }, ownRowsEmpty: Result { try strip.ownRows().isEmpty })
+    if case .unknown(let read, let message) = launch {
+      undecided += 1
+      log.event(
+        "error",
+        [
+          "where": "strip_sync_launch_read", "read": read, "message": message, "publishing": "closed",
+          "attempt": undecided, "why": why,
+        ])
+      return
+    }
+    undecided = 0
+    log.event("strip_sync", ["action": "launch_read", "why": why, "ready": launch.ready])
+    if launch.ready {
+      open(why: "launch_read")
+    } else if let store = launch.store {
+      database.setSetting("strip_initial_sync", store)
     }
   }
 
@@ -239,6 +278,7 @@ final class StripCloudSync {
 
   /// After a tap: that day's month goes up, or waits for the first sync, or for a recovery that failed to succeed.
   func changed(day: String) {
+    decideAgain(why: "tap")
     switch gate.tap(day: day) {
     case .hold(let month): pendingMonths.insert(month)
     case .recoverFirst:
