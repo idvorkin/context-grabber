@@ -653,6 +653,22 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** any screen shows an error
 - **When:** I look at it
 - **Then:** it is a red line with the warning triangle, a short plain sentence and Copy error under it, with no raw system text on screen; Copy error copies the sentence, where it happened, the build and the state, the raw error included
+
+---
+
+### User Story 5002:
+
+- **Summary:** A status is not an error, and keeps its own look
+- **Issues:** UI review 2026-12-13, finding 6 (*Errors*: three looks for one kind of thing), chosen by Igor
+- **Status:** the rule and the Boards list (story 1376) in [77824122](https://github.com/idvorkin/context-grabber/commit/778241229); verified by the host rung, the previews (rung 1.7) and the simulator (rung 2); the call, live heart rate and the Cockpit page still to move
+- **Spec:** [One look for every error](../superpowers/specs/2026-11-19-errors-file-themselves-design.md#one-look-for-every-error)
+
+#### Use Case:
+- **As** Igor, reading a screen that shows a status or a hint
+- **I want to** see it in its grey or orange look, without Copy error
+- **so that** only a real error wears the red card
+
+#### Acceptance Criteria:
 - **Scenario:** A status is not an error
 - **Given:** a screen shows a status (*Not run yet*, *Not sent yet*) or a hint about a choice
 - **When:** I look at it
