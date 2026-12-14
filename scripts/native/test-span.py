@@ -823,17 +823,33 @@ w.execute("insert into runs values ('RUN14','0a1b2c3d4e5f','native/leave-ab12','
           (T + 6400, T + 6400))
 w.execute("insert into step_results values ('s14','RUN14','lint',1,'completed',0,5000,?,?,null)", (T + 6400, T + 6405))
 w.commit()
+with open(os.path.join(main, "scripts", "native", "pipeline-week.py"), "w") as f:
+    f.write("import os\nprint('fake week page in ' + os.getcwd())\n")
 fresh()
-waiting = subprocess.Popen([sys.executable, REPORT, "--wait", "native/leave-ab12"], cwd=slot,
-                           env=dict(e, SPAN_REPORT_POLL="0.2", SPAN_SWEEP_DAYS="0"))
+launched = subprocess.run(["bash", "-c", '"$0" --wait --week "$1" </dev/null >>"$2" 2>&1 & echo $!', REPORT,
+                           "native/leave-ab12", report_log], cwd=slot, capture_output=True, text=True,
+                          env=dict(e, SPAN_REPORT_POLL="0.2", SPAN_SWEEP_DAYS="0"), timeout=30)
+wpid = launched.stdout.strip()
+
+
+def own_log():
+    return "".join(x for x in log_text().splitlines(True) if f" [{wpid}] " in x)
+
+
 deadline = time.monotonic() + 30
-while "native/leave-ab12: run RUN14 is running" not in log_text() and time.monotonic() < deadline:
+while "native/leave-ab12: run RUN14 is running" not in own_log() and time.monotonic() < deadline:
     time.sleep(0.1)
-check("report --wait: leaves the branch's checkout for the main one and its caller's process group",
-      f"folder {main})" in log_text() and os.getpgid(waiting.pid) != os.getpgrp(), log_text()[-600:])
+started = re.search(r"report starts \(wait=True, ppid \d+, group (\d+), folder (.*)\)", own_log())
+check("report --wait --week, as pre-merge starts it: leaves the slot for the main checkout and the caller's group",
+      wpid.isdigit() and started is not None and started.group(2) == main
+      and int(started.group(1)) not in (os.getpgrp(), os.getpgid(0)), (wpid, own_log()[-600:]))
 w.execute("update runs set status='completed' where id='RUN14'")
 w.commit()
-waiting.wait(timeout=30)
+deadline = time.monotonic() + 30
+while "week page: exit" not in own_log() and time.monotonic() < deadline:
+    time.sleep(0.1)
+check("report --week: once the run is sent, the main checkout's week page runs from there, into the log",
+      f"fake week page in {main}\n" in log_text() and f"week page: exit 0" in own_log(), own_log()[-600:])
 check("report --wait: logs the status it saw and the run it sent, with its trace",
       "native/leave-ab12: run RUN14 is completed" in log_text()
       and re.search(r"run RUN14 \(native/leave-ab12, completed\): sent \d+ spans in trace "
@@ -882,6 +898,30 @@ tops = [x for x in spans() if attrs(x).get("kind") == "pr"]
 check("report: two reports of one bead's runs at once send its top span once (no duplicate span ids)",
       len(tops) == 1 and {attrs(x).get("run") for x in spans() if attrs(x).get("kind") == "run"} == {"RUN19", "RUN20"},
       (len(tops), runs_sent()))
+w.execute("insert into runs values ('RUN23','bbbbbbbbbbbb','root-owner','failed',null,0,'',null,?,?,'none')",
+          (T + 7100, T + 7150))
+w.execute("insert into runs values ('RUN24','bbbbbbbbbbbb','root-owner','completed',null,0,'',null,?,?,'merged')",
+          (T + 7200, T + 7250))
+for rid, t in (("RUN23", T + 7100), ("RUN24", T + 7200)):
+    w.execute("insert into step_results values (?,?,'lint',1,'completed',0,5000,?,?,null)", ("s" + rid, rid, t, t + 5))
+w.commit()
+p = tool([sys.executable, REPORT, "--sweep"], slot, SPAN_SWEEP_DAYS="2")
+tops = [x for x in spans() if attrs(x).get("kind") == "pr"]
+runs_order = [attrs(x).get("run") for x in spans() if attrs(x).get("kind") == "run"]
+check("sweep: an earlier failed run sent first leaves the top span to the newest run, ending where it ends",
+      runs_order == ["RUN23", "RUN24"] and len(tops) == 1 and attrs(tops[0]).get("run") == "RUN24"
+      and int(tops[0]["startTimeUnixNano"]) == (T + 7100) * 10**9
+      and int(tops[0]["endTimeUnixNano"]) == (T + 7205) * 10**9, (runs_order, [attrs(x) for x in tops]))
+now = int(time.time())
+w.execute("insert into runs values ('RUN25','bbbbbbbbbbbb','late-merge','completed',null,0,'',null,?,?,'merged')",
+          (now - 3 * 86400, now - 3600))
+w.execute("insert into runs values ('RUN26','bbbbbbbbbbbb','long-gone','completed',null,0,'',null,?,?,'merged')",
+          (now - 5 * 86400, now - 3 * 86400))
+w.commit()
+p = tool([sys.executable, REPORT, "--sweep"], slot, SPAN_SWEEP_DAYS="2")
+sent = runs_sent()
+check("sweep: the window is when a run ended: started three days ago and merged an hour ago is sent; ended three days"
+      " ago is not", sent == {"RUN25": 1}, sent)
 # Story 1966: a passed step under 5 s isn't a row: live, it is a count on its parent; in a report, neighbours fold
 # into one "N quick steps" span, the rest into a count, and no gap opens. A check's own fixtures send nothing.
 p, _ = run([BEAD, "outer", "--", "sh", "-c", f"sleep 0.6; {sys.executable} {SPAN} {BEAD} inner -- true"],

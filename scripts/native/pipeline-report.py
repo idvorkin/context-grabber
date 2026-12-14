@@ -3,16 +3,19 @@
 as spans in its bead's trace.
 
 Usage:
-  pipeline-report.py [--wait] [branch]       the branch's latest run in this repo (the current branch by default)
+  pipeline-report.py [--wait] [--week] [branch]
+                                             the branch's latest run in this repo (the current branch by default);
+                                             --week then publishes the week page (the main checkout's pipeline-week.py)
   pipeline-report.py --run <run id>          one run, any repo (a backfill)
   pipeline-report.py --all [--days N]        every ended run the daemon holds, every repo (a backfill; N limits it)
   pipeline-report.py --sweep                 every ended run of the last SPAN_SWEEP_DAYS (2) days not yet sent
 
-After the branch's run (with or without --wait), a report sweeps: every ended run of the last two days, every repo,
-not yet sent, oldest first (bead context-grabber-r7pk: after-merge reports were stopped with their pool slot, and a
+After the branch's run (with or without --wait), a report sweeps: every run that ended in the last two days, every
+repo, not yet sent, oldest first (bead context-grabber-r7pk: after-merge reports were stopped with their pool slot, and a
 report looked only at its own branch, so five merged PRs were never sent). With --wait it leaves the branch's
 checkout and its process group first, so returning the pool slot can't stop it. Each run is claimed under a lock, so
-two reports at once send it once. Every step goes to SPAN_REPORT_LOG (SPAN_STATE_DIR/report.log): the start (pid,
+two reports at once send it once. The bead's top span goes with the newest run of its branch, under the bead's lock,
+so it ends where that run ends whatever order the runs are sent in. Every step goes to SPAN_REPORT_LOG (SPAN_STATE_DIR/report.log): the start (pid,
 group, folder, branch), each status the wait sees, what each run's report did and why, a failed send's error, and a
 stop by signal.
 
@@ -74,11 +77,14 @@ def state_dir():
     return d
 
 
+def log_path():
+    return os.environ.get("SPAN_REPORT_LOG") or os.path.join(state_dir(), "report.log")
+
+
 def log(msg):
     """One line in the report log; a log that can't be written never stops a report."""
-    path = os.environ.get("SPAN_REPORT_LOG") or os.path.join(state_dir(), "report.log")
     try:
-        with open(path, "a") as f:
+        with open(log_path(), "a") as f:
             f.write(f"{datetime.datetime.now().astimezone().isoformat(timespec='seconds')} [{os.getpid()}] {msg}\n")
     except OSError:
         pass
@@ -630,7 +636,10 @@ def _report_run(row):
 
 
 def _send_run(run, row, last, done, root_done):
-    if not os.path.exists(root_done):
+    newest = span.query("select id from runs where repo_id = ? and branch = ? order by created_at desc limit 1",
+                        (run.repo_id, run.branch))
+    owns_root = not os.path.exists(root_done) and bool(newest) and newest[0][0] == run.id
+    if owns_root:
         first = span.query("select min(created_at) from runs where repo_id = ? and branch = ?",
                            (run.repo_id, run.branch))
         start = first[0][0] if first and first[0][0] else run.created
@@ -650,7 +659,7 @@ def _send_run(run, row, last, done, root_done):
     log(f"run {row[0]} ({row[1]}, {row[2]}): sent {n} spans in trace {span.trace_id(run.key)}")
     for span_id in live_counts:
         span.short_count(span_id, consume=True)
-    for path in (done, root_done):
+    for path in (done, root_done) if owns_root else (done,):
         with open(path, "w") as f:
             f.write(run.id)
     return True
@@ -716,12 +725,12 @@ def sweep(days=None):
         log("sweep: another sweep is running")
         return
     since = time.time() - days * 86400
-    every = span.query(f"select {RUN_COLS} from runs where created_at >= ? order by created_at", (since,))
-    going = {}
-    for r in every:
-        if r[2] not in ENDED:
-            going[(r[9], r[1])] = max(going.get((r[9], r[1]), r[3]), r[3])
-    rows = [r for r in every if r[2] in ENDED and not sent_before(r[0]) and going.get((r[9], r[1]), r[3]) <= r[3]]
+    going = {(r[0], r[1]): r[2] for r in span.query(
+        "select repo_id, branch, max(created_at) from runs where status not in (?, ?, ?) group by repo_id, branch",
+        ENDED)}
+    rows = [r for r in span.query(f"select {RUN_COLS} from runs where status in (?, ?, ?) and updated_at >= ?"
+                                  " order by created_at", (*ENDED, since))
+            if not sent_before(r[0]) and going.get((r[9], r[1]), r[3]) <= r[3]]
     sent = 0
     for row in rows:
         try:
@@ -731,6 +740,19 @@ def sweep(days=None):
             if os.environ.get("SPAN_REPORT_DEBUG"):
                 raise
     log(f"sweep: {len(rows)} ended runs of the last {days:g} days not yet sent; {sent} sent now")
+
+
+def week_page():
+    """The week page, by the main checkout's copy of the script (this one's when it has none), into the log."""
+    main = span.main_checkout(os.getcwd()) or span.main_checkout(HERE)
+    script = os.path.join(main, "scripts", "native", "pipeline-week.py") if main else ""
+    if not os.path.isfile(script):
+        script = os.path.join(HERE, "pipeline-week.py")
+    log(f"week page: {script}")
+    with open(log_path(), "a") as out:
+        rc = subprocess.run([sys.executable, script, "--publish"], cwd=main or None, stdin=subprocess.DEVNULL,
+                            stdout=out, stderr=out).returncode
+    log(f"week page: exit {rc}")
 
 
 def report_all(days):
@@ -753,11 +775,13 @@ def report_all(days):
 
 
 def main(argv):
-    wait, run_id, branch, every, days, only_sweep = False, None, None, False, 0.0, False
+    wait, week, run_id, branch, every, days, only_sweep = False, False, None, None, False, 0.0, False
     it = iter(argv)
     for a in it:
         if a == "--wait":
             wait = True
+        elif a == "--week":
+            week = True
         elif a == "--run":
             run_id = next(it, None)
         elif a == "--all":
@@ -788,6 +812,8 @@ def main(argv):
             if branch:
                 report_branch(branch, wait)
             sweep()
+            if week:
+                week_page()
     except Exception:  # noqa: BLE001 - a report's trouble is never the merge's
         log("report raised\n" + traceback.format_exc())
         if os.environ.get("SPAN_REPORT_DEBUG"):
