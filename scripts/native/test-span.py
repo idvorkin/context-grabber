@@ -367,7 +367,7 @@ def services():
 
 def tool(args, cwd, collector=UP, *, stdin=None, **env):
     e = {k: v for k, v in os.environ.items() if k not in ("BEAD", "SPAN_PARENT", "PIPELINE_TRACES", "HOST_LANE",
-                                                           "HOST_LANE_HELD", "BUILD_LANE", "LANE")}
+                                                           "HOST_LANE_HELD", "BUILD_LANE", "LANE", "HOST_CHECKS_SPAN")}
     e.update(SPAN_STATE_DIR=state, SPAN_SHORT_MS="0", **fx_env)
     e.update(env)
     if collector is not None:
@@ -902,6 +902,61 @@ p = tool(["lockf", "-k", os.path.join(locks, "host-1.lock"), "env", "HOST_LANE=1
          slot, stdin=f"{leaky}\n", **check_env)
 check("a check reusing a held host slot still consumes the suppression flag",
       p.returncode == 0 and [x["name"] for x in spans()] == ["just test"], p.stdout)
+
+# Story 1966 (bead context-grabber-n0rd): `just test` opens one "just test" span before the lint, so swift-format's and
+# SwiftLint's spans and every host check nest under it, never on the bead's top span; host-checks.sh opens no second.
+# A fake `just` stands in for the recipes: its native-test runs two lint stand-ins in host slots, then the host checks.
+fake_bin = os.path.join(fx, "bin")
+os.makedirs(fake_bin)
+for lint in ("fake-swift-format.sh", "fake-swiftlint.sh"):
+    with open(os.path.join(fx, lint), "w") as f:
+        f.write("#!/bin/sh\nexit ${FAKE_LINT_EXIT:-0}\n" if lint == "fake-swiftlint.sh" else "#!/bin/sh\nexit 0\n")
+    os.chmod(os.path.join(fx, lint), 0o755)
+with open(os.path.join(fake_bin, "just"), "w") as f:
+    f.write(f'#!/bin/sh\n[ "$*" = native-test ] || exit 7\n'
+            f'bash {HOST_LANE} run {os.path.join(fx, "fake-swift-format.sh")} || exit 1\n'
+            f'bash {HOST_LANE} run {os.path.join(fx, "fake-swiftlint.sh")} || exit 1\n'
+            f'printf "%s\\n" {leaky} | {host_checks}\n')
+os.chmod(os.path.join(fake_bin, "just"), 0o755)
+test_select = os.path.join(os.path.dirname(SPAN), "test-select.py")
+select_env = dict(check_env, PATH=fake_bin + os.pathsep + os.environ["PATH"])
+p = tool([sys.executable, test_select, "--full"], slot, **select_env)
+s = spans()
+by = {}
+for x in s:
+    by.setdefault(x["name"], []).append(x)
+lint_names = [n for n in by if "swift" in n]
+wrapper = one("just test")
+check("just test: one span over the lint and the host checks, each nested under it, none on the top span",
+      p.returncode == 0 and len(by.get("just test", [])) == 1 and wrapper.get("parentSpanId") == root
+      and len(lint_names) == 2
+      and all(x.get("parentSpanId") == wrapper["spanId"] for n in [*lint_names, "test-fake-leak.sh"] for x in by[n])
+      and not [x["name"] for x in s if x.get("parentSpanId") == root and x is not wrapper],
+      (p.returncode, p.stderr[-600:], [(x["name"], x.get("parentSpanId")) for x in s]))
+p = tool([sys.executable, test_select, "--full"], slot, **dict(select_env, FAKE_LINT_EXIT="3"))
+s = spans()
+wrappers = [x for x in s if x["name"] == "just test"]
+failed_lint = [x for x in s if "swiftlint" in x["name"]]
+check("just test: a lint failure reaches the just test span, red with its exit, and no host check runs",
+      p.returncode == 1 and len(wrappers) == 1 and wrappers[0]["status"]["code"] == 2
+      and attrs(wrappers[0]).get("exit_code") == "1" and len(failed_lint) == 1
+      and failed_lint[0]["status"]["code"] == 2 and attrs(failed_lint[0]).get("exit_code") == "3"
+      and failed_lint[0].get("parentSpanId") == wrappers[0]["spanId"]
+      and not [x for x in s if x["name"] == "test-fake-leak.sh"],
+      (p.returncode, [(x["name"], x.get("parentSpanId"), x["status"], attrs(x).get("exit_code")) for x in s]))
+w = sqlite3.connect(db_path)
+w.execute("insert into step_results values ('s21','RUN2','test',3,'running',null,null,?,null,null)", (T + 2001,))
+w.commit()
+p = tool([sys.executable, test_select, "--full"], nm_tree, **select_env)
+s = spans()
+gate_parent = span_mod.report_sid("RUN2", "test", "command")
+check("just test in the gate: the lint and the checks under the report's just test span, no span of its own",
+      p.returncode == 0 and "just test" not in [x["name"] for x in s]
+      and sorted(x["name"] for x in s if x.get("parentSpanId") == gate_parent and "queue" not in x["name"])
+      == sorted([*lint_names, "test-fake-leak.sh"]),
+      (p.returncode, p.stderr[-600:], [(x["name"], x.get("parentSpanId")) for x in s]))
+w.execute("delete from step_results where id = 's21'")
+w.commit()
 
 # Stories 1950, 1962: an install is its own trace, a span for each PR merged since the device's previous install.
 sh("git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "work", cwd=slot)

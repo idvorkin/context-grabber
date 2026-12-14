@@ -138,9 +138,43 @@ def plan(full_asked: bool, files: list[str] | None, where: str) -> tuple[bool, s
     return False, chosen, say
 
 
+def quiet(cmd: list[str]) -> str:
+    """A helper's one line of output, or "" when it fails or says nothing."""
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def traced(argv: list[str]) -> None:
+    """Story 1966 (bead context-grabber-n0rd): one "just test" span over the lint and the host checks, so swift-format's
+    and SwiftLint's spans don't land on the bead's top span. A parent already named (or a span already tried for this
+    run: HOST_CHECKS_SPAN) keeps everything under it. In the gate's checkout, the report's "just test" span is that
+    parent. Elsewhere, with a bead found, the run re-execs under a "just test" span of its own; host-checks.sh then
+    sees its parent and opens no second one."""
+    if os.environ.get("SPAN_PARENT") or os.environ.get("HOST_CHECKS_SPAN"):
+        return
+    span = str(Path(__file__).resolve().parent / "span.py")
+    if not os.access(span, os.X_OK):
+        return
+    parent = quiet([span, "parent", "command"])
+    if parent:
+        os.environ["SPAN_PARENT"] = parent
+        return
+    bead = os.environ.get("BEAD") or quiet([span, "bead"])
+    if bead:
+        os.environ.update(HOST_CHECKS_SPAN="1", BEAD=bead)
+        sys.stdout.flush()
+        os.execv(span, [span, bead, "just test", "step=test", "kind=check", "--",
+                        sys.executable, str(Path(__file__).resolve()), *argv])
+
+
 def main(argv: list[str]) -> int:
     args = list(argv)
     only_plan = "--plan" in args
+    if not only_plan:
+        traced(args)
     full_asked = "--full" in args or os.environ.get("TEST_SELECT") == "full"
     unknown = [a for a in args if a.startswith("--") and a not in ("--plan", "--full", "--files")]
     if unknown:

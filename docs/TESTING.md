@@ -1170,9 +1170,12 @@ through the daemon's database, the pipeline's own checkouts, story 1949; `PIPELI
 - Under 5 s is not a row (story 1966): a passed span under 5 s is a `short_children` count on its parent, live
   (`SPAN_SHORT_MS`, 5000; `SPAN_KEEP_SHORT=1` keeps them) and in the report, where short neighbours lasting 5 s together
   are one "N quick steps" span. `host-checks.sh` traces each check and runs it with `SPAN_CHILDREN_OFF=1`, so its
-  fixtures' lanes and deploys send nothing; outside the gate, with a bead found, it is a "just test" span of its own.
+  fixtures' lanes and deploys send nothing. Outside the gate, with a bead found, `test-select.py` (the `just test`
+  recipe) opens one "just test" span before swift-format and SwiftLint, so the lint and every host check, `--full`
+  too, nest under it (bead context-grabber-n0rd); `host-checks.sh` opens one itself only when run on its own.
 - In the gate's checkout, `span.py parent [command]` gives the report's span id for the step running now (story 1960),
-  so the lanes and `just test`'s checks the gate runs nest under the report's "just test: N checks" as they run; once a
+  so the lanes and `just test`'s checks the gate runs (the lint among them: `test-select.py` names that span for all of
+  them) nest under the report's "just test: N checks" as they run; once a
   round or agent turn of the step has finished, checks a later `just test` runs nest under the step instead.
 - The names say what each part was (stories 1952-1963). The run's name is its verdict: "#1779 say the card stack drill
   aloud · 3h33 = 32m work + 1h54 merge wait + 56m idle + 10m gates"; the top span "#1779 <title>". Rounds: "round 2:
