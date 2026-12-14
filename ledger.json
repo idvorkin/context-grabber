@@ -48,6 +48,13 @@
    "branch": "native/cd3c1-bounded-simctl",
    "at": 1797260636.606424,
    "until": "2026-12-15T15:03:56Z"
+  },
+  {
+   "id": 1973,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/asc-key-device-builds",
+   "at": 1797262061.0847628,
+   "until": "2026-12-15T15:27:41Z"
   }
  ]
 }
