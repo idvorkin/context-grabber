@@ -43,8 +43,9 @@ public final class SQLiteDatabase {
   /// How long a statement waits for another connection's lock before it gives up with `SQLITE_BUSY`.
   public static let busyTimeoutMs: Int32 = 2000
 
-  /// The journal mode the open asked for and got ("wal" for a file), nil when it asked for none (`path` nil) or the
-  /// switch failed; then `journalModeError` holds SQLite's words (bead context-grabber-t1rx), for the app to log.
+  /// The journal mode SQLite reports after the open's switch to WAL: "wal" when it took, the old mode (e.g. "delete")
+  /// when SQLite declined without an error. Nil only when no switch was asked for (`path` nil) or it threw; then
+  /// `journalModeError` holds SQLite's words (bead context-grabber-t1rx). Test `!= "wal"` for a failure, not nil.
   public private(set) var journalMode: String?
   public private(set) var journalModeError: String?
 

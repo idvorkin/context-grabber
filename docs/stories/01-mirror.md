@@ -247,8 +247,8 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 013:
 
 - **Summary:** Tiles never go blank, and they refresh themselves
-- **Status:** implemented in [f318e94](https://github.com/idvorkin/context-grabber/commit/f318e94), [ae0c1d0](https://github.com/idvorkin/context-grabber/commit/ae0c1d0), [81434c4](https://github.com/idvorkin/context-grabber/commit/81434c4), [ec1acfc](https://github.com/idvorkin/context-grabber/commit/ec1acfc); verified by `snapshot.test.ts` and on the phone (issues closed after use); native app: [258a66b](https://github.com/idvorkin/context-grabber/commit/258a66b), [cb8e213](https://github.com/idvorkin/context-grabber/commit/cb8e213): the last grab shows at once, grabs on open, foreground, every 30 min and on pull, past days from the same cache tables; verified by `just native-test` (`HealthCacheTests`, the warm-cache half of `MirrorFixtureTests`) and `just native-test-sim` (fixture and the simulator's Health store); the phone still to be checked by Igor. [897d6ed](https://github.com/idvorkin/context-grabber/commit/897d6ed): the cache shares the file under WAL and a busy timeout, so a grab's cache writes wait for the trail instead of failing, and a cache failure is logged (`error` / `health_cache`) rather than counted as Health not answering; host-verified by `just native-test` (`SQLiteConnectionTests`). [b793993](https://github.com/idvorkin/context-grabber/commit/b793993): a past day cached within 36 hours of its end is asked again until it settles, and a day Health cannot answer keeps its cached value; [cae3a74](https://github.com/idvorkin/context-grabber/commit/cae3a74): a past day's sum Health cannot answer is a failed query, and the cache is stamped with the grab's own time; host-verified by `just native-test` (`MirrorWeeklyTests`). [b95d4923d](https://github.com/idvorkin/context-grabber/commit/b95d4923d): the cache-version purge is one transaction and a failed switch to WAL is logged (bead context-grabber-t1rx); host-verified by `just test` (`HealthCacheVersionTests` failed before the change with the rows purged under the old version, `JournalModeTests`) and the Mac build.
-- **Issues:** [#33](https://github.com/idvorkin/context-grabber/issues/33), [#31](https://github.com/idvorkin/context-grabber/issues/31), [#32](https://github.com/idvorkin/context-grabber/issues/32), [#540](https://github.com/idvorkin/context-grabber/issues/540), [#541](https://github.com/idvorkin/context-grabber/issues/541), bead context-grabber-t1rx (the cache-version purge was not one transaction; a failed switch to WAL was silent)
+- **Status:** implemented in [f318e94](https://github.com/idvorkin/context-grabber/commit/f318e94), [ae0c1d0](https://github.com/idvorkin/context-grabber/commit/ae0c1d0), [81434c4](https://github.com/idvorkin/context-grabber/commit/81434c4), [ec1acfc](https://github.com/idvorkin/context-grabber/commit/ec1acfc); verified by `snapshot.test.ts` and on the phone (issues closed after use); native app: [258a66b](https://github.com/idvorkin/context-grabber/commit/258a66b), [cb8e213](https://github.com/idvorkin/context-grabber/commit/cb8e213): the last grab shows at once, grabs on open, foreground, every 30 min and on pull, past days from the same cache tables; verified by `just native-test` (`HealthCacheTests`, the warm-cache half of `MirrorFixtureTests`) and `just native-test-sim` (fixture and the simulator's Health store); the phone still to be checked by Igor. [897d6ed](https://github.com/idvorkin/context-grabber/commit/897d6ed): the cache shares the file under WAL and a busy timeout, so a grab's cache writes wait for the trail instead of failing, and a cache failure is logged (`error` / `health_cache`) rather than counted as Health not answering; host-verified by `just native-test` (`SQLiteConnectionTests`). [b793993](https://github.com/idvorkin/context-grabber/commit/b793993): a past day cached within 36 hours of its end is asked again until it settles, and a day Health cannot answer keeps its cached value; [cae3a74](https://github.com/idvorkin/context-grabber/commit/cae3a74): a past day's sum Health cannot answer is a failed query, and the cache is stamped with the grab's own time; host-verified by `just native-test` (`MirrorWeeklyTests`).
+- **Issues:** [#33](https://github.com/idvorkin/context-grabber/issues/33), [#31](https://github.com/idvorkin/context-grabber/issues/31), [#32](https://github.com/idvorkin/context-grabber/issues/32), [#540](https://github.com/idvorkin/context-grabber/issues/540), [#541](https://github.com/idvorkin/context-grabber/issues/541)
 
 #### Use Case:
 - **As** someone glancing at the phone between meetings
@@ -260,12 +260,6 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** the app was killed overnight
 - **When:** I open it in the morning
 - **Then:** yesterday's snapshot renders at once, a re-grab starts on foreground with an elapsed-seconds pill and phase label in the header, past days come from the local cache once settled (a day cached within 36 hours of its end is asked again) while today is live, and pulling down on Today grabs again
-
-- **Scenario:** A new build empties the cache, and is interrupted (bead context-grabber-t1rx)
-- **Given:** a build whose cache format changed, and the emptying fails or the app is killed partway through
-- **When:** the app next opens the cache
-- **Then:** the old days and the old version mark are both still there, so the next open empties them again; no day
-  of the old format is ever read as the new one
 
 ---
 
@@ -534,3 +528,23 @@ Part of the [user stories](README.md); persona and format are described there.
   waits for the unlock, the 30-minute grab stays quiet; if the grab after the unlock is skipped because it would need
   Health's access sheet, Health can't say, or Health fails for another reason, the wait ends and the 30-minute grab
   carries on (bead context-grabber-7mh6).
+
+---
+
+### User Story 451:
+
+- **Summary:** A new build that empties the health cache never leaves it half old, half new
+- **Status:** implemented in [b95d4923d](https://github.com/idvorkin/context-grabber/commit/b95d4923d): the cache-version purge is one transaction; host-verified by `just test` (`HealthCacheVersionTests` failed before the change with the rows purged under the old version)
+- **Issues:** bead context-grabber-t1rx (the cache-version purge was not one transaction)
+
+#### Use Case:
+- **As** someone whose past days come from the local cache
+- **I want to** a new build's emptying of that cache to happen all at once or not at all
+- **so that** a day kept in the old format is never read as the new one
+
+#### Acceptance Criteria:
+- **Scenario:** A new build empties the cache, and is interrupted
+- **Given:** a build whose cache format changed, and the emptying fails or the app is killed partway through
+- **When:** the app next opens the cache
+- **Then:** the old days and the old version mark are both still there, so the next open empties them again; no day
+  of the old format is ever read as the new one

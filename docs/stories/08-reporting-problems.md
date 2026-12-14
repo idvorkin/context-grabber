@@ -757,3 +757,25 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** the database opens normally
 - **When:** the app launches
 - **Then:** home shows no database error
+
+---
+
+### User Story 5003:
+
+- **Summary:** A database that can't switch to WAL says so in the log
+- **Issues:** bead context-grabber-t1rx (a failed switch to WAL was silent)
+- **Status:** implemented in [b95d4923d](https://github.com/idvorkin/context-grabber/commit/b95d4923d); host-verified by `just test` (`JournalModeTests`) and the Mac build; not yet seen on a device
+- **Spec:** [Swift native app](../superpowers/specs/2026-10-04-swift-native-app-design.md)
+
+#### Use Case:
+- **As** the person reading the session log after a grab's cache writes failed
+- **I want to** see when the database opened without WAL, with the mode it got and SQLite's words
+- **so that** "database is locked" failures point at their cause instead of a guess
+
+#### Acceptance Criteria:
+- **Scenario:** The switch to WAL fails at launch
+- **Given:** the database file opens, but SQLite refuses the switch to WAL or leaves it in another mode
+- **When:** the app launches
+- **Then:** the session log has one `error` database_journal_mode with the mode it got, SQLite's words when it
+  failed, and the file's path; the app still opens every store, and the next launch tries the switch again
+
