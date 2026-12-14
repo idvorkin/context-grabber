@@ -5,9 +5,13 @@
 #   0 Lint        swift-format over the touched Swift files, SwiftLint over the tree
 #   1 Host        ContextCore's tests and the script checks
 #   1.5 Mac       the Catalyst build, when the change touches what it compiles (host tests can't compile Mac-only code)
+#   1.7 Previews  each changed SwiftUI view's #Previews rendered to PNG (story 1967, scripts/native/previews.py); a view
+#                 file its previews show, with no changed line a still picture can't show, needs no simulator, so a
+#                 change of only those skips rung 2 (story 1968; not with --all, --full or --rung 2; LADDER_PREVIEWS=0:
+#                 no previews rung, rung 2 as before)
 #   2 Simulator   the build with its UI tests, then the UI test classes the change touches, then the smoke's touched
 #                 sections on the same build and boot (LADDER_SMOKE=0: not the smoke); --full: the area's suites
-# Usage: test-ladder.sh [--dry-run] [--full] [--all] [--base <ref>] [--changed <path>]... [--rung 0|1|1.5|2]
+# Usage: test-ladder.sh [--dry-run] [--full] [--all] [--base <ref>] [--changed <path>]... [--rung 0|1|1.5|1.7|2]
 #   --dry-run     print the rungs and classes, run nothing
 #   --full        run the suite script of each area touched, in place of that area's classes
 #   --all         run every UI test class, whatever changed
@@ -33,12 +37,36 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-case $only in "" | 0 | 1 | 1.5 | 2) ;; *) echo "no rung $only: 0, 1, 1.5 or 2" >&2; exit 2 ;; esac
+case $only in "" | 0 | 1 | 1.5 | 1.7 | 2) ;; *) echo "no rung $only: 0, 1, 1.5, 1.7 or 2" >&2; exit 2 ;; esac
 
 if [ "$given" -eq 0 ]; then
   fork=$(git merge-base "$base" HEAD) || { echo "no merge base with $base, so no way to say what changed" >&2; exit 2; }
   while IFS= read -r f; do changed+=("$f"); done < <({ git diff --name-only "$fork"; git ls-files --others --exclude-standard; } | sort -u)
 fi
+
+# Stories 1967, 1968 (bead context-grabber-iugn): the changed views' previews, and the view files they show well enough
+# that the simulator has nothing to add (scripts/native/previews.py says which, and why not). --all and --full still run
+# the simulator for every file; so does --rung 2, asked for by name.
+renders=() covered=() uncovered=()
+if [ "${LADDER_PREVIEWS:-1}" = 1 ] && [ "${#changed[@]}" -gt 0 ]; then
+  pbase=()
+  [ "$given" -eq 1 ] || pbase=(--base "$fork")
+  while IFS=$'\t' read -r kind a b c; do
+    case $kind in
+      render) renders+=("$a"$'\t'"$b"$'\t'"$c") ;;
+      covered) covered+=("$a") ;;
+      uncovered) uncovered+=("$a: $b") ;;
+    esac
+  done < <("${PREVIEWS_PY:-scripts/native/previews.py}" plan ${pbase[@]+"${pbase[@]}"} "${changed[@]}")
+  # --rung 2 asked for by a person (the lane's own re-run of a rung carries --rung too, so the choice rides along).
+  [ "$in_lane" -eq 1 ] || [ "$only" != 2 ] || export LADDER_COVER=0
+  if [ "$all" -eq 1 ] || [ "$full" -eq 1 ] || [ "${LADDER_COVER:-1}" = 0 ]; then covered=(); fi
+fi
+is_covered() {
+  local c
+  for c in ${covered[@]+"${covered[@]}"}; do [ "$c" = "$1" ] && return 0; done
+  return 1
+}
 
 # #1038 (story 1016): the run ledger, one JSON line per event of a climb, so a change can be followed from what the
 # ladder chose through the lanes to the phone (scripts/native/ladder-report.py). Every event of one climb carries its
@@ -110,6 +138,10 @@ classes_in() { sed -nE 's/^(final )?class ([A-Za-z0-9_]+): *(XCTestCase|[A-Za-z0
 subclasses_of() { sed -nE "s/^(final )?class ([A-Za-z0-9_]+): *$1([^A-Za-z0-9_].*)?\$/\2/p" native/UITests/*.swift 2>/dev/null; }
 
 for f in ${changed[@]+"${changed[@]}"}; do
+  # Story 1968: a view its previews show still compiles on the Mac rung, but picks no UI test class and no simulator.
+  if is_covered "$f"; then
+    mac_build=1
+  else
   # What has to compile. A test script runs the build it needs; a UI test isn't in the Mac build.
   case $f in
     *.md | docs/* | .beads/* | .lavish/* | native/ContextCore/Tests/*) ;;
@@ -228,6 +260,7 @@ for f in ${changed[@]+"${changed[@]}"}; do
       native/Shared/* | native/Widgets/* | native/project.yml)
       unknown+=("$f") ;;
   esac
+  fi
   # Story 1021: beside its own classes, a file that drives PaperKit runs the contract tests.
   if drives_paperkit "$f"; then contracts=1; sim_build=1; fi
   # What rung 0 formats: the paths the justfile's native_swift names, if the file is still there.
@@ -281,11 +314,26 @@ plan() {
       echo "rung 1.5 Mac: skipped, nothing the Mac build compiles changed"
     fi
   fi
+  if wanted 1.7; then
+    if [ "${#renders[@]}" -gt 0 ]; then
+      echo "rung 1.7 Previews: ${#renders[@]} preview(s) of the changed views, rendered to PNG"
+      for r in "${renders[@]}"; do
+        IFS=$'\t' read -r rf ri rn <<<"$r"
+        echo "  $rf #$ri${rn:+ ($rn)}"
+      done
+    else
+      echo "rung 1.7 Previews: skipped, no changed view has a #Preview"
+    fi
+    [ "${#covered[@]}" -eq 0 ] || echo "the previews show these, so they pick no UI test and no simulator: ${covered[*]}"
+    for u in ${uncovered[@]+"${uncovered[@]}"}; do echo "the simulator still runs for $u"; done
+  fi
   if wanted 2; then
     if [ "$sim_build" -eq 1 ]; then
       echo "rung 2 Simulator: the build with its UI tests"
     else
-      if [ "${#host_only[@]}" -gt 0 ]; then
+      if [ "${#covered[@]}" -gt 0 ]; then
+        echo "rung 2 Simulator: skipped, the previews (rung 1.7) show every view that changed"
+      elif [ "${#host_only[@]}" -gt 0 ]; then
         echo "rung 2 Simulator: skipped, the app never runs what changed; the host rung's replay fixtures do"
       else
         echo "rung 2 Simulator: skipped, nothing the simulator build compiles changed"
@@ -358,6 +406,30 @@ rung_mac() {
   note step --arg rung 1.5 --arg label "Mac build" --argjson secs $((SECONDS - start)) --argjson status "$status" \
     --argjson warm "$warm"
   return $status
+}
+
+# Stories 1967, 1968: each changed view's previews to a PNG, in a build lane (the render builds the app for Xcode's
+# preview simulator), under the run's log folder. A preview that doesn't render fails the rung.
+rung_previews() {
+  [ "$in_lane" -eq 1 ] || { lane 1.7 "${LADDER_PREVIEW_MINUTES:-30}"; return; }
+  local dir r f i name out start status
+  dir=$PWD/${NATIVE_LOG_DIR:-native/Build/logs}/previews/${LADDER_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}
+  case ${NATIVE_LOG_DIR:-} in /*) dir=$NATIVE_LOG_DIR/previews/${LADDER_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$} ;; esac
+  mkdir -p "$dir" || return
+  for r in "${renders[@]}"; do
+    IFS=$'\t' read -r f i name <<<"$r"
+    out=$dir/$(printf '%s' "${f#native/App/}" | sed -e 's/\.swift$//' -e 's|/|_|g')-$i.png
+    start=$SECONDS
+    "${RENDER_PREVIEW:-scripts/native/render-preview.sh}" "$f" "$out" "$i"
+    status=$?
+    echo "  rung 1.7 $f #$i${name:+ ($name)}: $((SECONDS - start)) s"
+    note step --arg rung 1.7 --arg label "preview $f #$i" --argjson secs $((SECONDS - start)) --argjson status "$status"
+    if [ "$status" -ne 0 ]; then
+      echo "  rung 1.7: $f's preview $i did not render (exit $status); if Xcode's tool service itself is down, LADDER_PREVIEWS=0 climbs without this rung" >&2
+      return "$status"
+    fi
+  done
+  echo "rung 1.7 Previews: the pictures are in $dir"
 }
 
 # Set while rung 2 holds the simulator: udid is the device the current step runs on, the phone's or the iPad's.
@@ -705,6 +777,7 @@ if [ "$in_lane" -eq 1 ]; then
   fi
   case $only in
     1.5) rung_mac ;;
+    1.7) rung_previews ;;
     2) rung_simulator ;;
   esac
   exit
@@ -774,6 +847,7 @@ skipped() {
 climb 0 Lint rung_0
 climb 1 Host rung_1
 if [ "$mac_build" -eq 1 ]; then climb 1.5 Mac rung_mac; else skipped 1.5 Mac; fi
+if [ "${#renders[@]}" -gt 0 ]; then climb 1.7 Previews rung_previews; else skipped 1.7 Previews; fi
 if [ "$sim_build" -eq 1 ]; then climb 2 Simulator rung_simulator; else skipped 2 Simulator; fi
 note finish --arg outcome pass --argjson status 0
 finish

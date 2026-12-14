@@ -27,7 +27,7 @@ LINT = "lint"  # just native-lint-format native-lint: not a host-check line
 STORY = ["test-story-ids.sh", "test-story-commits.sh", "test-story-tests.sh"]
 CODE = [LINT, "swift test", "test-ios-cross-build.sh", *STORY]
 APP = [*CODE, "test-tile-art.sh", "test-ladder-map.sh", "test-mic-tests.sh", "test-sim-needs.sh",
-       "test-render-preview.sh", "test-testing-lists.sh"]
+       "test-render-preview.sh", "test-previews.py", "test-testing-lists.sh"]
 
 # (rule, how a path matches, the checks it needs). A "full" rule means the full run. First match wins.
 FULL = "full"

@@ -207,6 +207,8 @@ native-test-host:
     scripts/native/test-pen-latency.sh
     # Story 1625 (context-grabber-7xme): render-preview names the file as Xcode's project does, without Xcode.
     scripts/native/test-render-preview.sh
+    # Stories 1967, 1968 (context-grabber-iugn): which previews a changed view renders, and which views need no simulator.
+    scripts/native/test-previews.py
     # Bead context-grabber-tne1: the wrapper stops only watchdogs still its own, never a reused process number.
     scripts/native/test-own-child.sh
     # Story 827 (#419): the smoke's audio checks are skipped, and said to be, on a locked Mac.

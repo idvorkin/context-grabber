@@ -133,6 +133,19 @@ shift
 export BUILD_LANES=6
 exec "$@"
 F
+# Stories 1967, 1968: stand-ins for previews.py's plan and render-preview.sh; every climb renders with the fake.
+cat >"$fakes/previews.py" <<'F'
+#!/usr/bin/env bash
+echo "previews.py $*" >>"$MARKS/previews"
+[ -z "${FAKE_PREVIEWS:-}" ] || printf '%b\n' "$FAKE_PREVIEWS"
+F
+cat >"$fakes/render-preview" <<'F'
+#!/usr/bin/env bash
+echo "render-preview $* lane=${BUILD_LANE:-}" >>"$MARKS/render"
+[ -z "${FAKE_RENDER_FAILS:-}" ] || { echo "render-preview: no picture" >&2; exit 3; }
+printf 'png' >"$2"
+echo "render-preview: $2 (0.5 s)"
+F
 chmod +x "$fakes"/*
 # One build lane unless a run says otherwise (story 785), so this Mac's own memory can't change what the checks see.
 dry() { PATH="$fakes:$PATH" BUILD_LANES=${BUILD_LANES:-1} "$ladder" --dry-run "$@" >"$out" 2>&1; }
@@ -151,7 +164,7 @@ run() {  # <env assignments...> -- <ladder arguments...>
   while [ "$1" != "--" ]; do vars+=("$1"); shift; done
   shift
   rm -f "$MARKS"/* "$tmp/ledger.jsonl" "$tmp/logs/ui-timings.jsonl"
-  env PATH="$fakes:$PATH" LADDER_LEDGER="$tmp/ledger.jsonl" LADDER_TIME_LIMIT="$fakes/time-limit" BUILD_LANES=1 BUILD_LOCK_DIR="$tmp/locks" SIM="iPhone 17" NATIVE_LOG_DIR="$tmp/logs" CHAT_PORT="$chat_port" CHAT_BRIDGE_PORT="$bridge_port" WHITEBOARD_PORT="$board_port" \
+  env PATH="$fakes:$PATH" RENDER_PREVIEW="$fakes/render-preview" LADDER_LEDGER="$tmp/ledger.jsonl" LADDER_TIME_LIMIT="$fakes/time-limit" BUILD_LANES=1 BUILD_LOCK_DIR="$tmp/locks" SIM="iPhone 17" NATIVE_LOG_DIR="$tmp/logs" CHAT_PORT="$chat_port" CHAT_BRIDGE_PORT="$bridge_port" WHITEBOARD_PORT="$board_port" \
     XCODEBUILD_IDLE_POLL=1 SMOKE_LOCK_PROBE="$fakes/unlocked" SIM_DEVICES_DIR="$tmp/devices" ${vars[@]+"${vars[@]}"} "$ladder" "$@" >"$out" 2>&1
 }
 
@@ -699,8 +712,8 @@ assert by["device"][0]["udid"] == "00000000-0000-0000-0000-000000000000" and by[
 c = [s for s in by["step"] if s["label"] == "compile"][0]; assert c["status"] == 0 and isinstance(c["warm"], bool), c
 assert [s for s in by["step"] if s["label"] == "other classes"][0]["status"] == 0'
 ledger_says "the ledger: each rung, and the finish passed" \
-  'assert [(r["rung"], r["status"]) for r in by["rung"]] == [("0", 0), ("1", 0), ("1.5", 0), ("2", 0)], by["rung"]
-assert by["rung"][2].get("skipped") is True and by["finish"][-1]["outcome"] == "pass" and kinds[-1] == "finish", ev[-3:]'
+  'assert [(r["rung"], r["status"]) for r in by["rung"]] == [("0", 0), ("1", 0), ("1.5", 0), ("1.7", 0), ("2", 0)], by["rung"]
+assert by["rung"][2].get("skipped") is True and by["rung"][3].get("skipped") is True and by["finish"][-1]["outcome"] == "pass" and kinds[-1] == "finish", ev[-3:]'
 ledger_says "the ledger: the UI timings carry the climb's run id" \
   'assert rows and {r.get("run_id") for r in rows} == {ev[0]["run_id"]}, rows'
 run FAKE_JUST_FAILS=native-test-host -- --changed native/App/Chat/ChatViews.swift
@@ -716,6 +729,54 @@ if [ -e "$tmp/ledger.jsonl" ]; then bad "the ledger: off writes nothing"; else o
 rm -f "$tmp/ledger.jsonl"
 LADDER_LEDGER="$tmp/ledger.jsonl" dry --changed native/UITests/CardUITests.swift
 if [ -e "$tmp/ledger.jsonl" ]; then bad "the ledger: a dry run writes nothing"; else ok "the ledger: a dry run writes nothing"; fi
+
+# Stories 1967, 1968 (bead context-grabber-iugn): the previews rung, with a stand-in for previews.py's plan
+# (FAKE_PREVIEWS, one line each, tab-separated) and render-preview.sh's (above), so nothing reaches Xcode.
+tile=native/App/Home/Tile.swift
+tile_render="render\t$tile\t0\tLight"
+pv() { PREVIEWS_PY="$fakes/previews.py" "$@"; }
+pv env FAKE_PREVIEWS="$tile_render\ncovered\t$tile" PATH="$fakes:$PATH" BUILD_LANES=1 "$ladder" --dry-run --changed "$tile" >"$out" 2>&1
+says "previews: the rung renders the view's preview" "rung 1.7 Previews: 1 preview(s) of the changed views, rendered to PNG"
+says "previews: names it" "  $tile #0 (Light)"
+says "previews: says what they cover" "the previews show these, so they pick no UI test and no simulator: $tile"
+says "previews: a covered view still builds for the Mac" "rung 1.5 Mac: the Catalyst build"
+says "previews: a covered view alone skips the simulator" "rung 2 Simulator: skipped, the previews (rung 1.7) show every view that changed"
+never "previews: no smoke for a covered view" "rung 2 smoke"
+never "previews: no unmapped path for a covered view" "no UI test map for"
+if grep -qF -- "--changed" "$MARKS/previews" || ! grep -qF "plan $tile" "$MARKS/previews"; then
+  bad "previews: --changed asks for the whole file (no --base)"; else ok "previews: --changed asks for the whole file (no --base)"; fi
+pv env FAKE_PREVIEWS="$tile_render\ncovered\t$tile" PATH="$fakes:$PATH" BUILD_LANES=1 "$ladder" --dry-run --changed "$tile" \
+  --changed native/App/Gym/GymAudio.swift >"$out" 2>&1
+says "previews: beside another app file, the simulator runs" "rung 2 Simulator: the build with its UI tests"
+says "previews: the other file's classes still run" "rung 2 UI tests: GymTimerDialsUITests GymTimerUITests"
+for flag in --all --full; do
+  pv env FAKE_PREVIEWS="$tile_render\ncovered\t$tile" PATH="$fakes:$PATH" BUILD_LANES=1 "$ladder" --dry-run $flag --changed "$tile" >"$out" 2>&1
+  says "previews: $flag still runs the simulator" "rung 2 Simulator: the build with its UI tests"
+done
+pv env FAKE_PREVIEWS="$tile_render\ncovered\t$tile" PATH="$fakes:$PATH" BUILD_LANES=1 "$ladder" --dry-run --rung 2 --changed "$tile" >"$out" 2>&1
+says "previews: --rung 2 by name still runs the simulator" "rung 2 Simulator: the build with its UI tests"
+pv env FAKE_PREVIEWS="uncovered\t$tile\tno #Preview in it or in Tile+Preview.swift" PATH="$fakes:$PATH" BUILD_LANES=1 "$ladder" --dry-run --changed "$tile" >"$out" 2>&1
+says "previews: a view with none skips the rung" "rung 1.7 Previews: skipped, no changed view has a #Preview"
+says "previews: and says why the simulator runs" "the simulator still runs for $tile: no #Preview in it or in Tile+Preview.swift"
+says "previews: a view with none climbs to the simulator" "rung 2 Simulator: the build with its UI tests"
+pv env LADDER_PREVIEWS=0 FAKE_PREVIEWS="$tile_render\ncovered\t$tile" PATH="$fakes:$PATH" BUILD_LANES=1 "$ladder" --dry-run --changed "$tile" >"$out" 2>&1
+says "previews: LADDER_PREVIEWS=0, no rung" "rung 1.7 Previews: skipped, no changed view has a #Preview"
+says "previews: LADDER_PREVIEWS=0, the simulator as before" "rung 2 Simulator: the build with its UI tests"
+# A real climb: the render runs in a build lane, its picture lands under the run's log folder, and no simulator starts.
+run PREVIEWS_PY="$fakes/previews.py" RENDER_PREVIEW="$fakes/render-preview" FAKE_PREVIEWS="$tile_render\ncovered\t$tile" -- --changed "$tile"
+status=$?
+if [ "$status" -eq 0 ]; then ok "previews climb: passes"; else bad "previews climb: passes, exit $status"; fi
+if grep -qE "^render-preview $tile $tmp/logs/previews/[^ ]+/Home_Tile-0\.png 0 lane=[0-9]+$" "$MARKS/render" 2>/dev/null; then
+  ok "previews climb: renders in a lane, to the run's log folder"; else bad "previews climb: renders in a lane, to the run's log folder"; cat "$MARKS/render" 2>/dev/null; fi
+if grep -qE "^rung 1.7 Previews: the pictures are in $tmp/logs/previews/[^ ]+$" "$out"; then
+  ok "previews climb: names the folder"; else bad "previews climb: names the folder"; fi
+if grep -qE "^  rung 1.7 Previews: ok, [0-9]+ s" "$out"; then ok "previews climb: timed"; else bad "previews climb: timed"; fi
+says "previews climb: the simulator skipped" "  rung 2 Simulator: skipped"
+if [ -e "$MARKS/xcodebuild" ]; then bad "previews climb: no xcodebuild"; else ok "previews climb: no xcodebuild"; fi
+run PREVIEWS_PY="$fakes/previews.py" RENDER_PREVIEW="$fakes/render-preview" FAKE_RENDER_FAILS=1 FAKE_PREVIEWS="$tile_render\ncovered\t$tile" -- --changed "$tile"
+status=$?
+if [ "$status" -eq 3 ]; then ok "previews climb: a preview that won't render fails it"; else bad "previews climb: a preview that won't render fails it, exit $status"; fi
+says "previews climb: names the rung" "stopped on rung 1.7 Previews (exit 3)"
 
 # Story 785: four lanes take the first free lane's lock, and one other xcodebuild is no contention.
 run BUILD_LANES=4 FAKE_BUSY=always -- --changed native/UITests/CardUITests.swift

@@ -2080,6 +2080,48 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+### User Story 1967:
+
+- **Summary:** The ladder renders each changed view's previews to pictures before the simulator, and names the folder
+- **Status:** implemented on branch `native/ladder-previews-rung` (bead context-grabber-iugn); verified on the host rung by `scripts/native/test-previews.py` (which previews a changed view renders: its own file's, its `+Preview` sibling's, the previews folder's for the fixtures) and `scripts/native/test-ladder-map.sh` (the dry run names each preview; a climb renders in a build lane to `previews/<run id>/` under the log folder and names it; a preview that won't render stops the climb on rung 1.7; `LADDER_PREVIEWS=0` leaves the rung out)
+- **Issues:** bead context-grabber-iugn (Igor, 2026-12-14: "let's use previews whenever we can")
+- **Spec:** [Previews first](../superpowers/specs/2026-12-14-previews-first-design.md), The previews rung
+
+#### Use Case:
+- **As** an agent changing one of Grabber's screens on the Mac
+- **I want to** have the test ladder render the changed views' previews to pictures on a rung before the simulator
+- **so that** I see what the change looks like in seconds, without booting a simulator
+
+#### Acceptance Criteria:
+- **Scenario:** A changed view with two previews
+- **Given:** the branch changes a SwiftUI view whose file has two `#Preview`s
+- **When:** `just test-ladder` climbs
+- **Then:** after the Mac rung, rung 1.7 renders both previews to PNGs under the run's log folder, prints each one's time and the folder, and a preview that won't render stops the climb there; a view with no preview skips the rung, saying so, and climbs to the simulator as before
+
+---
+
+### User Story 1968:
+
+- **Summary:** A change the previews fully show skips the simulator; anything a still picture can't show still runs it
+- **Status:** implemented on branch `native/ladder-previews-rung` (bead context-grabber-iugn); verified on the host rung by `scripts/native/test-previews.py` (against a base, a padding or a comment is covered; a gesture, a button or a new file isn't, naming the line) and `scripts/native/test-ladder-map.sh` (a covered view alone skips rung 2 with no class or smoke and still builds for the Mac; beside another app file, with `--all`, `--full` or `--rung 2` the simulator runs)
+- **Issues:** bead context-grabber-iugn
+- **Spec:** [Previews first](../superpowers/specs/2026-12-14-previews-first-design.md), When the simulator is skipped
+
+#### Use Case:
+- **As Igor,** waiting on the ladder for a change that only moves a padding
+- **I want to** have the simulator skipped when the changed views' previews show the whole change
+- **so that** a look-only change costs a render, not a simulator boot and its UI tests, while navigation, gestures and services still get the simulator
+
+#### Acceptance Criteria:
+- **Scenario:** A padding change, then a gesture
+- **Given:** the branch changes only a padding in a view that has a preview
+- **When:** the ladder climbs
+- **Then:** it renders the previews, builds for the Mac and skips the simulator, saying the previews showed every view that changed
+- **and When:** the change also adds a tap gesture, a button, an accessibility identifier or an animation to that view, or changes another app file, or the climb has `--all`, `--full` or `--rung 2`
+- **Then:** the simulator runs as before, and the ladder names the line or file that sent it there
+
+---
+
 ### User Story 1622:
 
 - **Summary:** The web board asks the app's own rules what Larry's batch of board changes does
