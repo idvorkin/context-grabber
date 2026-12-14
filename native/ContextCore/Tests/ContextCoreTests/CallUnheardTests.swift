@@ -115,6 +115,37 @@ final class CallUnheardTests: XCTestCase {
     XCTAssertFalse(t.session.snapshot.captions.contains { $0.unheard })
     t.clock.advance(1)
     XCTAssertTrue(t.session.snapshot.captions.contains { $0.unheard }, "back from hold, 8 s more and it says so again")
+    XCTAssertEqual(t.events.filter { $0.0 == "call_caption_unheard" }.count, 1, "one sentence, one not-heard event")
+  }
+
+  func testAShortMuteStartsTheEightSecondsOverWhenItEnds() {
+    let t = CallHarness()
+    live(t)
+    sent(t)
+    t.clock.advance(1_000)
+    t.session.setMuted(true)
+    t.clock.advance(2_000)
+    t.session.setMuted(false)
+    t.clock.advance(7_999)
+    XCTAssertEqual(t.texts, ["igor?+:Are you there?"], "11 s from sent, not 8: the mute stopped the clock")
+    t.clock.advance(1)
+    XCTAssertEqual(t.texts, ["igor?+~:Are you there?"])
+    XCTAssertEqual(t.last("call_caption_unheard")?["waited_ms"] as? Double, 11_000, "counted from *sent*")
+  }
+
+  func testAShortHoldStartsTheEightSecondsOverWhenItEnds() {
+    let t = CallHarness()
+    live(t)
+    sent(t)
+    t.clock.advance(5_000)
+    t.session.setOnHold(true)
+    t.clock.advance(2_000)
+    t.session.setOnHold(false)
+    t.clock.advance(7_999)
+    XCTAssertFalse(t.session.snapshot.captions.contains { $0.unheard }, "15 s from sent, not 8: the hold stopped it")
+    t.clock.advance(1)
+    XCTAssertTrue(t.session.snapshot.captions.contains { $0.unheard })
+    XCTAssertEqual(t.last("call_caption_unheard")?["waited_ms"] as? Double, 15_000)
   }
 
   func testADroppedConnectionNeverShowsTheMarkAndHangingUpStopsTheClock() {
