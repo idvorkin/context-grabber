@@ -1681,7 +1681,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1029:
 
 - **Summary:** After each merge batch, main is built over the air and Igor's thread says what it holds
-- **Status:** implemented in a00720be; the two-minute batch, the merge that lands while the publish waits, and failures that no longer stop the watcher on branch `native/ota-watch-service-wsx1`. The host fixture in `scripts/native/test-ota.sh` exercises polling remote merges, a merge arriving while the publish waits, announcement retry across restart, and the build exit codes
+- **Status:** implemented in a00720be; the two-minute batch, the merge that lands while the publish waits, and failures that no longer stop the watcher in b0c0ca401. The host fixture in `scripts/native/test-ota.sh` exercises polling remote merges, a merge arriving while the publish waits, announcement retry across restart, and the build exit codes
 - **Issues:** bead `context-grabber-omes`; bead `context-grabber-wsx1` (Igor, 2026-12-14: merge to /builds was a median of 212 minutes, because the watcher wasn't running)
 
 #### Use Case:
@@ -1700,7 +1700,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1975:
 
 - **Summary:** The over-the-air watcher runs as a service on the Mac, so every merge reaches /builds without anyone starting it
-- **Status:** implemented on branch `native/ota-watch-service-wsx1`; verified on the host by `scripts/native/test-ota.sh` (the LaunchAgent it writes, a build posted by hand counted as published)
+- **Status:** implemented in b0c0ca401; verified on the host by `scripts/native/test-ota.sh` (the LaunchAgent it writes, a build posted by hand counted as published)
 - **Issues:** bead `context-grabber-wsx1` (Igor, 2026-12-14, approving the build-deploy study's first fix: 17 over-the-air builds for 120 merges, all by hand)
 - **Spec:** [OTA builds](../superpowers/specs/2026-11-22-ota-builds-design.md), the watcher as a service
 
@@ -1723,7 +1723,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1976:
 
 - **Summary:** A publish that fails is written up for the lead and tried again later, never stopping the watcher
-- **Status:** implemented on branch `native/ota-watch-service-wsx1`; verified on the host by `scripts/native/test-ota.sh` (a build failure tried three times then held to the next merge, the lead told once, the Tailscale link passed on, a copy retried on the same package, the Cockpit's reachability checked before the archive)
+- **Status:** implemented in b0c0ca401; verified on the host by `scripts/native/test-ota.sh` (a build failure tried three times then held to the next merge, the lead told once, the Tailscale link passed on, a copy retried on the same package, the Cockpit's reachability checked before the archive)
 - **Issues:** bead `context-grabber-wsx1`
 - **Spec:** [OTA builds](../superpowers/specs/2026-11-22-ota-builds-design.md), failures
 
@@ -1753,7 +1753,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1977:
 
 - **Summary:** Each publish is logged with how long its merges took to reach /builds
-- **Status:** implemented on branch `native/ota-watch-service-wsx1`; verified on the host by `scripts/native/test-ota.sh` (a publish's PRs, newest and oldest merge to published)
+- **Status:** implemented in b0c0ca401; verified on the host by `scripts/native/test-ota.sh` (a publish's PRs, newest and oldest merge to published)
 - **Issues:** bead `context-grabber-wsx1`; bead `context-grabber-9ybw` (the publish as a device span, kind offer, once the device spans' rework lands)
 - **Spec:** [OTA builds](../superpowers/specs/2026-11-22-ota-builds-design.md), the publish log
 
