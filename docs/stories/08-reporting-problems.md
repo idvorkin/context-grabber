@@ -640,7 +640,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** Every error looks the same and copies the same
 - **Issues:** UI review 2026-12-13, finding 6 (*Errors*: three looks for one kind of thing), chosen by Igor
-- **Status:** the rule and the Boards list (story 1376) on branch `native/boards-sync-error`; verified by the host rung and the previews (rung 1.7); the call, live heart rate and the Cockpit page still to move
+- **Status:** the rule and the Boards list (story 1376) in [77824122](https://github.com/idvorkin/context-grabber/commit/778241229); verified by the host rung, the previews (rung 1.7) and the simulator (rung 2); the call, live heart rate and the Cockpit page still to move
 - **Spec:** [One look for every error](../superpowers/specs/2026-11-19-errors-file-themselves-design.md#one-look-for-every-error)
 
 #### Use Case:
