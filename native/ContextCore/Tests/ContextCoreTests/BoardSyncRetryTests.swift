@@ -47,4 +47,21 @@ final class BoardSyncRetryTests: XCTestCase {
         error: NSError(domain: "CKErrorDomain", code: 4)
       ).retryAfter)
   }
+
+  /// Story 1376: the Boards list's card says a short sentence; while the sync tries again it files nothing, and once
+  /// the eight tries are spent its sentence changes and it files.
+  func testTheListsCardFilesOnlyOnceTheTriesAreSpent() {
+    var retry = BoardSyncRetry()
+    for _ in 0..<BoardSyncRetry.tries {
+      let wait = retry.failed()
+      XCTAssertNotNil(wait)
+      XCTAssertEqual(BoardSyncShown.message(retryIn: wait), BoardSyncShown.retrying)
+      XCTAssertFalse(BoardSyncShown.files(retryIn: wait), "a blink files nothing")
+    }
+    let spent = retry.failed()
+    XCTAssertNil(spent)
+    XCTAssertEqual(
+      BoardSyncShown.message(retryIn: spent), "Boards stopped syncing after 8 tries. Pull down to try again.")
+    XCTAssertTrue(BoardSyncShown.files(retryIn: spent))
+  }
 }

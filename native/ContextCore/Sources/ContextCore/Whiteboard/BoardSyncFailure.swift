@@ -150,3 +150,17 @@ public struct BoardSyncRetry: Sendable {
     }
   }
 #endif
+
+/// What the Boards list says when a sync fails (story 1376, spec 2026-11-19-errors-file-themselves-design.md, *One
+/// look for every error*): a short sentence on the card, iCloud's own text behind Copy error, and whether showing it
+/// files a report. While the sync still tries again by itself it is a blink and files nothing; once the tries are spent
+/// it files, and its sentence changes, so the card files it then.
+public enum BoardSyncShown {
+  public static let retrying = "Boards aren't syncing right now. They'll try again by themselves."
+  public static let stopped = "Boards stopped syncing after \(BoardSyncRetry.tries) tries. Pull down to try again."
+
+  /// `retryIn`: the wait before the next try, nil once the tries are spent.
+  public static func message(retryIn: Double?) -> String { retryIn == nil ? stopped : retrying }
+
+  public static func files(retryIn: Double?) -> Bool { retryIn == nil }
+}

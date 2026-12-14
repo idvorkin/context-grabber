@@ -12,6 +12,8 @@ final class WebInkBoardLinkUITests: XCTestCase {
     let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
     XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 20), "the web board opens in Safari")
     app.activate()
-    XCTAssertFalse(app.buttons["copy-error"].appears(within: 3), "no board-missing problem: \(app.debugDescription)")
+    // Story 1376: by its words, since the list's sync card has Copy error too when the simulator's iCloud fails.
+    let missing = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "isn't on this device")).firstMatch
+    XCTAssertFalse(missing.appears(within: 3), "no board-missing problem: \(app.debugDescription)")
   }
 }

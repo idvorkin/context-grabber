@@ -2110,3 +2110,63 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 - **Given:** I tapped *Keep my ink* and the Cockpit made the new board, but the handoff stopped before it opened: a stroke I drew meanwhile was still waiting to save, the new board's copy or the old board's copy couldn't be written, or the app closed
 - **When:** I tap *Keep my ink* again once the cause is gone
 - **Then:** the same new board opens with all the refused ink, each stroke once, the old board no longer offers it, and no second *(kept ink)* board is made
+
+---
+
+### User Story 1376:
+
+- **Summary:** The Boards list's sync error is the app's one copyable card
+- **Issues:** UI review 2026-12-13, finding 6 (*Errors*: the list showed iCloud's raw paragraph in grey, with no Copy)
+- **Status:** implemented in [77824122](https://github.com/idvorkin/context-grabber/commit/bf9ebae00); verified by the host rung (`BoardSyncRetryTests`: no filing while retrying, filing once the tries are spent), the previews (rung 1.7: syncing, retrying, stopped, signed out, a failed save with the sync) and the simulator (rung 2: the whiteboard UI tests, the board-missing and failed-save checks now naming their own problem); a real iCloud failure on the iPad not yet seen
+- **Spec:** [The whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md), [One look for every error](../superpowers/specs/2026-11-19-errors-file-themselves-design.md#one-look-for-every-error)
+
+#### Use Case:
+- **As someone** whose boards stopped syncing
+- **I want to** see one plain sentence with Copy error, as every other error looks
+- **so that** I know what is happening without reading iCloud's paragraph, and can still hand the details to an agent
+
+#### Acceptance Criteria:
+- **Scenario:** iCloud refuses a sync
+- **Given:** the Boards list is open and iCloud turns the sync down
+- **When:** the list shows why
+- **Then:** the top of the list has the red card *Boards aren't syncing right now. They'll try again by themselves.* with Copy error and no iCloud text on screen; Copy error copies iCloud's text, the step that failed and the failures in a row; nothing is filed while the sync tries again
+
+---
+
+### User Story 1377:
+
+- **Summary:** The Boards list files a report once the sync's tries are spent
+- **Issues:** UI review 2026-12-13, finding 6 (*Errors*: the list showed iCloud's raw paragraph in grey, with no Copy)
+- **Status:** implemented in [77824122](https://github.com/idvorkin/context-grabber/commit/bf9ebae00); verified by the host rung (`BoardSyncRetryTests`: no filing while retrying, filing once the tries are spent), the previews (rung 1.7: syncing, retrying, stopped, signed out, a failed save with the sync) and the simulator (rung 2: the whiteboard UI tests, the board-missing and failed-save checks now naming their own problem); a real iCloud failure on the iPad not yet seen
+- **Spec:** [The whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md), [One look for every error](../superpowers/specs/2026-11-19-errors-file-themselves-design.md#one-look-for-every-error)
+
+#### Use Case:
+- **As someone** whose boards have stopped syncing for good
+- **I want to** see the card say so and have it file one report
+- **so that** a sync that will not fix itself reaches an agent without my asking
+
+#### Acceptance Criteria:
+- **Scenario:** The tries are spent
+- **Given:** eight syncs in a row have failed
+- **When:** the ninth fails
+- **Then:** the card says *Boards stopped syncing after 8 tries. Pull down to try again.* and files one automatic report; the next sync that gets through takes the card away
+
+---
+
+### User Story 1378:
+
+- **Summary:** Without iCloud, the Boards list's card files nothing
+- **Issues:** UI review 2026-12-13, finding 6 (*Errors*: the list showed iCloud's raw paragraph in grey, with no Copy)
+- **Status:** implemented in [77824122](https://github.com/idvorkin/context-grabber/commit/bf9ebae00); verified by the *Not signed in* preview (rung 1.7: the card says why, with Copy error); no automated test checks that the no-iCloud card files nothing, and a signed-out device not yet seen
+- **Spec:** [The whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md), [One look for every error](../superpowers/specs/2026-11-19-errors-file-themselves-design.md#one-look-for-every-error)
+
+#### Use Case:
+- **As someone** on a device signed out of iCloud, or a build without it
+- **I want to** see why the boards don't sync, with Copy error, and no report filed
+- **so that** a state no fix in the app changes doesn't fill the inbox
+
+#### Acceptance Criteria:
+- **Scenario:** No iCloud
+- **Given:** the device is signed out of iCloud, or the build has no iCloud
+- **When:** the list syncs
+- **Then:** the card says why with Copy error, and files nothing
