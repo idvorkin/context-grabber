@@ -104,7 +104,8 @@ final class CallModel: ObservableObject {
   private static let gistUploads = "gist_uploads"
   static let cockpitURL = ChatCockpit.callAddress(chatOverride: LaunchHooks.current.chatURL)
 
-  init(log: SessionLog, database: AppDatabase, environment: [String: String]) {
+  /// `offline` is for previews: nothing is fetched from the Cockpit and nothing left behind is cleaned up.
+  init(log: SessionLog, database: AppDatabase, environment: [String: String], offline: Bool = false) {
     self.log = log
     self.database = database
     liveHeartRate = LiveHeartRateOnCalls(log: log, database: database, environment: environment)
@@ -117,7 +118,7 @@ final class CallModel: ObservableObject {
     voice = database.setting(Self.voiceKey).flatMap(CallVoice.init(rawValue:)) ?? .default
     stt = database.setting(Self.sttKey).flatMap(CallSTT.init(rawValue:)) ?? .default
     callSettings = CallSettings(saved: database.setting(Self.settingsKey))
-    forgetGist()
+    if !offline { forgetGist() }
 
     let audio: CallAudio
     if environment["GRABBER_CALL_AUDIO"] == "synthetic" {
@@ -186,7 +187,7 @@ final class CallModel: ObservableObject {
       phoneScreen.onAudio = { [weak self] active in self?.audioActivation?.systemAudio(active: active) }
       phoneScreen.startsMuted = { [weak self] in self?.session.snapshot.muted ?? false }
     #endif
-    refreshCallSettings()
+    if !offline { refreshCallSettings() }
     route = CallAudioEngine.describeRoute()
     // #582: a call held for the app starts its mic once the app is in front; a hop, so the audio engine's own
     // observer has its state first.

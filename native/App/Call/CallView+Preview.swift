@@ -8,7 +8,8 @@
   @MainActor
   enum CallPreviews {
     static func model(_ state: CallState, muted: Bool = false, endedReason: String? = nil) -> CallModel {
-      let call = CallModel(log: PreviewFixtures.log, database: PreviewFixtures.database, environment: [:])
+      let call = CallModel(
+        log: PreviewFixtures.log, database: PreviewFixtures.database, environment: [:], offline: true)
       var snap = CallSnapshot()
       snap.state = state
       snap.backend = .default
