@@ -26,7 +26,7 @@ struct GrabberApp: App {
     // The home window (#634: one at a time; another from this group offers a choice of screens instead, story 731. It alone takes links.
     WindowGroup(id: AppModel.homeWindowID) {
       HomeWindow(model: model)
-        // Story 447: a newer build on the Cockpit offers itself (BugKit 0.4.13), from the Cockpit Updates reads.
+        // Story 447: a newer build on the Cockpit offers itself (BugKit 0.4.15), from the Cockpit Updates reads.
         .bugKitUpdates(
           cockpit: ChatCockpit.bannerAddress(override: LaunchHooks.current.cockpitURL), logger: model.bugLogger
         )
