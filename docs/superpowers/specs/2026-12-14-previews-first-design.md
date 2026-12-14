@@ -51,8 +51,13 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967 
     notifications, iCloud, PaperKit, the pasteboard, speech
   - something over time: what runs when the view appears or changes, a timer, an animation, a transition
   - what a UI test reads: an accessibility identifier, label or value
+- A changed line counts with the lines that open the blocks around it: a statement inside a button's action, or in what
+  runs when the view appears, is that button or that appearance changing.
+- A change outside every view's body (a helper or a model kept in the view's file) needs the simulator.
 - The ladder compares against where the branch left main, so it reads only the lines that changed; a new file, or a path
   given with `--changed`, is read whole, which is the cautious reading.
+- Known limit: a changed piece of text a UI test finds by its words looks like a look-only change. The previews show the
+  new words; the UI test that looks for the old ones runs the next time the simulator does.
 - When every changed file that the app builds is such a view (or a preview file), the simulator rung is skipped, saying
   the previews showed every view that changed. The Mac rung still builds.
 - Any other app file in the change, a file that drives PaperKit, `--all`, `--full`, or asking for the simulator rung by
