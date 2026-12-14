@@ -870,6 +870,13 @@ serve the main checkout and every slot; `sudo xcrun mcp-server approve <id>` app
 `/usr/bin/timeout` because the script puts it in front of the bridge. A project under `/private/tmp` is refused outright,
 so render from a checkout, not the scratchpad.
 
+Xcode boots its previews simulator (its own device set, not a lane's) stock: about 390 launchd jobs, and load near 450
+while it came up on 2026-12-13. After each render, `render-preview.sh` slims any booted previews simulator that isn't
+slim yet with `simslim --set previews on <udid> --profile scripts/native/sim-profiles/slim.json --no-reboot` (about 12 s,
+once a device; the disables are stored, so its next boot comes up slim): 388 jobs went to 218, and the chat list, the
+home tiles and a chart rendered the same afterwards, 1.5 to 4 s each warm. It never fails the render; `SIM_SLIM=0`
+leaves the simulator stock.
+
 The screens agents change most have `#Preview`s on offline fixtures that never reach the network, the Cockpit or
 HealthKit (`native/App/Previews/`, Debug builds only): `AppPreviews.swift` holds the chat list (0), the decision card
 (1), the Decisions row and line (2), the home tiles (3) and the chat list with no Cockpit address (4); the chat's
