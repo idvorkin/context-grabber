@@ -216,6 +216,13 @@
    "branch": "?",
    "at": 1797283952.361135,
    "until": "2026-12-15T21:32:32Z"
+  },
+  {
+   "id": 1992,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/e1bz-inbox-fixtures",
+   "at": 1797284788.12364,
+   "until": "2026-12-15T21:46:28Z"
   }
  ]
 }
