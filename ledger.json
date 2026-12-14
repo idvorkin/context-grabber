@@ -22,13 +22,6 @@
    "until": "2026-12-15T03:05:44Z"
   },
   {
-   "id": 194,
-   "journey": "06-gym-timer.md",
-   "branch": "native/gym-timer-big-controls",
-   "at": 1797260342.1212668,
-   "until": "2026-12-15T14:59:02Z"
-  },
-  {
    "id": 5000,
    "journey": "08-reporting-problems.md",
    "branch": "native/boards-sync-error",
@@ -118,6 +111,27 @@
    "branch": "?",
    "at": 1797264281.801001,
    "until": "2026-12-15T16:04:41Z"
+  },
+  {
+   "id": 1975,
+   "journey": "11-building-and-testing.md",
+   "branch": "main",
+   "at": 1797264473.960446,
+   "until": "2026-12-15T16:07:53Z"
+  },
+  {
+   "id": 1976,
+   "journey": "11-building-and-testing.md",
+   "branch": "main",
+   "at": 1797264473.960446,
+   "until": "2026-12-15T16:07:53Z"
+  },
+  {
+   "id": 1977,
+   "journey": "11-building-and-testing.md",
+   "branch": "main",
+   "at": 1797264473.960446,
+   "until": "2026-12-15T16:07:53Z"
   }
  ]
 }
