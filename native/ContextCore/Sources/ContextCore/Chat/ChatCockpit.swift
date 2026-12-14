@@ -54,6 +54,13 @@ public enum ChatCockpit {
     return url
   }
 
+  /// Story 447: where the update banner checks for a newer build. A simulator, every test launch, checks only a
+  /// Cockpit it was pointed at, never the live one's builds.
+  public static func bannerAddress(override: String?, simulator: Bool = isSimulator) -> URL? {
+    if simulator, override?.isEmpty ?? true { return nil }
+    return updatesAddress(override: override)
+  }
+
   /// A call's bridge and voices. A phone and a simulator take no override here, GRABBER_CALL is what points their
   /// bridge (and starts a call); a Mac build follows GRABBER_CHAT_URL.
   public static func callAddress(chatOverride: String?, mac: Bool = isMac) -> String {

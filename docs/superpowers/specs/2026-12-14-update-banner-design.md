@@ -15,7 +15,8 @@ shows in Grabber.
   close button. Closing it hides that build; a later build shows again.
 - No Cockpit reachable: nothing shows; the session log has the check and its reason.
 - The Mac app checks nothing and shows nothing, as it has no Updates row.
-- Test launches name their own Cockpit (the stand-in or none), so a UI test never meets the live Cockpit's builds.
+- A simulator checks only a Cockpit it was pointed at, so a UI test or the smoke never meets the live Cockpit's
+  builds; the phone and the iPad check the live one.
 
 ## Non-goals
 

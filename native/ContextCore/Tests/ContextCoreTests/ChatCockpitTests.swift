@@ -67,6 +67,22 @@ final class ChatCockpitTests: XCTestCase {
     XCTAssertNil(ChatCockpit.updatesAddress(override: "file:///tmp/page.html"))
   }
 
+  // MARK: The update banner (story 447)
+
+  func testASimulatorBannerChecksOnlyACockpitItWasPointedAt() {
+    XCTAssertNil(ChatCockpit.bannerAddress(override: nil, simulator: true))
+    XCTAssertNil(ChatCockpit.bannerAddress(override: "", simulator: true))
+    XCTAssertNil(ChatCockpit.bannerAddress(override: "cockpit-bridge-test", simulator: true))
+    XCTAssertEqual(
+      ChatCockpit.bannerAddress(override: "http://127.0.0.1:8797", simulator: true)?.absoluteString,
+      "http://127.0.0.1:8797")
+  }
+
+  func testAPhoneBannerChecksTheCockpitThePageOpens() {
+    XCTAssertEqual(ChatCockpit.bannerAddress(override: nil, simulator: false)?.absoluteString, CockpitPage.url)
+    XCTAssertNil(ChatCockpit.bannerAddress(override: ChatCockpit.nowhere, simulator: false))
+  }
+
   func testAMacBuildGoesWhereItIsPointed() {
     XCTAssertEqual(ChatCockpit.pageAddress(override: "http://127.0.0.1:8797"), "http://127.0.0.1:8797")
     XCTAssertEqual(ChatCockpit.callAddress(chatOverride: "http://127.0.0.1:8797", mac: true), "http://127.0.0.1:8797")

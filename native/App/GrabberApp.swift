@@ -28,7 +28,7 @@ struct GrabberApp: App {
       HomeWindow(model: model)
         // Story 447: a newer build on the Cockpit offers itself (BugKit 0.4.13), from the Cockpit Updates reads.
         .bugKitUpdates(
-          cockpit: ChatCockpit.updatesAddress(override: LaunchHooks.current.cockpitURL), logger: model.bugLogger
+          cockpit: ChatCockpit.bannerAddress(override: LaunchHooks.current.cockpitURL), logger: model.bugLogger
         )
         .onAppear { AppTracing.launched() }
         .onChange(of: scenePhase) { _, phase in
