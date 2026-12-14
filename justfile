@@ -203,6 +203,8 @@ native-test-host:
     scripts/native/test-device-build-check.sh
     # Story 1915 (context-grabber-0um2): pull-logs reads only the device named, against a fake devicectl.
     scripts/native/test-pull-logs.sh
+    # Story 1992 (context-grabber-e1bz): the chat suite removes only the simulator Inbox's fixture items, against a fake simctl.
+    scripts/native/test-forget-inbox-fixtures.sh
     # Story 1311 (context-grabber-7xv6): the pen-latency lines read off the pulled logs.
     scripts/native/test-pen-latency.sh
     # Story 1625 (context-grabber-7xme): render-preview names the file as Xcode's project does, without Xcode.
