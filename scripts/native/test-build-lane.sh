@@ -79,12 +79,15 @@ case "$1 $2 ${3:-}" in
     echo "== Devices =="; echo "-- iOS 27.0 --"
     while IFS='|' read -r u s n _ _; do echo "    $n ($u) ($s) "; done <"$db" ;;
   "list devices booted")
+    if [ "${FAKE_LIST_HANGS_ON:-}" = "$(grep -cxF 'xcrun simctl list devices booted' "$MARKS/xcrun")" ]; then
+      exec sleep 20
+    fi
     echo "== Devices =="; echo "-- iOS 27.0 --"
     while IFS='|' read -r u s n _ _; do [ "$s" = Booted ] && echo "    $n ($u) ($s) "; done <"$db" ;;
   "list devices -j")
     jq -Rn '[inputs | split("|") | {udid: .[0], state: .[1], name: .[2], deviceTypeIdentifier: .[3], rt: .[4]}]
       | {devices: (group_by(.rt) | map({key: .[0].rt, value: map(del(.rt))}) | from_entries)}' <"$db" ;;
-  shutdown*) set_state "$2" Shutdown ;;
+  shutdown*) [ "$2" != "${FAKE_SHUTDOWN_HANGS:-}" ] || exec sleep 20; set_state "$2" Shutdown ;;
   bootstatus*) set_state "$2" Booted ;;
   clone*)
     [ "$3" != "${FAKE_CLONE_FAILS:-}" ] || exit 1
@@ -337,6 +340,23 @@ devices "$PHONE:Shutdown:iPhone 17" "$PAD:Booted:iPad Pro 11-inch (M5)" "$L2PHON
 TARGET="iPhone 17" boot BUILD_LANES=1 BUILD_LANE=1 FAKE_HELD=build-2.lock
 is "one lane: the target and the other app's are booted" "$(grep '|Booted|' "$STATE/devices" | cut -d'|' -f1 | sort | tr '\n' ' ')" "$PHONE $OTHER "
 lacks "one lane: sim-boot asks no lane lock" "$MARKS/lockf" "build"
+
+devices "$PHONE:Booted:iPhone 17" "$PAD:Shutdown:iPad Pro 11-inch (M5)"
+TARGET=$PAD boot BUILD_LANES=1 BUILD_LANE=1 SIMCTL_LIST_S=08 FAKE_LIST_HANGS_ON=1
+is "the first inventory stalls: a zero-padded eight seconds still times out" "$?" 124
+has "the stalled inventory names the intended simulator" "$out" "simulator: $PAD"
+lacks "without the first inventory: no boot request" "$MARKS/xcrun" "simctl bootstatus"
+
+for scenario in "1|1|$PHONE|iPhone 17|$PAD|iPad Pro 11-inch (M5)" \
+  "2|2|$L2PAD|iPad Pro 11-inch (M5) lane 2|$L2PHONE|iPhone 17 lane 2" \
+  "2|2|$PHONE|iPhone 17|$L2PHONE|iPhone 17 lane 2"; do
+  IFS='|' read -r lanes lane_number other name target target_name <<<"$scenario"
+  devices "$other:Booted:$name" "$target:Shutdown:$target_name" "$OTHER:Booted:iPhone 16e"
+  TARGET=$target boot BUILD_LANES="$lanes" BUILD_LANE="$lane_number" SIMCTL_SHUTDOWN_S=1 FAKE_SHUTDOWN_HANGS="$other"
+  is "stalled shutdown of $name with $lanes lanes: exit 124" "$?" 124
+  has "stalled shutdown of $name with $lanes lanes names the simulator" "$out" "simulator: $other"
+  lacks "stalled shutdown of $name with $lanes lanes leaves the target down" "$MARKS/xcrun" "simctl bootstatus"
+done
 
 # Bead context-grabber-wm8y: on a locked screen sim-boot boots as on an unlocked one (the wrapper skips the mic tests).
 printf '#!/usr/bin/env bash\necho "  | |   \\"CGSSessionScreenIsLocked\\"=Yes"\n' >"$fakes/locked-screen"

@@ -15,6 +15,7 @@
 set -uo pipefail
 here=$(dirname "$0")
 udid=$("$here/sim-udid.sh" "${1:?simulator name or udid}") || exit
+udid=$(tr '[:lower:]' '[:upper:]' <<<"$udid")
 # Story 1517: a lane's simulator can be booted only from its owning lane (exit 64 otherwise).
 # shellcheck source=scripts/native/sim-lane.sh
 . "$here/sim-lane.sh"
@@ -30,7 +31,7 @@ if [ -z "${SIM_BOOT_GATED:-}" ]; then
   # Story 1627: the lane's simulator runs slim (simslim, when it's installed; a no-op otherwise). Only a simulator that
   # isn't slim yet is changed, and that reboots it once; sim-slim.sh waits for it to be booted again, and fails only if
   # it isn't.
-  "$here/sim-slim.sh" "$udid" || exit 1
+  "$here/sim-slim.sh" "$udid" || exit
   exit 0
 fi
 lanes=$("$here/build-lane.sh" count)
@@ -42,15 +43,20 @@ ours() {  # <name>: one of this app's lane simulators (lane 1's named ones or a 
   case $base in "$phone" | "$pad" | "iPhone 17" | "iPad Pro 11-inch (M5)") return 0 ;; esac
   return 1
 }
+booted_simulators() {
+  SIMCTL_NAME=$udid "$here/simctl-timed.sh" list devices booted |
+    sed -nE 's/^ +(.+) \(([0-9A-F-]{36})\) \(Booted\).*$/\2 \1/p'
+}
+booted=$(booted_simulators) || exit
 if [ "$lanes" -le 1 ]; then
   while IFS=' ' read -r other name; do
     [ -n "$other" ] && [ "$other" != "$udid" ] || continue
     if ours "$name"; then
-      "$here/simctl-timed.sh" "${SIMCTL_SHUTDOWN_S:-120}" shutdown "$other" 2>/dev/null
+      "$here/simctl-timed.sh" shutdown "$other" || [ "$?" -ne 124 ] || exit 124
     else
       echo "sim-boot: leaving '$name' booted: another app's simulator (story 1934)"
     fi
-  done < <("$here/simctl-timed.sh" "${SIMCTL_LIST_S:-60}" list devices booted | sed -nE 's/^ +(.+) \(([0-9A-F-]{36})\) \(Booted\).*$/\2 \1/p')
+  done <<<"$booted"
 else
   own=${BUILD_LANE:-}  # unset: a run outside any lane, which owns none of them
   idle=() busy=0
@@ -64,31 +70,33 @@ else
     lane=1
     [[ $name =~ $laned ]] && lane=${BASH_REMATCH[2]}
     if [ "$lane" = "$own" ]; then
-      "$here/simctl-timed.sh" "${SIMCTL_SHUTDOWN_S:-120}" shutdown "$other" 2>/dev/null  # this lane's other device
+      "$here/simctl-timed.sh" shutdown "$other" || [ "$?" -ne 124 ] || exit 124  # this lane's other device
     elif "$here/build-lane.sh" busy "$lane"; then
       busy=$((busy + 1))
       echo "sim-boot: leaving '$name' booted: build lane $lane is busy"
     else
       idle+=("$lane $other $name")
     fi
-  done < <("$here/simctl-timed.sh" "${SIMCTL_LIST_S:-60}" list devices booted | sed -nE 's/^ +(.+) \(([0-9A-F-]{36})\) \(Booted\).*$/\2 \1/p')
+  done <<<"$booted"
   # Idle lanes keep theirs booted for their next run while there is room: this one, the busy ones and the idle ones
   # within the lane count. Each shutdown holds that lane's lock, so a job starting there meanwhile keeps its simulator.
   over=$((1 + busy + ${#idle[@]} - lanes))
   for entry in ${idle[@]+"${idle[@]}"}; do
     [ "$over" -gt 0 ] || break
     read -r lane other name <<<"$entry"
-    if lockf -k -t 0 "$("$here/build-lane.sh" lock "$lane")" "$here/simctl-timed.sh" "${SIMCTL_SHUTDOWN_S:-120}" shutdown "$other" 2>/dev/null; then
+    if lockf -k -t 0 "$("$here/build-lane.sh" lock "$lane")" "$here/simctl-timed.sh" shutdown "$other"; then
       echo "sim-boot: shut down '$name' (build lane $lane is idle) to keep no more than $lanes booted"
       over=$((over - 1))
+    elif [ "$?" -eq 124 ]; then
+      exit 124
     fi
   done
 fi
 # Story 984: a boot grows the wallpaper snapshots by about 300 MB and nothing evicts them, so the shut-down simulators'
 # are pruned first, the target among them while it is still shut down. A failed prune never stops the boot.
-"$here/simctl-timed.sh" "${SIMCTL_LIST_S:-60}" list devices booted | grep -qF "($udid)" || "$here/sim-poster-prune.sh" || true
+grep -q "^$udid " <<<"$booted" || "$here/sim-poster-prune.sh" || true
 # -b boots it only if it isn't booted, and returns at once if it is; a bare bootstatus after a failed boot waits forever.
 # Story 1972: with a time limit, as a wedged CoreSimulatorService never answers (its problem says so; 124).
-"$here/simctl-timed.sh" "${SIMCTL_BOOT_S:-600}" bootstatus "$udid" -b >/dev/null
+"$here/simctl-timed.sh" bootstatus "$udid" -b >/dev/null
 status=$?
 [ "$status" -eq 0 ] || { echo "the simulator $udid did not boot (exit $status)" >&2; exit "$status"; }

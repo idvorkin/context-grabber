@@ -580,7 +580,7 @@ run FAKE_SHUTDOWN_HANGS=1 SIMCTL_SHUTDOWN_S=1 -- --changed native/UITests/Whiteb
 status=$?
 if [ "$status" -ne 0 ]; then ok "a hung shutdown: the rung fails"; else bad "a hung shutdown: the rung fails"; fi
 says "a hung shutdown: the problem names the iPad" "  simulator: the iPad (iPad Pro 11-inch (M5)) 00000000-0000-0000-0000-000000000001"
-says "a hung shutdown: says the service looks wedged" "  CoreSimulatorService looks wedged: every simctl call waits on it. It was not restarted here, as a restart"
+says "a hung shutdown: says the service looks wedged" "  CoreSimulatorService looks wedged. The service is still running and may carry out the stopped client's request later."
 says "a hung shutdown: that step fails" "  rung 2 iPad fresh boot: failed (exit 124)"
 if grep -q "only-testing:GrabberNativeUITests/WhiteboardPasteUITests test-without-building" "$MARKS/xcodebuild"; then ok "a hung shutdown: the iPad's classes still run"; else bad "a hung shutdown: the iPad's classes still run"; fi
 # And a boot that never answers stops at its own limit, with the same problem, rather than holding the lane.
@@ -670,7 +670,11 @@ if [ -n "$last_look" ] && [ "$last_look" -gt "$last_boot" ]; then ok "the rung p
 # Story 983: a hot Mac gets its simulator shut down at the end.
 run FAKE_HOT=1 -- --changed native/UITests/CardUITests.swift
 if grep -q "simctl shutdown 00000000-0000-0000-0000-000000000000" "$MARKS/xcrun"; then ok "a hot Mac: the simulator is shut down"; else bad "a hot Mac: the simulator is shut down"; fi
-says "a hot Mac: says why" "the Mac is hot (Thermal warning level set to 2): the simulator is shut down rather than left booted"
+says "a hot Mac: says why" "the Mac is hot (Thermal warning level set to 2), so the rung shut down the simulator"
+run FAKE_HOT=1 FAKE_SHUTDOWN_HANGS=1 SIMCTL_SHUTDOWN_S=1 -- --changed native/UITests/CardUITests.swift
+says "a hot Mac's stalled shutdown: names the phone" "  simulator: 00000000-0000-0000-0000-000000000000"
+never "a hot Mac's stalled shutdown: no success claimed" "the rung shut down the simulator"
+if tail -1 "$MARKS/xcrun" | grep -qF "simctl shutdown"; then ok "a stalled hot shutdown ends simulator cleanup"; else bad "a stalled hot shutdown ends simulator cleanup"; fi
 run FAKE_HOT=0 -- --changed native/UITests/CardUITests.swift
 if grep -q "simctl shutdown" "$MARKS/xcrun"; then bad "a Mac cooled after a warning: the simulator is left booted"; else ok "a Mac cooled after a warning: the simulator is left booted"; fi
 run LADDER_SMOKE=0 -- --full --changed native/UITests/WhiteboardTurnUITests.swift

@@ -472,13 +472,17 @@ stop_fakes() {
 leave_simulator() {
   stop_fakes
   [ -z "$sampler" ] || { pkill -P "$sampler" 2>/dev/null; kill "$sampler" 2>/dev/null; }
-  if [ -n "$udid" ] && mac_hot; then
-    echo "the Mac is hot ($hot_why): the simulator is shut down rather than left booted"
-    scripts/native/simctl-timed.sh "${SIMCTL_SHUTDOWN_S:-120}" shutdown "$udid" 2>/dev/null
+  rm -f "${contended:-/nonexistent}"
+  [ -n "$udid" ] && [ "$1" -ne 124 ] || return 0
+  if mac_hot; then
+    if scripts/native/simctl-timed.sh shutdown "$udid"; then
+      echo "the Mac is hot ($hot_why), so the rung shut down the simulator"
+    elif [ "$?" -eq 124 ]; then
+      return 0
+    fi
   fi
   # Story 987: the shut-down simulators' wallpaper snapshots go when the rung ends (the booted one keeps its own).
-  [ -z "$udid" ] || scripts/native/sim-poster-prune.sh || true
-  rm -f "${contended:-/nonexistent}"
+  scripts/native/sim-poster-prune.sh || true
 }
 # A thermal or performance warning recorded by macOS. Not the load: on this Mac it counts hung processes, not heat.
 hot_why=
@@ -717,7 +721,7 @@ ipad_steps() {
 ipad_fresh_boot() {
   local err status
   err=$(SIMCTL_NAME="the iPad (${WHITEBOARD_SIM:-iPad Pro 11-inch (M5)})" \
-    scripts/native/simctl-timed.sh "${SIMCTL_SHUTDOWN_S:-120}" shutdown "$ipad" 2>&1 >/dev/null)
+    scripts/native/simctl-timed.sh shutdown "$ipad" 2>&1 >/dev/null)
   status=$?
   # Only the time limit fails it: simctl refusing to shut an iPad that is already down is no failure, as before.
   [ "$status" -eq 124 ] || return 0
@@ -749,7 +753,11 @@ simulator_steps() {
   phone_needed && groups+=(phone)
   if ipad_needed; then
     ipad=$(scripts/native/sim-udid.sh "${WHITEBOARD_SIM:-iPad Pro 11-inch (M5)}") || return
-    if scripts/native/simctl-timed.sh "${SIMCTL_LIST_S:-60}" list devices booted | grep -qF "($ipad)"; then groups=(ipad ${groups[@]+"${groups[@]}"}); else groups+=(ipad); fi
+    if SIMCTL_NAME=$ipad scripts/native/simctl-timed.sh list devices booted | grep -F "($ipad)" >/dev/null; then
+      groups=(ipad ${groups[@]+"${groups[@]}"})
+    else
+      groups+=(ipad)
+    fi
   fi
   for g in ${groups[@]+"${groups[@]}"}; do "${g}_steps" || return; done
   [ "$keep_failed" -eq 0 ]
@@ -765,7 +773,7 @@ rung_simulator() {
   . scripts/native/smoke-lock.sh
   mac_locked && echo "the Mac's screen is locked: rung 2 runs, skipping the tests that open the mic (scripts/native/mic-tests.txt)" >&2
   [ -n "$in_lane" ] || { lane 2 "${LADDER_SIM_MINUTES:-$(($full == 1 ? 130 : 60))}"; return; }
-  trap leave_simulator EXIT
+  trap 'leave_simulator "$?"' EXIT
   phone=$(scripts/native/sim-udid.sh "${SIM:-iPhone 17}") || return
   udid=$phone  # the build's destination
   # Our own xcodebuild is one, and each other lane may run one; more than the lanes is contention, and device builds
