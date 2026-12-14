@@ -61,7 +61,7 @@ if xcrun simctl list devices booted 2>/dev/null | grep -qF "($udid)"; then
 fi
 if "$bin" on "$udid" --profile "$profile" >/dev/null 2>&1; then
   echo "sim-slim: slimmed $udid to $label (rebooted) in $((SECONDS - start)) s"
-  xcrun simctl bootstatus "$udid" -b >/dev/null || { echo "the simulator $udid did not boot after its slim" >&2; exit 1; }
+  "$(dirname "$0")/simctl-timed.sh" "${SIMCTL_BOOT_S:-600}" bootstatus "$udid" -b >/dev/null || { echo "the simulator $udid did not boot after its slim" >&2; exit 1; }
 else
   echo "sim-slim: simslim couldn't slim $udid to $label; it runs as it was (simslim off $udid undoes a partial slim)" >&2
 fi

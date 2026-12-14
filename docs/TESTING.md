@@ -362,7 +362,14 @@ gate lock `sim-gate.lock`, so two apps never both take the last room (story 1936
 2026-11-17 the snapshots filled the disk. The rung's iPhone steps (chat, places, the other classes, the smoke, the chat
 suite) and its iPad steps (the whiteboard's classes and suite, then the iPad's own classes) run as two groups, the device already booted first, so a
 climb switches device at most once. Until story 982 finds why keys reach the app only in the first test after a boot,
-the iPad is still fresh-booted when `WhiteboardPasteUITests` runs, and only then. The one exception is a hot Mac: when macOS records a thermal or performance warning
+the iPad is still fresh-booted when `WhiteboardPasteUITests` runs, and only then. Every simulator shutdown, boot and
+list on the rung has a time limit (story 1972, bead context-grabber-cd3c.1: a wedged CoreSimulatorService held one
+shutdown 2 h on the walk of 2026-12-13): `scripts/native/simctl-timed.sh`, 120 s for a shutdown (`SIMCTL_SHUTDOWN_S`),
+600 s for a boot (`SIMCTL_BOOT_S`), 60 s for a list (`SIMCTL_LIST_S`). Past it the call is stopped and a copyable
+problem names the simulator, says the service looks wedged and lists any simulator whose processes spin at 50% CPU or
+more (bead context-grabber-8qtw); nothing restarts the service, which would drop every lane's booted simulator. The
+iPad's fresh boot is then a failed step and the iPad's classes still run on it; a boot past its limit stops the rung,
+as a failed boot always has. The one exception is a hot Mac: when macOS records a thermal or performance warning
 (`pmset -g therm`; not the load, which here counts hung processes), the rung shuts its simulator down at the end and says so (story
 983). The wallpaper snapshots of every shut-down simulator are deleted before a boot and again when the rung, the
 whiteboard suite or the smoke ends (`scripts/native/sim-poster-prune.sh`, stories 984 and 987), whatever the free disk: a booted

@@ -2120,6 +2120,30 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+### User Story 1972:
+
+- **Summary:** A wedged simulator service costs the ladder minutes, not hours, and says so
+- **Status:** implemented; verified on the host rung by `scripts/native/test-ladder-map.sh` (a shutdown that never answers stops at its limit with the problem naming the iPad, that step fails and the iPad's classes still run; a boot that never answers stops the rung with 124)
+- **Issues:** bead `context-grabber-cd3c.1` (the store walk of 2026-12-13: `simctl shutdown` of the iPad sat 2 h, until the rung's 240 min limit killed it, and no whiteboard, iPad or contract class ran); bead `context-grabber-8qtw` (its spinning-simulator detection, at the moment a call times out)
+
+#### Use Case:
+- **As Igor,** whose walks and climbs share one CoreSimulatorService that can wedge
+- **I want to** have every simulator shutdown, boot and list on the ladder stop at a time limit and say why
+- **so that** one stuck call fails one step in minutes, and the agent reading the log knows the service looks wedged and which simulator is spinning, instead of a rung held for hours
+
+#### Acceptance Criteria:
+- **Scenario:** The iPad's fresh boot never returns
+- **Given:** CoreSimulatorService does not answer a shutdown of the iPad before `WhiteboardPasteUITests`
+- **When:** the simulator rung climbs
+- **Then:** after 2 minutes the shutdown is stopped, a copyable problem names the iPad, says the service looks wedged and was not restarted, and lists any simulator spinning its CPU; that step fails, the iPad's classes still run, and the rung ends red
+
+- **Scenario:** A boot never returns
+- **Given:** the service does not answer a boot
+- **When:** the rung boots its simulator
+- **Then:** after 10 minutes the boot is stopped with the same problem, and the rung stops there rather than holding its lane
+
+---
+
 ### User Story 1622:
 
 - **Summary:** The web board asks the app's own rules what Larry's batch of board changes does

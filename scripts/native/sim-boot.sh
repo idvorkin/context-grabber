@@ -46,11 +46,11 @@ if [ "$lanes" -le 1 ]; then
   while IFS=' ' read -r other name; do
     [ -n "$other" ] && [ "$other" != "$udid" ] || continue
     if ours "$name"; then
-      xcrun simctl shutdown "$other" 2>/dev/null
+      "$here/simctl-timed.sh" "${SIMCTL_SHUTDOWN_S:-120}" shutdown "$other" 2>/dev/null
     else
       echo "sim-boot: leaving '$name' booted: another app's simulator (story 1934)"
     fi
-  done < <(xcrun simctl list devices booted | sed -nE 's/^ +(.+) \(([0-9A-F-]{36})\) \(Booted\).*$/\2 \1/p')
+  done < <("$here/simctl-timed.sh" "${SIMCTL_LIST_S:-60}" list devices booted | sed -nE 's/^ +(.+) \(([0-9A-F-]{36})\) \(Booted\).*$/\2 \1/p')
 else
   own=${BUILD_LANE:-}  # unset: a run outside any lane, which owns none of them
   idle=() busy=0
@@ -64,21 +64,21 @@ else
     lane=1
     [[ $name =~ $laned ]] && lane=${BASH_REMATCH[2]}
     if [ "$lane" = "$own" ]; then
-      xcrun simctl shutdown "$other" 2>/dev/null  # this lane's other device
+      "$here/simctl-timed.sh" "${SIMCTL_SHUTDOWN_S:-120}" shutdown "$other" 2>/dev/null  # this lane's other device
     elif "$here/build-lane.sh" busy "$lane"; then
       busy=$((busy + 1))
       echo "sim-boot: leaving '$name' booted: build lane $lane is busy"
     else
       idle+=("$lane $other $name")
     fi
-  done < <(xcrun simctl list devices booted | sed -nE 's/^ +(.+) \(([0-9A-F-]{36})\) \(Booted\).*$/\2 \1/p')
+  done < <("$here/simctl-timed.sh" "${SIMCTL_LIST_S:-60}" list devices booted | sed -nE 's/^ +(.+) \(([0-9A-F-]{36})\) \(Booted\).*$/\2 \1/p')
   # Idle lanes keep theirs booted for their next run while there is room: this one, the busy ones and the idle ones
   # within the lane count. Each shutdown holds that lane's lock, so a job starting there meanwhile keeps its simulator.
   over=$((1 + busy + ${#idle[@]} - lanes))
   for entry in ${idle[@]+"${idle[@]}"}; do
     [ "$over" -gt 0 ] || break
     read -r lane other name <<<"$entry"
-    if lockf -k -t 0 "$("$here/build-lane.sh" lock "$lane")" xcrun simctl shutdown "$other" 2>/dev/null; then
+    if lockf -k -t 0 "$("$here/build-lane.sh" lock "$lane")" "$here/simctl-timed.sh" "${SIMCTL_SHUTDOWN_S:-120}" shutdown "$other" 2>/dev/null; then
       echo "sim-boot: shut down '$name' (build lane $lane is idle) to keep no more than $lanes booted"
       over=$((over - 1))
     fi
@@ -86,6 +86,9 @@ else
 fi
 # Story 984: a boot grows the wallpaper snapshots by about 300 MB and nothing evicts them, so the shut-down simulators'
 # are pruned first, the target among them while it is still shut down. A failed prune never stops the boot.
-xcrun simctl list devices booted | grep -qF "($udid)" || "$here/sim-poster-prune.sh" || true
+"$here/simctl-timed.sh" "${SIMCTL_LIST_S:-60}" list devices booted | grep -qF "($udid)" || "$here/sim-poster-prune.sh" || true
 # -b boots it only if it isn't booted, and returns at once if it is; a bare bootstatus after a failed boot waits forever.
-xcrun simctl bootstatus "$udid" -b >/dev/null || { echo "the simulator $udid did not boot" >&2; exit 1; }
+# Story 1972: with a time limit, as a wedged CoreSimulatorService never answers (its problem says so; 124).
+"$here/simctl-timed.sh" "${SIMCTL_BOOT_S:-600}" bootstatus "$udid" -b >/dev/null
+status=$?
+[ "$status" -eq 0 ] || { echo "the simulator $udid did not boot (exit $status)" >&2; exit "$status"; }

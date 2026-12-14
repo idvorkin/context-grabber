@@ -474,7 +474,7 @@ leave_simulator() {
   [ -z "$sampler" ] || { pkill -P "$sampler" 2>/dev/null; kill "$sampler" 2>/dev/null; }
   if [ -n "$udid" ] && mac_hot; then
     echo "the Mac is hot ($hot_why): the simulator is shut down rather than left booted"
-    xcrun simctl shutdown "$udid" 2>/dev/null
+    scripts/native/simctl-timed.sh "${SIMCTL_SHUTDOWN_S:-120}" shutdown "$udid" 2>/dev/null
   fi
   # Story 987: the shut-down simulators' wallpaper snapshots go when the rung ends (the booted one keeps its own).
   [ -z "$udid" ] || scripts/native/sim-poster-prune.sh || true
@@ -694,8 +694,10 @@ ipad_steps() {
     else
       # ponytail: keys reach the app only in the first test after a boot that presses any (test-whiteboard-ui.sh), so
       # the ⌘V class still gets a fresh boot. Story 982 is to find the real fix; until then only that class pays a boot.
+      # Story 1972 (bead context-grabber-cd3c.1): the shutdown has a time limit, as a wedged CoreSimulatorService held it
+      # 2 h on the walk of 2026-12-13. Past it the step fails, says so, and the iPad's steps go on.
       case " ${whiteboard[*]-} " in
-        *" WhiteboardPasteUITests "*) xcrun simctl shutdown "$ipad" 2>/dev/null ;;
+        *" WhiteboardPasteUITests "*) step "iPad fresh boot" ipad_fresh_boot || keep_failed=1 ;;
       esac
       step "iPad simulator" use_device "$ipad" || return
       step "whiteboard classes" whiteboard_classes; kept $? || return
@@ -711,6 +713,16 @@ ipad_steps() {
     step "contract tests" contract_classes; kept $? || return
   fi
   return 0
+}
+ipad_fresh_boot() {
+  local err status
+  err=$(SIMCTL_NAME="the iPad (${WHITEBOARD_SIM:-iPad Pro 11-inch (M5)})" \
+    scripts/native/simctl-timed.sh "${SIMCTL_SHUTDOWN_S:-120}" shutdown "$ipad" 2>&1 >/dev/null)
+  status=$?
+  # Only the time limit fails it: simctl refusing to shut an iPad that is already down is no failure, as before.
+  [ "$status" -eq 124 ] || return 0
+  echo "$err" >&2
+  return 124
 }
 ipad_needed() { [ "$n_whiteboard" -gt 0 ] || [ "$n_tablet" -gt 0 ] || [ "$contracts" -eq 1 ]; }
 
@@ -737,7 +749,7 @@ simulator_steps() {
   phone_needed && groups+=(phone)
   if ipad_needed; then
     ipad=$(scripts/native/sim-udid.sh "${WHITEBOARD_SIM:-iPad Pro 11-inch (M5)}") || return
-    if xcrun simctl list devices booted | grep -qF "($ipad)"; then groups=(ipad ${groups[@]+"${groups[@]}"}); else groups+=(ipad); fi
+    if scripts/native/simctl-timed.sh "${SIMCTL_LIST_S:-60}" list devices booted | grep -qF "($ipad)"; then groups=(ipad ${groups[@]+"${groups[@]}"}); else groups+=(ipad); fi
   fi
   for g in ${groups[@]+"${groups[@]}"}; do "${g}_steps" || return; done
   [ "$keep_failed" -eq 0 ]

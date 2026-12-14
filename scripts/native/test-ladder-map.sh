@@ -63,6 +63,8 @@ F
 cat >"$fakes/xcrun" <<'F'
 #!/usr/bin/env bash
 echo "xcrun $*" >>"$MARKS/xcrun"
+# Story 1972: a wedged CoreSimulatorService, which never answers a shutdown or a boot.
+case "$*" in "simctl shutdown "*) [ -z "${FAKE_SHUTDOWN_HANGS:-}" ] || exec sleep 60 ;; "simctl bootstatus "*) [ -z "${FAKE_BOOT_HANGS:-}" ] || exec sleep 60 ;; esac
 case "$*" in
   "simctl list devices available")
     printf '    iPhone 17 (00000000-0000-0000-0000-000000000000) (Shutdown)\n'
@@ -572,6 +574,21 @@ if grep -q "simctl shutdown 00000000-0000-0000-0000-000000000001" "$MARKS/xcrun"
 run -- --changed native/UITests/WhiteboardTurnUITests.swift
 if grep -q "simctl shutdown 00000000-0000-0000-0000-000000000001" "$MARKS/xcrun"; then bad "the turn class: no reboot of the iPad"; else ok "the turn class: no reboot of the iPad"; fi
 if grep -q "simctl bootstatus 00000000-0000-0000-0000-000000000001 -b" "$MARKS/xcrun"; then ok "paste: on the iPad, booted if it isn't up"; else bad "paste: on the iPad, booted if it isn't up"; fi
+# Story 1972 (bead context-grabber-cd3c.1): a wedged CoreSimulatorService never answers the iPad's shutdown. The
+# shutdown stops at its time limit with a copyable problem, that step fails, and the iPad's classes still run.
+run FAKE_SHUTDOWN_HANGS=1 SIMCTL_SHUTDOWN_S=1 -- --changed native/UITests/WhiteboardPasteUITests.swift
+status=$?
+if [ "$status" -ne 0 ]; then ok "a hung shutdown: the rung fails"; else bad "a hung shutdown: the rung fails"; fi
+says "a hung shutdown: the problem names the iPad" "  simulator: the iPad (iPad Pro 11-inch (M5)) 00000000-0000-0000-0000-000000000001"
+says "a hung shutdown: says the service looks wedged" "  CoreSimulatorService looks wedged: every simctl call waits on it. It was not restarted here, as a restart"
+says "a hung shutdown: that step fails" "  rung 2 iPad fresh boot: failed (exit 124)"
+if grep -q "only-testing:GrabberNativeUITests/WhiteboardPasteUITests test-without-building" "$MARKS/xcodebuild"; then ok "a hung shutdown: the iPad's classes still run"; else bad "a hung shutdown: the iPad's classes still run"; fi
+# And a boot that never answers stops at its own limit, with the same problem, rather than holding the lane.
+run FAKE_BOOT_HANGS=1 SIMCTL_BOOT_S=1 -- --changed native/UITests/CardUITests.swift
+status=$?
+if [ "$status" -eq 124 ]; then ok "a hung boot: the rung stops, 124"; else bad "a hung boot: the rung stops, 124 (exit $status)"; fi
+says "a hung boot: the problem names the phone" "  simulator: 00000000-0000-0000-0000-000000000000"
+if grep -q "only-testing:GrabberNativeUITests/CardUITests" "$MARKS/xcodebuild"; then bad "a hung boot: nothing runs on it"; else ok "a hung boot: nothing runs on it"; fi
 
 # #1037: the iPad's class runs on the iPad's simulator, the phone's on the phone's, and a skip on the iPad fails.
 run -- --changed native/UITests/IPadUITests.swift --changed native/UITests/CardUITests.swift
