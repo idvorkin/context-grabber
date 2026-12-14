@@ -2157,7 +2157,7 @@ Design specs: [whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md)
 
 - **Summary:** Without iCloud, the Boards list's card files nothing
 - **Issues:** UI review 2026-12-13, finding 6 (*Errors*: the list showed iCloud's raw paragraph in grey, with no Copy)
-- **Status:** implemented in [77824122](https://github.com/idvorkin/context-grabber/commit/778241229); verified by the host rung (`BoardSyncRetryTests`: no filing while retrying, filing once the tries are spent), the previews (rung 1.7: syncing, retrying, stopped, signed out, a failed save with the sync) and the simulator (rung 2: the whiteboard UI tests, the board-missing and failed-save checks now naming their own problem); a real iCloud failure on the iPad not yet seen
+- **Status:** implemented in [77824122](https://github.com/idvorkin/context-grabber/commit/778241229); verified by the *Not signed in* preview (rung 1.7: the card says why, with Copy error); no automated test checks that the no-iCloud card files nothing, and a signed-out device not yet seen
 - **Spec:** [The whiteboard](../superpowers/specs/2026-11-01-whiteboard-design.md), [One look for every error](../superpowers/specs/2026-11-19-errors-file-themselves-design.md#one-look-for-every-error)
 
 #### Use Case:
