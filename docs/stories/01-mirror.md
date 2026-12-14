@@ -508,7 +508,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 447:
 
 - **Summary:** A newer build on the Cockpit offers itself in a banner, without opening Updates
-- **Status:** implemented on this branch with BugKit 0.4.13 (bug-kit stories 036, 037; [spec](../superpowers/specs/2026-12-14-update-banner-design.md)); the check, the offer rule and dismissal verified on bug-kit's host (`UpdateMonitorTests`); the banner on the phone not yet seen
+- **Status:** implemented on this branch with BugKit 0.4.13 (bug-kit stories 036, 037; [spec](../superpowers/specs/2026-12-14-update-banner-design.md)); the check, the offer rule and dismissal verified on bug-kit's host (`UpdateMonitorTests`); the app with the banner builds on rung 2's simulator build (`just native-build-sim`) and rung 0 lint; the banner on the phone not yet seen
 
 #### Use Case:
 - **As** someone who installs Grabber over the air from the Cockpit
