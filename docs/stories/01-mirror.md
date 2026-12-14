@@ -475,7 +475,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** Settings → Updates: is a newer build on the Cockpit, what it brings, and Install
 - **Issues:** [bug-kit#151](https://github.com/idvorkin/bug-kit/issues/151)
-- **Status:** implemented in [b3efbc3b](https://github.com/idvorkin/context-grabber/commit/b3efbc3b) (BugKit 0.3.20); the address rule verified on the host (`ChatCockpitTests`), the row opening the screen with no Cockpit on the iPhone simulator (`SettingsUpdatesUITests`); newer builds and Install not yet seen on the phone
+- **Status:** implemented in [b3efbc3b](https://github.com/idvorkin/context-grabber/commit/b3efbc3b) (BugKit 0.3.20); the address rule verified on the host (`ChatCockpitTests`), the row opening the screen with no Cockpit on the iPhone simulator (`SettingsUpdatesUITests`); newer builds and Install not yet seen on the phone; only main's builds listed, ordered by build number (BugKit 0.4.15, bug-kit bug-e2b): [e9ed792e](https://github.com/idvorkin/context-grabber/commit/e9ed792e), verified on bug-kit's host (`bug-kit:UpdatesTests`); not yet seen on the phone
 
 #### Use Case:
 - **As** someone who just got told "a new build is on the Cockpit"
@@ -484,7 +484,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 #### Acceptance Criteria:
 - **Scenario:** A newer build is waiting
-- **Given:** the Cockpit keeps a build newer than the one running
+- **Given:** the Cockpit keeps a build from main with a higher build number than the one running
 - **When:** I open the cog's sheet and tap *Updates*, under *About*
 - **Then:** it says how many newer kept builds there are, offers *Install* for the newest, and lists each newer build with its own *Install* and the stories it added
 
