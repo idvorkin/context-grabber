@@ -123,6 +123,21 @@ with tempfile.TemporaryDirectory() as d:
         "render\tnative/App/Home/Tile.swift\t1\t",
         "covered\tnative/App/Home/Tile.swift",
     ])
+    tile.write_text(VIEW.replace('    Text(title)', '    Button {\n      go()\n    } label: {\n      Text(title)\n    }'))
+    git(root, "commit", "-qam", "a button")
+    tile.write_text(VIEW.replace('    Text(title)', '    Button {\n      goFaster()\n    } label: {\n      Text(title)\n    }'))
+    check("a line inside a button's action is a button change", plan(root, "--base", "main", "native/App/Home/Tile.swift")[-1:], [
+        "uncovered\tnative/App/Home/Tile.swift\ta changed line shows a gesture or control: Button {",
+    ])
+    git(root, "checkout", "-q", "--", ".")
+    git(root, "reset", "-q", "--hard", "main")
+    tile.write_text(VIEW + "\nfunc tileTitle(_ n: Int) -> String {\n  \"n\\(n + 1)\"\n}\n")
+    git(root, "commit", "-qam", "a helper")
+    tile.write_text(VIEW + "\nfunc tileTitle(_ n: Int) -> String {\n  \"n\\(n + 2)\"\n}\n")
+    check("a helper outside every view's body needs the simulator", plan(root, "--base", "HEAD", "native/App/Home/Tile.swift")[-1:], [
+        'uncovered\tnative/App/Home/Tile.swift\ta change outside any view\'s body: "n\\(n + 2)"',
+    ])
+    git(root, "reset", "-q", "--hard", "main")
     (app / "Home/New.swift").write_text("import SwiftUI\n\nstruct New: View {\n  var body: some View { Button(\"n\") {} }\n}\n"
                                         "#if DEBUG\n  #Preview { New() }\n#endif\n")
     check("a new file is all change", plan(root, "--base", "main", "native/App/Home/New.swift"), [

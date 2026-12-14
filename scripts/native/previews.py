@@ -40,7 +40,7 @@ MARKERS: list[tuple[str, re.Pattern[str]]] = [
                               r"\.popover\(|\.alert\(|confirmationDialog|openURL|onOpenURL|\bdismiss\b|TabView")),
     ("a gesture or control", re.compile(r"Gesture\b|onTapGesture|onLongPress|\.gesture\(|contextMenu|swipeActions|"
                                         r"onDrop|draggable|onKeyPress|keyboardShortcut|\.focused|onSubmit|"
-                                        r"\bButton\(|\bToggle\(|\baction:|\.refreshable|onMove|onDelete")),
+                                        r"\bButton\s*[({]|\bToggle\s*[({]|\baction:|\.refreshable|onMove|onDelete")),
     ("a system service", re.compile(r"HealthKit|\bHK[A-Z]|CLLocation|AVAudio|AVFoundation|UIApplication|ActivityKit|"
                                     r"WidgetCenter|UNUserNotification|CloudKit|\bCK[A-Z]|PaperKit|PencilKit|"
                                     r"UIPasteboard|\bSpeech\b|\bAppModel\b|LaunchHooks|ProcessInfo")),
@@ -82,18 +82,56 @@ def sibling(path: str) -> str:
     return path[: -len(".swift")] + "+Preview.swift"
 
 
-def changed_lines(root: Path, path: str, base: str | None) -> list[str]:
+def indent(line: str) -> int:
+    return len(line) - len(line.lstrip())
+
+
+def enclosing(lines: list[str], n: int) -> list[str]:
+    """The lines that open the blocks around line n (from 0): each earlier code line less indented than the last."""
+    out, level = [], indent(lines[n]) if n < len(lines) else 0
+    for i in range(min(n, len(lines)) - 1, -1, -1):
+        line = lines[i]
+        if not code(line).strip():
+            continue
+        if indent(line) < level:
+            out.append(line)
+            level = indent(line)
+            if level == 0:
+                break
+    return out
+
+
+def changed(root: Path, path: str, base: str | None) -> tuple[list[str], str | None]:
+    """The changed lines with the lines that open their blocks (a statement inside a Button's action is a Button
+    change), and a reason when a change sits outside every view's body (a helper, a model in the view's file)."""
     whole = (root / path).read_text(errors="replace").splitlines()
     if base is None:
-        return whole
+        return whole, None
     tracked = subprocess.run(["git", "cat-file", "-e", f"{base}:{path}"], cwd=root, capture_output=True)
     if tracked.returncode != 0:
-        return whole
+        return whole, None
     diff = subprocess.run(["git", "diff", "-U0", base, "--", path], cwd=root, capture_output=True, text=True)
     if diff.returncode != 0:
-        return whole
-    return [l[1:] for l in diff.stdout.splitlines()
-            if l[:1] in "+-" and not l.startswith("+++") and not l.startswith("---")]
+        return whole, None
+    lines: list[str] = []
+    outside = None
+    for l in diff.stdout.splitlines():
+        m = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", l)
+        if m:
+            start, count = int(m.group(1)), int(m.group(2) or "1")
+            spots = range(start - 1, start - 1 + count) if count else [start]  # a pure removal: the line after it
+            for n in spots:
+                if n >= len(whole):
+                    continue
+                around = enclosing(whole, n)
+                lines.extend(around)
+                own = whole[n] if count else ""
+                if code(own).strip() or not count:
+                    if not any("some View" in a for a in [own, *around]) and outside is None:
+                        outside = f"a change outside any view's body: {(own or (around[0] if around else '')).strip()[:80]}"
+        elif l[:1] in "+-" and not l.startswith("+++") and not l.startswith("---"):
+            lines.append(l[1:])
+    return lines, outside
 
 
 def why_not(lines: list[str]) -> str | None:
@@ -138,7 +176,8 @@ def plan(root: Path, paths: list[str], base: str | None) -> list[str]:
         if count == 0:
             out.append(f"uncovered\t{path}\tno #Preview in it or in {Path(sibling(path)).name}")
             continue
-        why = why_not(changed_lines(root, path, base))
+        lines, outside = changed(root, path, base)
+        why = why_not(lines) or outside
         out.append(f"uncovered\t{path}\t{why}" if why else f"covered\t{path}")
     return out
 
