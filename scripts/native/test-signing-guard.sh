@@ -4,6 +4,10 @@
 #   1. unlocked, a clean build: the recipe passes, and the guard ran it (caffeinate held the display)
 #   2. "No Accounts" in a build that still printed BUILD SUCCEEDED: the recipe fails with 78, so no install follows
 #   3. the Mac locked: the guard waits, and the build does not start
+#   4. the Mac locked with an App Store Connect key (bug-kit story 029): the guard signs with the key and builds at once
+# Hermetic against the host's own key (bead context-grabber-of3e): every run has the guard's key lookup off
+# (BUGKIT_ASC_KEY=0) and no ASC_* variables, so a Mac with ~/.config/bug-kit/asc-key.local still sees cases 1-3 as
+# written; case 4 turns the lookup back on with a fake key of its own.
 # Hermetic and safe to run several at once (#981): every run has its own fake device id, so the cleanup that ends the
 # waiting guard can only reach this run's processes, never another copy's build (the pipeline's test step and an
 # agent's `just test` often overlap).
@@ -62,7 +66,7 @@ run() {
   export MARKS=$tmp/marks/$1
   mkdir -p "$MARKS"
   shift
-  env "$@" PATH="$fakes:$PATH" MARKS="$MARKS" DEVICE="$device" NATIVE_LOG_DIR="$tmp/logs" \
+  env -u ASC_KEY_ID -u ASC_ISSUER_ID -u ASC_KEY_PATH BUGKIT_ASC_KEY=0 "$@" PATH="$fakes:$PATH" MARKS="$MARKS" DEVICE="$device" NATIVE_LOG_DIR="$tmp/logs" \
     just bugkit_scripts="$guard_dir" native-build-device >"$MARKS/out" 2>&1
 }
 check() {
@@ -98,4 +102,20 @@ pkill -f "id=$device" 2>/dev/null
 pkill -f "$tmp" 2>/dev/null
 kill "$pid" 2>/dev/null
 wait "$pid" 2>/dev/null
+
+# Case 4 only when the guard has the key lookup (bug-kit story 029); an older pinned guard has no BUGKIT_ASC_KEY.
+# asc-key.sh refuses a key inside a Git checkout, so a TMPDIR inside one skips it too rather than wait out the lock.
+if ! grep -q BUGKIT_ASC_KEY "$guard_dir/signing-guard.sh"; then
+  echo "skip the keyed locked-Mac case: this BugKit guard predates story 029"
+elif git -C "$tmp" rev-parse --git-dir >/dev/null 2>&1; then
+  echo "skip the keyed locked-Mac case: $tmp is inside a Git checkout, where asc-key.sh refuses a key"
+else
+  key=$tmp/AuthKey_FAKE.p8  # outside any Git checkout, as asc-key.sh insists
+  echo "not a real key" >"$key"
+  run keyed FAKE_LOCKED=Yes BUGKIT_ASC_KEY=1 ASC_KEY_ID=FAKEKEYID ASC_ISSUER_ID=fake-issuer ASC_KEY_PATH="$key" HOME="$tmp/home"
+  status=$?
+  check "a locked Mac with a key builds at once" '[ "$status" -eq 0 ] && [ "$(wc -l <"$MARKS/build" 2>/dev/null)" -eq 1 ]'
+  check "the build signs with that key" 'grep -q -- "-authenticationKeyID FAKEKEYID" "$MARKS/build"'
+  check "the guard says it is using the key" 'grep -q "building with the App Store Connect key" "$tmp/logs/build-device.log"'
+fi
 exit $fail
