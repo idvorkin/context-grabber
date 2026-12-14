@@ -235,6 +235,9 @@ native-test-host:
     scripts/native/test-span.py
     # Stories 1964, 1965 (context-grabber-t2ea): the pipeline week's page and JSON on a fixture of the gate's records.
     scripts/native/test-pipeline-week.py
+    # Story 1628 (bead context-grabber-cd3c.4): the store walk's checks.json: the phone's simulator by default, `stages`
+    # as the skill's list, a rung killed at its time limit read killed, an unrun class's own reason.
+    scripts/native/test-walk.py
     # #943: URL loading on Linux needs FoundationNetworking. Bead cmk: check Apple-only imports against Linux branches,
     # including #if canImport and #if os, on the Mac host rung.
     scripts/native/test-linux-imports.sh

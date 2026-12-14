@@ -6,7 +6,7 @@ Igor asked for the store to be walked (2026-11-24): every story the repo calls i
 Status line names run again, and the walk says, story by story, whether the feature still works. The method is the
 walk-the-store skill (chop-conventions); this is the Mac's half of it. The Linux VM already walks what it can climb
 (the Linux rung, the wasm, the board replay); the Mac adds what only it can run: ContextCore's host tests on macOS,
-the lint, the script checks, the Mac build and every UI test class on the iPad simulator.
+the lint, the script checks, the Mac build and the UI test classes on their respective iPhone or iPad simulators.
 
 ## Goals
 
@@ -26,8 +26,9 @@ the lint, the script checks, the Mac build and every UI test class on the iPad s
 ## What Igor sees
 
 `just walk` takes an hour or more and ends with a line of counts and the path of the report. The report lists the
-new reds first, then the still-red, the flaky, the skipped with why, and the untestable. The newest walk is kept as
-the one the next walk compares against.
+new reds first, then the still-red, the flaky, the skipped with why, and the untestable. The newest walk accepted by
+the judge becomes the next walk's baseline. A timeout preserves the prior baseline, even when the same output path
+was requested.
 
 ## Acceptance criteria
 
@@ -36,3 +37,13 @@ the one the next walk compares against.
 - A story naming a deleted test reads red with "no class … in the tree" or "has no …".
 - A recipe that only the VM or Igor runs (wasm, uploads, installs) reads skipped with its reason.
 - A failed case that passes its retry reads flaky and the story stays green.
+- With no simulator named, the iPhone's classes run on the iPhone simulator and the iPad's on the iPad simulator
+  (bead context-grabber-cd3c.4: the walk of 2026-12-13 had to name the iPhone by hand, or every iPhone class ran on
+  the iPad).
+- A simulator rung stopped at its time limit reads as killed, not red: the report's Killed stages section names it,
+  when, after how long and what it was running, the walk exits 2, and every class or step it never reached reads
+  killed. Completed cases and steps keep their outcomes. When the timeout leaves a class unfinished, its report
+  still shows the cases that finished. A killed walk does not become the one the next walk compares against.
+- A class the simulator rung never ran says why: a test that opens the mic, skipped on a locked Mac, says so only
+  when the run said it skipped it. Checks explicitly left out keep their skip reasons even if the rung later times
+  out. Any other class with no results from a completed run says the rung ran none of its cases, and where to look.

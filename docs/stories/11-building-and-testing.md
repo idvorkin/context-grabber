@@ -2466,8 +2466,8 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1628:
 
 - **Summary:** The store is walked on the Mac: every implemented story's named check runs again
-- **Status:** implemented in 92ed7fbd, 0c95fab8 (the whiteboard and chat suite scripts read from the simulator rung); verified by a full walk of main on this Mac (scripts/native/walk.py, `just walk`)
-- **Issues:** Igor 2026-11-24, "Drive build and walk store tonight"
+- **Status:** implemented in 92ed7fbd, 0c95fab8 (the whiteboard and chat suite scripts read from the simulator rung); verified by a full walk of main on this Mac (scripts/native/walk.py, `just walk`); 3aa85361 (the phone's simulator by default, `stages` as the skill's list, a killed rung read killed, an unrun class's own reason) verified on the host rung by scripts/native/test-walk.py in `just test`, through the skill's real judge
+- **Issues:** Igor 2026-11-24, "Drive build and walk store tonight"; bead `context-grabber-cd3c.4` (the walk of 2026-12-13: the iPhone's classes ran on the iPad unless named, the skill's judge crashed on `stages`, and the classes a killed rung never reached read "a mic test on a locked Mac")
 - **Spec:** [The store walk on the Mac](../superpowers/specs/2026-11-24-store-walk-design.md)
 
 #### Use Case:
@@ -2476,10 +2476,10 @@ Part of the [user stories](README.md); persona and format are described there.
 - **so that** a feature that quietly broke, or a story whose test is gone, shows up as a red I can act on
 
 #### Acceptance Criteria:
-- **Scenario:** A walk with one red UI class
-- **Given:** a UI test class fails on the iPad simulator
+- **Scenario:** A Mac store walk reports the checks it reached
+- **Given:** a previous walk and no simulator override
 - **When:** the agent runs `just walk`
-- **Then:** the walk still runs every other class and the report names that class's stories red
+- **Then:** the phone's classes run on the iPhone 17 and the iPad's on the iPad simulator, a red class is reported and the remaining classes still run, and if the simulator times out the report shows where it stopped, preserves completed results and recorded skips, marks unfinished checks killed, exits 2 and keeps the previous walk as the baseline
 
 ---
 
