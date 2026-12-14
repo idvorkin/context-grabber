@@ -1108,7 +1108,9 @@ treehouse return "$slot"                                # when the branch is pus
 - **A return discards uncommitted work** and stops what is still running in the slot. It asks first; `--force`
   doesn't. Commit and push before returning. A leased slot is never handed to anyone else and never pruned.
 - **A full pool is an error, not a nineteenth worktree.** `treehouse status` shows who holds what; return one.
-- **Disk is bounded at about eighteen build folders** (5 to 25 GB each, about 9 GB on average on 2026-12-14). For a slot's build alone, delete its `native/Build` (the next build
+- **Disk is bounded at about eighteen build folders, and a build folder is not small:** 5 to 25 GB each, about 9 GB on
+  average (fourteen warm slots held 129 GB on 2026-12-14), so each slot added to the pool costs about 9 GB once it has
+  built, and a full warm pool about 160 GB. For a slot's build alone, delete its `native/Build` (the next build
   there is cold; also the cure for a build that fails only in one slot). `treehouse prune` lists every idle returned
   slot and `--yes` deletes them, warm builds included, so it is for reclaiming disk, not for tidying.
 - **Slots share nothing.** Each has its own Swift package checkouts: one shared folder
