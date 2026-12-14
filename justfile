@@ -390,9 +390,15 @@ native-build-device: _phone native-project
     guard="{{bugkit_scripts}}/signing-guard.sh"
     xcodebuild -resolvePackageDependencies -project native/GrabberNative.xcodeproj -scheme GrabberNative -derivedDataPath native/Build -quiet || exit 1
     [ -x "$guard" ] || { echo "no BugKit signing guard at $guard (BugKit 0.3.3 or later)" >&2; exit 69; }
+    # Story 1973: with the App Store Connect key set up (as for ota, story 1900), provisioning uses it, never Xcode's
+    # Apple ID; without one, ASC_AUTH is empty and the build is as before. The key's values are never printed.
+    . scripts/native/asc-key.sh
+    asc_key_load "${TESTFLIGHT_LOCAL:-scripts/native/testflight.local}"
+    asc_key_flags
+    echo "native-build-device: provisioning with $(asc_key_mode)"
     scripts/native/xcodebuild-log.sh build-device "BUILD SUCCEEDED" lockf ~/tmp/agent/locks/xcode-signing.lock "$guard" xcodebuild -project native/GrabberNative.xcodeproj -scheme GrabberNative \
       -derivedDataPath native/Build -destination "platform=iOS,id={{native_device}}" \
-      -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
+      -allowProvisioningUpdates ${ASC_AUTH[@]+"${ASC_AUTH[@]}"} -allowProvisioningDeviceRegistration \
       GIT_SHA="$(git rev-parse --short HEAD)" GIT_BRANCH="$(git branch --show-current)" BUGKIT_COMMIT="$(git describe --always --dirty --exclude='*')" build
 
 # Native rung 3: build, install and launch Grabber Native on the iPhone (a locked phone fails the launch only)

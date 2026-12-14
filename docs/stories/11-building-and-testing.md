@@ -2789,6 +2789,29 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** `just ota` or `just testflight --export-only` runs
 - **Then:** no key flags are passed, the plan says it provisions with Xcode's Apple ID, and a locked Mac waits for an unlock as today
 
+### User Story 1973:
+
+- **Summary:** With an App Store Connect key, a cable or network install signs without Xcode's Apple ID
+- **Status:** in progress (bead `context-grabber-re6v`)
+- **Issues:** bead `context-grabber-re6v`; Igor, 2026-12-14: "just use the OTA path and be done". Xcode's account keeps being wiped on the Mac (bug-kit #50, #53; the Mac has saved no app preferences since 12-02), and every install stopped on it
+- **Spec:** [Development builds over the air](../superpowers/specs/2026-11-22-ota-builds-design.md), Every install signs with the App Store Connect key
+
+#### Use Case:
+- **As Igor,** whose Mac keeps losing Xcode's Apple ID
+- **I want** `just native-run-device` and `just deploy` to sign with the App Store Connect key that `just ota` uses
+- **so that** new builds reach my phone and iPad without anyone signing in to Xcode again
+
+#### Acceptance Criteria:
+- **Scenario:** A key is set up
+- **Given:** the key set up as in story 1900, and Xcode's account list empty
+- **When:** `just native-run-device` or `just deploy` runs
+- **Then:** its build carries the key right after `-allowProvisioningUpdates` and builds incrementally (no archive), the key's ids and path are never printed, and it installs and launches as before
+
+- **Scenario:** No key, or an unusable one
+- **Given:** any of the three values missing, or the key file unreadable or inside the repository
+- **When:** `just native-run-device` or `just deploy` runs
+- **Then:** the build carries no key flags and signs with Xcode's Apple ID exactly as before
+
 ### User Story 1901:
 
 - **Summary:** A lane that can't lease a slot stops instead of working in the main checkout

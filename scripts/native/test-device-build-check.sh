@@ -5,6 +5,9 @@
 set -uo pipefail
 # Story 1966: this check's fake ladder runs and deploys never reach the real collector (empty is off; unset falls back).
 export PIPELINE_TRACES=
+# Story 1973: deploy.sh never picks up the real App Store Connect key here; only the key cases below set one.
+unset ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_PATH
+export TESTFLIGHT_LOCAL=/nonexistent/testflight.local
 here=$(cd "$(dirname "$0")" && pwd)
 dir=$(mktemp -d "${TMPDIR:-/tmp}/cg-device-build.XXXXXX")
 trap 'rm -rf "$dir"' EXIT
@@ -142,5 +145,27 @@ if grep -qx 'args: context-grabber' "$out"; then
   ok "deploy with no options passes deploy-all only the app"
 else bad "deploy with no options passes deploy-all only the app"; fi
 exits "deploy with no options exits as deploy-all did" 0
+
+
+# Story 1973: with a usable key, deploy-all (and so BugKit's guard) gets it in the environment; it is never printed.
+mkdir -p "$dir/key"
+echo 'not a real key' >"$dir/key/AuthKey_FAKE.p8"
+cat >"$dir/deploy-all-env" <<'F'
+#!/usr/bin/env bash
+echo "key in env: ${ASC_KEY_ID:+id}${ASC_ISSUER_ID:+,issuer}${ASC_KEY_PATH:+,path}"
+F
+chmod +x "$dir/deploy-all-env"
+(cd "$repo" && ASC_KEY_ID=FAKEKEY77 ASC_ISSUER_ID=fake-issuer-77 ASC_KEY_PATH="$dir/key/AuthKey_FAKE.p8" \
+  DEPLOY_ALL=$dir/deploy-all-env PULL_LOGS=$dir/pull DEPLOY_REPO=$repo DEPLOY_CHECK_WAIT=0 \
+  LEAD_TIMES_DEPLOYS=$dir/deploys7.jsonl GRABBER_LOGS=$logs /bin/bash "$here/deploy.sh" --only ipad) >"$out" 2>&1
+has "a usable key reaches deploy-all" "key in env: id,issuer,path"
+has "deploy says it provisions with the key" "provisioning with the App Store Connect key"
+if grep -qE 'FAKEKEY77|fake-issuer-77|AuthKey_FAKE' "$out"; then bad "the key's values are never printed"; else ok "the key's values are never printed"; fi
+(cd "$repo" && ASC_KEY_ID=FAKEKEY77 ASC_ISSUER_ID=fake-issuer-77 ASC_KEY_PATH="$dir/key/missing.p8" \
+  DEPLOY_ALL=$dir/deploy-all-env PULL_LOGS=$dir/pull DEPLOY_REPO=$repo DEPLOY_CHECK_WAIT=0 \
+  LEAD_TIMES_DEPLOYS=$dir/deploys8.jsonl GRABBER_LOGS=$logs /bin/bash "$here/deploy.sh" --only ipad) >"$out" 2>&1
+has "an unreadable key file passes no key to deploy-all" "key in env: "
+if grep -q 'key in env: id' "$out"; then bad "an unreadable key passes nothing"; else ok "an unreadable key passes nothing"; fi
+has "and deploy says it provisions with Xcode's Apple ID" "provisioning with Xcode's Apple ID"
 
 exit $fail

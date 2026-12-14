@@ -38,6 +38,20 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# Story 1973: the App Store Connect key (story 1900's three values) goes to deploy-all in the environment, where
+# BugKit's signing guard (story 029) adds it to the build, so the install never needs Xcode's Apple ID. Only a usable
+# key is passed; without one the build signs with the Apple ID as before. The values are never printed.
+# shellcheck source=asc-key.sh
+. "$here/asc-key.sh"
+asc_key_load "${TESTFLIGHT_LOCAL:-$here/testflight.local}"
+asc_key_flags
+if [ ${#ASC_AUTH[@]} -gt 0 ]; then
+  export ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_PATH
+else
+  unset ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_PATH
+fi
+echo "deploy: provisioning with $(asc_key_mode)"
+
 # deploy-all builds the checkout BugKit's config names for the app (not necessarily this one), so that commit is recorded.
 repo=${DEPLOY_REPO:-$(jq -r '.apps[] | select(.name == "context-grabber") | .repo' \
   "${BUG_KIT_CONFIG:-$HOME/.config/bug-kit/apps.json}" 2>/dev/null)}
