@@ -549,7 +549,7 @@ private struct TimerSettingsSheet: View {
 
 /// The post-workout checklist (stories 112, 113): tap items, Save records the checked ones with the moment of
 /// saving, Cancel records nothing. Starts empty each time; the last seven days sit underneath.
-private struct AccessorySheet: View {
+struct AccessorySheet: View {
   @ObservedObject var model: GymTimerModel
   let onSaved: (Int) -> Void
   @Environment(\.dismiss) private var dismiss
@@ -557,6 +557,13 @@ private struct AccessorySheet: View {
   @State private var history: [AccessoryLogDay] = []
   @State private var error: BugProblem?
   @State private var historyError: BugProblem?
+
+  /// `historyError`: a log that couldn't be read, from the start (the error-state preview); the app passes none.
+  init(model: GymTimerModel, historyError: BugProblem? = nil, onSaved: @escaping (Int) -> Void) {
+    self.model = model
+    self.onSaved = onSaved
+    _historyError = State(initialValue: historyError)
+  }
 
   var body: some View {
     NavigationStack {

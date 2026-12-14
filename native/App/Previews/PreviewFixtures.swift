@@ -63,6 +63,23 @@
       return try! JSONDecoder().decode(ChatAsk.self, from: Data(json.utf8))
     }()
 
+    /// A thread as the Cockpit's GET /chat/<key> sends it: the same three messages as `messages`, the last an error.
+    nonisolated static let threadJSON: Data = {
+      let rows: [[String: Any]] = [
+        [
+          "id": "m1", "ts": "2026-11-24T21:00:00Z", "who": "igor", "text": "How far from deploying?",
+          "receipt": ["state": "done"],
+        ],
+        [
+          "id": "m2", "ts": "2026-11-24T21:01:00Z", "who": "larry",
+          "text": "Main **a82a7722** is on the iPad. Next: the ipa on https://example.invalid/builds.",
+          "receipt": ["state": "done"],
+        ],
+        ["id": "m3", "ts": "2026-11-24T21:02:00Z", "who": "larry", "text": "The Cockpit didn't answer.", "error": true],
+      ]
+      return (try? JSONSerialization.data(withJSONObject: ["ok": true, "full": true, "messages": rows])) ?? Data()
+    }()
+
     /// The fixture threads as the Cockpit's GET /chat sends them.
     nonisolated static let listJSON: Data = {
       let rows: [[String: Any]] = [
@@ -117,7 +134,12 @@
 
     override func startLoading() {
       guard let url = request.url else { return }
-      let body = url.path == "/chat" ? PreviewFixtures.listJSON : Data(#"{"ok": true, "threads": [], "asks": []}"#.utf8)
+      // A thread's read (GET /chat/<key>) gets the fixture messages, so a healthy thread shows no "unreadable answer".
+      let body =
+        url.path == "/chat"
+        ? PreviewFixtures.listJSON
+        : url.path.hasPrefix("/chat/") && request.httpMethod != "POST"
+          ? PreviewFixtures.threadJSON : Data(#"{"ok": true, "threads": [], "asks": []}"#.utf8)
       let response = HTTPURLResponse(
         url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])
       if let response { client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed) }

@@ -63,6 +63,7 @@ them too, or a change there won't run it until the full run does (story 1951). `
 - `scripts/native/test-forget-inbox-fixtures.sh`: `forget-inbox-fixtures.sh` against a fake simctl (story 1992, bead context-grabber-e1bz): only the simulator Inbox's `GRABBER_INBOX_FIXTURE` items go, with what lies beside them, while real items, a file named like a fixture whose id says otherwise and anything outside the Inbox stay
 - `scripts/native/test-pen-latency.sh`: the board's Pencil-to-frame latency lines read off fake pulled logs, oldest session first (story 1311)
 - `scripts/native/test-render-preview.sh`: `render-preview.sh` names a file as Xcode's project does, asks for the iPad, and refuses a missing file, from its dry run (story 1625)
+- `scripts/native/test-preview-gallery.sh`: `preview-gallery.sh` against a stand-in renderer: every `#Preview` in the app asked for once, in a build lane, each picture in the folder with `index.tsv`, `index.html` and a contact sheet; one that won't render is listed with its error and fails the run at the end; the filter narrows it (story 1971)
 - `scripts/native/test-previews.py` (testing `previews.py check`, which `just test` also runs on the branch's changed views): the check on throwaway files: a changed view with no `#Preview` fails unless `scripts/native/preview-exempt.txt` lists it with a reason, a preview outside `#if DEBUG`, one that reaches a web address not ending in `.invalid` or makes the whole `AppModel` fails, and a view that shows a `BugProblemView` needs a preview named for its error (story 1969); and its plan on throwaway files and a throwaway repository: a changed view renders its own file's previews and its `+Preview` sibling's, the fixtures render the previews folder's, and against a base a padding or a comment needs no simulator while a gesture, a button or a new file does, naming the line (stories 1967, 1968)
 - `scripts/native/test-ladder-report.sh`: the ladder report keeping a retry, a wrong-device skip and a missing deploy apart, on a fixture (#1038, story 1016)
 - `scripts/native/test-xcodebuild-log.sh`: the UI test run wrapper's time limit, retry, flake gate and quarantine (story 1017, after a hang too), hang stop and result bundle wait (stories 790 and 1943), start watchdog, a failure after the screen locked (story 1018), and on a locked screen the skip of the tests that open the mic and the mid-run stop while one is still to run (stories 1022, 1023, bead context-grabber-wm8y) against a fake xcodebuild
@@ -895,14 +896,28 @@ the renderer's result. `SIM_SLIM=0` skips the check and slimming for that run. S
 [story 1967](stories/11-building-and-testing.md#user-story-1967) for the before and after measurements.
 
 The screens agents change most have `#Preview`s on offline fixtures that never reach the network, the Cockpit or
-HealthKit (`native/App/Previews/`, Debug builds only): `AppPreviews.swift` holds the chat list (0), the decision card
-(1), the Decisions row and line (2), the home tiles (3) and the chat list with no Cockpit address (4); the chat's
-thread rows are at the end of `ChatThreadRow.swift` and its message bubbles at the end of `ChatMessageBubble.swift`,
-and each other chat view's previews are in its `Chat<Piece>+Preview.swift` beside it. The healthy previews talk to
-`PreviewCockpit`, a stand-in answered in-process from the fixtures, so they show no outage; only preview 4 shows the
-"no Cockpit address" problem, on purpose, so a picture that looks broken is told apart from one that is. The
-whiteboard's menus and hold menu need a live board model and PaperKit, so they have none yet. For another screen, add
-a `#Preview` to its file, on `PreviewFixtures`.
+HealthKit (`native/App/Previews/`, Debug builds only; story 1970). Each top-level screen reads the app's model, which
+starts Health, location and the Cockpit, so the previews show the parts that fill it, in `<File>+Preview.swift` beside
+the view: Home's launchers and Settings' rows (`DiagnosticsView+Preview.swift`), Today's cards (`Mirror/TodayView+Preview`),
+Places' day cards (`Places/PlacesView+Preview`), Larry's thread healthy and with no Cockpit (`Chat/ChatThreadView+Preview`),
+the card's deal and stack drill on a made-up stack (`Card/CardView+Preview`), the Gym Timer's accessory log that can't be
+read (`Gym/GymTimerView+Preview`, beside story 194's previews of each mode), Breathe's setup and
+ring styles (`Breathe/BreatheView+Preview`) and the board's problem row (`Whiteboard/WhiteboardConversationStrip+Preview`);
+the chat list, the decision card, the home tiles and Updates are in `Previews/AppPreviews.swift`; the chat's thread rows
+are at the end of `ChatThreadRow.swift`, its message bubbles at the end of `ChatMessageBubble.swift`, and each other chat
+view's previews are in its `Chat<Piece>+Preview.swift` beside it. Each screen that can
+show an error has one preview that shows it on purpose, its name saying so, so a picture that looks broken is told apart
+from one that is. The healthy chat previews talk to `PreviewCockpit`, a stand-in answered in-process from the fixtures
+(the list and a thread's messages). The board itself, its menus and its note need a live board model and PaperKit, so
+they have none. For another screen, add a `#Preview` on `PreviewFixtures` in its `+Preview` file; `just test` asks for
+one when a branch changes a view (story 1969).
+
+`just preview-gallery [folder] [filter]` renders every preview in the app in one build lane to a folder (default
+`native/Build/logs/previews/gallery-<stamp>`), with `index.tsv` (each picture, its file, preview number, name and
+seconds), `index.html` (every picture, named) and `contact.png` (a labelled contact sheet), and prints the folder: the
+fast path for a UI review (story 1971). A preview that won't render is listed with its error and the run goes on, failing
+at the end. Measured 2026-12-13 from a pool slot: 32 previews in 220 s (33 since the accessory log's error preview) with the app already built for previews, the first
+of each file 5-20 s and the rest 3-5 s.
 
 ## Seeing an edit at once: `just hot` (stories 1905–1909, 1925, 1926)
 
