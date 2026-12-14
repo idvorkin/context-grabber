@@ -9,8 +9,9 @@ import Foundation
   import FoundationNetworking
 #endif
 
-/// A wait the outbox can call off: the app's sleeps on a Task, a host test fires its own by hand.
-public protocol InboxTimer {
+/// A wait the outbox can call off: the app's sleeps on a Task, a host test fires its own by hand. Sendable, as the
+/// outbox's nonisolated deinit cancels it.
+public protocol InboxTimer: Sendable {
   func cancel()
 }
 

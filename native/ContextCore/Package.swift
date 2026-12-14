@@ -84,6 +84,11 @@ let boardTestsInContextCore = [
 // (bead context-grabber-pt1e). Everywhere else they import Foundation, as the rest of the package does.
 let essentialsOnly: [SwiftSetting] = [.define("FOUNDATION_ESSENTIALS_ONLY", .when(platforms: [.wasi]))]
 
+// Swift 6's complete data-race checking, as warnings while the package stays in Swift 5 mode (Fable review
+// 2026-12-14 #8, bead context-grabber-q9cp): ContextCore first; ChatWireKit and BoardCore, which the wasm builds,
+// follow once Larry's VM has built them with it. A warning here is fixed or justified where it is, never silenced.
+let concurrencyWarnings: [SwiftSetting] = [.enableUpcomingFeature("StrictConcurrency")]
+
 // The platform-free half of the native app: everything here runs under `swift test` on the Mac (docs/TESTING.md).
 let package = Package(
   name: "ContextCore",
@@ -113,7 +118,7 @@ let package = Package(
     .target(
       name: "ContextCore",
       dependencies: ["ChatWireKit", "BoardCore", .target(name: "CSQLite", condition: .when(platforms: [.linux]))],
-      exclude: chatWireSources + boardSources),
+      exclude: chatWireSources + boardSources, swiftSettings: concurrencyWarnings),
     // The watch app's relay through the phone (plan 2026-12-02-watch-app-plan.md): the requests, the trimmed
     // payloads built from the chat wire, and their WatchConnectivity encoding. Never in the wasm build.
     .target(name: "WatchRelayKit", dependencies: ["ChatWireKit"]),

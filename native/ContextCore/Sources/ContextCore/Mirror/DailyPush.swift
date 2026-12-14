@@ -371,7 +371,7 @@ public struct DailyPushSender: Sendable {
   }
 
   public func send(
-    _ start: DailyPushState, today: String, now: @Sendable () -> Date = Date.init,
+    _ start: DailyPushState, today: String, now: @Sendable () -> Date = { Date() },
     log: (String, [String: Any]) -> Void
   ) async -> (state: DailyPushState, ended: Ended) {
     var state = start
