@@ -475,7 +475,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** Settings → Updates: is a newer build on the Cockpit, what it brings, and Install
 - **Issues:** [bug-kit#151](https://github.com/idvorkin/bug-kit/issues/151)
-- **Status:** implemented in [b3efbc3b](https://github.com/idvorkin/context-grabber/commit/b3efbc3b) (BugKit 0.3.20); the address rule verified on the host (`ChatCockpitTests`), the row opening the screen with no Cockpit on the iPhone simulator (`SettingsUpdatesUITests`); newer builds and Install not yet seen on the phone
+- **Status:** implemented in [b3efbc3b](https://github.com/idvorkin/context-grabber/commit/b3efbc3b) (BugKit 0.3.20); the address rule verified on the host (`ChatCockpitTests`), the row opening the screen with no Cockpit on the iPhone simulator (`SettingsUpdatesUITests`); newer builds and Install not yet seen on the phone; only main's builds listed, ordered by build number (BugKit 0.4.15, bug-kit bug-e2b): [e9ed792e](https://github.com/idvorkin/context-grabber/commit/e9ed792e), verified on bug-kit's host (`bug-kit:UpdatesTests`); not yet seen on the phone
 
 #### Use Case:
 - **As** someone who just got told "a new build is on the Cockpit"
@@ -484,7 +484,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 #### Acceptance Criteria:
 - **Scenario:** A newer build is waiting
-- **Given:** the Cockpit keeps a build newer than the one running
+- **Given:** the Cockpit keeps a build from main with a higher build number than the one running
 - **When:** I open the cog's sheet and tap *Updates*, under *About*
 - **Then:** it says how many newer kept builds there are, offers *Install* for the newest, and lists each newer build with its own *Install* and the stories it added
 
@@ -502,6 +502,78 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** Grabber running on the Mac
 - **When:** I open the cog's sheet
 - **Then:** there is no *Updates* row
+
+---
+
+### User Story 447:
+
+- **Summary:** A newer build on the Cockpit offers itself in a banner, without opening Updates
+- **Status:** implemented in [0c2ef5ed](https://github.com/idvorkin/context-grabber/commit/0c2ef5ed) with BugKit 0.4.13, moved to 0.4.15 (only main's builds offered, ordered by build number: bug-kit bug-e2b) (bug-kit stories 036, 037; [spec](../superpowers/specs/2026-12-14-update-banner-design.md)); the check, the offer rule and dismissal verified on bug-kit's host (`bug-kit:UpdateMonitorTests`); a simulator checking only a Cockpit it was pointed at on the host (`ChatCockpitTests`); the app with the banner builds on rung 2's simulator build (`just native-build-sim`) and rung 0 lint; the banner on the phone not yet seen
+
+#### Use Case:
+- **As** someone who installs Grabber over the air from the Cockpit
+- **I want** Grabber to tell me a newer build is there and install it in one tap
+- **so that** I run the newest build without remembering to open Settings → Updates
+
+#### Acceptance Criteria:
+- **Scenario:** A newer build is waiting
+- **Given:** the Cockpit keeps a Grabber build with a higher build number than the one running
+- **When:** Grabber opens, or comes back to the foreground at least 30 minutes after its last check
+- **Then:** a banner at the top says *Build N is ready* with *What's new*, *Install* and a close button
+
+---
+
+### User Story 448:
+
+- **Summary:** A closed update banner stays closed for that build
+- **Status:** implemented in [0c2ef5ed](https://github.com/idvorkin/context-grabber/commit/0c2ef5ed) with BugKit 0.4.13, moved to 0.4.15 (only main's builds offered, ordered by build number: bug-kit bug-e2b) ([spec](../superpowers/specs/2026-12-14-update-banner-design.md)); verified on bug-kit's host (`bug-kit:UpdateMonitorTests`); not yet seen on the phone
+
+#### Use Case:
+- **As** someone who installs Grabber over the air from the Cockpit
+- **I want** closing the banner to hide that build until a later one
+- **so that** a build I chose to skip doesn't nag me
+
+#### Acceptance Criteria:
+- **Scenario:** Closed for that build
+- **Given:** I closed the banner for build N
+- **When:** Grabber checks again or relaunches
+- **Then:** no banner for build N; a later build shows it again
+
+---
+
+### User Story 449:
+
+- **Summary:** No Cockpit, no update banner
+- **Status:** implemented in [0c2ef5ed](https://github.com/idvorkin/context-grabber/commit/0c2ef5ed) with BugKit 0.4.13, moved to 0.4.15 (only main's builds offered, ordered by build number: bug-kit bug-e2b) ([spec](../superpowers/specs/2026-12-14-update-banner-design.md)); verified on bug-kit's host (`bug-kit:UpdateMonitorTests`); not yet seen on the phone
+
+#### Use Case:
+- **As** someone who installs Grabber over the air from the Cockpit
+- **I want** Grabber to stay quiet when it can't reach the Cockpit
+- **so that** being away from the tailnet shows me nothing to act on
+
+#### Acceptance Criteria:
+- **Scenario:** No Cockpit
+- **Given:** the phone can't reach the Cockpit
+- **When:** Grabber opens
+- **Then:** nothing shows, and the session log has the check's reason and address
+
+---
+
+### User Story 450:
+
+- **Summary:** The Mac build checks for no update
+- **Status:** implemented in [0c2ef5ed](https://github.com/idvorkin/context-grabber/commit/0c2ef5ed) ([spec](../superpowers/specs/2026-12-14-update-banner-design.md)); BugKit compiles the check out of the Mac build, which builds on rung 0; not yet opened on the Mac
+
+#### Use Case:
+- **As** someone who installs Grabber over the air from the Cockpit
+- **I want** the Mac app to check nothing
+- **so that** a build that has no Updates row offers no install
+
+#### Acceptance Criteria:
+- **Scenario:** The Mac build
+- **Given:** Grabber running on the Mac
+- **When:** it opens
+- **Then:** it checks nothing and shows no banner
 
 ---
 

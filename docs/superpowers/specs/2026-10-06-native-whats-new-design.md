@@ -72,6 +72,9 @@ cog's sheet has *Updates* right under *About*. It opens the same screen every ap
 - A build that names no commit can't be compared: the screen says so and lists every build with *Install*.
 - No reachable Cockpit (off the tailnet, the Cockpit down) shows *Can't reach the Cockpit* as a copyable error with
   Retry; it is not filed as a bug, because being offline is expected.
+- Only main's builds count (BugKit 0.4.15, bug-kit bug-e2b): a build made from a branch or with local changes is
+  neither listed nor offered, and newer means a higher build number, not a later file. The update banner (story 447)
+  offers by the same rule.
 
 It reads the same Cockpit address the Cockpit screen opens. Installing hands the build's over-the-air link to iOS,
 which asks before it installs; nothing installs on its own. The Mac build has no *Updates* row: an over-the-air
