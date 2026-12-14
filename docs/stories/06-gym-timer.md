@@ -630,3 +630,23 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a call with Larry is live and a round I STARTed during it is counting on the face with no count, cue or dip, reading *Sounds are off during the call*
 - **When:** I hang up mid-round
 - **Then:** within a couple of seconds the note goes and the next cue sounds
+
+---
+
+### User Story 194:
+
+- **Summary:** Every timer control is big enough for sweaty hands, and RESET is out of START's way
+- **Status:** in progress on branch `native/gym-timer-big-controls`
+- **Spec:** [controls for sweaty hands](../superpowers/specs/2026-12-14-gym-timer-gym-hands-controls-design.md)
+- **Issues:** the UI review of 2026-12-13, finding 4 (Igor chose it on 2026-12-14)
+
+#### Use Case:
+- **As a** lifter between sets with sweaty fingers and the phone at arm's length
+- **I want to** hit every timer control on the first try, and never reset a workout with a tap meant for STOP
+- **so that** the timer never costs me a round or a second look
+
+#### Acceptance Criteria:
+- **Scenario:** The timer upright on an iPhone
+- **Given:** the Gym Timer is open upright in Rounds mode
+- **When:** I look at it and tap its controls
+- **Then:** the five preset chips share the row's width, each at least 44 pt tall; the gear and *Log* each answer a tap in a 44 pt square and *Log* is as bright as the gear; RESET is at least 44 pt tall at the row's left edge with at least 48 pt of empty space between it and START; *Log Accessory Work* and the mode tabs are at least 44 pt tall; in Stopwatch and Sets the side buttons sit at the row's two ends the same way; and every control does exactly what it did before, with the same cues and session log events

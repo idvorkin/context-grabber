@@ -24,8 +24,13 @@ struct GymTimerView: View {
   private let onExit: () -> Void
 
   init(app: AppModel, launch: GymTimerLaunch, onExit: @escaping () -> Void) {
-    model = app.gym
-    call = app.call
+    self.init(model: app.gym, call: app.call, launch: launch, onExit: onExit)
+  }
+
+  /// The models alone, so a preview can draw the screen without the whole app.
+  init(model: GymTimerModel, call: CallModel, launch: GymTimerLaunch, onExit: @escaping () -> Void) {
+    self.model = model
+    self.call = call
     self.launch = launch
     self.onExit = onExit
   }
