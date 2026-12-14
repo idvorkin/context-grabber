@@ -86,7 +86,11 @@ final class ChatArchiveUITests: XCTestCase {
   /// A real swipe and its Undo, then Select's real ticks and Archive (N) with one Undo for both.
   func testASwipeOrSelectArchivesAndUndoBringsItBack() throws {
     let app = try openList()
-    app.buttons["chat-thread-\(key)"].swipeLeft()
+    // Bead context-grabber-q6ly: rows above it (the outbox's *Not sent yet*) can put it under the floating buttons, and
+    // the swipe, which starts right of the row's middle, then presses the voice button: scrolled clear first, as he would.
+    let row = app.buttons["chat-thread-\(key)"]
+    scrollClearOfTheBar(row, app)
+    row.swipeLeft()
     app.buttons["Archive"].tapWhenSettled()
     let undo = app.buttons["chat-archive-undo"]
     XCTAssertTrue(undo.appears(within: 5), app.debugDescription)
