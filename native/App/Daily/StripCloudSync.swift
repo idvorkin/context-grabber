@@ -37,6 +37,8 @@ final class StripCloudSync {
   /// The launch's reads failed this many times (bead context-grabber-vchv): 0 once they are known. The gate stays
   /// closed meanwhile, and nothing is stored, so a passing error can't leave the sync waiting or open it wrongly.
   private var undecided = 0
+  /// What the last failed launch read said: a retry that fails the same way is not logged again.
+  private var undecidedMessage = ""
   private let settings: SettingsStore
 
   init?(database: AppDatabase, log: SessionLog) {
@@ -59,6 +61,7 @@ final class StripCloudSync {
     if let store = launch.store { database.setSetting("strip_initial_sync", store) }
     if case .unknown(let read, let message) = launch {
       undecided = 1
+      undecidedMessage = "\(read): \(message)"
       log.event("error", ["where": "strip_sync_launch_read", "read": read, "message": message, "publishing": "closed"])
     }
     // The vendor id, not one kept in the database: a backup restored onto another phone gets a new one, so two
@@ -124,6 +127,8 @@ final class StripCloudSync {
       state: Result { try settings.get("strip_initial_sync") }, ownRowsEmpty: Result { try strip.ownRows().isEmpty })
     if case .unknown(let read, let message) = launch {
       undecided += 1
+      guard undecidedMessage != "\(read): \(message)" else { return }
+      undecidedMessage = "\(read): \(message)"
       log.event(
         "error",
         [
@@ -132,8 +137,8 @@ final class StripCloudSync {
         ])
       return
     }
+    log.event("strip_sync", ["action": "launch_read", "why": why, "ready": launch.ready, "attempts": undecided])
     undecided = 0
-    log.event("strip_sync", ["action": "launch_read", "why": why, "ready": launch.ready])
     if launch.ready {
       open(why: "launch_read")
     } else if let store = launch.store {
