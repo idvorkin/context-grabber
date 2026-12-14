@@ -22,14 +22,14 @@ set -uo pipefail
 cd "$(dirname "$0")/../.."
 self=scripts/native/test-ladder.sh
 orig=("$@")
-dry=0 full=0 all=0 in_lane=0 base=origin/main only= given=0
+dry=0 full=0 all=0 in_lane= base=origin/main only= given=0
 changed=()
 while [ $# -gt 0 ]; do
   case $1 in
     --dry-run) dry=1 ;;
     --full) full=1 ;;
     --all) all=1 ;;
-    --in-lane) in_lane=1 ;;  # the script itself, once it holds a build lane's lock
+    --in-lane) in_lane=${2:?--in-lane needs a rung}; shift ;;  # the script itself, once it holds a build lane's lock
     --base) base=${2:?--base needs a ref}; shift ;;
     --changed) changed+=("${2:?--changed needs a path}"); given=1; shift ;;
     --rung) only=${2:?--rung needs a rung}; shift ;;
@@ -45,8 +45,7 @@ if [ "$given" -eq 0 ]; then
 fi
 
 # Stories 1967, 1968 (bead context-grabber-iugn): the changed views' previews, and the view files they show well enough
-# that the simulator has nothing to add (scripts/native/previews.py says which, and why not). --all and --full still run
-# the simulator for every file; so does --rung 2, asked for by name.
+# that the simulator has nothing to add (scripts/native/previews.py says which, and why not).
 renders=() covered=() uncovered=()
 if [ "${LADDER_PREVIEWS:-1}" = 1 ] && [ "${#changed[@]}" -gt 0 ]; then
   pbase=()
@@ -59,8 +58,7 @@ if [ "${LADDER_PREVIEWS:-1}" = 1 ] && [ "${#changed[@]}" -gt 0 ]; then
     esac
   done < <("${PREVIEWS_PY:-scripts/native/previews.py}" plan ${pbase[@]+"${pbase[@]}"} "${changed[@]}")
   # --rung 2 asked for by a person (the lane's own re-run of a rung carries --rung too, so the choice rides along).
-  [ "$in_lane" -eq 1 ] || [ "$only" != 2 ] || export LADDER_COVER=0
-  if [ "$all" -eq 1 ] || [ "$full" -eq 1 ] || [ "${LADDER_COVER:-1}" = 0 ]; then covered=(); fi
+  if [ "$all" -eq 1 ] || [ "$full" -eq 1 ] || [ "$only" = 2 ]; then covered=(); fi
 fi
 is_covered() {
   local c
@@ -383,7 +381,7 @@ say_unmapped() {
 # under a time limit so a hung run can't hold it (docs/TESTING.md).
 lane() {
   LADDER_ASKED=$(date +%s) LADDER_WAITED=$waited LADDER_MINUTES=$2 scripts/native/build-lane.sh run \
-    "$self" ${orig[@]+"${orig[@]}"} --rung "$1" --in-lane
+    "$self" ${orig[@]+"${orig[@]}"} --in-lane "$1"
 }
 lanes=$(scripts/native/build-lane.sh count)
 xcodebuilds() { pgrep -x xcodebuild 2>/dev/null | wc -l | tr -d ' '; }
@@ -398,7 +396,7 @@ rung_0() {
 rung_1() { just native-test-host; }
 
 rung_mac() {
-  [ "$in_lane" -eq 1 ] || { lane 1.5 30; return; }
+  [ -n "$in_lane" ] || { lane 1.5 30; return; }
   local start=$SECONDS warm=false status
   [ -d native/Build/Build/Products/Debug-maccatalyst ] && warm=true
   just native-build-mac
@@ -411,23 +409,42 @@ rung_mac() {
 # Stories 1967, 1968: each changed view's previews to a PNG, in a build lane (the render builds the app for Xcode's
 # preview simulator), under the run's log folder. A preview that doesn't render fails the rung.
 rung_previews() {
-  [ "$in_lane" -eq 1 ] || { lane 1.7 "${LADDER_PREVIEW_MINUTES:-30}"; return; }
-  local dir r f i name out start status
+  [ -n "$in_lane" ] || { lane 1.7 30; return; }
+  local dir r f i name out start status stamp
   dir=$PWD/${NATIVE_LOG_DIR:-native/Build/logs}/previews/${LADDER_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}
   case ${NATIVE_LOG_DIR:-} in /*) dir=$NATIVE_LOG_DIR/previews/${LADDER_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$} ;; esac
   mkdir -p "$dir" || return
+  stamp=$dir/.render-start
   for r in "${renders[@]}"; do
     IFS=$'\t' read -r f i name <<<"$r"
     out=$dir/$(printf '%s' "${f#native/App/}" | sed -e 's/\.swift$//' -e 's|/|_|g')-$i.png
     start=$SECONDS
-    "${RENDER_PREVIEW:-scripts/native/render-preview.sh}" "$f" "$out" "$i" 2>&1 | tee "$dir/.render.log"
+    : >"$stamp" || return
+    env -u PREVIEW_DRY_RUN "${RENDER_PREVIEW:-scripts/native/render-preview.sh}" "$f" "$out" "$i" 2>&1 | tee "$dir/.render.log"
     status=${PIPESTATUS[0]}
     # Xcode's tool service timing out or gone is the Mac, not the preview: "it could not run" (75), not a failure.
     if [ "$status" -ne 0 ] && grep -qE "TaskTimeoutError|the bridge closed before answering" "$dir/.render.log"; then
       echo "  rung 1.7: Xcode's preview service didn't answer for $f #$i (a preview simulator that won't boot?): unavailable, not a failed preview" >&2
       status=75
     fi
-    rm -f "$dir/.render.log"
+    if [ "$status" -eq 0 ] && ! python3 -I - "$out" "$stamp" <<'PY'
+import pathlib
+import stat
+import sys
+
+out, stamp = map(pathlib.Path, sys.argv[1:])
+try:
+    image = out.stat()
+    fresh = stat.S_ISREG(image.st_mode) and image.st_size > 0 and image.st_mtime_ns > stamp.stat().st_mtime_ns
+except OSError:
+    fresh = False
+sys.exit(0 if fresh else 1)
+PY
+    then
+      echo "  rung 1.7: no fresh PNG at $out" >&2
+      status=1
+    fi
+    rm -f "$dir/.render.log" "$stamp"
     echo "  rung 1.7 $f #$i${name:+ ($name)}: $((SECONDS - start)) s"
     note step --arg rung 1.7 --arg label "preview $f #$i" --argjson secs $((SECONDS - start)) --argjson status "$status"
     if [ "$status" -ne 0 ]; then
@@ -503,7 +520,17 @@ xcodebuild_sim() {  # <log name> <done line> <xcodebuild arguments...>
     BUGKIT_COMMIT="$(git describe --always --dirty --exclude='*')" ${packages[@]+"${packages[@]}"} "$@"
 }
 # The smoke's sections for the paths this climb takes as changed (--changed's, or git's since the base).
-smoke_sections() { scripts/native/smoke-features.sh "$base" ${changed[@]+"${changed[@]}"}; }
+smoke_sections() {
+  local f paths=()
+  for f in ${changed[@]+"${changed[@]}"}; do
+    is_covered "$f" || paths+=("$f")
+  done
+  if [ "${#paths[@]}" -gt 0 ]; then
+    scripts/native/smoke-features.sh "$base" "${paths[@]}"
+  else
+    echo none
+  fi
+}
 only_testing() {
   for c in "$@"; do
     case "$board_lab_classes" in *" $c "*) printf -- '-only-testing:BoardLabUITests/%s\n' "$c" ;;
@@ -720,7 +747,7 @@ rung_simulator() {
   # shellcheck source=scripts/native/smoke-lock.sh
   . scripts/native/smoke-lock.sh
   mac_locked && echo "the Mac's screen is locked: rung 2 runs, skipping the tests that open the mic (scripts/native/mic-tests.txt)" >&2
-  [ "$in_lane" -eq 1 ] || { lane 2 "${LADDER_SIM_MINUTES:-$(($full == 1 ? 130 : 60))}"; return; }
+  [ -n "$in_lane" ] || { lane 2 "${LADDER_SIM_MINUTES:-$(($full == 1 ? 130 : 60))}"; return; }
   trap leave_simulator EXIT
   phone=$(scripts/native/sim-udid.sh "${SIM:-iPhone 17}") || return
   udid=$phone  # the build's destination
@@ -755,33 +782,33 @@ rung_simulator() {
   return $status
 }
 
-[ "$in_lane" -eq 1 ] || plan
+[ -n "$in_lane" ] || plan
 [ "$dry" -eq 0 ] || exit 0
 
-if [ "$in_lane" -eq 1 ]; then
+if [ -n "$in_lane" ]; then
   if [ -z "${LADDER_TIMED:-}" ]; then
     scripts/native/xcodebuild-idle.sh || exit
     # How long the lock and the other xcodebuilds took, for the report: the rung's own seconds are the rest.
     [ -z "${LADDER_WAITED:-}" ] || echo $(($(date +%s) - LADDER_ASKED)) >"$LADDER_WAITED"
-    note lane --arg rung "$only" --argjson lane "${BUILD_LANE:-1}" --argjson lanes "$lanes" \
+    note lane --arg rung "$in_lane" --argjson lane "${BUILD_LANE:-1}" --argjson lanes "$lanes" \
       --argjson waited_s $(($(date +%s) - ${LADDER_ASKED:-$(date +%s)}))
     # Story 1505 (context-grabber-xmwp): the repo's own time limit, so a Mac without mac-driver still times the rung.
     # One that can't be found stops the rung, rather than letting it run with none and hold the lane.
     tl=${LADDER_TIME_LIMIT:-scripts/native/time-limit.sh}
     if [ ! -x "$tl" ]; then
-      echo "no time limit at $tl: rung $only not started, as a hang would hold build lane ${BUILD_LANE:-1}" >&2
+      echo "no time limit at $tl: rung $in_lane not started, as a hang would hold build lane ${BUILD_LANE:-1}" >&2
       exit 2
     fi
     limit=("$tl" "${LADDER_MINUTES:?}")
     # Story 782: the simulator rung holds the display on too (-d), as UI tests stall on a dark screen; -i alone keeps
     # the Mac awake but lets the display sleep, and with the lock set to "immediately" that locks it.
     keep=(-i)
-    [ "$only" = 2 ] && keep=(-d -i)
+    [ "$in_lane" = 2 ] && keep=(-d -i)
     # The lane's settings go past the time limit by hand (context-grabber-jacw): a time limit given in LADDER_TIME_LIMIT
     # may be mac-driver's zsh one, which reads ~/.zshenv, and a BUILD_LANES there would replace this lane's count.
     LADDER_TIMED=1 exec "${limit[@]}" env BUILD_LANES="$lanes" caffeinate "${keep[@]}" "$self" "${orig[@]}"
   fi
-  case $only in
+  case $in_lane in
     1.5) rung_mac ;;
     1.7) rung_previews ;;
     2) rung_simulator ;;

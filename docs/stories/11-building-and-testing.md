@@ -2113,12 +2113,10 @@ Part of the [user stories](README.md); persona and format are described there.
 - **so that** a look-only change costs a render, not a simulator boot and its UI tests, while navigation, gestures and services still get the simulator
 
 #### Acceptance Criteria:
-- **Scenario:** A padding change, then a gesture
-- **Given:** the branch changes only a padding in a view that has a preview
+- **Scenario:** The simulator runs when the previews cannot cover the change
+- **Given:** the branch changes a view that has a preview
 - **When:** the ladder climbs
-- **Then:** it renders the previews, builds for the Mac and skips the simulator, saying the previews showed every view that changed
-- **and When:** the change also adds a tap gesture, a button, an accessibility identifier or an animation to that view, or changes another app file, or the climb has `--all`, `--full` or `--rung 2`
-- **Then:** the simulator runs as before, and the ladder names the line or file that sent it there
+- **Then:** a normal climb with only a padding change renders the previews, builds for the Mac and says why it skipped the simulator. If the change also affects a gesture, a button, an accessibility identifier, an animation or another app file, the ladder names what needs the simulator and runs its mapped checks. With `--all`, `--full` or `--rung 2`, the simulator selection follows the same rules as before previews were added.
 
 ---
 

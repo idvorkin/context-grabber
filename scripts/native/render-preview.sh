@@ -60,16 +60,20 @@ if dry == "1":
 # /usr/bin/timeout is the approved caller; keep it the parent of mcpbridge.
 bridge = subprocess.Popen(["/usr/bin/timeout", str(int(timeout) + 120), "xcrun", "mcpbridge"],
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+closed = "render-preview: the bridge closed before answering (is headless mode on? `xcrun mcp-server status`)"
 
 def send(message):
-    bridge.stdin.write(json.dumps(message) + "\n")
-    bridge.stdin.flush()
+    try:
+        bridge.stdin.write(json.dumps(message) + "\n")
+        bridge.stdin.flush()
+    except BrokenPipeError:
+        sys.exit(closed)
 
 def answer(ident):
     while True:
         line = bridge.stdout.readline()
         if not line:
-            sys.exit("render-preview: the bridge closed before answering (is headless mode on? `xcrun mcp-server status`)")
+            sys.exit(closed)
         try:
             message = json.loads(line)
         except ValueError:

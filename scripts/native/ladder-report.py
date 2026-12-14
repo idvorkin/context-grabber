@@ -289,6 +289,8 @@ def avoidable_s(r):
     s = (r.get("queue_s") or 0) + (r.get("retry_s") or 0)
     if r["outcome"] in FAILED + ("interrupted",):
         s += r.get("exec_s") or 0
+    if (r.get("first_failure") or {}).get("rung") == "1.7":
+        s += sum(x.get("secs") or 0 for x in r["rungs"] if x["rung"] == "1.7")
     return s
 
 

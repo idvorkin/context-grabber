@@ -17,21 +17,30 @@ Where a view's previews live (one rule, the ladder's and the check's): in its ow
 app never runs on its own: its previews render and it is covered. A file in native/App/Previews/ with no #Preview of its
 own (the fixtures) renders every preview in that folder.
 
-The changed lines are `git diff -U0 <base> -- <path>` when --base is given and the file is tracked there; otherwise the
-whole file (a new file, or the ladder's --changed), which is the cautious reading.
+The changed lines compare the source at --base with the working file, ignoring comments. Without a readable base
+(a new file, or the ladder's --changed), the whole file needs simulator coverage.
 """
 from __future__ import annotations
 
 import re
 import subprocess
 import sys
+from dataclasses import dataclass
+from difflib import SequenceMatcher
 from pathlib import Path
 
 APP = "native/App/"
 PREVIEWS_DIR = "native/App/Previews/"
-VIEW = re.compile(r"^\s*(?:@MainActor\s+)?(?:(?:private|fileprivate|public|internal)\s+)?"
-                  r"(?:struct\s+\w+(?:<[^>{]*>)?|extension\s+[\w.]+)\s*:\s*[^{]*\bView\b")
-PREVIEW = re.compile(r"^\s*#Preview\b(?:\(\s*\"((?:[^\"\\]|\\.)*)\")?")
+VIEW = re.compile(r"\b(?:struct|extension)\s+([\w.]+)(?:<[^>{]*>)?\s*:\s*[^{}]*?\bView\b")
+EXTENSION = re.compile(r"\bextension\s+([\w.]+)")
+BODY = re.compile(r"\b(?:var|func)\s+\w+.*?(?::|->)\s*some\s+View\b(?:\s+where\s+[^{}=]+)?\s*$", re.S)
+PREVIEW = re.compile(r'^[^\S\n]*(#Preview)\b', re.M)
+PREVIEW_NAME = re.compile(r'#Preview\s*\(\s*"((?:[^"\\]|\\.)*)"')
+SWIFT_TOKEN = re.compile(r'//[^\n]*|/\*|(?P<hashes>\#*)(?P<quote>"""|")')
+BLOCK_COMMENT = re.compile(r"/\*|\*/")
+DELIMITER = re.compile(r"[()\[\]{}]")
+TRAILING_BLOCK = re.compile(r"\)\s*$|\}\s*(?:\w+\s*:|else)\s*$")
+CLOSING = {")": "(", "]": "[", "}": "{"}
 
 # What a still picture can't show, by kind. A changed line (comments left out) that matches one sends the file to the
 # simulator, as before.
@@ -39,8 +48,10 @@ MARKERS: list[tuple[str, re.Pattern[str]]] = [
     ("navigation", re.compile(r"Navigation(Link|Stack|SplitView)|navigationDestination|\.sheet\(|fullScreenCover|"
                               r"\.popover\(|\.alert\(|confirmationDialog|openURL|onOpenURL|\bdismiss\b|TabView")),
     ("a gesture or control", re.compile(r"Gesture\b|onTapGesture|onLongPress|\.gesture\(|contextMenu|swipeActions|"
-                                        r"onDrop|draggable|onKeyPress|keyboardShortcut|\.focused|onSubmit|"
-                                        r"\bButton\s*[({]|\bToggle\s*[({]|\baction:|\.refreshable|onMove|onDelete")),
+                                        r"onDrop|draggable|onKeyPress|keyboardShortcut|\.focused|\bonSubmit\b|"
+                                        r"\b(?:Button|Toggle|Picker|TextField|SecureField|Slider|Stepper|DatePicker|"
+                                        r"Menu|Link)\s*[({]|\.(?:searchable|disabled)\b|"
+                                        r"\baction:|\.refreshable|onMove|onDelete")),
     ("a system service", re.compile(r"HealthKit|\bHK[A-Z]|CLLocation|AVAudio|AVFoundation|UIApplication|ActivityKit|"
                                     r"WidgetCenter|UNUserNotification|CloudKit|\bCK[A-Z]|PaperKit|PencilKit|"
                                     r"UIPasteboard|\bSpeech\b|\bAppModel\b|LaunchHooks|ProcessInfo")),
@@ -50,28 +61,105 @@ MARKERS: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 
-def code(line: str) -> str:
-    """The line without a // comment (a // inside a string is rare enough in these files to read as a comment)."""
-    s = line.strip()
-    if s.startswith("//") or s.startswith("///") or s.startswith("*") or s.startswith("/*"):
-        return ""
-    return re.sub(r"\s//.*$", "", line)
+def string_end(text: str, start: int, quote: str, hashes: str) -> int:
+    escape = re.escape("\\" + hashes)
+    end = re.escape(quote + hashes)
+    tokens = re.compile(rf"{escape}(?P<escaped>.)|{end}", re.S)
+    while token := tokens.search(text, start):
+        start = token.end()
+        if token.group("escaped") is None:
+            return start
+        if token.group("escaped") == "(":
+            start = interpolation_end(text, start)
+    return len(text)
 
 
-def previews_in(text: str) -> list[str]:
-    """The names of a file's #Previews, in order ("" for an unnamed one)."""
-    names = []
-    for line in text.splitlines():
-        if not code(line).strip():
-            continue
-        m = PREVIEW.match(line)
-        if m:
-            names.append(m.group(1) or "")
-    return names
+def interpolation_end(text: str, start: int) -> int:
+    depth = 1
+    tokens = re.compile(SWIFT_TOKEN.pattern + r"|[()]")
+    while depth and (token := tokens.search(text, start)):
+        start = token.end()
+        if token.group("quote"):
+            start = string_end(text, start, token.group("quote"), token.group("hashes"))
+        elif token.group() == "/*":
+            start = block_comment_end(text, start)
+        else:
+            depth += (token.group() == "(") - (token.group() == ")")
+    return start if depth == 0 else len(text)
 
 
-def is_view(text: str) -> bool:
-    return any(VIEW.match(code(line)) for line in text.splitlines())
+def block_comment_end(text: str, start: int) -> int:
+    depth = 1
+    while depth and (token := BLOCK_COMMENT.search(text, start)):
+        start = token.end()
+        depth += 1 if token.group() == "/*" else -1
+    return start if depth == 0 else len(text)
+
+
+def swift_code(text: str) -> tuple[str, str]:
+    code, syntax = [], []
+    start = 0
+    while token := SWIFT_TOKEN.search(text, start):
+        plain = text[start:token.start()]
+        start = token.end()
+        quote = token.group("quote")
+        if quote:
+            start = string_end(text, start, quote, token.group("hashes"))
+        elif token.group() == "/*":
+            start = block_comment_end(text, start)
+        piece = text[token.start():start]
+        blank = re.sub(r"[^\n]", " ", piece)
+        comment = re.sub(r"[^\n]", "\0", piece) if not quote else piece
+        code.extend((plain, comment))
+        syntax.extend((plain, blank))
+    return "".join([*code, text[start:]]), "".join([*syntax, text[start:]])
+
+
+@dataclass
+class Scope:
+    start: int
+    opening: int
+    end: int
+    parent: int | None
+    delimiter: str
+
+
+def scopes(syntax: str) -> list[Scope]:
+    blocks, active = [], []
+    closed: dict[int, Scope] = {}
+    for token in DELIMITER.finditer(syntax):
+        pos, char = token.start(), token.group()
+        if char in "([{":
+            parent = active[-1].opening if active else None
+            floor = parent + 1 if parent is not None else 0
+            start = max(floor, syntax.rfind("\n", floor, pos) + 1)
+            if char == "{" and not syntax[start:pos].strip() and start > floor:
+                pos_before = len(syntax[floor:start].rstrip()) + floor
+                start = max(floor, syntax.rfind("\n", floor, pos_before) + 1)
+            tail = TRAILING_BLOCK.search(syntax[start:pos]) if char == "{" else None
+            if tail and (owner := closed.get(start + tail.start())):
+                start = owner.start
+            scope = Scope(start, pos, len(syntax), parent, char)
+            blocks.append(scope)
+            active.append(scope)
+        elif active and active[-1].delimiter == CLOSING[char]:
+            scope = active.pop()
+            scope.end = pos + 1
+            closed[pos] = scope
+    return blocks
+
+
+def previews_in(code: str, syntax: str) -> tuple[list[str], set[str]]:
+    names, references = [], set()
+    code = code.replace("\0", " ")
+    for macro in PREVIEW.finditer(syntax):
+        name = PREVIEW_NAME.match(code, macro.start(1))
+        names.append(name.group(1) if name else "")
+    if names:
+        for scope in scopes(syntax):
+            if scope.delimiter == "{" and PREVIEW.match(syntax, scope.start, scope.opening):
+                references.update(re.findall(r"\b\w+\b", syntax[scope.opening:scope.end]))
+    return names, references
 
 
 def is_preview_file(path: str) -> bool:
@@ -82,102 +170,103 @@ def sibling(path: str) -> str:
     return path[: -len(".swift")] + "+Preview.swift"
 
 
-def indent(line: str) -> int:
-    return len(line) - len(line.lstrip())
+def source_lines(code: str) -> list[tuple[int, str, str]]:
+    lines, start = [], 0
+    for line in code.split("\n"):
+        comparable = re.sub(r" *\0+ *", " ", line).strip()
+        if comparable:
+            lines.append((start, line.replace("\0", " ").rstrip(), comparable))
+        start += len(line) + 1
+    return lines
 
 
-def enclosing(lines: list[str], n: int) -> list[str]:
-    """The lines that open the blocks around line n (from 0): each earlier code line less indented than the last."""
-    out, level = [], indent(lines[n]) if n < len(lines) else 0
-    for i in range(min(n, len(lines)) - 1, -1, -1):
-        line = lines[i]
-        if not code(line).strip():
-            continue
-        if indent(line) < level:
-            out.append(line)
-            level = indent(line)
-            if level == 0:
-                break
-    return out
-
-
-def changed(root: Path, path: str, base: str | None) -> tuple[list[str], str | None]:
-    """The changed lines with the lines that open their blocks (a statement inside a Button's action is a Button
-    change), and a reason when a change sits outside every view's body (a helper, a model in the view's file)."""
-    whole = (root / path).read_text(errors="replace").splitlines()
-    if base is None:
-        return whole, None
-    tracked = subprocess.run(["git", "cat-file", "-e", f"{base}:{path}"], cwd=root, capture_output=True)
-    if tracked.returncode != 0:
-        return whole, None
-    diff = subprocess.run(["git", "diff", "-U0", base, "--", path], cwd=root, capture_output=True, text=True)
-    if diff.returncode != 0:
-        return whole, None
-    lines: list[str] = []
-    outside = None
-    for l in diff.stdout.splitlines():
-        m = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", l)
-        if m:
-            start, count = int(m.group(1)), int(m.group(2) or "1")
-            spots = range(start - 1, start - 1 + count) if count else [start]  # a pure removal: the line after it
-            for n in spots:
-                if n >= len(whole):
-                    continue
-                around = enclosing(whole, n)
-                lines.extend(around)
-                own = whole[n] if count else ""
-                if code(own).strip() or not count:
-                    if not any("some View" in a for a in [own, *around]) and outside is None:
-                        outside = f"a change outside any view's body: {(own or (around[0] if around else '')).strip()[:80]}"
-        elif l[:1] in "+-" and not l.startswith("+++") and not l.startswith("---"):
-            lines.append(l[1:])
-    return lines, outside
-
-
-def why_not(lines: list[str]) -> str | None:
-    for line in lines:
-        c = code(line)
-        if not c.strip():
-            continue
-        for kind, pattern in MARKERS:
-            if pattern.search(c):
-                return f"a changed line shows {kind}: {c.strip()[:80]}"
+def why_not(code: str, syntax: str, changed: list[tuple[int, str]], references: set[str]) -> str | None:
+    if not changed:
+        return None
+    code = code.replace("\0", " ")
+    blocks = scopes(syntax)
+    views = {}
+    for scope in blocks:
+        if scope.delimiter == "{" and (view := VIEW.search(syntax[scope.start:scope.opening])):
+            views[scope.opening] = view.group(1)
+    view_names = set(views.values())
+    for scope in blocks:
+        if scope.delimiter == "{" and (ext := EXTENSION.search(syntax[scope.start:scope.opening])):
+            if ext.group(1) in view_names:
+                views[scope.opening] = ext.group(1)
+    bodies = {scope.opening: views[scope.parent] for scope in blocks
+              if scope.delimiter == "{" and scope.parent in views and BODY.search(syntax[scope.start:scope.opening])}
+    for start, line in changed:
+        pos = start + len(line) - len(line.lstrip())
+        enclosing = [scope for scope in blocks if scope.start <= pos < scope.end]
+        parts = [(line, syntax[start:start + len(line)])]
+        parts.extend((code[scope.start:scope.opening + 1], syntax[scope.start:scope.opening + 1]) for scope in enclosing)
+        for text, tokens in parts:
+            for kind, pattern in MARKERS:
+                if match := pattern.search(tokens):
+                    first = text.rfind("\n", 0, match.start()) + 1
+                    return f"a changed line shows {kind}: {text[first:].splitlines()[0].strip()[:80]}"
+        owner = next((bodies[scope.opening] for scope in reversed(enclosing) if scope.opening in bodies), None)
+        if owner is None:
+            return f"a change outside any view's body: {line.strip()[:80]}"
+        if owner not in references:
+            return f"no #Preview shows {owner}"
     return None
+
+
+def uncovered_reason(root: Path, path: str, base: str | None, code: str, syntax: str,
+                     references: set[str]) -> str | None:
+    if base is None:
+        return "the whole file needs simulator coverage"
+    original = subprocess.run(["git", "show", f"{base}:{path}"], cwd=root, capture_output=True,
+                              text=True, errors="replace")
+    if original.returncode != 0:
+        return "the whole file needs simulator coverage"
+    before_code, before_syntax = swift_code(original.stdout)
+    before, after = source_lines(before_code), source_lines(code)
+    diff = SequenceMatcher(None, [text for _, _, text in before], [text for _, _, text in after], autojunk=False)
+    old, new = [], []
+    for kind, left, right, start, end in diff.get_opcodes():
+        if kind != "equal":
+            old.extend((pos, line) for pos, line, _ in before[left:right])
+            new.extend((pos, line) for pos, line, _ in after[start:end])
+    return why_not(code, syntax, new, references) or why_not(before_code, before_syntax, old, references)
 
 
 def plan(root: Path, paths: list[str], base: str | None) -> list[str]:
     out: list[str] = []
     rendered: set[tuple[str, int]] = set()
 
-    def render(f: str) -> int:
+    def render(f: str, source: tuple[str, str] | None = None) -> tuple[int, set[str]]:
         p = root / f
         if not p.is_file():
-            return 0
-        names = previews_in(p.read_text(errors="replace"))
+            return 0, set()
+        names, references = previews_in(*(source or swift_code(p.read_text(errors="replace"))))
         for i, name in enumerate(names):
             if (f, i) not in rendered:
                 rendered.add((f, i))
                 out.append(f"render\t{f}\t{i}\t{name}")
-        return len(names)
+        return len(names), references
 
     for path in paths:
         if not path.startswith(APP) or not path.endswith(".swift") or not (root / path).is_file():
             continue
-        text = (root / path).read_text(errors="replace")
+        code, syntax = swift_code((root / path).read_text(errors="replace"))
         if is_preview_file(path):
-            if render(path) == 0 and path.startswith(PREVIEWS_DIR):
+            count, _ = render(path, (code, syntax))
+            if count == 0 and path.startswith(PREVIEWS_DIR):
                 for other in sorted((root / PREVIEWS_DIR).glob("*.swift")):
                     render(str(other.relative_to(root)))
             out.append(f"covered\t{path}")
             continue
-        if not is_view(text):
+        if not VIEW.search(syntax):
             continue
-        count = render(path) + render(sibling(path))
-        if count == 0:
+        count, refs = render(path, (code, syntax))
+        sibling_count, sibling_refs = render(sibling(path))
+        if count + sibling_count == 0:
             out.append(f"uncovered\t{path}\tno #Preview in it or in {Path(sibling(path)).name}")
             continue
-        lines, outside = changed(root, path, base)
-        why = why_not(lines) or outside
+        why = uncovered_reason(root, path, base, code, syntax, refs | sibling_refs)
         out.append(f"uncovered\t{path}\t{why}" if why else f"covered\t{path}")
     return out
 

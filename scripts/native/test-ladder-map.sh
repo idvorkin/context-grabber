@@ -8,8 +8,8 @@ export PIPELINE_TRACES=
 # The lane settings come from each run, never from this shell: ~/.zshenv may set BUILD_LANES (#1008), and a run inside a
 # lane carries BUILD_LANE and its port offset.
 unset BUILD_LANES BUILD_LANE BUILD_LANE_PORT_OFFSET
-# Stories 1967, 1968: a climb's own previews switches (LADDER_PREVIEWS=0, --rung 2's LADDER_COVER) stay out of its checks.
-unset LADDER_PREVIEWS LADDER_COVER RENDER_PREVIEW PREVIEWS_PY
+# Stories 1967, 1968: a climb's own previews switches stay out of its checks.
+unset LADDER_PREVIEWS RENDER_PREVIEW PREVIEWS_PY PREVIEW_DRY_RUN
 # Story 1627: sim-boot.sh slims the simulator it boots; these are fake simulators, so the real simslim stays out.
 unset SIMSLIM
 export SIM_SLIM=0
@@ -146,7 +146,9 @@ cat >"$fakes/render-preview" <<'F'
 echo "render-preview $* lane=${BUILD_LANE:-}" >>"$MARKS/render"
 [ -z "${FAKE_RENDER_FAILS:-}" ] || { echo "render-preview: no picture" >&2; exit 3; }
 [ -z "${FAKE_RENDER_TIMEOUT:-}" ] || { echo '{"data":"(PreviewsFoundationHost.TaskTimeoutError error 1.)"}' >&2; exit 1; }
-printf 'png' >"$2"
+if [ -n "${FAKE_RENDER_NO_IMAGE:-}${PREVIEW_DRY_RUN+x}" ]; then exit 0; fi
+python3 -c 'import base64, sys; sys.stdout.buffer.write(base64.b64decode(sys.argv[1]))' \
+  iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aYyoAAAAASUVORK5CYII= >"$2"
 echo "render-preview: $2 (0.5 s)"
 F
 chmod +x "$fakes"/*
@@ -752,12 +754,15 @@ pv env FAKE_PREVIEWS="$tile_render\ncovered\t$tile" PATH="$fakes:$PATH" BUILD_LA
   --changed native/App/Gym/GymAudio.swift >"$out" 2>&1
 says "previews: beside another app file, the simulator runs" "rung 2 Simulator: the build with its UI tests"
 says "previews: the other file's classes still run" "rung 2 UI tests: GymTimerDialsUITests GymTimerUITests"
+says "previews: only the other file picks smoke" "rung 2 smoke, on the same build and boot: timer"
 for flag in --all --full; do
   pv env FAKE_PREVIEWS="$tile_render\ncovered\t$tile" PATH="$fakes:$PATH" BUILD_LANES=1 "$ladder" --dry-run $flag --changed "$tile" >"$out" 2>&1
   says "previews: $flag still runs the simulator" "rung 2 Simulator: the build with its UI tests"
 done
 pv env FAKE_PREVIEWS="$tile_render\ncovered\t$tile" PATH="$fakes:$PATH" BUILD_LANES=1 "$ladder" --dry-run --rung 2 --changed "$tile" >"$out" 2>&1
 says "previews: --rung 2 by name still runs the simulator" "rung 2 Simulator: the build with its UI tests"
+dry --rung 2 --changed docs/TESTING.md
+says "previews: --rung 2 still uses the map for docs" "rung 2 Simulator: skipped, nothing the simulator build compiles changed"
 pv env FAKE_PREVIEWS="uncovered\t$tile\tno #Preview in it or in Tile+Preview.swift" PATH="$fakes:$PATH" BUILD_LANES=1 "$ladder" --dry-run --changed "$tile" >"$out" 2>&1
 says "previews: a view with none skips the rung" "rung 1.7 Previews: skipped, no changed view has a #Preview"
 says "previews: and says why the simulator runs" "the simulator still runs for $tile: no #Preview in it or in Tile+Preview.swift"
@@ -766,7 +771,8 @@ pv env LADDER_PREVIEWS=0 FAKE_PREVIEWS="$tile_render\ncovered\t$tile" PATH="$fak
 says "previews: LADDER_PREVIEWS=0, no rung" "rung 1.7 Previews: skipped, no changed view has a #Preview"
 says "previews: LADDER_PREVIEWS=0, the simulator as before" "rung 2 Simulator: the build with its UI tests"
 # A real climb: the render runs in a build lane, its picture lands under the run's log folder, and no simulator starts.
-run PREVIEWS_PY="$fakes/previews.py" RENDER_PREVIEW="$fakes/render-preview" FAKE_PREVIEWS="$tile_render\ncovered\t$tile" -- --changed "$tile"
+run PREVIEWS_PY="$fakes/previews.py" PREVIEW_DRY_RUN=1 LADDER_RUN_ID=preview-image \
+  FAKE_PREVIEWS="$tile_render\ncovered\t$tile" -- --changed "$tile"
 status=$?
 if [ "$status" -eq 0 ]; then ok "previews climb: passes"; else bad "previews climb: passes, exit $status"; fi
 if grep -qE "^render-preview $tile $tmp/logs/previews/[^ ]+/Home_Tile-0\.png 0 lane=[0-9]+$" "$MARKS/render" 2>/dev/null; then
@@ -776,6 +782,34 @@ if grep -qE "^rung 1.7 Previews: the pictures are in $tmp/logs/previews/[^ ]+$" 
 if grep -qE "^  rung 1.7 Previews: ok, [0-9]+ s" "$out"; then ok "previews climb: timed"; else bad "previews climb: timed"; fi
 says "previews climb: the simulator skipped" "  rung 2 Simulator: skipped"
 if [ -e "$MARKS/xcodebuild" ]; then bad "previews climb: no xcodebuild"; else ok "previews climb: no xcodebuild"; fi
+picture=$tmp/logs/previews/preview-image/Home_Tile-0.png
+if python3 -c 'import pathlib, sys; assert pathlib.Path(sys.argv[1]).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")' "$picture"; then
+  ok "previews climb: the named folder contains the PNG"
+else
+  bad "previews climb: the named folder contains the PNG"
+fi
+touch -t 200001010000 "$picture"
+for run_id in missing-image preview-image; do
+  run PREVIEWS_PY="$fakes/previews.py" FAKE_RENDER_NO_IMAGE=1 LADDER_RUN_ID="$run_id" \
+    FAKE_PREVIEWS="$tile_render\ncovered\t$tile" -- --changed "$tile"
+  if [ $? -eq 1 ]; then ok "previews climb: $run_id exits 1"; else bad "previews climb: $run_id exits 1"; fi
+  says "previews climb: $run_id fails the previews rung" "stopped on rung 1.7 Previews (exit 1)"
+done
+run PREVIEWS_PY="$fakes/previews.py" FAKE_PREVIEWS="$tile_render\ncovered\t$tile" -- \
+  --changed "$tile" --changed native/App/Gym/GymAudio.swift
+if [ $? -eq 0 ] && jq -es 'any(.[]; .event == "start" and .smoke == "timer")' "$tmp/ledger.jsonl" >/dev/null &&
+  grep -qE '^smoke timer ' "$MARKS/smoke"; then
+  ok "previews climb: only timer smoke is recorded and run"
+else
+  bad "previews climb: only timer smoke is recorded and run"
+fi
+run PREVIEWS_PY="$fakes/previews.py" FAKE_PREVIEWS="$tile_render\ncovered\t$tile" -- \
+  --rung 2 --changed "$tile" --changed native/App/Gym/GymAudio.swift
+if [ $? -eq 0 ] && grep -qE '^smoke all ' "$MARKS/smoke"; then
+  ok "previews climb: selecting rung 2 retains all mapped smoke in the lane"
+else
+  bad "previews climb: selecting rung 2 retains all mapped smoke in the lane"
+fi
 run PREVIEWS_PY="$fakes/previews.py" RENDER_PREVIEW="$fakes/render-preview" FAKE_RENDER_FAILS=1 FAKE_PREVIEWS="$tile_render\ncovered\t$tile" -- --changed "$tile"
 status=$?
 if [ "$status" -eq 3 ]; then ok "previews climb: a preview that won't render fails it"; else bad "previews climb: a preview that won't render fails it, exit $status"; fi

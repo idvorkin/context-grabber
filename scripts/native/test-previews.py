@@ -49,6 +49,10 @@ struct Tile: View {
 #if DEBUG
   #Preview("Light") { Tile(title: "a") }
   // #Preview("Commented out") { Tile(title: "b") }
+  /*
+  /* A nested comment */
+  #Preview("Commented block") { Tile(title: "d") }
+  */
   #Preview { Tile(title: "c").preferredColorScheme(.dark) }
 #endif
 """
@@ -60,7 +64,11 @@ with tempfile.TemporaryDirectory() as d:
     (app / "Previews").mkdir()
     (app / "Home/Tile.swift").write_text(VIEW)
     (app / "Home/Bare.swift").write_text("import SwiftUI\n\nstruct Bare: View {\n  var body: some View { Text(\"x\") }\n}\n")
-    (app / "Home/Split.swift").write_text("import SwiftUI\n\nstruct Split: View {\n  var body: some View { Text(\"s\") }\n}\n")
+    split = app / "Home/Split.swift"
+    split_view = ('import SwiftUI\n\nstruct Split: View {\n  var body: some View {\n'
+                  '    Text("s").padding(8)\n  }\n}\n'
+                  'func modelHelper() -> Int { 1 }\n')
+    split.write_text(split_view)
     (app / "Home/Split+Preview.swift").write_text("#if DEBUG\n  import SwiftUI\n  #Preview(\"Split\") { Split() }\n#endif\n")
     (app / "Home/Model.swift").write_text("struct Model { var n = 0 }\n")
     (app / "Previews/AppPreviews.swift").write_text("#if DEBUG\n  import SwiftUI\n  #Preview(\"A\") { Text(\"a\") }\n  #Preview(\"B\") { Text(\"b\") }\n#endif\n")
@@ -68,19 +76,18 @@ with tempfile.TemporaryDirectory() as d:
     (root / "native/ContextCore").mkdir(parents=True)
     (root / "native/ContextCore/Thing.swift").write_text("struct Thing: View {}\n")
 
-    # With no base, the whole file is the change: the tile's identifier is what a UI test reads.
-    check("no base: the whole file, so an identifier sends it to the simulator", plan(root, "native/App/Home/Tile.swift"), [
+    check("no base: whole view files need the simulator", plan(root, "native/App/Home/Tile.swift"), [
         "render\tnative/App/Home/Tile.swift\t0\tLight",
         "render\tnative/App/Home/Tile.swift\t1\t",
-        "uncovered\tnative/App/Home/Tile.swift\ta changed line shows what a UI test reads: "
-        '.accessibilityIdentifier("tile")',
+        "uncovered\tnative/App/Home/Tile.swift\tthe whole file needs simulator coverage",
     ])
     check("a view with no preview is uncovered, named", plan(root, "native/App/Home/Bare.swift"), [
         "uncovered\tnative/App/Home/Bare.swift\tno #Preview in it or in Bare+Preview.swift",
     ])
-    check("a view's previews in its +Preview sibling count", plan(root, "native/App/Home/Split.swift"), [
+    check("a +Preview sibling renders and the whole view file with a helper needs the simulator",
+          plan(root, "native/App/Home/Split.swift"), [
         "render\tnative/App/Home/Split+Preview.swift\t0\tSplit",
-        "covered\tnative/App/Home/Split.swift",
+        "uncovered\tnative/App/Home/Split.swift\tthe whole file needs simulator coverage",
     ])
     check("a +Preview file is covered and rendered", plan(root, "native/App/Home/Split+Preview.swift"), [
         "render\tnative/App/Home/Split+Preview.swift\t0\tSplit",
@@ -96,7 +103,7 @@ with tempfile.TemporaryDirectory() as d:
         "docs/x.md"), [])
     check("a preview twice is rendered once", plan(root, "native/App/Home/Split.swift", "native/App/Home/Split+Preview.swift"), [
         "render\tnative/App/Home/Split+Preview.swift\t0\tSplit",
-        "covered\tnative/App/Home/Split.swift",
+        "uncovered\tnative/App/Home/Split.swift\tthe whole file needs simulator coverage",
         "covered\tnative/App/Home/Split+Preview.swift",
     ])
 
@@ -104,6 +111,15 @@ with tempfile.TemporaryDirectory() as d:
     git(root, "init", "-q", "-b", "main")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "base")
+    split.write_text(split_view.replace(".padding(8)", ".padding(12)"))
+    check("a sibling preview covers a padding edit in the view it shows",
+          plan(root, "--base", "main", "native/App/Home/Split.swift"), [
+        "render\tnative/App/Home/Split+Preview.swift\t0\tSplit",
+        "covered\tnative/App/Home/Split.swift",
+    ])
+    check("an unreadable base keeps simulator coverage", plan(root, "--base", "missing", "native/App/Home/Split.swift")[-1:], [
+        "uncovered\tnative/App/Home/Split.swift\tthe whole file needs simulator coverage",
+    ])
     tile = app / "Home/Tile.swift"
     tile.write_text(VIEW.replace(".padding(8)", ".padding(12)"))
     check("a padding change against the base is covered", plan(root, "--base", "main", "native/App/Home/Tile.swift"), [
@@ -123,6 +139,9 @@ with tempfile.TemporaryDirectory() as d:
         "render\tnative/App/Home/Tile.swift\t1\t",
         "covered\tnative/App/Home/Tile.swift",
     ])
+    tile.write_text(VIEW.replace('Identifier("tile")', 'Identifier("tile") /* .onAppear {} */'))
+    check("an inline comment on an accessibility line has no effect on coverage",
+          plan(root, "--base", "main", "native/App/Home/Tile.swift")[-1:], ["covered\tnative/App/Home/Tile.swift"])
     tile.write_text(VIEW.replace('    Text(title)', '    Button {\n      go()\n    } label: {\n      Text(title)\n    }'))
     git(root, "commit", "-qam", "a button")
     tile.write_text(VIEW.replace('    Text(title)', '    Button {\n      goFaster()\n    } label: {\n      Text(title)\n    }'))
@@ -137,12 +156,57 @@ with tempfile.TemporaryDirectory() as d:
     check("a helper outside every view's body needs the simulator", plan(root, "--base", "HEAD", "native/App/Home/Tile.swift")[-1:], [
         'uncovered\tnative/App/Home/Tile.swift\ta change outside any view\'s body: "n\\(n + 2)"',
     ])
-    git(root, "reset", "-q", "--hard", "main")
-    (app / "Home/New.swift").write_text("import SwiftUI\n\nstruct New: View {\n  var body: some View { Button(\"n\") {} }\n}\n"
+
+    shared = VIEW + '\nstruct Other: View {\n  var body: some View {\n    Text("other").padding(4)\n  }\n}\n'
+    shared = shared.replace('Tile(title: "a")', 'Tile(title: "Other") /* Other() */')
+    tile.write_text(shared)
+    git(root, "commit", "-qam", "two views, only one previewed")
+    tile.write_text(shared.replace(".padding(4)", ".padding(6)"))
+    check("a preview of one view cannot cover layout in a second view",
+          plan(root, "--base", "HEAD", "native/App/Home/Tile.swift")[-1:], [
+        "uncovered\tnative/App/Home/Tile.swift\tno #Preview shows Other",
+    ])
+
+    controls = VIEW.replace("    Text(title)", """    Picker("Show", selection: $selection) {
+      Text("pick me")
+    }
+    Text(title)
+      .searchable(
+        text: $query
+      )
+      .disabled(
+        locked
+      )
+      .navigationDestination(
+        isPresented: $presented
+      ) {
+        Text("destination")
+      }
+      .onAppear {
+        first()
+        last()
+      }""")
+    tile.write_text(controls)
+    git(root, "commit", "-qam", "interactive view")
+    for old, new, kind, header in [
+        ('Text("pick me")', 'Text("another choice")', "a gesture or control", 'Picker("Show", selection: $selection) {'),
+        ("$query", "$otherQuery", "a gesture or control", ".searchable("),
+        ("locked", "otherwiseLocked", "a gesture or control", ".disabled("),
+        ('Text("destination")', 'Text("new destination")', "navigation", ".navigationDestination("),
+        ("        last()\n", "", "something over time", ".onAppear {"),
+    ]:
+        tile.write_text(controls.replace(old, new))
+        check(f"{header} keeps its mapped coverage when its contents change",
+              plan(root, "--base", "HEAD", "native/App/Home/Tile.swift")[-1:], [
+            f"uncovered\tnative/App/Home/Tile.swift\ta changed line shows {kind}: {header}",
+        ])
+
+    (app / "Home/New.swift").write_text("import SwiftUI\n\nstruct New: View {\n  var body: some View { Text(\"n\") }\n}\n"
+                                        "func modelHelper() -> Int { 1 }\n"
                                         "#if DEBUG\n  #Preview { New() }\n#endif\n")
     check("a new file is all change", plan(root, "--base", "main", "native/App/Home/New.swift"), [
         "render\tnative/App/Home/New.swift\t0\t",
-        'uncovered\tnative/App/Home/New.swift\ta changed line shows a gesture or control: var body: some View { Button("n") {} }',
+        "uncovered\tnative/App/Home/New.swift\tthe whole file needs simulator coverage",
     ])
 
 sys.exit(failed)

@@ -42,11 +42,11 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967 
 - A changed view with no preview is not a failure here: the ladder says it has none and the simulator runs for it.
 
 ## When the simulator is skipped (story 1968)
-- A changed view needs no simulator when it has a preview and none of its changed lines (comments aside) shows one of
+- A changed view needs no simulator when a preview renders that view and none of its changed lines (comments aside) shows one of
   these, which a still picture can't:
   - going between screens: navigation, a sheet, a popover, an alert, a dialog, a link opened, dismissing
   - a gesture or a control: taps, long presses, drags, drops, a context menu, swipe actions, keys, focus, a button, a
-    toggle, an action, pull to refresh
+    toggle, a picker, a search field, a disabled control, an action, pull to refresh
   - a system service: Health, location, audio, the app's shared model, a launch hook, widgets, Live Activities,
     notifications, iCloud, PaperKit, the pasteboard, speech
   - something over time: what runs when the view appears or changes, a timer, an animation, a transition
@@ -54,14 +54,17 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967 
 - A changed line counts with the lines that open the blocks around it: a statement inside a button's action, or in what
   runs when the view appears, is that button or that appearance changing.
 - A change outside every view's body (a helper or a model kept in the view's file) needs the simulator.
-- The ladder compares against where the branch left main, so it reads only the lines that changed; a new file, or a path
-  given with `--changed`, is read whole, which is the cautious reading.
+- The ladder compares against where the branch left main, including the original surroundings of removed lines.
+  A new file, a path given with `--changed`, or a file it cannot compare is read whole and needs the simulator unless
+  it is a dedicated preview file.
 - Known limit: a changed piece of text a UI test finds by its words looks like a look-only change. The previews show the
   new words; the UI test that looks for the old ones runs the next time the simulator does.
 - When every changed file that the app builds is such a view (or a preview file), the simulator rung is skipped, saying
   the previews showed every view that changed. The Mac rung still builds.
-- Any other app file in the change, a file that drives PaperKit, `--all`, `--full`, or asking for the simulator rung by
-  name runs the simulator as before. A file the previews show adds no UI test class and no smoke section of its own.
+- Any other app file in the change or a file that drives PaperKit runs the simulator as before. A file the previews
+  show adds no UI test class and no smoke section of its own. With `--all`, `--full`, or `--rung 2`, previews never
+  suppress simulator coverage. As before, `--all` runs every class, while `--full` and `--rung 2` use the map and can
+  skip a change that touches nothing the simulator builds.
 
 ## Acceptance criteria
 - A branch that changes one padding in a view with two previews renders both, prints the folder, builds for the Mac and
@@ -70,5 +73,5 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967 
   runs the simulator, naming the line that sent it.
 - A view with no preview runs the simulator as before, the ladder saying it has none.
 - A preview that won't render stops the climb on the previews rung.
-- `--all`, `--full` and `--rung 2` run the simulator whatever the previews show.
+- `--all`, `--full` and `--rung 2` keep the simulator selection that the same change had before previews were added.
 - The ladder's dry run prints the previews it would render and the files they cover.

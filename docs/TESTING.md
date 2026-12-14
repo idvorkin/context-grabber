@@ -205,12 +205,14 @@ Rung 1.7, after the Mac's, renders every `#Preview` of each changed SwiftUI view
 its `<Name>+Preview.swift` sibling; the shared fixtures render the previews folder's) through `render-preview.sh`, in a
 build lane, to `native/Build/logs/previews/<run id>/` (`NATIVE_LOG_DIR` moves it), and prints the folder. A preview that
 won't render stops the climb there; `LADDER_PREVIEWS=0` climbs without the rung. `scripts/native/previews.py plan` says
-which views the previews cover: one with a preview whose changed lines (against the branch's merge base; a new file or a
-`--changed` path is read whole) show no navigation, gesture or control, system service, something over time (an
+which views the previews cover: the affected view must appear in a preview, and the changed lines against the branch's
+merge base must show no navigation, gesture or control, system service, something over time (an
 appear, a change, an animation) or accessibility handle a UI test reads. A covered view adds no UI test class and no
-smoke section, and a change of only covered views (and preview files) skips the simulator rung; any other app file,
-a file that drives PaperKit, `--all`, `--full` or `--rung 2` runs it as before. The dry run prints the previews, the
-covered files, and why each other view still needs the simulator.
+smoke section, and a change of only covered views and preview files skips the simulator rung. Whole-file changes
+(including new files and `--changed` paths) and other app changes use the simulator map. Preview coverage is disabled
+with `--all`, `--full` and `--rung 2`. As before, `--all` runs every class, while `--full` and `--rung 2` skip
+the simulator if nothing it builds changed. The dry run prints the previews, the covered files, and why each other
+view still needs the simulator.
 
 After every run of UI tests, wherever it ran from (the ladder, a suite script, `xcodebuild-log.sh` directly), the run
 says where its time went (story 745): the slowest tests, each class's total and how much of it was launching the app,
