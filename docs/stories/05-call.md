@@ -2394,7 +2394,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** A failed call ends with the one copyable error card
 - **Issues:** UI review 2026-12-13, finding 6 (*Errors*), chosen by Igor; story 5000
-- **Status:** implemented on branch `native/call-cockpit-errors`
+- **Status:** implemented in [c75268a09](https://github.com/idvorkin/context-grabber/commit/c75268a09); verified by the previews (rung 1.7: *A failed call*), the Mac build and the host rung; a real failed call on the phone not yet seen
 - **Spec:** [One look for every error](../superpowers/specs/2026-11-19-errors-file-themselves-design.md#one-look-for-every-error)
 
 #### Use Case:
@@ -2414,7 +2414,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** Trouble during a call shows as the one copyable error card
 - **Issues:** UI review 2026-12-13, finding 6 (*Errors*), chosen by Igor; story 5000
-- **Status:** implemented on branch `native/call-cockpit-errors`
+- **Status:** implemented in [c75268a09](https://github.com/idvorkin/context-grabber/commit/c75268a09); verified by the previews (rung 1.7: *Trouble during the call*), the Mac build and the host rung; a real trouble line on the phone not yet seen
 - **Spec:** [One look for every error](../superpowers/specs/2026-11-19-errors-file-themselves-design.md#one-look-for-every-error)
 
 #### Use Case:
@@ -2434,7 +2434,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** Live heart rate that could not start is the one copyable error card
 - **Issues:** UI review 2026-12-13, finding 6 (*Errors*), chosen by Igor; story 5000
-- **Status:** implemented on branch `native/call-cockpit-errors`
+- **Status:** implemented in [c75268a09](https://github.com/idvorkin/context-grabber/commit/c75268a09); verified by `ChatCallLiveHeartRateUITests` on the simulator (rung 2: the card with its words and Copy error, none with the switch off) and the previews (rung 1.7)
 - **Spec:** [One look for every error](../superpowers/specs/2026-11-19-errors-file-themselves-design.md#one-look-for-every-error)
 
 #### Use Case:
@@ -2454,7 +2454,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** Can't reach the Cockpit carries the one copyable error card
 - **Issues:** UI review 2026-12-13, finding 6 (*Errors*), chosen by Igor; story 5000
-- **Status:** implemented on branch `native/call-cockpit-errors`
+- **Status:** implemented in [c75268a09](https://github.com/idvorkin/context-grabber/commit/c75268a09); verified by the previews (rung 1.7: the panel with the card, with and without the hint), the Mac build and the host rung; a real outage on the phone not yet seen
 - **Spec:** [One look for every error](../superpowers/specs/2026-11-19-errors-file-themselves-design.md#one-look-for-every-error)
 
 #### Use Case:
