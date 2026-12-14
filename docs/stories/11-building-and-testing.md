@@ -2257,7 +2257,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1971:
 
 - **Summary:** One command renders every preview to a folder with a contact sheet, the fast path for a UI review
-- **Status:** implemented on branch `native/preview-gallery-l4ly` (bead context-grabber-l4ly); verified by `scripts/native/test-preview-gallery.sh` on the host rung (every preview asked for once in a build lane, the folder's pictures, `index.tsv`, `index.html` and contact sheet, a failing preview listed and failing the run, the filter) and on the Mac, 2026-12-13, by a real run: 32 of 32 previews in 220 s into `~/tmp/agent/previews/gallery-1`
+- **Status:** implemented on branch `native/preview-gallery-l4ly` (bead context-grabber-l4ly); verified by `scripts/native/test-preview-gallery.sh` on the host rung (every preview asked for once in a build lane, the folder's pictures, `index.tsv`, `index.html` and contact sheet, a failing preview listed and failing the run, the filter) and on the Mac, 2026-12-13, by a real run: 32 of 32 previews in 220 s into `~/tmp/agent/previews/gallery-1`; a stale picture from Xcode (an earlier preview's, returned for a later one of the same file) is caught by the preview's name and rendered again after reopening the project, reproduced and verified on the Gym Timer's previews 2026-12-14
 - **Issues:** bead context-grabber-l4ly
 - **Spec:** [Previews first](../superpowers/specs/2026-12-14-previews-first-design.md), The preview gallery
 
@@ -2270,7 +2270,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** A gallery run
 - **Given:** the app's previews on the Mac
 - **When:** `just preview-gallery` runs
-- **Then:** every preview renders in one build lane into a folder with a page naming each picture and a contact sheet, the folder is printed, and a preview that won't render is listed with its error while the rest still render and the run fails at the end
+- **Then:** every preview renders in one build lane into a folder with a page naming each picture and a contact sheet, the folder is printed, and a preview that won't render is listed with its error while the rest still render and the run fails at the end, and each picture is the preview it is named for, never a copy of another
 
 ---
 

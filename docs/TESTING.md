@@ -895,6 +895,13 @@ After a successful render, `render-preview.sh` uses `simslim` when available to 
 the renderer's result. `SIM_SLIM=0` skips the check and slimming for that run. See
 [story 1967](stories/11-building-and-testing.md#user-story-1967) for the before and after measurements.
 
+Asked for a file's later preview soon after another of its previews, Xcode can hand back the earlier preview's picture
+(2026-12-14: the Gym Timer's "sets" came back as "rounds", in the gallery and from back-to-back renders). Xcode names
+each snapshot for the preview it rendered, so `render-preview.sh` checks a named preview's picture against the name it
+asked for; on a mismatch it closes and reopens the project, which starts the file's preview session afresh, and asks
+again (up to four times, about 15-20 s each), then fails naming both (story 1971). An unnamed `#Preview` can't be checked
+this way.
+
 The screens agents change most have `#Preview`s on offline fixtures that never reach the network, the Cockpit or
 HealthKit (`native/App/Previews/`, Debug builds only; story 1970). Each top-level screen reads the app's model, which
 starts Health, location and the Cockpit, so the previews show the parts that fill it, in `<File>+Preview.swift` beside
