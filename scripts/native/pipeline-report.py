@@ -686,10 +686,8 @@ def report_branch(branch, wait):
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
-        log(f"{branch}: a report for this branch is already waiting")
+        log(f"{branch}: a report for this branch is already waiting (folder {os.getcwd()})")
         return
-    if wait:
-        detach(main)
     log(f"{branch}: report starts (wait={wait}, ppid {os.getppid()}, group {os.getpgrp()}, folder {os.getcwd()})")
     limit = float(os.environ.get("SPAN_REPORT_WAIT", "3600"))
     poll = float(os.environ.get("SPAN_REPORT_POLL", "30"))
@@ -809,6 +807,8 @@ def main(argv):
                 report_run(rows[0])
         else:
             branch = branch or span.git(os.getcwd(), "branch", "--show-current")
+            if wait:  # before any lock or early return, so every path of a waiting report runs outside the slot
+                detach(span.main_checkout(os.getcwd()) or span.main_checkout(HERE))
             if branch:
                 report_branch(branch, wait)
             sweep()

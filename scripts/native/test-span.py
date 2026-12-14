@@ -863,6 +863,11 @@ waiting = subprocess.Popen([sys.executable, REPORT, "--wait", "native/stop-ab12"
 deadline = time.monotonic() + 30
 while "native/stop-ab12: run RUN15 is running" not in log_text() and time.monotonic() < deadline:
     time.sleep(0.1)
+second = subprocess.run([sys.executable, REPORT, "--wait", "native/stop-ab12"], cwd=slot, timeout=60,
+                        env=dict(e, SPAN_REPORT_POLL="0.2", SPAN_SWEEP_DAYS="0"), capture_output=True)
+check("report --wait: a second waiting report that finds the branch's lock taken has left the slot too",
+      second.returncode == 0 and f"native/stop-ab12: a report for this branch is already waiting (folder {main})"
+      in log_text(), log_text()[-400:])
 waiting.terminate()
 waiting.wait(timeout=30)
 check("report --wait: a stop by signal is in the log", "stopped by signal 15" in log_text(), log_text()[-400:])
