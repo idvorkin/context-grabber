@@ -38,10 +38,10 @@ if [ "${PREVIEW_DRY_RUN:-}" != 1 ]; then
 fi
 
 exec ${lane[@]+"${lane[@]}"} python3 -I - "$project" "GrabberNative/$rel" "$index" "$out" "${PREVIEW_DEVICE:-iPad Pro 11-inch (M5)}" \
-  "${PREVIEW_TIMEOUT:-600}" "${PREVIEW_DRY_RUN:-0}" "$here/scripts/native/sim-profiles/slim.json" <<'PY'
-import json, os, shutil, subprocess, sys, time
+  "${PREVIEW_TIMEOUT:-600}" "${PREVIEW_DRY_RUN:-0}" "$here/scripts/native/sim-profiles/slim.json" "$abs" "$here/scripts/native" <<'PY'
+import json, os, re, shutil, subprocess, sys, time
 
-project, source, index, out, device, timeout, dry, slim_profile = sys.argv[1:9]
+project, source, index, out, device, timeout, dry, slim_profile, source_file, scripts = sys.argv[1:11]
 requests = [
     {"jsonrpc": "2.0", "id": 1, "method": "initialize",
      "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "render-preview", "version": "1"}}},
@@ -96,14 +96,59 @@ if opened.get("isError"):
 workspace = (opened.get("structuredContent") or {}).get("workspaceIdentifier") or project
 render["arguments"]["workspaceIdentifier"] = workspace
 
-ident = 3
+# Bead context-grabber-l4ly: asked for a file's later preview soon after another of its previews, Xcode can render the
+# file's first one instead (the gallery's Gym "sets" came back as "rounds", 2026-12-14). Its snapshot is named for the
+# preview it rendered, so a named preview's picture is checked against the name asked for and asked again, after a
+# pause, until it matches.
+def name_key(name):
+    return re.sub(r"[^0-9a-z]+", " ", name.lower()).strip()
+
+expected = ""
+try:
+    sys.path.insert(0, scripts)
+    import previews
+    with open(source_file, errors="replace") as f:
+        found = previews.previews_in(*previews.swift_code(f.read()))
+    names = [getattr(p, "name", p) for p in (found[0] if isinstance(found, tuple) else found)]
+    expected = names[int(index)] if int(index) < len(names) else ""
+except Exception:  # the check is a guard on the picture, never a reason not to render
+    expected = ""
+
+ident, tries = 3, 0
 while True:
     send({"jsonrpc": "2.0", "id": ident, "method": "tools/call", "params": render})
     reply = answer(ident)
+    ident += 1
     if "Waiting for packages to load" in text_of(reply) and time.time() - start < int(timeout):
         time.sleep(10)
-        ident += 1
         continue
+    result = reply.get("result", {})
+    snapshot = ((result.get("structuredContent") or {}).get("snapshot") or {}).get("path")
+    if snapshot and expected and not result.get("isError"):
+        got = re.sub(r" - \d{4}-\d{2}-\d{2} at .*$", "", os.path.splitext(os.path.basename(snapshot))[0])
+        g, e = name_key(got), name_key(expected)
+        if not g or not (e == g or e.startswith(g)):  # a long name's file may be cut short
+            tries += 1
+            if tries <= 4:
+                print(f"render-preview: Xcode rendered \"{got}\" for \"{expected}\"; reopening the project and asking again",
+                      file=sys.stderr)
+                # Asking again in the same session returns the same stale picture: the workspace is closed and opened
+                # again, which starts the file's preview session afresh.
+                send({"jsonrpc": "2.0", "id": ident, "method": "tools/call",
+                      "params": {"name": "XcodeCloseWorkspace", "arguments": {"workspaceIdentifier": workspace}}})
+                answer(ident)
+                ident += 1
+                send({"jsonrpc": "2.0", "id": ident, "method": "tools/call", "params": requests[2]["params"]})
+                reopened = answer(ident)
+                ident += 1
+                workspace = ((reopened.get("result") or {}).get("structuredContent") or {}).get("workspaceIdentifier") \
+                    or workspace
+                render["arguments"]["workspaceIdentifier"] = workspace
+                time.sleep(2 * tries)
+                continue
+            bridge.stdin.close()
+            bridge.terminate()
+            sys.exit(f"render-preview: Xcode kept rendering \"{got}\" for preview {index}, \"{expected}\"")
     break
 bridge.stdin.close()
 bridge.terminate()
