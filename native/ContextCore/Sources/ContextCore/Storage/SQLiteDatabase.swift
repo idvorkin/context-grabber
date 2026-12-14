@@ -43,6 +43,12 @@ public final class SQLiteDatabase {
   /// How long a statement waits for another connection's lock before it gives up with `SQLITE_BUSY`.
   public static let busyTimeoutMs: Int32 = 2000
 
+  /// The journal mode SQLite reports after the open's switch to WAL: "wal" when it took, the old mode (e.g. "delete")
+  /// when SQLite declined without an error. Nil only when no switch was asked for (`path` nil) or it threw; then
+  /// `journalModeError` holds SQLite's words (bead context-grabber-t1rx). Test `!= "wal"` for a failure, not nil.
+  public private(set) var journalMode: String?
+  public private(set) var journalModeError: String?
+
   /// `path` nil opens a private in-memory database.
   ///
   /// A file is opened in WAL mode with a busy timeout: the app holds two connections to its one file (the health
@@ -58,8 +64,13 @@ public final class SQLiteDatabase {
     guard path != nil else { return }
     sqlite3_busy_timeout(handle, Self.busyTimeoutMs)
     // Persistent once set. A failure here (another connection mid-write past the timeout) leaves the file in its
-    // old mode with the busy timeout still on, which is better than no database; the next open tries again.
-    _ = sqlite3_exec(handle, "PRAGMA journal_mode=WAL;", nil, nil, nil)
+    // old mode with the busy timeout still on, which is better than no database; the next open tries again. What it
+    // got is kept, so the failure is logged rather than silent.
+    do {
+      journalMode = try run("PRAGMA journal_mode=WAL;").first?["journal_mode"]?.textValue?.lowercased()
+    } catch {
+      journalModeError = "\(error)"
+    }
   }
 
   deinit { sqlite3_close(handle) }

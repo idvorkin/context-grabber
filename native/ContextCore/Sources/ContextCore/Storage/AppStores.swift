@@ -44,6 +44,9 @@ public struct AppStores {
   /// What failed to open, in order; empty when everything did.
   public let failures: [StoreOpenFailure]
   public let path: String
+  /// The main connection's journal mode ("wal" when all is well), and SQLite's words when the switch failed.
+  public let journalMode: String?
+  public let journalModeError: String?
 
   /// The file `path`, its folder made first.
   public init(path: String) {
@@ -73,6 +76,8 @@ public struct AppStores {
       healthCache = nil
     }
     failures = opener.failures
+    journalMode = db?.journalMode
+    journalModeError = db?.journalModeError
   }
 
   /// What the screen says when something failed, nil when nothing did.

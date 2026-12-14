@@ -528,3 +528,23 @@ Part of the [user stories](README.md); persona and format are described there.
   waits for the unlock, the 30-minute grab stays quiet; if the grab after the unlock is skipped because it would need
   Health's access sheet, Health can't say, or Health fails for another reason, the wait ends and the 30-minute grab
   carries on (bead context-grabber-7mh6).
+
+---
+
+### User Story 451:
+
+- **Summary:** A new build that empties the health cache never leaves it half old, half new
+- **Status:** implemented in [b95d4923d](https://github.com/idvorkin/context-grabber/commit/b95d4923d): the cache-version purge is one transaction; host-verified by `just test` (`HealthCacheVersionTests` failed before the change with the rows purged under the old version)
+- **Issues:** bead context-grabber-t1rx (the cache-version purge was not one transaction)
+
+#### Use Case:
+- **As** someone whose past days come from the local cache
+- **I want to** a new build's emptying of that cache to happen all at once or not at all
+- **so that** a day kept in the old format is never read as the new one
+
+#### Acceptance Criteria:
+- **Scenario:** A new build empties the cache, and is interrupted
+- **Given:** a build whose cache format changed, and the emptying fails or the app is killed partway through
+- **When:** the app next opens the cache
+- **Then:** the old days and the old version mark are both still there, so the next open empties them again; no day
+  of the old format is ever read as the new one

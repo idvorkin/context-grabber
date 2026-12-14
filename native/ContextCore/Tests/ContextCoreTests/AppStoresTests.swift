@@ -65,3 +65,32 @@ final class AppStoresTests: XCTestCase {
     XCTAssertEqual(opener.failures.map(\.store), ["a"])
   }
 }
+
+/// Bead context-grabber-t1rx (the review's C7): the journal mode a file got is kept, so a failed switch to WAL is seen.
+final class JournalModeTests: XCTestCase {
+  func testAFileIsInWAL() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wal-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let stores = AppStores(path: dir.appendingPathComponent("SQLite/context-grabber.db").path)
+    XCTAssertEqual(stores.journalMode, "wal")
+  }
+
+  func testMemoryIsNotWAL() throws {
+    XCTAssertEqual(try SQLiteDatabase(path: ":memory:").journalMode, "memory")
+    XCTAssertNil(try SQLiteDatabase(path: nil).journalMode, "a private database asks for no mode")
+  }
+
+  /// Another connection holding the file's write lock past the busy timeout: the switch fails, and says so.
+  func testASwitchRefusedByALockIsKept() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wal-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let path = dir.appendingPathComponent("x.db").path
+    let holder = try SQLiteDatabase(path: path)
+    try holder.execute("PRAGMA journal_mode=DELETE; CREATE TABLE t (x); BEGIN EXCLUSIVE; INSERT INTO t VALUES (1);")
+    let late = try SQLiteDatabase(path: path)
+    XCTAssertNotEqual(late.journalMode, "wal")
+    XCTAssertNotNil(late.journalModeError)
+    try holder.execute("COMMIT;")
+  }
+}
