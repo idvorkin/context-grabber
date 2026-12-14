@@ -73,6 +73,8 @@ health cache in one file. Each part opens on its own: if one can't (a failed upg
 part still opens and works, and home shows a copyable error naming the part, the database's words and the file. If
 the file itself won't open, that is one error, not one per part. The error stays on home until the next launch, files
 an automatic report once, and the session log says the same.
+If the file can't be switched to the journal mode that lets the app's two connections share it, that is said in the
+session log too, and the next launch tries again.
 
 ## Explaining itself (step 1)
 
@@ -455,7 +457,9 @@ with these differences while the two apps live side by side:
   after midnight, before the Watch has synced its last hours) is asked again on every grab until one caches it
   later than that, and a day Health cannot answer keeps what was cached and is never cached as empty. It
   runs when Today opens, when the app comes back to the front, every thirty minutes while Today is open, and on a
-  pull. The last grab's cards show at once on the next open.
+  pull. The last grab's cards show at once on the next open. When a new build empties the cache (its format
+  changed), the emptying and the new version's mark land together or not at all: an interruption never leaves days
+  of the old format read as the new one, or an empty cache marked old.
 - **The detail sheets** are drawn with the system's charts: bars for counts, a line with each day's range for
   heart rate, HRV, resting heart rate and weight, the normalized three-line Movement chart, and for Sleep the
   stacked stages, the per-source tabs with *All*, the sleep debt against the target, the bedtime-and-wake chart

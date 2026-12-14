@@ -38,12 +38,21 @@ public final class HealthCache: @unchecked Sendable {
       """)
     let row = try db.run("SELECT value FROM health_cache_meta WHERE key = 'cache_version'").first
     if row?["value"]?.textValue != Self.version {
-      try db.execute(
-        """
-        DELETE FROM health_raw_cache;
-        DELETE FROM health_computed_cache;
-        UPDATE health_cache_meta SET value = '\(Self.version)' WHERE key = 'cache_version';
-        """)
+      // All or nothing (bead context-grabber-t1rx): a failure or a kill between the statements must not leave the new
+      // version stamped over a half-emptied cache, or the old one over an emptied one.
+      try db.execute("BEGIN IMMEDIATE")
+      do {
+        try db.execute(
+          """
+          DELETE FROM health_raw_cache;
+          DELETE FROM health_computed_cache;
+          UPDATE health_cache_meta SET value = '\(Self.version)' WHERE key = 'cache_version';
+          """)
+        try db.execute("COMMIT")
+      } catch {
+        try? db.execute("ROLLBACK")
+        throw error
+      }
     }
   }
 

@@ -44,6 +44,16 @@ final class AppDatabase {
     for failure in stores.failures {
       log.event("error", ["where": "database", "store": failure.store, "message": failure.message, "path": url.path])
     }
+    // The two connections need WAL (bead context-grabber-t1rx): a file left in rollback-journal mode is said, not
+    // silent. The next launch tries the switch again.
+    if stores.journalMode != "wal" && !stores.failures.contains(where: { $0.store == "database" }) {
+      log.event(
+        "error",
+        [
+          "where": "database_journal_mode", "mode": stores.journalMode ?? "",
+          "message": stores.journalModeError ?? "", "path": url.path,
+        ])
+    }
     openProblem = stores.problem.map { message in
       .grabber(
         message, context: "AppDatabase.open",
