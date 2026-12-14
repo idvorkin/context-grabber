@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Stories 1967, 1968 (bead context-grabber-iugn): scripts/native/previews.py's plan, on throwaway files and a throwaway
-git repository: which previews a changed view renders, and which views need no simulator."""
+git repository: which previews a changed view renders, and which views need no simulator. Story 1969 (bead
+context-grabber-ladz): its check, which holds a changed view to its previews."""
 from __future__ import annotations
 
 import subprocess
@@ -238,6 +239,139 @@ with tempfile.TemporaryDirectory() as d:
     check("a new file is all change", plan(root, "--base", "main", "native/App/Home/New.swift"), [
         "render\tnative/App/Home/New.swift\t0\t",
         "uncovered\tnative/App/Home/New.swift\tthe whole file needs simulator coverage",
+    ])
+
+
+
+def checked(root: Path, *paths: str) -> tuple[int, list[str]]:
+    r = subprocess.run([sys.executable, "-I", str(PREVIEWS), "check", "--root", str(root), *paths],
+                       capture_output=True, text=True)
+    return r.returncode, [l for l in r.stdout.splitlines() if l.startswith("FAIL")]
+
+
+def says(label: str, result: tuple[int, list[str]], code: int, *fragments: str) -> None:
+    global failed
+    rc, lines = result
+    text = "\n".join(lines)
+    if rc == code and all(f in text for f in fragments) and (code == 0) == (not lines):
+        print(f"ok   {label}")
+    else:
+        failed = 1
+        print(f"FAIL {label}: exit {rc}, wanted {code} with {fragments}")
+        print("     " + "\n     ".join(lines))
+
+
+def view(name: str, body: str = 'Text("x")', extra: str = "") -> str:
+    return f"import SwiftUI\n\nstruct {name}: View {{\n  var body: some View {{ {body} }}\n}}\n{extra}"
+
+
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+    app = root / "native/App/Home"
+    app.mkdir(parents=True)
+    (root / "scripts/native").mkdir(parents=True)
+    w = lambda name, text: (app / name).write_text(text)
+    w("Bare.swift", view("Bare"))
+    w("Good.swift", view("Good", extra='#if DEBUG\n  #Preview("Good") { Good() }\n#endif\n'))
+    w("Model.swift", "struct Model { var n = 0 }\n")
+    w("Loose.swift", view("Loose", extra='#Preview("Loose") { Loose() }\n'))
+    w("Live.swift", view("Live", extra='#if DEBUG\n  #Preview("Live") {\n    Link("x", destination: URL(string: "https://idvorkin.com")!)\n  }\n#endif\n'))
+    w("Stand.swift", view("Stand", extra='#if DEBUG\n  #Preview("Stand") {\n    Link("x", destination: URL(string: "https://preview.cockpit.invalid/chat")!)\n  }\n#endif\n'))
+    w("Whole.swift", view("Whole", extra='#if DEBUG\n  #Preview("Whole") { Whole().environmentObject(AppModel()) }\n#endif\n'))
+    w("Oops.swift", view("Oops", 'BugProblemView(problem: p)', '#if DEBUG\n  #Preview("Fine") { Oops() }\n#endif\n'))
+    w("Shown.swift", view("Shown", 'BugProblemView(problem: p)', '#if DEBUG\n  #Preview("Fine") { Shown() }\n  #Preview("Cockpit down (error on purpose)") { Shown() }\n#endif\n'))
+    w("Side.swift", view("Side"))
+    w("Side+Preview.swift", '#if DEBUG\n  import SwiftUI\n  #Preview("Side") { Side() }\n#endif\n')
+    w("Listed.swift", view("Listed"))
+    h = lambda name: f"native/App/Home/{name}"
+
+    says("check: a view with no preview fails, saying what to do", checked(root, h("Bare.swift")), 1,
+         "native/App/Home/Bare.swift: a changed SwiftUI view with no #Preview", "preview-exempt.txt")
+    says("check: a view with a Debug-only preview passes", checked(root, h("Good.swift")), 0)
+    says("check: its +Preview sibling counts", checked(root, h("Side.swift")), 0)
+    says("check: not a view, gone, or outside the app: passes", checked(
+        root, h("Model.swift"), h("Gone.swift"), "native/ContextCore/X.swift", "docs/a.md"), 0)
+    says("check: a preview outside #if DEBUG fails", checked(root, h("Loose.swift")), 1,
+         "Loose.swift:6: a #Preview outside #if DEBUG")
+    says("check: a preview that reaches the web fails", checked(root, h("Live.swift")), 1,
+         "Live.swift:7: a preview reaches idvorkin.com")
+    says("check: a .invalid stand-in passes", checked(root, h("Stand.swift")), 0)
+    says("check: the whole AppModel in a preview fails", checked(root, h("Whole.swift")), 1,
+         "Whole.swift:7: a preview makes the whole AppModel")
+    says("check: an error the view can show needs an error preview", checked(root, h("Oops.swift")), 1,
+         "Oops.swift: it can show an error (BugProblemView)")
+    says("check: an error preview by name passes", checked(root, h("Shown.swift")), 0)
+    (root / "scripts/native/preview-exempt.txt").write_text(
+        "# reviewed\nnative/App/Home/Listed.swift  # a container of other screens, each with its own previews\n")
+    says("check: a listed view passes", checked(root, h("Listed.swift")), 0)
+    (root / "scripts/native/preview-exempt.txt").write_text("native/App/Home/Listed.swift\n")
+    says("check: a listing needs its reason", checked(root, h("Listed.swift")), 1, "Listed.swift has no reason")
+    (root / "scripts/native/preview-exempt.txt").write_text("native/App/Home/Gone.swift  # was a view\n")
+    says("check: a listed file that is gone fails", checked(root, h("Good.swift")), 1, "Gone.swift is gone")
+    (root / "scripts/native/preview-exempt.txt").write_text("")
+
+    # With no paths, the branch's change against origin/main: a new view with no preview fails.
+    git(root, "init", "-q", "-b", "main")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "base")
+    git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
+    says("check: main itself, nothing changed, passes", checked(root), 0)
+    w("New.swift", view("New"))
+    says("check: the branch's untracked view with no preview fails", checked(root), 1, "native/App/Home/New.swift")
+    (app / "Bare.swift").write_text(view("Bare", 'Text("y")'))
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "change")
+    says("check: a committed change to a view with no preview fails", checked(root), 1,
+         "native/App/Home/Bare.swift", "native/App/Home/New.swift")
+
+
+# Bead context-grabber-h0vg: a control modifier is a control change, and a view the preview builds only behind a tap
+# (a link's destination, a sheet) isn't in its picture.
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+    home = root / "native/App/Home"
+    home.mkdir(parents=True)
+    row = """import SwiftUI
+
+struct Row: View {
+  var body: some View {
+    Button("Go") {}
+      .buttonStyle(.borderless)
+      .padding(8)
+  }
+}
+
+struct Holder: View {
+  var body: some View { Text("holder") }
+}
+
+#if DEBUG
+  #Preview("Row") { Row() }
+  #Preview("Holder") {
+    NavigationStack {
+      NavigationLink("open") { Holder() }
+    }
+  }
+#endif
+"""
+    (home / "Row.swift").write_text(row)
+    git(root, "init", "-q", "-b", "main")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "base")
+    (home / "Row.swift").write_text(row.replace(".buttonStyle(.borderless)", ".buttonStyle(.plain)"))
+    got = plan(root, "--base", "main", "native/App/Home/Row.swift")
+    check("a changed button style needs the simulator", [l for l in got if not l.startswith("render")], [
+        "uncovered\tnative/App/Home/Row.swift\ta changed line shows a gesture or control: .buttonStyle(.plain)",
+    ])
+    (home / "Row.swift").write_text(row.replace('Text("holder")', 'Text("holder").padding(4)'))
+    got = plan(root, "--base", "main", "native/App/Home/Row.swift")
+    check("a view built only behind a link's tap isn't shown", [l for l in got if not l.startswith("render")], [
+        "uncovered\tnative/App/Home/Row.swift\tno #Preview shows Holder",
+    ])
+    (home / "Row.swift").write_text(row.replace(".padding(8)", ".padding(12)"))
+    got = plan(root, "--base", "main", "native/App/Home/Row.swift")
+    check("the row's own padding is still covered", [l for l in got if not l.startswith("render")], [
+        "covered\tnative/App/Home/Row.swift",
     ])
 
 sys.exit(failed)

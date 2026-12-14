@@ -2141,6 +2141,26 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+||||||| parent of 822ec4b7 (Previews: just test fails a changed SwiftUI view with no Debug-only, offline #Preview (story 1969); fix bead h0vg first)
+
+- **Summary:** `just test` fails a SwiftUI view the branch changes when it has no Debug-only, offline preview
+- **Status:** implemented on branch `native/preview-check-ladz` (bead context-grabber-ladz), first fixing bead context-grabber-h0vg for story 1968 (a button style, a drag or a drop target is a control change; a view built only behind a tap isn't shown; `scripts/native/test-previews.py`); verified on the host rung by `scripts/native/test-previews.py` (a changed view with no preview fails naming the file; its `+Preview` sibling, or a reviewed listing with its reason, passes; a preview outside `#if DEBUG`, one reaching a real web address, one making the whole `AppModel`, a view showing a `BugProblemView` with no error-named preview, a listing with no reason and a listed file that is gone each fail; in a throwaway repository, main itself passes and a committed or untracked view with no preview fails)
+- **Issues:** bead context-grabber-ladz (Igor, 2026-12-14: "let's use previews whenever we can")
+- **Spec:** [Previews first](../superpowers/specs/2026-12-14-previews-first-design.md), A changed view has its previews
+
+#### Use Case:
+- **As Igor,** reviewing what agents change on Grabber's screens
+- **I want to** have the gate fail a changed view that has no preview on fixture data
+- **so that** every screen an agent touches can be looked at as a picture, healthy and broken, without the app or the network
+
+#### Acceptance Criteria:
+- **Scenario:** A branch changes a view with no preview
+- **Given:** the branch changes a SwiftUI view file under the app whose file and `+Preview` sibling hold no `#Preview`, and the reviewed list doesn't name it
+- **When:** `just test` runs
+- **Then:** it fails, naming the file and saying to add a preview on the preview fixtures or list it with its reason; it fails too for a preview outside `#if DEBUG`, one that reaches a real web address or makes the whole app model, and a view that shows the copyable error with no error-state preview; views the branch doesn't change are never checked
+
+---
+
 ### User Story 1622:
 
 - **Summary:** The web board asks the app's own rules what Larry's batch of board changes does

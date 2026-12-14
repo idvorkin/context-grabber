@@ -2,7 +2,7 @@
 
 Igor, 2026-12-14: "let's use previews whenever we can", the "do it" on a three-part plan. Beads
 context-grabber-iugn (the ladder's rung), context-grabber-ladz (a changed view must have a preview) and
-context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967 and 1968 so far.
+context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967, 1968 and 1969 so far.
 
 ## Why
 - The simulator rung builds the app, boots a simulator and runs UI tests: minutes, for a change that may only move a
@@ -44,10 +44,12 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967 
 
 ## When the simulator is skipped (story 1968)
 - The ladder looks for a call that constructs each affected view in a preview and checks the changed lines for
-  markers of behavior a still picture can't show. A call to a view's static helper alone gives it no coverage.
+  markers of behavior a still picture can't show. A call to a view's static helper alone gives it no coverage, and
+  neither does a view the preview builds only behind a tap (a link's destination, a sheet, a popover, a menu), which
+  isn't in its picture (bead context-grabber-h0vg).
   - going between screens: navigation, a sheet, a popover, an alert, a dialog, a link opened, dismissing
   - a gesture or a control: taps, long presses, drags, drops, a context menu, swipe actions, keys, focus, a button, a
-    toggle, a picker, a search field, a disabled control, whether or where a tap lands, an action, pull to refresh
+    toggle, a picker, a search field, a disabled control, whether or where a tap lands, a button's style, a drag or a drop target, an action, pull to refresh
   - a system service: Health, location, audio, the app's shared model, a launch hook, widgets, Live Activities,
     notifications, iCloud, PaperKit, the pasteboard, speech
   - something over time: what runs when the view appears or changes, a timer, an animation, a transition
@@ -68,6 +70,19 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967 
   suppress simulator coverage. As before, `--all` runs every class, while `--full` and `--rung 2` use the map and can
   skip a change that touches nothing the simulator builds.
 
+## A changed view has its previews (story 1969)
+- `just test`, which the gate runs, fails when a SwiftUI view file the branch changes under the app has no `#Preview`
+  where the rule above looks (its own file or its `+Preview` sibling), naming the file and how to fix it. It runs for
+  any change to the app's code.
+- Only changed views are held to it: a view nobody touches keeps working without one, and lanes add a preview as they
+  touch a view. There is no backlog list.
+- The previews it looks at must be Debug-only (inside `#if DEBUG`, as their fixtures are), run on fixtures (no web
+  address but a `.invalid` one that an in-app stand-in answers, and never the app's whole model, which starts Health,
+  location and the Cockpit), and a view that can show the app's copyable error needs a preview whose name says it shows
+  one (error, problem, broken, fail, offline, outage, no Cockpit).
+- A file that isn't really a view, or a view that can't be previewed, goes on a reviewed list with the reason, as the
+  simulator-needs list does; a listed file that is gone, or a listing with no reason, fails.
+
 ## Acceptance criteria
 - A branch that changes one padding in a view with two previews renders both, prints the folder, builds for the Mac and
   skips the simulator.
@@ -77,3 +92,7 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967 
 - A preview that won't render stops the climb on the previews rung.
 - `--all`, `--full` and `--rung 2` keep the simulator selection that the same change had before previews were added.
 - The ladder's dry run prints the previews it would render and the files they cover.
+- A branch that changes a view with no preview fails `just test`, naming the file; adding a Debug-only preview, or a
+  reviewed listing with its reason, passes.
+- A preview outside `#if DEBUG`, one that reaches a real web address or makes the whole app model, fails; so does a view
+  that shows the copyable error with no error-state preview.
