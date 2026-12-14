@@ -17,6 +17,7 @@ struct CallView: View {
   @State private var diagnosticsOpen = false
   @State private var copied = false
   @State private var expanded: Set<Int> = []
+  @State private var problemDiagnostics = ""
 
   var body: some View {
     VStack(spacing: 0) {
@@ -32,6 +33,13 @@ struct CallView: View {
     .onAppear { keepAwake() }
     .onDisappear { setAwake(false) }
     .onChange(of: call.snapshot.isActive) { _, _ in keepAwake() }
+    .onChange(of: call.snapshot.problem, initial: true) { _, _ in refreshProblemDiagnostics() }
+    .onChange(of: call.snapshot.state == .ended) { _, _ in refreshProblemDiagnostics() }
+  }
+
+  private func refreshProblemDiagnostics() {
+    guard call.snapshot.problem != nil || call.snapshot.state == .ended else { return }
+    problemDiagnostics = call.diagnosticsText()
   }
 
   /// While this screen is in front during a call the screen stays lit; the call no longer depends on it.
@@ -280,7 +288,7 @@ struct CallView: View {
   @ViewBuilder private var problemBanner: some View {
     if let problem = call.snapshot.problem {
       CallProblemCard(
-        problem: CallProblems.trouble(problem, diagnostics: call.diagnosticsText()), logger: call.bugLogger,
+        problem: CallProblems.trouble(problem, diagnostics: problemDiagnostics), logger: call.bugLogger,
         id: "call-trouble"
       )
       .padding(.horizontal, 12).padding(.vertical, 6)
@@ -340,7 +348,7 @@ struct CallView: View {
     if call.snapshot.endedBadly || call.snapshot.endedReason == CallHold.timedOut {
       // Story 1833: the one copyable card; the call files its own report, so the card files none.
       CallProblemCard(
-        problem: CallProblems.ending(call.snapshot.endedReason, diagnostics: call.diagnosticsText()),
+        problem: CallProblems.ending(call.snapshot.endedReason, diagnostics: problemDiagnostics),
         logger: call.bugLogger, id: "call-error")
     }
   }
