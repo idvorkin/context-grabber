@@ -41,6 +41,13 @@
    "branch": "native/boards-sync-error",
    "at": 1797260410.953144,
    "until": "2026-12-15T15:00:10Z"
+  },
+  {
+   "id": 1972,
+   "journey": "11-building-and-testing.md",
+   "branch": "native/cd3c1-bounded-simctl",
+   "at": 1797260636.606424,
+   "until": "2026-12-15T15:03:56Z"
   }
  ]
 }
