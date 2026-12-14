@@ -50,13 +50,18 @@ renders=() covered=() uncovered=()
 if [ "${LADDER_PREVIEWS:-1}" = 1 ] && [ "${#changed[@]}" -gt 0 ]; then
   pbase=()
   [ "$given" -eq 1 ] || pbase=(--base "$fork")
+  preview_plan=$("${PREVIEWS_PY:-scripts/native/previews.py}" plan ${pbase[@]+"${pbase[@]}"} "${changed[@]}") || {
+    status=$?
+    echo "test ladder: preview planning failed (exit $status)" >&2
+    exit "$status"
+  }
   while IFS=$'\t' read -r kind a b c; do
     case $kind in
       render) renders+=("$a"$'\t'"$b"$'\t'"$c") ;;
       covered) covered+=("$a") ;;
       uncovered) uncovered+=("$a: $b") ;;
     esac
-  done < <("${PREVIEWS_PY:-scripts/native/previews.py}" plan ${pbase[@]+"${pbase[@]}"} "${changed[@]}")
+  done <<<"$preview_plan"
   # --rung 2 asked for by a person (the lane's own re-run of a rung carries --rung too, so the choice rides along).
   if [ "$all" -eq 1 ] || [ "$full" -eq 1 ] || [ "$only" = 2 ]; then covered=(); fi
 fi

@@ -36,6 +36,7 @@ EXTENSION = re.compile(r"\bextension\s+([\w.]+)")
 BODY = re.compile(r"\b(?:var|func)\s+\w+.*?(?::|->)\s*some\s+View\b(?:\s+where\s+[^{}=]+)?\s*$", re.S)
 PREVIEW = re.compile(r'^[^\S\n]*(#Preview)\b', re.M)
 PREVIEW_NAME = re.compile(r'#Preview\s*\(\s*"((?:[^"\\]|\\.)*)"')
+INITIALIZER_CALL = re.compile(r"\b(\w+)\s*\(")
 SWIFT_TOKEN = re.compile(r'//[^\n]*|/\*|(?P<hashes>\#*)(?P<quote>"""|")')
 BLOCK_COMMENT = re.compile(r"/\*|\*/")
 DELIMITER = re.compile(r"[()\[\]{}]")
@@ -50,7 +51,7 @@ MARKERS: list[tuple[str, re.Pattern[str]]] = [
     ("a gesture or control", re.compile(r"Gesture\b|onTapGesture|onLongPress|\.gesture\(|contextMenu|swipeActions|"
                                         r"onDrop|draggable|onKeyPress|keyboardShortcut|\.focused|\bonSubmit\b|"
                                         r"\b(?:Button|Toggle|Picker|TextField|SecureField|Slider|Stepper|DatePicker|"
-                                        r"Menu|Link)\s*[({]|\.(?:searchable|disabled)\b|"
+                                        r"Menu|Link)\s*[({]|\.(?:searchable|disabled|allowsHitTesting|contentShape)\b|"
                                         r"\baction:|\.refreshable|onMove|onDelete")),
     ("a system service", re.compile(r"HealthKit|\bHK[A-Z]|CLLocation|AVAudio|AVFoundation|UIApplication|ActivityKit|"
                                     r"WidgetCenter|UNUserNotification|CloudKit|\bCK[A-Z]|PaperKit|PencilKit|"
@@ -150,7 +151,7 @@ def scopes(syntax: str) -> list[Scope]:
 
 
 def previews_in(code: str, syntax: str) -> tuple[list[str], set[str]]:
-    names, references = [], set()
+    names, constructors = [], set()
     code = code.replace("\0", " ")
     for macro in PREVIEW.finditer(syntax):
         name = PREVIEW_NAME.match(code, macro.start(1))
@@ -158,8 +159,8 @@ def previews_in(code: str, syntax: str) -> tuple[list[str], set[str]]:
     if names:
         for scope in scopes(syntax):
             if scope.delimiter == "{" and PREVIEW.match(syntax, scope.start, scope.opening):
-                references.update(re.findall(r"\b\w+\b", syntax[scope.opening:scope.end]))
-    return names, references
+                constructors.update(INITIALIZER_CALL.findall(syntax, scope.opening, scope.end))
+    return names, constructors
 
 
 def is_preview_file(path: str) -> bool:
@@ -180,7 +181,7 @@ def source_lines(code: str) -> list[tuple[int, str, str]]:
     return lines
 
 
-def why_not(code: str, syntax: str, changed: list[tuple[int, str]], references: set[str]) -> str | None:
+def why_not(code: str, syntax: str, changed: list[tuple[int, str]], constructors: set[str]) -> str | None:
     if not changed:
         return None
     code = code.replace("\0", " ")
@@ -209,13 +210,13 @@ def why_not(code: str, syntax: str, changed: list[tuple[int, str]], references: 
         owner = next((bodies[scope.opening] for scope in reversed(enclosing) if scope.opening in bodies), None)
         if owner is None:
             return f"a change outside any view's body: {line.strip()[:80]}"
-        if owner not in references:
+        if owner not in constructors:
             return f"no #Preview shows {owner}"
     return None
 
 
 def uncovered_reason(root: Path, path: str, base: str | None, code: str, syntax: str,
-                     references: set[str]) -> str | None:
+                     constructors: set[str]) -> str | None:
     if base is None:
         return "the whole file needs simulator coverage"
     original = subprocess.run(["git", "show", f"{base}:{path}"], cwd=root, capture_output=True,
@@ -230,7 +231,7 @@ def uncovered_reason(root: Path, path: str, base: str | None, code: str, syntax:
         if kind != "equal":
             old.extend((pos, line) for pos, line, _ in before[left:right])
             new.extend((pos, line) for pos, line, _ in after[start:end])
-    return why_not(code, syntax, new, references) or why_not(before_code, before_syntax, old, references)
+    return why_not(code, syntax, new, constructors) or why_not(before_code, before_syntax, old, constructors)
 
 
 def plan(root: Path, paths: list[str], base: str | None) -> list[str]:
@@ -241,12 +242,12 @@ def plan(root: Path, paths: list[str], base: str | None) -> list[str]:
         p = root / f
         if not p.is_file():
             return 0, set()
-        names, references = previews_in(*(source or swift_code(p.read_text(errors="replace"))))
+        names, constructors = previews_in(*(source or swift_code(p.read_text(errors="replace"))))
         for i, name in enumerate(names):
             if (f, i) not in rendered:
                 rendered.add((f, i))
                 out.append(f"render\t{f}\t{i}\t{name}")
-        return len(names), references
+        return len(names), constructors
 
     for path in paths:
         if not path.startswith(APP) or not path.endswith(".swift") or not (root / path).is_file():
@@ -261,12 +262,12 @@ def plan(root: Path, paths: list[str], base: str | None) -> list[str]:
             continue
         if not VIEW.search(syntax):
             continue
-        count, refs = render(path, (code, syntax))
-        sibling_count, sibling_refs = render(sibling(path))
+        count, constructors = render(path, (code, syntax))
+        sibling_count, sibling_constructors = render(sibling(path))
         if count + sibling_count == 0:
             out.append(f"uncovered\t{path}\tno #Preview in it or in {Path(sibling(path)).name}")
             continue
-        why = uncovered_reason(root, path, base, code, syntax, refs | sibling_refs)
+        why = uncovered_reason(root, path, base, code, syntax, constructors | sibling_constructors)
         out.append(f"uncovered\t{path}\t{why}" if why else f"covered\t{path}")
     return out
 

@@ -65,11 +65,13 @@ with tempfile.TemporaryDirectory() as d:
     (app / "Home/Tile.swift").write_text(VIEW)
     (app / "Home/Bare.swift").write_text("import SwiftUI\n\nstruct Bare: View {\n  var body: some View { Text(\"x\") }\n}\n")
     split = app / "Home/Split.swift"
+    split_preview = app / "Home/Split+Preview.swift"
     split_view = ('import SwiftUI\n\nstruct Split: View {\n  var body: some View {\n'
-                  '    Text("s").padding(8)\n  }\n}\n'
+                  '    Text("s").padding(8)\n  }\n  static func icon() -> String { "star" }\n}\n'
                   'func modelHelper() -> Int { 1 }\n')
+    split_preview_text = '#if DEBUG\n  import SwiftUI\n  #Preview("Split") { Split() }\n#endif\n'
     split.write_text(split_view)
-    (app / "Home/Split+Preview.swift").write_text("#if DEBUG\n  import SwiftUI\n  #Preview(\"Split\") { Split() }\n#endif\n")
+    split_preview.write_text(split_preview_text)
     (app / "Home/Model.swift").write_text("struct Model { var n = 0 }\n")
     (app / "Previews/AppPreviews.swift").write_text("#if DEBUG\n  import SwiftUI\n  #Preview(\"A\") { Text(\"a\") }\n  #Preview(\"B\") { Text(\"b\") }\n#endif\n")
     (app / "Previews/Fixtures.swift").write_text("#if DEBUG\n  enum Fixtures {}\n#endif\n")
@@ -117,6 +119,14 @@ with tempfile.TemporaryDirectory() as d:
         "render\tnative/App/Home/Split+Preview.swift\t0\tSplit",
         "covered\tnative/App/Home/Split.swift",
     ])
+    split_preview.write_text('#if DEBUG\n  import SwiftUI\n'
+                             '  #Preview("Icon only") { Image(systemName: Split.icon()) }\n#endif\n')
+    check("a sibling preview that calls a static helper still renders but does not cover the view",
+          plan(root, "--base", "main", "native/App/Home/Split.swift"), [
+        "render\tnative/App/Home/Split+Preview.swift\t0\tIcon only",
+        "uncovered\tnative/App/Home/Split.swift\tno #Preview shows Split",
+    ])
+    split_preview.write_text(split_preview_text)
     check("an unreadable base keeps simulator coverage", plan(root, "--base", "missing", "native/App/Home/Split.swift")[-1:], [
         "uncovered\tnative/App/Home/Split.swift\tthe whole file needs simulator coverage",
     ])
@@ -132,6 +142,11 @@ with tempfile.TemporaryDirectory() as d:
         "render\tnative/App/Home/Tile.swift\t0\tLight",
         "render\tnative/App/Home/Tile.swift\t1\t",
         "uncovered\tnative/App/Home/Tile.swift\ta changed line shows a gesture or control: .onTapGesture {}",
+    ])
+    tile.write_text(VIEW.replace(".padding(8)", ".padding(8)\n      .allowsHitTesting(false)"))
+    check("adding hit testing behavior requires the simulator",
+          plan(root, "--base", "main", "native/App/Home/Tile.swift")[-1:], [
+        "uncovered\tnative/App/Home/Tile.swift\ta changed line shows a gesture or control: .allowsHitTesting(false)",
     ])
     tile.write_text(VIEW.replace("  var body", "  // the tile's look\n  var body"))
     check("a comment alone is covered", plan(root, "--base", "main", "native/App/Home/Tile.swift"), [
@@ -166,6 +181,16 @@ with tempfile.TemporaryDirectory() as d:
           plan(root, "--base", "HEAD", "native/App/Home/Tile.swift")[-1:], [
         "uncovered\tnative/App/Home/Tile.swift\tno #Preview shows Other",
     ])
+    static_only = shared.replace(
+        'Tile(title: "Other") /* Other() */', 'Tile(title: Other.title())').replace(
+        "struct Other: View {", 'struct Other: View {\n  static func title() -> String { "other" }')
+    tile.write_text(static_only)
+    git(root, "commit", "-qam", "an inline preview calls a static helper")
+    tile.write_text(static_only.replace(".padding(4)", ".padding(6)"))
+    check("an inline preview calling a static helper cannot cover layout in that helper's view",
+          plan(root, "--base", "HEAD", "native/App/Home/Tile.swift")[-1:], [
+        "uncovered\tnative/App/Home/Tile.swift\tno #Preview shows Other",
+    ])
 
     controls = VIEW.replace("    Text(title)", """    Picker("Show", selection: $selection) {
       Text("pick me")
@@ -176,6 +201,10 @@ with tempfile.TemporaryDirectory() as d:
       )
       .disabled(
         locked
+      )
+      .allowsHitTesting(true)
+      .contentShape(
+        Rectangle()
       )
       .navigationDestination(
         isPresented: $presented
@@ -192,6 +221,8 @@ with tempfile.TemporaryDirectory() as d:
         ('Text("pick me")', 'Text("another choice")', "a gesture or control", 'Picker("Show", selection: $selection) {'),
         ("$query", "$otherQuery", "a gesture or control", ".searchable("),
         ("locked", "otherwiseLocked", "a gesture or control", ".disabled("),
+        ("      .allowsHitTesting(true)\n", "", "a gesture or control", ".allowsHitTesting(true)"),
+        ("Rectangle()", "Circle()", "a gesture or control", ".contentShape("),
         ('Text("destination")', 'Text("new destination")', "navigation", ".navigationDestination("),
         ("        last()\n", "", "something over time", ".onAppear {"),
     ]:

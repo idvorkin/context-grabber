@@ -140,6 +140,7 @@ cat >"$fakes/previews.py" <<'F'
 #!/usr/bin/env bash
 echo "previews.py $*" >>"$MARKS/previews"
 [ -z "${FAKE_PREVIEWS:-}" ] || printf '%b\n' "$FAKE_PREVIEWS"
+exit "${FAKE_PREVIEW_STATUS:-0}"
 F
 cat >"$fakes/render-preview" <<'F'
 #!/usr/bin/env bash
@@ -453,7 +454,7 @@ says "dry run: says another xcodebuild would be waited for" "another xcodebuild 
 # The diff itself, in a throwaway repository holding a copy of the script: committed, staged and untracked all count.
 repo=$tmp/repo
 mkdir -p "$repo/scripts/native"
-cp -f "$ladder" "$repo/scripts/native/"
+cp -f "$ladder" scripts/native/previews.py "$repo/scripts/native/"
 (
   cd "$repo" || exit 1
   git init -q -b main .
@@ -750,6 +751,15 @@ never "previews: no smoke for a covered view" "rung 2 smoke"
 never "previews: no unmapped path for a covered view" "no UI test map for"
 if grep -qF -- "--changed" "$MARKS/previews" || ! grep -qF "plan $tile" "$MARKS/previews"; then
   bad "previews: --changed asks for the whole file (no --base)"; else ok "previews: --changed asks for the whole file (no --base)"; fi
+PREVIEWS_PY="$fakes/missing-previews" dry --rung 1.7 --changed "$tile"
+if [ $? -eq 127 ]; then ok "previews: missing planner fails the dry run"; else bad "previews: missing planner fails the dry run"; fi
+says "previews: missing planner is reported" "test ladder: preview planning failed (exit 127)"
+run PREVIEWS_PY="$fakes/previews.py" FAKE_PREVIEW_STATUS=7 FAKE_PREVIEWS="$tile_render\ncovered\t$tile" -- \
+  --rung 1.7 --changed "$tile"
+if [ $? -eq 7 ]; then ok "previews: a planner that emits partial rows still fails"; else bad "previews: a planner that emits partial rows still fails"; fi
+says "previews: planner failure is reported" "test ladder: preview planning failed (exit 7)"
+never "previews: partial rows are never planned" "rung 1.7 Previews:"
+if [ -e "$MARKS/render" ]; then bad "previews: partial rows never render"; else ok "previews: partial rows never render"; fi
 pv env FAKE_PREVIEWS="$tile_render\ncovered\t$tile" PATH="$fakes:$PATH" BUILD_LANES=1 "$ladder" --dry-run --changed "$tile" \
   --changed native/App/Gym/GymAudio.swift >"$out" 2>&1
 says "previews: beside another app file, the simulator runs" "rung 2 Simulator: the build with its UI tests"

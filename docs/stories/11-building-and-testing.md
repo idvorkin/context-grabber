@@ -2096,7 +2096,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** A changed view with two previews
 - **Given:** the branch changes a SwiftUI view whose file has two `#Preview`s
 - **When:** `just test-ladder` climbs
-- **Then:** after the Mac rung, rung 1.7 renders both previews to PNGs under the run's log folder, prints each one's time and the folder, and a preview that won't render stops the climb there; a view with no preview skips the rung, saying so, and climbs to the simulator as before
+- **Then:** after the Mac rung, rung 1.7 renders both previews to PNGs under the run's log folder and prints each one's time and the folder. A preview that won't render stops the climb there. A view with no preview skips the rung, saying so, and climbs to the simulator as before. If planning fails, the ladder reports the error and stops.
 
 ---
 
@@ -2116,7 +2116,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** The simulator runs when the previews cannot cover the change
 - **Given:** the branch changes a view that has a preview
 - **When:** the ladder climbs
-- **Then:** a normal climb with only a padding change renders the previews, builds for the Mac and says why it skipped the simulator. If the change also affects a gesture, a button, an accessibility identifier, an animation or another app file, the ladder names what needs the simulator and runs its mapped checks. With `--all`, `--full` or `--rung 2`, the simulator selection follows the same rules as before previews were added.
+- **Then:** a normal climb with only a padding change renders the previews, builds for the Mac and says why it skipped the simulator when a preview constructs the changed view. A preview that only calls the view's static helper leaves its mapped simulator checks in place. If the change also affects a gesture, a button, where taps land, an accessibility identifier, an animation or another app file, the ladder names what needs the simulator and runs its mapped checks. With `--all`, `--full` or `--rung 2`, the simulator selection follows the same rules as before previews were added.
 
 ---
 

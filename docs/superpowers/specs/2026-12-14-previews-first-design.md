@@ -40,13 +40,14 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967 
   `LADDER_PREVIEWS=0` climbs without the rung (the simulator then runs as before), for a Mac where Xcode's tool service
   is down.
 - A changed view with no preview is not a failure here: the ladder says it has none and the simulator runs for it.
+- If the ladder cannot plan the preview run, it stops and reports the error.
 
 ## When the simulator is skipped (story 1968)
-- A changed view needs no simulator when a preview renders that view and none of its changed lines (comments aside) shows one of
-  these, which a still picture can't:
+- A changed view needs no simulator when a preview constructs that view and none of its changed lines (comments
+  aside) shows one of these, which a still picture can't. Using a view's static helper alone does not show the view.
   - going between screens: navigation, a sheet, a popover, an alert, a dialog, a link opened, dismissing
   - a gesture or a control: taps, long presses, drags, drops, a context menu, swipe actions, keys, focus, a button, a
-    toggle, a picker, a search field, a disabled control, an action, pull to refresh
+    toggle, a picker, a search field, a disabled control, whether or where a tap lands, an action, pull to refresh
   - a system service: Health, location, audio, the app's shared model, a launch hook, widgets, Live Activities,
     notifications, iCloud, PaperKit, the pasteboard, speech
   - something over time: what runs when the view appears or changes, a timer, an animation, a transition
