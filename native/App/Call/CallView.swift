@@ -1,6 +1,6 @@
-//  The call screen (stories 080–095): Call Larry, the calling ring, one compact call line with mute (the voice
-//  level), restart and hang-up, the live line, the captions, and the Diagnostics fold. Closing it leaves a live
-//  call running; the home screen's Call row brings it back.
+//  The call screen (stories 080–095): Call Larry, the calling ring, one compact call line, the live line, the
+//  captions, the Diagnostics fold, and at the bottom one row of mute (the voice level), restart and hang-up (story
+//  082). Closing it leaves a live call running; the home screen's Call row brings it back.
 
 import ContextCore
 import SwiftUI
@@ -26,6 +26,8 @@ struct CallView: View {
       threadLink
       if call.snapshot.isActive || call.snapshot.state == .ended { Divider() }
       content
+      // Story 082 (2026-12-14): in thumb reach, under the captions, which scroll above it.
+      if call.snapshot.isActive { controls }
     }
     .onAppear { keepAwake() }
     .onDisappear { setAwake(false) }
@@ -54,11 +56,6 @@ struct CallView: View {
           .accessibilityIdentifier("call-status")
       }
       Spacer(minLength: 4)
-      if call.snapshot.isActive {
-        voiceControl
-        iconButton("arrow.clockwise", label: "Restart call", color: .primary) { call.restart() }
-        iconButton("phone.down.fill", label: "Hang up", color: hangUpRed) { call.hangUp(from: "call_line") }
-      }
     }
     .padding(.horizontal, 12)
     .frame(minHeight: 44)
@@ -79,29 +76,67 @@ struct CallView: View {
     }
   }
 
-  /// The voice control is the mute: a disc that swells with Igor's voice; muted, it dims, freezes and is slashed.
-  private var voiceControl: some View {
-    Button(action: call.toggleMute) {
-      ZStack {
-        Circle().fill(Color.accentColor.opacity(0.25))
-          .frame(width: 30, height: 30)
-          .scaleEffect(call.snapshot.muted ? 0.6 : 0.5 + 0.5 * call.level)
-          .animation(.linear(duration: 0.1), value: call.level)
-        Image(systemName: call.snapshot.muted ? "mic.slash.fill" : "mic.fill")
-          .foregroundStyle(call.snapshot.muted ? .red : .primary)
+  // MARK: - the controls row (story 082)
+
+  /// Mute at the left end, Restart in the middle, the red hang-up at the right end: the phone's width keeps mute and
+  /// hang-up apart.
+  private var controls: some View {
+    HStack(alignment: .top) {
+      voiceControl
+      Spacer(minLength: 24)
+      controlButton(word: "Restart", label: "Restart call", id: "call-restart", action: call.restart) {
+        Image(systemName: "arrow.clockwise").font(.system(size: 24, weight: .semibold)).foregroundStyle(.primary)
+          .frame(width: controlSize, height: controlSize)
+          .background(Circle().fill(Color(.secondarySystemFill)))
       }
-      .opacity(call.snapshot.muted ? 0.5 : 1)
-      .frame(width: 44, height: 44)
-      .contentShape(Rectangle())
+      Spacer(minLength: 24)
+      controlButton(word: "End", label: "Hang up", id: "call-hang-up", action: { call.hangUp(from: "call_line") }) {
+        Image(systemName: "phone.down.fill").font(.system(size: 26, weight: .semibold)).foregroundStyle(.white)
+          .frame(width: controlSize, height: controlSize)
+          .background(Circle().fill(hangUpRed))
+      }
     }
-    .accessibilityLabel(call.snapshot.muted ? "Unmute" : "Mute")
+    .padding(.horizontal, 28)
+    .padding(.top, 10)
+    .padding(.bottom, 6)
   }
 
-  private func iconButton(_ symbol: String, label: String, color: Color, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Image(systemName: symbol).foregroundStyle(color).frame(width: 44, height: 44).contentShape(Rectangle())
+  private let controlSize: CGFloat = 60
+
+  /// The voice control is the mute: a disc that swells with Igor's voice; muted, it dims, freezes and is slashed.
+  private var voiceControl: some View {
+    let muted = call.snapshot.muted
+    return controlButton(
+      word: muted ? "Muted" : "Mute", label: muted ? "Unmute" : "Mute", id: "call-mute", action: call.toggleMute
+    ) {
+      ZStack {
+        Circle().fill(Color(.secondarySystemFill))
+        Circle().fill(Color.accentColor.opacity(0.3))
+          .scaleEffect(muted ? 0.6 : 0.5 + 0.5 * call.level)
+          .animation(.linear(duration: 0.1), value: call.level)
+        Image(systemName: muted ? "mic.slash.fill" : "mic.fill")
+          .font(.system(size: 24, weight: .semibold))
+          .foregroundStyle(muted ? .red : .primary)
+      }
+      .frame(width: controlSize, height: controlSize)
+      .opacity(muted ? 0.5 : 1)
     }
+  }
+
+  /// A round control with its word under it; the whole column answers the tap.
+  private func controlButton<Face: View>(
+    word: String, label: String, id: String, action: @escaping () -> Void, @ViewBuilder face: () -> Face
+  ) -> some View {
+    Button(action: action) {
+      VStack(spacing: 6) {
+        face()
+        Text(word).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+      }
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
     .accessibilityLabel(label)
+    .accessibilityIdentifier(id)
   }
 
   // MARK: - the body
