@@ -48,6 +48,6 @@ asc_key_mode() {
   if [ ${#ASC_AUTH[@]} -gt 0 ]; then
     echo "the App Store Connect key (not Xcode's Apple ID; goes ahead on a locked Mac)"
   else
-    echo "Xcode's Apple ID (waits for an unlock)"
+    echo "Xcode's Apple ID, unless BugKit's guard finds the Mac's key in ~/.config/bug-kit/asc-key.local (then it goes ahead on a locked Mac)"
   fi
 }

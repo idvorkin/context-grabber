@@ -103,7 +103,7 @@ every cable or network install stopped on a missing account.
   (`just native-run-device`) and the network install (`just deploy`) sign with it too. They build incrementally, as
   before, with no archive, and they never need Xcode's Apple ID.
 - The key's ids and path are never printed.
-- Without a usable key nothing changes: the build signs with Xcode's Apple ID and waits for an unlock, as before.
+- Without a usable key from this checkout, the recipe adds no key, and BugKit's signing guard may still add the Mac-wide key from its own config; the plan line says so. With neither key nothing changes: the build signs with Xcode's Apple ID and waits for an unlock, as before.
 - A build that needs what the key's role can't do (registering a new device with a Developer key) still needs the
   account. The error says so.
 

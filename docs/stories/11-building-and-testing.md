@@ -2787,7 +2787,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** No key, or an unusable one
 - **Given:** any of `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` is missing, or the key file can't be read or sits inside the repository
 - **When:** `just ota` or `just testflight --export-only` runs
-- **Then:** no key flags are passed, the plan says it provisions with Xcode's Apple ID, and a locked Mac waits for an unlock as today
+- **Then:** no key flags come from the recipe, and the plan says it provisions with Xcode's Apple ID unless BugKit's guard finds the Mac-wide key in `~/.config/bug-kit/asc-key.local`; with neither key, a locked Mac waits for an unlock as today
 
 ### User Story 1973:
 
@@ -2810,7 +2810,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** No key, or an unusable one
 - **Given:** any of the three values missing, or the key file unreadable or inside the repository
 - **When:** `just native-run-device` or `just deploy` runs
-- **Then:** the build carries no key flags and signs with Xcode's Apple ID exactly as before
+- **Then:** the recipe adds no key flags and the plan says Xcode's Apple ID unless BugKit's guard finds the Mac-wide key in `~/.config/bug-kit/asc-key.local`, which the guard may still add; with neither key, the build signs with Xcode's Apple ID exactly as before
 
 ### User Story 1901:
 
