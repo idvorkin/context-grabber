@@ -28,7 +28,8 @@ public final class AudioArbiter {
     public init(
       holdsAudio: @escaping (AudioUser) -> Bool, isRecording: @escaping (AudioUser) -> Bool,
       yield: @escaping (_ holder: AudioUser, _ to: String) -> Void, chatVoiceYieldsToCall: @escaping () -> Void,
-      stopReportDictation: @escaping (_ why: String) -> Void, gate: @escaping (_ user: AudioUser, _ holding: Bool) -> Void,
+      stopReportDictation: @escaping (_ why: String) -> Void,
+      gate: @escaping (_ user: AudioUser, _ holding: Bool) -> Void,
       log: @escaping (_ type: String, _ fields: [String: String]) -> Void
     ) {
       self.holdsAudio = holdsAudio
