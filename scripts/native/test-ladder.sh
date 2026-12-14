@@ -420,8 +420,14 @@ rung_previews() {
     IFS=$'\t' read -r f i name <<<"$r"
     out=$dir/$(printf '%s' "${f#native/App/}" | sed -e 's/\.swift$//' -e 's|/|_|g')-$i.png
     start=$SECONDS
-    "${RENDER_PREVIEW:-scripts/native/render-preview.sh}" "$f" "$out" "$i"
-    status=$?
+    "${RENDER_PREVIEW:-scripts/native/render-preview.sh}" "$f" "$out" "$i" 2>&1 | tee "$dir/.render.log"
+    status=${PIPESTATUS[0]}
+    # Xcode's tool service timing out or gone is the Mac, not the preview: "it could not run" (75), not a failure.
+    if [ "$status" -ne 0 ] && grep -qE "TaskTimeoutError|the bridge closed before answering" "$dir/.render.log"; then
+      echo "  rung 1.7: Xcode's preview service didn't answer for $f #$i (a preview simulator that won't boot?): unavailable, not a failed preview" >&2
+      status=75
+    fi
+    rm -f "$dir/.render.log"
     echo "  rung 1.7 $f #$i${name:+ ($name)}: $((SECONDS - start)) s"
     note step --arg rung 1.7 --arg label "preview $f #$i" --argjson secs $((SECONDS - start)) --argjson status "$status"
     if [ "$status" -ne 0 ]; then

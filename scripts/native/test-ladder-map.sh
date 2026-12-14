@@ -8,6 +8,8 @@ export PIPELINE_TRACES=
 # The lane settings come from each run, never from this shell: ~/.zshenv may set BUILD_LANES (#1008), and a run inside a
 # lane carries BUILD_LANE and its port offset.
 unset BUILD_LANES BUILD_LANE BUILD_LANE_PORT_OFFSET
+# Stories 1967, 1968: a climb's own previews switches (LADDER_PREVIEWS=0, --rung 2's LADDER_COVER) stay out of its checks.
+unset LADDER_PREVIEWS LADDER_COVER RENDER_PREVIEW PREVIEWS_PY
 # Story 1627: sim-boot.sh slims the simulator it boots; these are fake simulators, so the real simslim stays out.
 unset SIMSLIM
 export SIM_SLIM=0
@@ -143,6 +145,7 @@ cat >"$fakes/render-preview" <<'F'
 #!/usr/bin/env bash
 echo "render-preview $* lane=${BUILD_LANE:-}" >>"$MARKS/render"
 [ -z "${FAKE_RENDER_FAILS:-}" ] || { echo "render-preview: no picture" >&2; exit 3; }
+[ -z "${FAKE_RENDER_TIMEOUT:-}" ] || { echo '{"data":"(PreviewsFoundationHost.TaskTimeoutError error 1.)"}' >&2; exit 1; }
 printf 'png' >"$2"
 echo "render-preview: $2 (0.5 s)"
 F
@@ -777,6 +780,9 @@ run PREVIEWS_PY="$fakes/previews.py" RENDER_PREVIEW="$fakes/render-preview" FAKE
 status=$?
 if [ "$status" -eq 3 ]; then ok "previews climb: a preview that won't render fails it"; else bad "previews climb: a preview that won't render fails it, exit $status"; fi
 says "previews climb: names the rung" "stopped on rung 1.7 Previews (exit 3)"
+run PREVIEWS_PY="$fakes/previews.py" FAKE_RENDER_TIMEOUT=1 FAKE_PREVIEWS="$tile_render\ncovered\t$tile" -- --changed "$tile"
+status=$?
+if [ "$status" -eq 75 ]; then ok "previews climb: Xcode's service timing out is unavailable, 75"; else bad "previews climb: Xcode's service timing out is unavailable, 75, exit $status"; fi
 
 # Story 785: four lanes take the first free lane's lock, and one other xcodebuild is no contention.
 run BUILD_LANES=4 FAKE_BUSY=always -- --changed native/UITests/CardUITests.swift
