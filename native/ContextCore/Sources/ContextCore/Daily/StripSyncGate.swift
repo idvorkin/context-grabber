@@ -181,3 +181,42 @@ public struct StripFirstSyncWait: Equatable, Sendable {
 
   public var why: String { lastArrival == nil ? "online_quiet" : "settled" }
 }
+
+/// What a launch makes of the stored first-sync state and whether this device has rows of its own (#380, story 153).
+/// Either read can throw, and a throw is unknown (bead context-grabber-vchv): never "empty", which wrote `waiting` on
+/// a device with rows, and never "no state", which let a waiting device with rows publish over iCloud's months. Unknown
+/// publishes nothing and stores nothing; the sync reads again later.
+public enum StripLaunchState: Equatable, Sendable {
+  /// Publishes at once; `store` is the state to write, nil when nothing changes.
+  case ready(store: String?)
+  /// Waits for iCloud's first sync; `store` as above.
+  case waiting(store: String?)
+  /// A read failed: which one ("state" or "own_rows") and its error.
+  case unknown(read: String, message: String)
+
+  public var ready: Bool { if case .ready = self { return true } else { return false } }
+
+  public var store: String? {
+    switch self {
+    case .ready(let s), .waiting(let s): return s
+    case .unknown: return nil
+    }
+  }
+
+  public static func decide(state: Result<String?, Error>, ownRowsEmpty: Result<Bool, Error>) -> StripLaunchState {
+    let stored: String?
+    switch state {
+    case .success(let s): stored = s
+    case .failure(let e): return .unknown(read: "state", message: "\(e)")
+    }
+    if stored == "done" { return .ready(store: nil) }
+    // Only an empty database can overwrite iCloud with less than it holds (a reinstall); one already waiting stays
+    // waiting, even once its own taps have given it rows (local review on #378).
+    if stored == "waiting" { return .waiting(store: nil) }
+    switch ownRowsEmpty {
+    case .failure(let e): return .unknown(read: "own_rows", message: "\(e)")
+    case .success(true): return .waiting(store: "waiting")
+    case .success(false): return .ready(store: "done")
+    }
+  }
+}
