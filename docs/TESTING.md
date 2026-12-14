@@ -12,6 +12,7 @@ Maestro rungs, were removed 2026-10-17; [design spec](superpowers/specs/2026-10-
 | 1L Linux | off the Mac, the first rung: `ContextCore`'s XCTest under Linux Swift; the package and its tests cross-built for macOS, iOS and the simulator; the app's own sources (App and Shared, the widgets, the share extension, the UI tests) compiled for iOS against the real BugKit and ThinkACard pins; the [portable script checks](#off-the-mac-just-test-linux) | `just test-linux` | tests ~10 s once built; ~4 min with the cross-builds | the package's portable logic and script checks, plus type, concurrency and API errors in the app code it compiles. No app is linked, signed or launched, and Catalyst-only code isn't compiled |
 | 1 Host | `ContextCore` XCTest (`native/ContextCore`, the platform-free package) and the [script checks](#the-host-rungs-script-checks). `just board-test [Class]` builds and runs the board's bundle alone, a few seconds an edit (Mac only). `just native-test` lints its configured Swift paths and runs rung 1. `just test`, what the gate runs, runs only the checks the branch's change needs and says which and why (story 1951: [the map](#the-host-rungs-script-checks)); `just test --full` runs them all | `just native-test-host` | varies with load ([measured run](stories/11-building-and-testing.md#user-story-1940)) | everything pure: what a log line can carry, log retention; each ported module's logic |
 | 1.5 Mac | the Catalyst build, ad hoc; once open, driven by the same launch hooks (`open --env`), judged from the session log in its sandbox folder; `GRABBER_BUG=<note>` saves a report whose picture is the screen. It reaches Igor's real Cockpit unless named, so a test launch must name the stand-in or nowhere (`https://no-address.invalid`) on every route: `COCKPIT=` sets all three, and a hook-driven `open --env` launch sets `GRABBER_CHAT_URL`, `GRABBER_COCKPIT_URL` and `GRABBER_USAGE_URL` itself. Naming only the chat address leaves the page and the usage strip on the real Cockpit. A launch named anywhere but the real Cockpit has its own outbox (`Inbox-test`, beside `Inbox`), so what it leaves waiting stays among test launches | `just native-build-mac`; `just native-run-mac` opens it, `COCKPIT=<url>` to name a Cockpit | ~5 min | code under `#if targetEnvironment(macCatalyst)`, which the host cannot compile; with `native-run-mac`, it opens and every screen comes up. What a mouse can draw, what iCloud does and the keys (Enter sends, #683) on a Mac still take a person: `MacKeysUITests` presses them but waits for a signed run, as the ad hoc test runner refuses to load it |
+| 1.7 Previews | each changed SwiftUI view's `#Preview`s rendered to PNG through Xcode's tool service, in a build lane (stories 1967, 1968) | `just test-ladder` (`just render-preview <file>` for one) | a cold build for previews first, then about a second a preview | how a view looks on fixture data; a change its previews fully show needs no simulator ([below](#climbing-just-test-ladder)) |
 | 2 Simulator | the build with its UI tests; the UI test classes the change touches; `just native-test-sim`'s smoke, the app driven by launch hooks and judged from its session log; the areas' whole suites (`scripts/native/test-chat-ui.sh`, `test-whiteboard-ui.sh`) | `just test-ladder` for the build, the touched classes and then the smoke's touched sections on the same build and boot (story 755; `LADDER_SMOKE=0` leaves the smoke out), `--full` for the suites; `just native-test-sim` for the smoke alone | build ~5 min; a class ~30 s a test; smoke ~1 min; the whiteboard's suite ~18 min on one boot (an estimate from the 7 Nov per-class times, until the Mac times it; ~28 min with two boots before) | a real view, gesture or system service: it installs and launches, the log's first line names the build, a report is stored with its screenshot, no `error` event; the timer's and breathing's cues and Live Activity events, the card's deal and count |
 | 3 Phone | Grabber Native on the iPhone | `just native-run-device`, then `just pull-logs` | minutes + a person | the shake, and everything the phone-only rows below list |
 
@@ -61,6 +62,7 @@ them too, or a change there won't run it until the full run does (story 1951). `
 - `scripts/native/test-pull-logs.sh`: `pull-logs.sh` against a fake devicectl (story 1915): only the device named is read, an iPad's files land in `ipad/`, logs and crashes come with no report yet, and files from an earlier pull aren't counted
 - `scripts/native/test-pen-latency.sh`: the board's Pencil-to-frame latency lines read off fake pulled logs, oldest session first (story 1311)
 - `scripts/native/test-render-preview.sh`: `render-preview.sh` names a file as Xcode's project does, asks for the iPad, and refuses a missing file, from its dry run (story 1625)
+- `scripts/native/test-previews.py`: `previews.py`'s plan on throwaway files and a throwaway repository: a changed view renders its own file's previews and its `+Preview` sibling's, the fixtures render the previews folder's, and against a base a padding or a comment needs no simulator while a gesture, a button or a new file does, naming the line (stories 1967, 1968)
 - `scripts/native/test-ladder-report.sh`: the ladder report keeping a retry, a wrong-device skip and a missing deploy apart, on a fixture (#1038, story 1016)
 - `scripts/native/test-xcodebuild-log.sh`: the UI test run wrapper's time limit, retry, flake gate and quarantine (story 1017, after a hang too), hang stop and result bundle wait (stories 790 and 1943), start watchdog, a failure after the screen locked (story 1018), and on a locked screen the skip of the tests that open the mic and the mid-run stop while one is still to run (stories 1022, 1023, bead context-grabber-wm8y) against a fake xcodebuild
 - `scripts/native/test-own-child.sh`: the wrapper stops a watchdog at the end of a run only while it is still the wrapper's own child, so a number a watchdog left long ago, since given to another process on a busy Mac, isn't killed (bead context-grabber-tne1)
@@ -147,11 +149,12 @@ same tests pass on Linux, but only the Mac's run says the app is right. Left out
 | Mac-only code, or anything else that goes into the Mac build | Mac | `just native-build-mac`; a host test can't compile it, and neither can a simulator build |
 | A batch of Larry's board changes: what it will do to a board | Host, on the Mac | `just board-ops` (below); the rules are `BoardOpsTests` and `BoardReplayTests` |
 | A UI test | Simulator | that class: `just test-ladder` |
+| How a view looks: layout, padding, colour, text, a fixture state | Previews, on the Mac | the ladder's rung 1.7 renders the changed views' previews (below); a change its previews fully show skips the simulator (stories 1967, 1968) |
 | What PaperKit or PencilKit does that the whiteboard relies on, an Xcode or iOS update | Simulator | `just native-test-contracts` (below) |
-| Chat, the share card (a Safari link) or whiteboard on screen | Simulator | `just test-ladder` for the area's classes, `--full` for its suite |
+| Chat, the share card (a Safari link) or whiteboard running in the app | Simulator | `just test-ladder --rung 2` for the area's classes, `--full` for its suite |
 | Watch Chats, a thread, a reply, a new chat, Decisions, complications, the phone relay and watch installation | Host, simulator or paired devices | [Apple Watch verification](#apple-watch-verification) |
-| The timer, breathing, Places, the mirror, the card, the Cockpit, the daily strip, the eulogy or the links on screen | Simulator | `just test-ladder` for the feature's own classes (the map below) |
-| Any other screen on screen (a call, an iPad's windows, the home screen itself) | Simulator | the feature's own rows below, or `just test-ladder --all`; the ladder has no map for it and says so |
+| The timer, breathing, Places, the mirror, the card, the Cockpit, the daily strip, the eulogy or the links running in the app | Simulator | `just test-ladder --rung 2` for the feature's own classes (the map below) |
+| Running any other screen in the app (a call, an iPad's windows, the home screen itself) | Simulator | the feature's own rows below or `just test-ladder --all` when the ladder has no mapped class |
 | HealthKit, GPS, the audio session, widgets, Live Activities, Shortcuts, the voice bridge, the OLED | Phone | the phone-only rows below, then `just pull-logs` |
 
 ### Apple Watch verification
@@ -197,6 +200,20 @@ another base). A rung with nothing to answer is skipped: the Mac and simulator b
 or test scripts alone, and a UI test isn't in the Mac build. `--dry-run` prints the rungs and classes and runs nothing;
 `--changed <path>` tries the map on a path; `--rung <n>` runs one rung. It never climbs to the phone.
 
+Rung 1.7 uses [the preview renderer](#a-views-preview-as-a-picture-just-render-preview-story-1625) after the Mac build.
+It prints each PNG's path and time and leaves the pictures in `native/Build/logs/previews/<run id>/` by default.
+`NATIVE_LOG_DIR` changes the log root. `--rung 1.7` selects only the render rung, and `--dry-run` lists the previews,
+which changed files they cover, and why the other changed views still need the simulator. See the
+[previews spec](superpowers/specs/2026-12-14-previews-first-design.md) for preview lookup and coverage rules
+(stories 1967, 1968).
+
+A covered file adds no mapped UI test class or smoke section. If the remaining changes need no simulator, the
+ladder skips rung 2. `--all`, `--full` and `--rung 2` retain their usual simulator selection regardless of preview coverage.
+With previews enabled, a planner error stops the ladder before it prints the plan, including in `--dry-run`.
+A failed render or a missing fresh PNG stops the climb on rung 1.7. A `TaskTimeoutError` from Xcode or a bridge
+that closes before answering stops the climb with exit 75 (`unavailable`). `LADDER_PREVIEWS=0` disables both
+preview planning and rendering and restores the regular simulator selection.
+
 After every run of UI tests, wherever it ran from (the ladder, a suite script, `xcodebuild-log.sh` directly), the run
 says where its time went (story 745): the slowest tests, each class's total and how much of it was launching the app,
 the steps XCUITest retried, and the kinds of wait of a second or more that cost the most. It also appends one JSON line
@@ -221,8 +238,8 @@ jq -r 'select(.ui_test == "WhiteboardTurnUITests/testHoldingTheMicPicksTheMicrop
 A retried case that launches the app on both attempts leaves two candidate files. A class sharing one running app
 (story 672) keeps the original test's name until a test relaunches the app.
 
-Which classes a change gets, from an explicit map that `scripts/native/test-ladder-map.sh` checks against the real
-script's dry run:
+For paths that need the simulator, `scripts/native/test-ladder-map.sh` checks the class map against the real
+script's dry run.
 
 | Changed | UI test classes |
 |---|---|
@@ -266,7 +283,8 @@ A whiteboard class list is the suite less its fake-Cockpit report checks, so a c
 costs about the suite's time; a change to one test file costs that file. `--full` runs the whole suite of each area the
 change touched, in place of that area's classes.
 
-The Mac and simulator rungs run in build lanes, one job per lane (story 785, #954). The lane count is `BUILD_LANES`,
+The Mac, previews and simulator rungs run in build lanes, one job per lane (stories 785, 1967, #954). The previews
+rung has a 30-minute time limit. The lane count is `BUILD_LANES`,
 else one per 12 GB of memory (`sysctl -n hw.memsize`), at most four and at least one: four on the 48 GB M5 Pro, one on a
 16 GB Mac. `scripts/native/build-lane.sh run <command…>` takes the first free lane's lock, waiting only while every lane
 is busy (up to an hour, then exit 75), and exports `BUILD_LANE` (its number) and `BUILD_LANES` to the job. Lane 1's lock
@@ -376,7 +394,7 @@ unnoticed.
 **Never run a simulator rung while more xcodebuilds run than the Mac has lanes.** Startup waits fail under contention,
 and a run under contention counts as failed and is rerun, not debugged. The lock doesn't cover this, since a device
 build skips it. `scripts/native/xcodebuild-idle.sh` waits while as many other xcodebuilds run as there are lanes (on a
-one-lane Mac: any other) before the Mac rung, the simulator rung and `just native-test-sim` start, says so, and refuses
+one-lane Mac: any other) before the Mac, previews and simulator rungs and `just native-test-sim` start, says so, and refuses
 with exit 75 after half an hour (`XCODEBUILD_IDLE_WAIT`). If more than the lane count run together during the rung, it
 says so at the end: a failure is reported as contention. A pass stands, with a note,
 because contention makes a test fail when it shouldn't, not pass.
@@ -855,6 +873,12 @@ serve the main checkout and every slot; `sudo xcrun mcp-server approve <id>` app
 `/usr/bin/timeout` because the script puts it in front of the bridge. A project under `/private/tmp` is refused outright,
 so render from a checkout, not the scratchpad.
 
+After a successful render, `render-preview.sh` uses `simslim` when available to check the booted simulators in Xcode's
+`previews` device set. It applies `simslim --set previews on <udid> --profile scripts/native/sim-profiles/slim.json
+--no-reboot` where the profile still needs to be applied. The changes persist across reboots. Slimming errors are reported without changing
+the renderer's result. `SIM_SLIM=0` skips the check and slimming for that run. See
+[story 1967](stories/11-building-and-testing.md#user-story-1967) for the before and after measurements.
+
 The screens agents change most have `#Preview`s on offline fixtures that never reach the network, the Cockpit or
 HealthKit (`native/App/Previews/`, Debug builds only): `AppPreviews.swift` holds the chat list (0), the decision card
 (1), the Decisions row and line (2), the home tiles (3) and the chat list with no Cockpit address (4); the chat's
@@ -1095,7 +1119,7 @@ checked out on this Mac, so no install had been recorded.
 
 ## Where a change's test time goes: the run ledger and `just ladder-report`
 
-Every climb of the ladder (not a dry run) writes its events to the run ledger, `LADDER_LEDGER` (default
+After planning succeeds, a live climb writes its events to the run ledger, `LADDER_LEDGER` (default
 `~/tmp/agent/notes/ladder/runs.jsonl`; `off` writes none), one JSON line each, under one run id the climb prints as
 `ladder run id: …` (#1038, story 1016):
 
@@ -1104,10 +1128,10 @@ Every climb of the ladder (not a dry run) writes its events to the run ledger, `
 | `start` | the source sha, branch, base and fork point, the changed paths, the classes chosen by group (chat, whiteboard, places, the iPad's, the rest), the smoke sections, the iPhone and iPad simulators, the host-only and unmapped paths, and the flags |
 | `lane` | the rung, the lane it got, and the seconds from asking to holding it (the lock and the other xcodebuilds) |
 | `device` | the simulator a step ran on, and whether it is the phone's or the iPad's |
-| `step` | each step of rung 2 and the Mac build: its seconds and exit status; a build step says whether the lane's build folder already held a build (`warm`) |
+| `step` | the Mac build, each preview render and each step of rung 2, with seconds and exit status. A build step says whether the lane's build folder already held a build (`warm`) |
 | `destination_skip` | an iPad class that skipped on the iPad (#1037) |
 | `rung` | each rung's seconds, its wait and its status, or that it was skipped |
-| `finish` | `pass`, `fail`, `unavailable` (exit 75: a locked screen, a busy lane), `timeout` or `interrupted`, with the rung it first failed on. A climb with a start and no finish (a crash, a reboot) is the report's `censored` |
+| `finish` | `pass`, `fail`, `unavailable` (exit 75), `timeout` or `interrupted`, with the rung it first stopped on. A climb with a start and no finish (a crash, a reboot) is the report's `censored` |
 
 The UI test timing lines (`ui-timings.jsonl`) carry the climb's run id, so a case retried by xcodebuild joins its climb.
 `just ladder-report` (`scripts/native/ladder-report.py`) reads the ledger, the older climbs' logs (`*ladder*.log` in
@@ -1115,8 +1139,10 @@ The UI test timing lines (`ui-timings.jsonl`) carry the climb's run id, so a cas
 ledger, and prints each climb (its area, attempt, outcome and first failure, queue and execution seconds, cases
 retried, coverage skipped, warm or cold build, and when it first reached a device, or that none is known, or that it was
 only uploaded), then by area the climbs, median and p90 queue and execution, first-pass failures, skipped coverage, the
-share with a known delivery, and the rank: climbs times avoidable lane minutes (the queue, a failed, timed-out or
-interrupted attempt's execution, and retried cases). A climb that failed on cases that passed only on their retry and
+share with a known delivery, and the rank, which is climbs times avoidable lane minutes. Total lane time includes
+rungs 1.5, 1.7 and 2. Avoidable lane minutes include queue time, retried cases, simulator execution on failed, timed-out
+or interrupted attempts, and time spent on previews when the climb stopped on rung 1.7.
+A climb that failed on cases that passed only on their retry and
 nothing else is `flaky`: a failed attempt, its flakes and quarantined cases named (story 1017). Retries and flakes
 are read from each logged run's states, not the lines' old `retry` flag, which also marked a repeat asked for. A climb that could not run (a locked screen, interrupted, never
 finished) is counted apart and does not use up an attempt. A climb whose `start` line is missing (dropped, or interleaved away by another lane's

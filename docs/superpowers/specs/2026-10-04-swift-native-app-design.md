@@ -507,10 +507,8 @@ in both.
 
 ## Verifying
 
-The ladder keeps its shape and gets cheaper at the bottom: the platform-free logic is tested on the Mac in
-seconds; the simulator runs the app from launch hooks and is judged from the session log, not from taps; the
-phone is for what only the phone can show. Details live in [TESTING.md](../../TESTING.md) and
-[DEBUGGING.md](../../DEBUGGING.md).
+The ladder starts with platform-free logic and ends with checks only a phone can answer. See
+[TESTING.md](../../TESTING.md) for verification and [DEBUGGING.md](../../DEBUGGING.md) for reading the session log.
 
 One command climbs the ladder for a change (story 683). It takes the cheapest rung first and stops at the first
 failure, and it prints the seconds each rung took and which rung it stopped on. A rung with nothing to answer is
@@ -522,10 +520,8 @@ skipped, and the output says why.
   The failure names the file and framework so the import can be guarded before the change reaches a Linux box.
 - **Mac**: the Mac build, because code written only for the Mac compiles nowhere else. It runs when the change
   touches anything that goes into that build, and not for words, tests or test scripts alone.
-- **Simulator**: the simulator build with its UI tests, then the UI test classes the change touches. Only chat and the
-  whiteboard are mapped so far, and a changed test file names its own class. A change to app code outside the map runs
-  no UI tests. The output names those paths and the option that runs every UI test class. Asked for in full, the
-  simulator rung runs the whole suite of each area the change touched, in place of that area's classes.
+- **Previews and simulator**: see the [previews design](2026-12-14-previews-first-design.md) and the
+  [test ladder guide](../../TESTING.md#climbing-just-test-ladder) for when each runs and what the simulator selects.
   Code the app never runs, such as the replay of Larry's board changes that only the command-line harness and the
   host tests use, gets no UI test, no smoke section and no simulator build: its host fixtures are its check, and the
   output says so. Code that both the replay and the board's canvas use still runs every whiteboard class, and a change
@@ -535,11 +531,10 @@ skipped, and the output says why.
   its test skips there, the climb fails and says the destination was wrong, so a skip never reads as a pass.
 - **Phone**: never climbed by the command; it stays Igor's.
 
-The Mac and simulator rungs run in build lanes, one job per lane, and the number of lanes scales with the Mac's memory:
-one for every 12 GB, at most four, at least one (four on a 48 GB Mac, one on a 16 GB one), unless a setting names the
-number. A rung takes the first free lane, waits only while every lane is busy, and says which lane it got. Each lane has
+The [test ladder guide](../../TESTING.md#climbing-just-test-ladder) describes which rungs take build lanes, how many run
+at once and how long they wait. For the UI tests, each lane has
 its own iPhone and iPad simulators: lane 1's are the named ones, as on a one-lane Mac, and another lane's are copies of
-them made once, so they keep Health access and the seeded data. A copy made before lane 1 had something new (its Health access granted, its data seeded) keeps the old state, so copies can be refreshed on request: lane by lane, each lane's copies are thrown away and copied again from lane 1's, only while that lane is idle (a busy lane is skipped and named, never interrupted) and only while lane 1 is idle (so the fresh copy is a true copy, never a blank simulator). A report lists each lane's copies, which exist and which are missing, and changes nothing. Jobs in different lanes never share a simulator or a
+them made once, so they keep Health access and the seeded data. A copy made before lane 1 had something new (its Health access granted, its data seeded) keeps the old state, so copies can be refreshed on request: lane by lane, each lane's copies are thrown away and copied again from lane 1's, only while that lane is idle (a busy lane is skipped and named, never interrupted) and only while lane 1 is idle (so the fresh copy is a true copy, never a blank simulator). A report lists each lane's copies, which exist and which are missing, and changes nothing. UI tests in different lanes never share a simulator or a
 fake server's port. A boot or test command targeting a lane's simulator must run in that lane. When started outside
 a lane, the standalone smoke recipe uses the same simulator as the default Health access grant. See
 [simulator lane selection and Health setup](../../TESTING.md#climbing-just-test-ladder).

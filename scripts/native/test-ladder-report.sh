@@ -97,6 +97,27 @@ chat = json.load(open(sys.argv[1]))["by_area"][0]
 # The failed rerun's 300 s and the timed-out climb's 1,800 s: 35 min; the locked screen ran nothing.
 assert chat["first_pass_failures"] == 2 and chat["not_run"] == 1 and chat["avoidable_min"] == 35.0, chat
 PY
+cat >"$dir/previews.jsonl" <<'EOF'
+{"run_id":"preview-failure","event":"start","changed":["native/App/Daily/CounterWeekGraph.swift"]}
+{"run_id":"preview-failure","event":"rung","rung":"1.5","name":"Mac","secs":45,"status":0}
+{"run_id":"preview-failure","event":"rung","rung":"1.7","name":"Previews","secs":90,"status":1}
+{"run_id":"preview-failure","event":"finish","outcome":"fail","first_failure":{"rung":"1.7"}}
+EOF
+cat >"$dir/preview-ladder.log" <<'EOF'
+seconds per rung:
+  rung 1.5 Mac: ok, 45 s
+  rung 1.7 Previews: FAILED, 120 s
+stopped on rung 1.7 Previews (exit 1)
+EOF
+"$here/ladder-report.py" --ledger "$dir/previews.jsonl" --logs "$dir/preview-ladder.log" --timings '' --deploys '' \
+  --repo "$dir" --json "$dir/previews.json" >"$out" 2>&1
+python3 - "$dir/previews.json" <<'PY' && ok "failed previews add avoidable lane time in the ledger and log" || bad "failed preview cost"
+import json, sys
+report = json.load(open(sys.argv[1]))
+area, = report["by_area"]
+assert area["avoidable_min"] == 3.5 and area["exec_n"] == 0, area
+assert sorted(climb["lane_s"] for climb in report["climbs"]) == [135, 165], report["climbs"]
+PY
 # context-grabber-o9sv: a climb whose start line was dropped or interleaved away (several lanes append to one ledger)
 # is still reported, under area unknown and said to have no start line, and the rest of the report still runs.
 "$here/ladder-report.py" --ledger "$fx/orphan.jsonl" --logs '' --timings '' --deploys '' --repo "$dir" >"$out" 2>&1

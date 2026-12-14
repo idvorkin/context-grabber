@@ -20,7 +20,7 @@ Mac, never by hand: watch `~/tmp/agent/bugs/inbox.jsonl` (or its Herdr notificat
 | File | What it settles |
 |---|---|
 | [VISION.md](VISION.md) | what the app is for and who it serves: the humane mirror, the front door, the phone's line to Larry |
-| [docs/TESTING.md](docs/TESTING.md) | the test ladder (lint → host → Mac → simulator → phone), which change is verified where, the launch hooks, the real-data fixtures, what only the phone can show |
+| [docs/TESTING.md](docs/TESTING.md) | the test ladder, which change is verified where, the launch hooks, the real-data fixtures, what only the phone can show |
 | [docs/DEPLOYING.md](docs/DEPLOYING.md) | how a build reaches the phone and the iPad: the cable and network install, `just ota` and `ota-watch` over the air, signing, renewing the profile, adding a device, iCloud development vs production, what would make it faster |
 | [docs/DEBUGGING.md](docs/DEBUGGING.md) | the session log and its events, copyable errors, instrument before theorizing, how a bug goes from the phone to a closed issue |
 | [docs/stories/README.md](docs/stories/README.md) | the spec: user stories per journey, each with its status and commits |
@@ -35,9 +35,8 @@ Mac, never by hand: watch `~/tmp/agent/bugs/inbox.jsonl` (or its Herdr notificat
 - **Test ladder**: `just test-ladder` climbs it, cheapest rung first, stopping at the first failure (`--dry-run` says
   what it would run). Rung 0 lint and 1 host are `just test` (swift-format and SwiftLint, `ContextCore`'s XCTest, the
   script checks, as many as the branch's change needs: it says which, `--full` runs them all, story 1951); off the Mac, rung 1L `just test-linux` stands in first (ContextCore's tests on Linux, the
-  package and the app's sources compiled for Apple, the portable script checks) → 1.5 the Mac build (`just native-build-mac`) → 2 the simulator (`just native-test-sim`,
-  launch hooks judged from the session log, and the UI tests in `native/UITests/`; never while as many other xcodebuilds run as there are build lanes)
-  → 3 the phone (`just native-run-device`). Verify on the cheapest rung that can see the change and **say which rung
+  package and the app's sources compiled for Apple, the portable script checks). See the [ladder guide](docs/TESTING.md#climbing-just-test-ladder) for the remaining rungs and their selection rules.
+  Verify on the cheapest rung that can see the change and **say which rung
   you used**. Audio session behaviour, HealthKit, GPS, widgets, Live Activities,
   Shortcuts and the voice bridge exist only on the phone ([TESTING.md](docs/TESTING.md)).
 - **Which machine builds what** (Igor, 2026-11-24). Larry's Linux VM builds and tests all WebAssembly (BoardWasm,
@@ -89,7 +88,7 @@ Mac, never by hand: watch `~/tmp/agent/bugs/inbox.jsonl` (or its Herdr notificat
   screen locks only while one of those is still to run. A new UI test that taps a mic control or starts a call goes on
   that list (`mic` or `reviewed`), or `just test` fails. A 75 there means unlock and rerun, not debug.
 - **Build lanes scale with RAM; one booted simulator per lane, left booted between runs** (stories 785, 980; #954).
-  The Mac and simulator rungs run in `scripts/native/build-lane.sh run`: one job per lane, `BUILD_LANES` or one lane
+  The ladder's [Xcode rungs](docs/TESTING.md#climbing-just-test-ladder) run in `scripts/native/build-lane.sh run`: one job per lane, `BUILD_LANES` or one lane
   per 12 GB, at most four (4 on this 48 GB Mac, 1 on a 16 GB one, where everything is one job at a time as before).
   Each lane has its own simulators (lane 1 the named ones, lane N "<name> lane N", cloned once; `just
   native-sim-lanes`). Boot one only inside a lane, through `scripts/native/sim-boot.sh <name|udid>`: it never shuts
@@ -174,7 +173,7 @@ Specs live in `docs/superpowers/specs/` as `YYYY-MM-DD-<feature>-design.md`; imp
 
 ```bash
 just setup                # swiftlint, xcbeautify, imagemagick, xcodegen from Homebrew
-just test-ladder          # climb: lint, host, Mac, simulator's touched UI tests; stops at the first failure (--dry-run, --full, --all)
+just test-ladder          # climb the applicable rungs (--dry-run, --full, --all)
 just test                 # the host checks the change needs, said which and why (--full: just native-test, all of them)
 just native-test-sim      # simulator build + the launch-hook smoke (scripts/native/sim-smoke.sh)
 just native-sim-health    # grant simulator Health access (see docs/TESTING.md)

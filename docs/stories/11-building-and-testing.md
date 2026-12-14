@@ -1420,7 +1420,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1016:
 
 - **Summary:** A change can be followed from what the ladder chose, through the lanes, to the phone
-- **Status:** implemented on branch `native/ladder-ledger-1038`; verified on the host rung: `scripts/native/test-ladder-map.sh` reads the ledger a climb with fakes writes (one run id across the lane's process, the start's selection and simulators, the lane and its wait, the device, a warm or cold build, each rung, a pass, a failure's first rung, a locked screen as unavailable, a skip on the iPad, the timing lines' run id, none for a dry run or `off`), and `scripts/native/test-ladder-report.sh` holds a fixture's retry, wrong-device skip, missing deploy, upload alone, interrupted and censored climbs apart and records an install through the recorder. Two real climbs on 2026-11-21 wrote the ledger (lint passed; rung 2 on a locked screen: lane 1, no wait, unavailable). The sample of the 20 latest climbs from the logs already on this Mac: the whiteboard's 11 climbs ran a median of 611 s (p90 2,178 s, 9 known) with 7 first-pass failures and 106 avoidable lane minutes, chat's 5 ran 262 s (p90 442 s) with 2, and not one change had a known delivery: no install had ever been recorded. A climb with no start line is listed under area unknown, marked `(no start line)`, instead of stopping the report in [9d84db3b](https://github.com/idvorkin/context-grabber/commit/9d84db3b) (bead `context-grabber-o9sv`); verified on the host rung (`scripts/native/test-ladder-report.sh`'s orphan fixture)
+- **Status:** implemented on branch `native/ladder-ledger-1038`; verified on the host rung: `scripts/native/test-ladder-map.sh` reads the ledger a climb with fakes writes (one run id across the lane's process, the start's selection and simulators, the lane and its wait, the device, a warm or cold build, each rung, a pass, a failure's first rung, a locked screen as unavailable, a skip on the iPad, the timing lines' run id, none for a dry run or `off`), and `scripts/native/test-ladder-report.sh` holds a fixture's retry, wrong-device skip, missing deploy, upload alone, interrupted and censored climbs apart and records an install through the recorder. Two real climbs on 2026-11-21 wrote the ledger (lint passed; rung 2 on a locked screen: lane 1, no wait, unavailable). The sample of the 20 latest climbs from the logs already on this Mac: the whiteboard's 11 climbs ran a median of 611 s (p90 2,178 s, 9 known) with 7 first-pass failures and 106 avoidable lane minutes, chat's 5 ran 262 s (p90 442 s) with 2, and not one change had a known delivery: no install had ever been recorded. A climb with no start line is listed under area unknown, marked `(no start line)`, instead of stopping the report in [9d84db3b](https://github.com/idvorkin/context-grabber/commit/9d84db3b) (bead `context-grabber-o9sv`); verified on the host rung (`scripts/native/test-ladder-report.sh`'s orphan fixture). Preview timing added in 5ef48db7d and 344d9033 (bead context-grabber-iugn). The preview failure fixtures in `scripts/native/test-ladder-report.sh` cover lane time and avoidable time from both the ledger and text logs
 - **Issues:** [#1038](https://github.com/idvorkin/context-grabber/issues/1038); bead `context-grabber-qawx`; bead `context-grabber-o9sv`
 
 #### Use Case:
@@ -1432,7 +1432,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** A failure and its retry, a skip on the wrong device, and a change never installed
 - **Given:** climbs of the ladder that failed and then passed on a second attempt with a case retried, one whose iPad test skipped, one that never finished, and a change that was merged but never installed or only uploaded to TestFlight
 - **When:** I run `just ladder-report`
-- **Then:** each climb shows as itself (its attempt, its outcome and first failure, the retried case, the skipped coverage, a delivery that is unknown, only uploaded, or the install that delivered it), and by kind of change I see the median and slowest-tenth queue and execution times with their counts, the first-pass failures, the skipped coverage, the share delivered, and the kinds ranked by the lane minutes they could save
+- **Then:** each climb shows as itself (its attempt, its outcome and first failure, the retried case, the skipped coverage, a delivery that is unknown, only uploaded, or the install that delivered it), and by kind of change I see the median and slowest-tenth queue and execution times with their counts, the first-pass failures, the skipped coverage, the share delivered, and the kinds ranked by the lane minutes they could save. The report includes previews in total lane time and counts the preview time of a climb stopped there toward avoidable time
 
 - **Scenario:** A climb whose start line is missing
 - **Given:** a climb in the ledger with its other lines but no start line (dropped, or interleaved away by another lane)
@@ -2077,6 +2077,46 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** a Swift file under the app with a preview, on a Mac where Xcode's headless tool service may serve the checkout's folder
 - **When:** `just render-preview <file> [out.png]` runs
 - **Then:** the preview renders on the iPad simulator and its picture lands at the given path, the time taken is printed, and nothing opens on the screen; a file that isn't there, or a folder Xcode hasn't been allowed to serve, stops with a message saying what to do
+
+---
+
+### User Story 1967:
+
+- **Summary:** The ladder renders each changed view's previews to pictures before the simulator, and names the folder
+- **Status:** implemented in 5ef48db7d, d32962363, 1ea043f51, 344d9033 and c738ae4c (bead context-grabber-iugn); verified on the Mac, 2026-12-13, by a real climb on a one-line padding change to `CounterWeekGraph.swift` from a pool slot (rung 1.7 rendered both previews, 86 s then 5 s, into `native/Build/logs/previews/<run id>/`, and skipped the simulator; Xcode's previews simulator slimmed after the render, 388 launchd jobs to 218, renders unchanged), and on the host rung by `scripts/native/test-previews.py` (which previews a changed view renders: its own file's, its `+Preview` sibling's, the previews folder's for the fixtures) and `scripts/native/test-ladder-map.sh` (the dry run names each preview; a climb renders in a build lane to `previews/<run id>/` under the log folder and names it; a preview that won't render stops the climb on rung 1.7; `LADDER_PREVIEWS=0` leaves the rung out). Regression fixtures also cover missing or stale PNGs, exit 75 when Xcode's preview service times out, and planner failure even if it returned part of a plan
+- **Issues:** bead context-grabber-iugn (Igor, 2026-12-14: "let's use previews whenever we can")
+- **Spec:** [Previews first](../superpowers/specs/2026-12-14-previews-first-design.md), The previews rung
+
+#### Use Case:
+- **As** an agent changing one of Grabber's screens on the Mac
+- **I want to** have the test ladder render the changed views' previews to pictures on a rung before the simulator
+- **so that** I see what the change looks like in seconds, without running the simulator tests
+
+#### Acceptance Criteria:
+- **Scenario:** A changed view with two previews
+- **Given:** the branch changes a SwiftUI view whose file has two `#Preview`s
+- **When:** `just test-ladder` climbs
+- **Then:** after the Mac rung, rung 1.7 renders both previews to PNGs under the run's log folder and prints each one's time and the folder. A preview that won't render stops the climb there. If Xcode's preview service times out or closes before answering, the rung is unavailable. A view with no preview skips the rung, saying so, and climbs to the simulator as before. If planning fails, the ladder reports the error and stops.
+
+---
+
+### User Story 1968:
+
+- **Summary:** A change the previews fully show skips the simulator; anything a still picture can't show still runs it
+- **Status:** implemented in 5ef48db7d, a0b724a8c, 344d9033 and c738ae4c (bead context-grabber-iugn); measured on the Mac, 2026-12-13, on a one-line padding change to `CounterWeekGraph.swift` from one pool slot: before, rung 2 took 485 s (compile 49 s, `DailyStripUITests` 65 s, the whole smoke 345 s); after, rung 1.7 took 92 s and rung 2 was skipped, the shared rungs unchanged (lint 1 s, host 282 s, Mac 45 s). Verified on the host rung by `scripts/native/test-previews.py` (against a base, a padding or a comment is covered; a gesture, a button, a line inside a button's action, a helper outside every view's body or a new file isn't, naming the line) and `scripts/native/test-ladder-map.sh` (a covered view alone skips rung 2 with no class or smoke and still builds for the Mac; beside another app file, with `--all`, `--full` or `--rung 2` the simulator runs). Regression fixtures also cover a view referenced only through its static helper and edits to hit-testing modifiers
+- **Issues:** bead context-grabber-iugn
+- **Spec:** [Previews first](../superpowers/specs/2026-12-14-previews-first-design.md), When the simulator is skipped
+
+#### Use Case:
+- **As Igor,** waiting on the ladder for a change that only moves a padding
+- **I want to** have the simulator skipped when the changed views' previews show the whole change
+- **so that** a look-only change costs a render, not a simulator boot and its UI tests, while navigation, gestures and services still get the simulator
+
+#### Acceptance Criteria:
+- **Scenario:** The simulator runs when the previews cannot cover the change
+- **Given:** the branch changes a view that has a preview
+- **When:** the ladder climbs
+- **Then:** a normal climb with only a padding change renders the previews, builds for the Mac and says why it skipped the simulator when a preview constructs the changed view. A preview that only calls the view's static helper leaves its mapped simulator checks in place. If the change also affects a gesture, a button, where taps land, an accessibility identifier, an animation or another app file, the ladder names what needs the simulator and runs its mapped checks. With `--all`, `--full` or `--rung 2`, the simulator selection follows the same rules as before previews were added.
 
 ---
 

@@ -38,10 +38,10 @@ if [ "${PREVIEW_DRY_RUN:-}" != 1 ]; then
 fi
 
 exec ${lane[@]+"${lane[@]}"} python3 -I - "$project" "GrabberNative/$rel" "$index" "$out" "${PREVIEW_DEVICE:-iPad Pro 11-inch (M5)}" \
-  "${PREVIEW_TIMEOUT:-600}" "${PREVIEW_DRY_RUN:-0}" <<'PY'
-import json, shutil, subprocess, sys, time
+  "${PREVIEW_TIMEOUT:-600}" "${PREVIEW_DRY_RUN:-0}" "$here/scripts/native/sim-profiles/slim.json" <<'PY'
+import json, os, shutil, subprocess, sys, time
 
-project, source, index, out, device, timeout, dry = sys.argv[1:8]
+project, source, index, out, device, timeout, dry, slim_profile = sys.argv[1:9]
 requests = [
     {"jsonrpc": "2.0", "id": 1, "method": "initialize",
      "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "render-preview", "version": "1"}}},
@@ -60,16 +60,20 @@ if dry == "1":
 # /usr/bin/timeout is the approved caller; keep it the parent of mcpbridge.
 bridge = subprocess.Popen(["/usr/bin/timeout", str(int(timeout) + 120), "xcrun", "mcpbridge"],
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+closed = "render-preview: the bridge closed before answering (is headless mode on? `xcrun mcp-server status`)"
 
 def send(message):
-    bridge.stdin.write(json.dumps(message) + "\n")
-    bridge.stdin.flush()
+    try:
+        bridge.stdin.write(json.dumps(message) + "\n")
+        bridge.stdin.flush()
+    except BrokenPipeError:
+        sys.exit(closed)
 
 def answer(ident):
     while True:
         line = bridge.stdout.readline()
         if not line:
-            sys.exit("render-preview: the bridge closed before answering (is headless mode on? `xcrun mcp-server status`)")
+            sys.exit(closed)
         try:
             message = json.loads(line)
         except ValueError:
@@ -112,4 +116,24 @@ if out:
     shutil.copyfile(snapshot, out)
     snapshot = out
 print(f"render-preview: {snapshot} ({time.time() - start:.1f} s)")
+
+# Xcode manages the previews device set separately from the lane simulators. Apply the slim profile in place so Xcode
+# keeps its booted destination and later renders can reuse it. See the render-preview section in docs/TESTING.md.
+simslim = os.environ.get("SIMSLIM", "simslim")
+if os.environ.get("SIM_SLIM", "1") != "0" and shutil.which(simslim):
+    try:
+        listed = json.loads(subprocess.run(["xcrun", "simctl", "--set", "previews", "list", "devices", "booted", "-j"],
+                                           capture_output=True, text=True, timeout=60).stdout or "{}")
+        for devices in listed.get("devices", {}).values():
+            for d in devices:
+                udid = d["udid"]
+                ok = subprocess.run([simslim, "--set", "previews", "verify", udid, "--profile", slim_profile],
+                                    capture_output=True, timeout=120).returncode == 0
+                if not ok:
+                    r = subprocess.run([simslim, "--set", "previews", "on", udid, "--profile", slim_profile,
+                                        "--no-reboot"], capture_output=True, text=True, timeout=600)
+                    print(f"render-preview: the previews simulator {udid} slimmed"
+                          + ("" if r.returncode == 0 else f" (failed, left as it is: {r.stderr.strip()[-200:]})"))
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        print(f"render-preview: the previews simulator left as it is ({e})")
 PY

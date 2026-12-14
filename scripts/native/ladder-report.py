@@ -121,7 +121,7 @@ def from_ledger(events):
         r["queue_s"] = sum(x.get("waited_s") or 0 for x in r["lanes"]) if r["lanes"] else None
         sim = [x for x in r["rungs"] if x.get("rung") == "2"]
         r["exec_s"] = sim[-1].get("secs") if sim else None
-        r["lane_s"] = sum(x.get("secs") or 0 for x in r["rungs"] if x.get("rung") in ("1.5", "2"))
+        r["lane_s"] = sum(x.get("secs") or 0 for x in r["rungs"] if x.get("rung") in ("1.5", "1.7", "2"))
         ff = r.get("first_failure")
         if ff and not ff.get("step"):
             failed = next((s for s in r["steps"] if s.get("status") and s.get("rung", ff.get("rung")) == ff.get("rung")), None)
@@ -189,7 +189,7 @@ def from_logs(paths, known=()):
                     "area": area_of(classes, [], [], [1]), "outcome": outcome,
                     "queue_s": sum(x["waited_s"] or 0 for x in rungs) or None,
                     "exec_s": sim[-1]["secs"] if sim else None,
-                    "lane_s": sum(x["secs"] or 0 for x in rungs if x["rung"] in ("1.5", "2")),
+                    "lane_s": sum(x["secs"] or 0 for x in rungs if x["rung"] in ("1.5", "1.7", "2")),
                     "first_failure": {"rung": failed[0]["rung"]} if failed else None,
                     "destination_skips": [], "rungs": rungs,
                 })
@@ -289,6 +289,8 @@ def avoidable_s(r):
     s = (r.get("queue_s") or 0) + (r.get("retry_s") or 0)
     if r["outcome"] in FAILED + ("interrupted",):
         s += r.get("exec_s") or 0
+    if (r.get("first_failure") or {}).get("rung") == "1.7":
+        s += sum(x.get("secs") or 0 for x in r["rungs"] if x["rung"] == "1.7")
     return s
 
 
