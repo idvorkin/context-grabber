@@ -3354,7 +3354,9 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Status:** implemented in [9e8f06388](https://github.com/idvorkin/context-grabber/commit/9e8f06388); host: `scripts/native/test-span.py` (a short run counted on its parent, a failed one kept, a report folded with no gap, a check's fixture never reaching the collector); test-host-lane.sh, test-host-checks.sh, test-build-lane.sh pass; then [7d5113be4](https://github.com/idvorkin/context-grabber/commit/7d5113be4) (a short command with a result but no exit code in a successful call folds; host: test-span.py's RUN7, which fails on the old code; on this Mac, 2026-12-13, j29i's own run reports 123 spans, 7 under 5 s, against 213 and 103)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** Igor via the lead, 2026-12-13 (trace of #1788: 224 of 272 spans under 5 s, 18 checks under the bead's top
-  span instead of the test step, and a test's fake ladder runs and deploy in the real store), bead context-grabber-j29i
+  span instead of the test step, and a test's fake ladder runs and deploy in the real store), bead context-grabber-j29i;
+  j29i's review round 2 (swift-format and SwiftLint ran before the "just test" span opened, so their spans landed on the
+  bead's top span), bead context-grabber-n0rd
 
 #### Use Case:
 - **As Igor,** reading a PR's waterfall
@@ -3371,6 +3373,8 @@ Part of the [user stories](README.md); persona and format are described there.
 - **And:** folding keeps the rows needed to explain gaps over 15 s, and queue spans appear once the wait reaches 5 s
 - **And:** each check or its count is under the "just test" span that ran it, even for a run under 5 s, and a check's
   own fixtures send nothing
+- **And:** swift-format and SwiftLint are checks too: in a lane's own `just test` (or `--full`) one "just test" span
+  opens before them and covers every host check, and in the gate they sit under the report's "just test" span
 
 ### User Story 1956:
 

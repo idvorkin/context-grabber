@@ -144,8 +144,10 @@ by service and nothing else, so the kinds of time are services.
   A queue gets a row once the wait reaches 5 seconds.
   A shell command whose result came back with no exit code recorded (the agent's transcript cut it short) passed when
   its agent call succeeded; one with no result at all stays a row.
-- **Checks nest where they ran.** In the gate, each check of `just test` sits under the report's "just test" span; in a
-  lane's own `just test`, under a "just test" span of its own. Parents with live children or their counts stay visible
+- **Checks nest where they ran.** In the gate, each check of `just test`, swift-format and SwiftLint included, sits
+  under the report's "just test" span; in a lane's own `just test` (`--full` too), under one "just test" span of its
+  own that opens before the lint and closes after the last check (bead context-grabber-n0rd). None lands on the bead's
+  top span, and there is never a second "just test" inside the first. Parents with live children or their counts stay visible
   even when they finish quickly. A check's own fixtures (fake lanes, fake deploys) never reach the real store.
 - **No stray spans.** A test's own jobs never reach the real store; no span ends before it starts; codex's model is
   named. Runs the first, unversioned report sent are not resent (their spans wait for a purge on Larry's side).
