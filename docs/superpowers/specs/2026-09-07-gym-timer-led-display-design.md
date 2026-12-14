@@ -86,7 +86,9 @@ exactly as before. Only the timer's display turns, drawn sideways inside
 the portrait window.
 
 **Everything else** on the timer screen — presets, START / STOP / RESET,
-LAP, +1 / UNDO, the mode bar, *Done* — is unchanged.
+LAP, +1 / UNDO, the mode bar, *Done* — is unchanged. (Their sizes and
+spacing for sweaty hands, 2026-12-14:
+[controls for sweaty hands](2026-12-14-gym-timer-gym-hands-controls-design.md).)
 
 ## Acceptance criteria
 
