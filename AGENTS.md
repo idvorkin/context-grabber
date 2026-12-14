@@ -243,6 +243,10 @@ wrapper, `scripts/native/xcodebuild-log.sh <name> "TEST SUCCEEDED" xcodebuild â€
   `PaperBoard+<Feature>.swift`. A new feature adds its own `+Feature.swift` file and its own story section rather
   than growing `WhiteboardView.swift` or `PaperBoard.swift`: two PRs that edit one file go one after the other, so a
   big shared file serialises every whiteboard PR behind the one before it.
+- **A new chat feature gets its own file too** (review 2026-12-14, context-grabber-kyn4). Chat's views are one file
+  per piece in `native/App/Chat/` (the list in `ChatViews.swift`, a thread in `ChatThreadView.swift`, its row, links,
+  bubble, words, picture, document, bar and mic each in its own `Chat<Piece>.swift`); a new chat feature adds its
+  own file rather than growing one of those.
 - **Never put `invalidatableContent()` on a `Button(intent:)` label.** With it, the tap stops running the intent and
   falls through to `widgetURL` (opens the app) â€” bisected on the memdeck card, 2026-09-07. If a dim-while-changing
   look is wanted, mark a sibling view, not the button's own label. Keep widget intents discoverable. iPhone
