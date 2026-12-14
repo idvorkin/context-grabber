@@ -434,10 +434,14 @@ def main() -> int:
         host_row = rc_row(rc["host"], "ContextCore's swift test")
         lint_row = rc_row(rc["lint"], "swift-format and SwiftLint")
         script_rows = [row for ref, row in scripts.items() if ref.split(":", 1)[1] not in SIM_SUITES]
-        sim_labels = {"native-build-sim": "compile", "native-test-sim": "smoke", "native-test-contracts": "contract tests"}
+        # Story 1985: the shared names (test-full, lint, test-sim) beside the retired ones Status lines still name.
+        sim_labels = {"native-build-sim": "compile", "test-sim": "smoke", "native-test-sim": "smoke",
+                      "native-test-contracts": "contract tests"}
         mapped = {
             "test": worst(lint_row, host_row, *script_rows),
+            "test-full": worst(lint_row, host_row, *script_rows),
             "native-test": worst(lint_row, host_row, *script_rows),
+            "lint": lint_row,
             "native-lint": lint_row,
             "native-build-mac": rc_row(rc["mac"], "the Mac build"),
             **{r: step_rows.get(label) for r, label in sim_labels.items()},
@@ -449,7 +453,7 @@ def main() -> int:
                 checks[ref] = {"outcome": "missing", "detail": f"no just recipe {r} at {sha}"}
             elif (sim_killed and r == "test-ladder") or sim_labels.get(r) in pending_steps:
                 unreported.append(ref)
-            elif r == "native-test-sim" and rc["sim"] is not None and os.environ.get("LADDER_SMOKE", "1") != "1":
+            elif r in ("test-sim", "native-test-sim") and rc["sim"] is not None and os.environ.get("LADDER_SMOKE", "1") != "1":
                 checks[ref] = {"outcome": "skip", "detail": "LADDER_SMOKE disabled the simulator smoke"}
             elif r in ELSEWHERE:
                 checks[ref] = {"outcome": "skip", "detail": ELSEWHERE[r]}

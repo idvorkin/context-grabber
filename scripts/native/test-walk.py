@@ -41,7 +41,9 @@ PASTE = "WhiteboardPasteUITests.testCommandVPastesAndCommandZTakesItBack"
 UNRUN = "WhiteboardPasteUITests.testEachLetterIsAStrokeAndClaudesPauseStarts"
 XREFS = [f"xctest:{name}" for name in ("CardUITests", "WhiteboardPasteUITests", PASTE, UNRUN, MIC, "PaperKitContractTests",
                                       "ExerciseAnalyzerLinkUITests", EXERCISE)]
-JREFS = ["just:test-ladder", "just:native-test-contracts", "just:native-build-sim", "just:native-test-sim", "just:native-lint"]
+# Story 1985: the shared names beside the retired ones the Status lines still name.
+JREFS = ["just:test-ladder", "just:native-test-contracts", "just:native-build-sim", "just:native-test-sim", "just:native-lint",
+         "just:test-sim", "just:lint", "just:test-full"]
 SREFS = ["script:test-chat-ui.sh", "script:test-whiteboard-ui.sh"]
 PLAN = """rung 2 UI tests (chat, fake Cockpit and bridge): ChatNewThreadUITests
 rung 2 UI tests (whiteboard, on the iPad, fake Cockpit): WhiteboardPasteUITests
@@ -188,7 +190,8 @@ with tempfile.TemporaryDirectory(dir=ROOT) as d:
     for ref in ("xctest:CardUITests", "just:native-build-sim", "script:test-chat-ui.sh"):
         ok(run["checks"][ref]["outcome"] == "pass", f"{ref} keeps its observed outcome")
     for ref, reason in [(f"xctest:{MIC}", "locked Mac"), ("xctest:ExerciseAnalyzerLinkUITests", "unavailable"),
-                        (f"xctest:{EXERCISE}", "unavailable"), ("just:native-test-sim", "LADDER_SMOKE")]:
+                        (f"xctest:{EXERCISE}", "unavailable"), ("just:native-test-sim", "LADDER_SMOKE"),
+                        ("just:test-sim", "LADDER_SMOKE")]:
         row = run["checks"][ref]
         ok(row["outcome"] == "skip" and reason in row["detail"], f"{ref} keeps its explicit skip")
 
@@ -219,7 +222,7 @@ with tempfile.TemporaryDirectory(dir=ROOT) as d:
     skipped = json.loads(checks.read_text())
     ok("locked Mac" not in skipped["checks"][f"xctest:{MIC}"]["detail"], "a skipped simulator ignores an earlier walk's mic log")
     lint = next(stage for stage in skipped["stages"] if stage["stage"] == "lint")
-    ok(verdict == 0 and lint == {"stage": "lint", "exit": 124} and skipped["checks"]["just:native-lint"]["outcome"] == "fail",
+    ok(verdict == 0 and lint == {"stage": "lint", "exit": 124} and all(skipped["checks"][r]["outcome"] == "fail" for r in ("just:native-lint", "just:lint", "just:test-full")),
        "a lint timeout is an ordinary failing exit, so the report can become the baseline")
 
 print(f"{'FAIL' if failures else 'PASS'}: test-walk.py, {failures} failure(s)")

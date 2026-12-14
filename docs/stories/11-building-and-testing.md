@@ -4072,3 +4072,31 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** the home and lock widgets, the Larry widget and the Live Activity, drawing as before
 - **When:** the app is built for release
 - **Then:** the widget extension contains none of the whiteboard's code and is smaller than before, and every widget and the Live Activity render as they did
+
+---
+
+### User Story 1985:
+
+- **Summary:** The same job has the same recipe name in every one of Igor's apps
+- **Status:** implemented (bead `context-grabber-56um`, spec [2026-12-14-recipe-vocabulary-design.md](../superpowers/specs/2026-12-14-recipe-vocabulary-design.md)); `just fmt`, `just lint`, `just test-full`, `just test-sim` and `just device [phone|ipad|<udid>]` take over from `native-format`, `native-test`, `native-test-sim` and `native-run-device`, which print their new name for one release. Verified on the Mac's host rung (rung 0 and 1: `just --list`, `just --dry-run` of each new and old name, the ladder map, select and walk script checks, `just test`); no simulator or device run, since only names moved
+
+#### Use Case:
+- **As Igor,** or an agent working across his apps
+- **I want to** type the same `just` recipe for the same job in every app (`fmt`, `lint`, `test`, `test-full`, `build`, `test-sim`, `device`, `deploy`, `ota`, `pull-logs`, `bugs-check`, `pre-merge`), as the shared vocabulary ([chop-conventions ios-codev recipes.md](https://github.com/idvorkin/chop-conventions/blob/main/skills/ios-codev/recipes.md)) names them
+- **so that** moving between apps costs no lookup, and scripts and docs can name one recipe for all of them
+
+#### Acceptance Criteria:
+- **Scenario:** A shared name
+- **Given:** a job the vocabulary names (format, lint, the whole host rung, the simulator smoke, one device)
+- **When:** Igor runs its shared name
+- **Then:** it does what the old Context Grabber recipe did, with the same steps, locks and deploys record
+
+- **Scenario:** One device by name
+- **Given:** the phone's id and the iPad's id in their local files
+- **When:** Igor runs `just device`, `just device ipad` or `just device <udid>`
+- **Then:** this checkout is built, installed and launched on that device and recorded as a cable install, and a missing id stops with how to name it
+
+- **Scenario:** An old name
+- **Given:** `just native-test-sim` (or another retired name) typed from memory, a doc or a script, before 2027-01-14
+- **When:** it runs
+- **Then:** one line says "renamed to just test-sim", and the new recipe runs with the same arguments and exit status

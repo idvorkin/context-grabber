@@ -10,9 +10,10 @@ Native app it replaced was removed 2026-10-17; "Ported from lib/….ts" comments
 history has the rest. The stories are what must stay true, not the old TypeScript. Work lands on a branch as one PR
 per bead or issue, through the no-mistakes pipeline (below); the agent merges it.
 
-Recipes: `just native-test` (which first runs `native-lint-format` and `native-lint`; `native-format` fixes the
-layout, a SwiftLint finding is rewritten or justified on a `swiftlint:disable:next` line), `native-test-sim`,
-`native-run-device`, `native-run-mac`, `deploy` (every network install goes through it, so the ledger holds it; `device-build-check` says which build a device really runs: check it before telling anyone, story 1511), `pull-logs`, `bugs-check`. Reports and crashes are filed by BugKit's always-on listener on the
+Recipes, under the names every one of Igor's apps shares ([recipes.md](https://github.com/idvorkin/chop-conventions/blob/main/skills/ios-codev/recipes.md), story 1985;
+the old `native-` names print their new one until 2027-01-14): `just test-full` (which first runs `just lint`, swift-format's lint
+and SwiftLint; `just fmt` fixes the layout, a SwiftLint finding is rewritten or justified on a `swiftlint:disable:next` line), `test-sim`,
+`device [phone|ipad|<udid>]`, `run` (the Mac app), `deploy` (every network install goes through it, so the ledger holds it; `device-build-check` says which build a device really runs: check it before telling anyone, story 1511), `pull-logs`, `bugs-check`. Reports and crashes are filed by BugKit's always-on listener on the
 Mac, never by hand: watch `~/tmp/agent/bugs/inbox.jsonl` (or its Herdr notification) and fix what lands.
 
 ## Read these before working
@@ -177,10 +178,13 @@ Specs live in `docs/superpowers/specs/` as `YYYY-MM-DD-<feature>-design.md`; imp
 ```bash
 just setup                # swiftlint, xcbeautify, imagemagick, xcodegen from Homebrew
 just test-ladder          # climb the applicable rungs (--dry-run, --full, --all)
-just test                 # the host checks the change needs, said which and why (--full: just native-test, all of them)
-just native-test-sim      # simulator build + the launch-hook smoke (scripts/native/sim-smoke.sh)
+just test                 # the host checks the change needs, said which and why (--full: just test-full, all of them)
+just fmt                  # swift-format's layout, in place
+just lint                 # swift-format's lint and SwiftLint over the tree, changing nothing
+just test-full            # every lint and every host check, no selection
+just test-sim             # simulator build + the launch-hook smoke (scripts/native/sim-smoke.sh)
 just native-sim-health    # grant simulator Health access (see docs/TESTING.md)
-just native-run-device    # build under the signing lock, install and launch on the iPhone
+just device               # build under the signing lock, install and launch on the iPhone (ipad, or a udid)
 just testflight           # the commit to TestFlight beside the cable (--export-only needs no key; docs/TESTING.md)
 just ota                  # main, development-signed, to the Cockpit's /builds for the iPad (docs/DEPLOYING.md)
 just ota-watch-install    # the watcher service: just ota after each merge batch, failures posted to Igor's thread (docs/DEPLOYING.md)
@@ -196,7 +200,7 @@ wrapper, `scripts/native/xcodebuild-log.sh <name> "TEST SUCCEEDED" xcodebuild �
 
 ## Key Patterns
 
-- **Never run a signing build while the Mac's screen is locked.** `native-run-device` goes through BugKit's
+- **Never run a signing build while the Mac's screen is locked.** `just device` goes through BugKit's
   `signing-guard.sh`, which waits while the screen is locked and fails Xcode's "No Accounts" with exit 78; a build
   that loses the Apple ID needs it re-added in Xcode → Settings → Accounts. One signing build at a time, under
   `~/tmp/agent/locks/xcode-signing.lock` (the recipe takes it; don't wrap it in another `lockf` on that lock).

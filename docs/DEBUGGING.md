@@ -207,7 +207,7 @@ log line — Igor copies it without opening anything.
 
 ## Instrument before theorizing
 
-For any phone-only symptom: add the line that would settle it, ship it (`just native-run-device`), reproduce, pull
+For any phone-only symptom: add the line that would settle it, ship it (`just device`), reproduce, pull
 the logs, read the numbers, then fix. Never ship a second guessed fix. Examples that paid off: the mic-arm log of
 other audio, route inputs and session shape that turned the silent first call from a guess into #95's evidence
 (#102); the log written to disk as it goes so a freeze while switching microphones lost nothing (#106); the timer
@@ -229,7 +229,7 @@ not synthesis (2026-09-07).
    the moment of the report and put that evidence on the issue or bead as a comment.
 4. **Fix on the cheapest rung** that can see it ([TESTING.md](TESTING.md)): a host test that fails first when the
    logic is in `ContextCore`; a line in the log when it is the phone's. One PR per issue or bead, referencing it.
-5. **Ship and close**: `just native-run-device`. Close the issue or bead once the build is on the
+5. **Ship and close**: `just device`. Close the issue or bead once the build is on the
    phone (`Fixes #N` in the PR when the verifying rung already ran, otherwise by hand after the build landed;
    `bd close --reason` for a bead) with a note saying what was verified where and what Igor should feel; Igor reopens if it is not fixed. Never leave a
    fixed bug open.
@@ -237,7 +237,7 @@ not synthesis (2026-09-07).
 
 ## Device tooling
 
-- `just native-run-device` builds under the Mac's signing lock and BugKit's screen-lock guard, then installs and
+- `just device` builds under the Mac's signing lock and BugKit's screen-lock guard, then installs and
   launches over `devicectl`; the phone's id is `DEVICE=<udid>` or the gitignored `scripts/native/phone-udid.local`.
   A locked phone fails the launch step only; the install is done. If Xcode lost the Apple ID after an update,
   re-add it in Xcode → Settings → Accounts, and never run a signing build while the Mac's screen is locked.

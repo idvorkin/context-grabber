@@ -11,7 +11,7 @@
 #      so, without the SDK or when the packages can't be fetched.
 #   4. The host rung's script checks that need no Mac (the list in step 4 below; docs/TESTING.md names each).
 # None of it covers Xcode itself (the project, asset catalogs, signing), Catalyst-only code or anything at runtime on
-# Apple: the Mac's `just native-test` and the simulator do.
+# Apple: the Mac's `just test-full` and the simulator do.
 #
 # Environment (all optional):
 #   LINUX_SWIFT_BIN  the Swift toolchain's bin directory, when `swift` on PATH is not the one to use
@@ -26,7 +26,7 @@ if [ -n "${CG_LINUX_BUILD:-}" ]; then
     { echo "CG_LINUX_BUILD=$CG_LINUX_BUILD: cannot create that build directory" >&2; exit 2; }
 fi
 cd "$(dirname "$0")/../../native/ContextCore"
-[ "$(uname -s)" = Linux ] || { echo "test-linux is the Linux rung; on a Mac run just native-test" >&2; exit 2; }
+[ "$(uname -s)" = Linux ] || { echo "test-linux is the Linux rung; on a Mac run just test-full" >&2; exit 2; }
 [ -n "${LINUX_SWIFT_BIN:-}" ] && export PATH="$LINUX_SWIFT_BIN:$PATH"
 command -v swift >/dev/null || { echo "no swift on PATH (set LINUX_SWIFT_BIN)" >&2; exit 2; }
 flags=()

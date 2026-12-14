@@ -72,7 +72,7 @@ review:
     - path: "native/**"
       instructions: |
         The app (spec 2026-10-04-swift-native-app-design.md).
-        Pure logic belongs in native/ContextCore with an XCTest (`just native-test`); native/App holds only
+        Pure logic belongs in native/ContextCore with an XCTest (`just test-full`); native/App holds only
         what needs UIKit, SwiftUI or a device framework. A new behaviour reachable only by a tap needs a
         launch hook (GRABBER_*) and a session-log event so the simulator smoke can check it, and every new
         event gets a row in docs/DEBUGGING.md. Failures go to the session log as `error` with a `where`,
@@ -118,8 +118,9 @@ test:
     changed script, its matching `scripts/native/test-*` check. A failing host check is "no-go"; otherwise decide
     the verdict by the usual rules.
     Do not build for, create, or boot a simulator, and do not run xcodebuild against a simulator or device. Do not
-    run `just native-run-device`, `just native-test-sim`, `just native-sim-health`, `just setup` or
-    `just timer-cues` (they need a device or a simulator, install tools, or rewrite committed files). Report which
+    run `just device`, `just test-sim` (or their old names `native-run-device`, `native-test-sim`),
+    `just native-sim-health`, `just setup` or `just timer-cues` (they need a device or a simulator, install tools,
+    or rewrite committed files). Report which
     rung verified the change. What only the simulator or the phone can show (HealthKit, GPS, the audio session,
     widgets, Live Activities, Shortcuts, the voice bridge, iCloud delivery) is never verified by this step; what of
     it is still outstanding is "to verify live".

@@ -1102,7 +1102,7 @@ check("a check reusing a held host slot still consumes the suppression flag",
 
 # Story 1966 (bead context-grabber-n0rd): `just test` opens one "just test" span before the lint, so swift-format's and
 # SwiftLint's spans and every host check nest under it, never on the bead's top span; host-checks.sh opens no second.
-# A fake `just` stands in for the recipes: its native-test runs two lint stand-ins in host slots, then the host checks.
+# A fake `just` stands in for the recipes: its test-full runs two lint stand-ins in host slots, then the host checks.
 fake_bin = os.path.join(fx, "bin")
 os.makedirs(fake_bin)
 for lint in ("fake-swift-format.sh", "fake-swiftlint.sh"):
@@ -1110,7 +1110,7 @@ for lint in ("fake-swift-format.sh", "fake-swiftlint.sh"):
         f.write("#!/bin/sh\nexit ${FAKE_LINT_EXIT:-0}\n" if lint == "fake-swiftlint.sh" else "#!/bin/sh\nexit 0\n")
     os.chmod(os.path.join(fx, lint), 0o755)
 with open(os.path.join(fake_bin, "just"), "w") as f:
-    f.write(f'#!/bin/sh\n[ "$*" = native-test ] || exit 7\n'
+    f.write(f'#!/bin/sh\n[ "$*" = test-full ] || exit 7\n'
             f'bash {HOST_LANE} run {os.path.join(fx, "fake-swift-format.sh")} || exit 1\n'
             f'bash {HOST_LANE} run {os.path.join(fx, "fake-swiftlint.sh")} || exit 1\n'
             f'printf "%s\\n" {leaky} | {host_checks}\n')
