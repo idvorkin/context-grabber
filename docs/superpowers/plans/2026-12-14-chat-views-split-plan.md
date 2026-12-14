@@ -25,6 +25,9 @@ nearly every chat PR waited on the one before it.
 | `ChatMicButton.swift` | the bar's mic and its picker |
 | `ChatEarlierShares.swift` | *Earlier shares*, the inbox from before chat |
 
+A second commit adds a `Chat<Piece>+Preview.swift` beside each split view that had no preview (Debug only, on
+`PreviewFixtures`' offline data); the thread rows' and bubbles' previews stay at the end of their own files.
+
 ## Rules of the move
 
 - Every line is moved, not rewritten: a check compared the old file's non-blank lines with the new files' and found

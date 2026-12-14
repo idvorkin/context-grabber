@@ -895,7 +895,8 @@ the renderer's result. `SIM_SLIM=0` skips the check and slimming for that run. S
 The screens agents change most have `#Preview`s on offline fixtures that never reach the network, the Cockpit or
 HealthKit (`native/App/Previews/`, Debug builds only): `AppPreviews.swift` holds the chat list (0), the decision card
 (1), the Decisions row and line (2), the home tiles (3) and the chat list with no Cockpit address (4); the chat's
-thread rows are at the end of `ChatThreadRow.swift` and its message bubbles at the end of `ChatMessageBubble.swift`. The healthy previews talk to
+thread rows are at the end of `ChatThreadRow.swift` and its message bubbles at the end of `ChatMessageBubble.swift`,
+and each other chat view's previews are in its `Chat<Piece>+Preview.swift` beside it. The healthy previews talk to
 `PreviewCockpit`, a stand-in answered in-process from the fixtures, so they show no outage; only preview 4 shows the
 "no Cockpit address" problem, on purpose, so a picture that looks broken is told apart from one that is. The
 whiteboard's menus and hold menu need a live board model and PaperKit, so they have none yet. For another screen, add
