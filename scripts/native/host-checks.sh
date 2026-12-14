@@ -17,8 +17,8 @@ set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 # Story 1960: in the gate's checkout, each check hangs under the report's "just test: N checks" span.
 [ -n "${SPAN_PARENT:-}" ] || { SPAN_PARENT=$("$here/span.py" parent command 2>/dev/null) && [ -n "$SPAN_PARENT" ] && export SPAN_PARENT; } || true
-# Story 1966: elsewhere (a lane's own `just test`), with a bead found and no parent named, the run is a "just test" span
-# of its own that the checks nest under.
+# Story 1966: run on its own (not under `just test`, whose test-select.py already opened the span and named it), with
+# a bead found and no parent named, the run is a "just test" span of its own that the checks nest under.
 if [ -z "${SPAN_PARENT:-}" ] && [ -z "${HOST_CHECKS_SPAN:-}" ] && [ -x "$here/span.py" ]; then
   b=${BEAD:-$("$here/span.py" bead 2>/dev/null)}
   [ -z "$b" ] || HOST_CHECKS_SPAN=1 BEAD=$b exec "$here/span.py" "$b" "just test" step=test kind=check -- "$0" "$@"
