@@ -148,6 +148,36 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+### User Story 1837:
+
+- **Summary:** See *not heard yet* when a sentence I sent hasn't reached the agent after 8 seconds
+- **Status:** in progress (bead `context-grabber-dev`)
+- **Issues:** bead `context-grabber-dev`, [#897](https://github.com/idvorkin/context-grabber/issues/897)
+- **Spec:** [Native call — the live line](../superpowers/specs/2026-08-28-native-call-screen-design.md)
+
+#### Use Case:
+- **As a** Larry's client on a call with static or cut-off replies, unsure whether the agent heard me
+- **I want to** see my sentence plainly marked *not heard yet* when it has been *sent* for 8 seconds and the agent still doesn't have it
+- **so that** I know to say it again instead of waiting on a reply that isn't coming
+
+#### Acceptance Criteria:
+- **Scenario:** A sent sentence the agent doesn't have
+- **Given:** a live call, not muted, not on hold and not reconnecting
+- **When:** I say a sentence and stop, the live line shows *sent*, and 8 seconds pass with no new words from me and the agent still without it
+- **Then:** the *sent* mark becomes *not heard yet*, in a warning colour, beside my words
+
+- **Scenario:** Heard after all
+- **Given:** the live line shows *not heard yet*
+- **When:** the agent has the sentence
+- **Then:** the live line empties and the sentence is an *Igor* row marked *heard* ([story 216](#user-story-216)), and the call log says how long it waited
+
+- **Scenario:** I speak again, or the call can't have answered
+- **Given:** the live line shows *sent* or *not heard yet*
+- **When:** I start talking again, Larry answers, the turn or the call ends, or I mute, a phone call puts the call on hold, or the connection drops
+- **Then:** the mark goes (or never turns to *not heard yet*), and the next time I stop the 8 seconds start over
+
+---
+
 ### User Story 325:
 
 - **Summary:** Keep what I'm saying in one live line when something else arrives

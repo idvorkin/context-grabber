@@ -16,6 +16,7 @@
 **Amended:** 2026-11-03, [#532](https://github.com/idvorkin/context-grabber/issues/532) — a half-said sentence stays in the live line when something else arrives
 **Amended:** 2026-11-19, [#433](https://github.com/idvorkin/context-grabber/issues/433) — the microphone's startup window starts again whenever the audio rebuilds itself before the first buffer
 **Amended:** 2026-11-19, [#897](https://github.com/idvorkin/context-grabber/issues/897) — Igor's latest sentence shows *sent* when it has left the phone, then *heard* when the agent has it
+**Amended:** 2026-12-14, bead `context-grabber-dev` ([#897](https://github.com/idvorkin/context-grabber/issues/897)) — a sentence still *sent* after 8 seconds, with the agent not having it, says *not heard yet*
 **Amended:** 2026-12-04, bead `context-grabber-6rkw` — a Settings switch makes calls the iPhone's own: its call bar, lock-screen call screen and phone-call arbitration
 **Amended:** 2026-12-04, bead `context-grabber-udt4` — a dropped connection reconnects to the same conversation (Larry's bridge keeps it 90 s), with a tone each way
 **Amended:** 2026-12-14, the UI review of 2026-12-13 (finding 5, chosen by Igor) — mute, restart and hang-up leave the call line for one row of buttons at the bottom, in thumb reach, hang-up red at the far end from mute
@@ -629,6 +630,27 @@ The screen is the conversation and nothing else (Cockpit DESIGN P23/P24):
   starts a fresh live line. The *sent* mark goes the moment he speaks
   again (the sentence was not finished after all), when the sentence
   drops into the transcript, when the turn ends, and while he is muted.
+  **Not heard yet** (bead `context-grabber-dev`; Igor's ask was that *a
+  turn that's never acknowledged shows as such within a few seconds*).
+  The bridge sends nothing for a sentence it never got to the agent: the
+  only sign is that *heard* doesn't come. So the phone counts: when a
+  sentence has shown *sent* for 8 seconds, with no new words from him and
+  the agent still without it, the *sent* mark becomes *not heard yet* —
+  in the corner of the box where *sent* was, in a warning colour rather
+  than the faint grey, still small, never covering his words. It is not a
+  verdict: if the agent has the sentence after all, it drops into the
+  transcript marked *heard* as usual, and the mark is gone. It goes, as
+  *sent* does, when he speaks again (the 8 seconds start over the next
+  time he stops), when Larry answers, when the turn ends and when the
+  call ends; it is never shown while he is muted, while the call is on
+  hold for a phone call, or while it is reconnecting, when the bridge
+  could not have answered. Why 8 seconds: in Igor's calls of 3–7 December
+  2026, of the 149 sentences that were *sent* and then *heard* with no new
+  words between, half were heard within 1.5 s, nine in ten within 4.4 s,
+  and the slowest took 8.3 s; at 5 seconds one heard sentence in twenty-five
+  would have said *not heard yet* first, at 8 seconds one in 149. The call
+  log records each time the mark shows, and how long each sent sentence
+  waited for *heard*, so his calls can move the number.
   On ElevenLabs the two marks are usually a beat or two apart, while the
   vendor settles its own transcript; on Direct the bridge hands the
   sentence to Larry as soon as the recognizer finishes it, so *sent* is
@@ -1477,6 +1499,12 @@ delivers is separate and unchanged: once per dead burst.
     to it, the devices line names it, the captions say *Larry switched the mic to S70-RX-C*, his answer says the
     switch worked, and the next list marks the USB mic live once iOS moves the route. Ask for a microphone that isn't connected: he is told it isn't there and the call stays
     where it was.
+
+53. **Not heard yet** (bead `context-grabber-dev`, #897). On a call, say a sentence and stop: the live line shows
+    *sent*. If the agent doesn't have it 8 seconds later, the mark reads *not heard yet* in a warning colour, beside
+    the words, which stay readable. Say more: the mark goes while you talk, and comes back as *sent* when you stop.
+    When the agent has the sentence, even late, it drops into the transcript marked *heard*. Mute, or a call on hold
+    or reconnecting, never shows *not heard yet*.
 
 - A call whose connection drops while live says *Reconnecting…* and plays the reconnecting tone; within 90 seconds
   it is back on the same conversation with the "back" tone, the timer still counting, muted still muted, and no

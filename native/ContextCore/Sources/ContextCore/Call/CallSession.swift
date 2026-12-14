@@ -43,14 +43,21 @@ public struct CaptionRow: Equatable, Identifiable, Sendable {
   public var sent: Bool
   /// #467, #897, story 216: the agent has Igor's sentence and Larry has not answered yet.
   public var heard: Bool
+  /// Story 1837: the sentence has been sent for 8 seconds and the agent still doesn't have it. Only ever on a sent
+  /// pending row.
+  public var unheard: Bool
 
-  public init(id: Int, who: CaptionWho, text: String, pending: Bool, sent: Bool = false, heard: Bool = false) {
+  public init(
+    id: Int, who: CaptionWho, text: String, pending: Bool, sent: Bool = false, heard: Bool = false,
+    unheard: Bool = false
+  ) {
     self.id = id
     self.who = who
     self.text = text
     self.pending = pending
     self.sent = sent
     self.heard = heard
+    self.unheard = unheard
   }
 }
 
@@ -298,6 +305,9 @@ public final class CallSession {
   private var reconnect: (droppedAt: Double, tries: Int, timer: CallTimer?)?
   /// A fresh call started because the bridge refused to resume: it says so once it is live.
   private var freshAfterRefusal = false
+  /// Story 1837: times a sent live line until the agent has it. Made in init, as it calls back into the session.
+  private var unheardWatch: CallUnheardWatch?
+  private var unheardHeld = false
   /// Bead context-grabber-el3k: that fresh call kept the old call's running audio (its mic tap was live), so it
   /// neither prepares audio nor counts a buffer captured before it was live.
   private var audioKeptAfterRefusal = false
@@ -395,6 +405,9 @@ public final class CallSession {
     self.url = url
     deps.audio.onHealth = { [weak self] problem in self?.onAudioHealth(problem) }
     deps.audio.onMicReopened = { [weak self] why in self?.onMicReopened(why: why) }
+    unheardWatch = CallUnheardWatch(
+      scheduler: deps.scheduler, log: { [weak self] type, fields in self?.log(type, fields) },
+      mark: { [weak self] id in self?.markUnheard(id) })
   }
 
   // MARK: - controls
@@ -795,13 +808,16 @@ public final class CallSession {
         // The agent has his words (#467, #897): the vendor's transcript replaces the recognizer's, and the
         // sentence leaves the live line now, marked heard, rather than when Larry answers.
         if source != "typed", !text.isEmpty {
-          let next = wordsAfter(sent: text)
-          setIgor(final: text, partial: "")
-          promoteIgor(heard: true)
-          // #532: the next sentence's words stay live, and its final is new speech, not a restatement.
-          if let next {
-            restateWindow = false
-            setIgor(final: "", partial: next)
+          // Story 1837: one step for the wait's clock, so the sent sentence ends heard, not respoken.
+          heldForUnheard {
+            let next = wordsAfter(sent: text)
+            setIgor(final: text, partial: "")
+            promoteIgor(heard: true)
+            // #532: the next sentence's words stay live, and its final is new speech, not a restatement.
+            if let next {
+              restateWindow = false
+              setIgor(final: "", partial: next)
+            }
           }
         }
       } else if who == "larry" {
@@ -1515,6 +1531,7 @@ public final class CallSession {
     // Story 1078: a handoff redial is the same call to Igor, so it keeps the call's thread.
     if redial { next.thread = snapshot.thread }
     snapshot = next
+    unheardWatch?.follow(snapshot)
     if snapshot.onHold { armHoldCap() }
     igorFinal = ""
     igorPartial = ""
@@ -1767,7 +1784,24 @@ public final class CallSession {
 
   private func update(_ change: (inout CallSnapshot) -> Void) {
     change(&snapshot)
+    CallUnheardWatch.settle(&snapshot)
+    if !unheardHeld { unheardWatch?.follow(snapshot) }
     emit()
+  }
+
+  /// Story 1837: several changes that are one step to the wait's clock, which sees only where they end.
+  private func heldForUnheard(_ body: () -> Void) {
+    unheardHeld = true
+    body()
+    unheardHeld = false
+    unheardWatch?.follow(snapshot)
+  }
+
+  /// Story 1837: the 8 seconds are up on a sent live line the agent still doesn't have.
+  private func markUnheard(_ id: Int) {
+    guard let row = row(id), CallUnheardWatch.canMark(row, in: snapshot) else { return }
+    setRow(id) { $0.unheard = true }
+    unheardWatch?.shown(row.text)
   }
 
   private func emit() { onChange?(snapshot) }
