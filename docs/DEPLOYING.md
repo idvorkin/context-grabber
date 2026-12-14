@@ -85,7 +85,7 @@ run it** rather than relying on memory.
 iPad to install over the air, from anywhere:
 
 1. Switches the checkout it runs in to main and pulls (run it from the main checkout; a pool slot can't check out
-   main while the main checkout has it). When the watcher starts OTA, it defers if main has advanced since the poll.
+   main while the main checkout has it). It builds origin/main as it is then, the watcher's publishes included.
 2. Archives main with `just testflight --archive-only`: Release, the build stamps, the build number from the commit
    count, under the signing lock and BugKit's guard (`native/Build/logs/ota-testflight.log`). Archive only: it never
    makes the App Store export, which needs a distribution certificate /builds doesn't.
