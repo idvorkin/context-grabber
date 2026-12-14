@@ -442,8 +442,9 @@ needs no ids. `pull-logs` reads the phone alone (`DEVICE=<id>` names another dev
 is not reachable is named. `native-run-device` builds under the Mac's one signing lock
 (`~/tmp/agent/locks/xcode-signing.lock`, shared with every app and agent), so it waits while another signing build
 runs; run it bare, not inside another `lockf` on that lock. Its xcodebuild runs through BugKit's `signing-guard.sh`
-(bug-kit#53, from the pinned SwiftPM checkout): it waits while the Mac is locked rather than start a provisioning
-build, and Xcode's "No Accounts" fails it with exit 78, so nothing installs.
+(bug-kit#53, from the pinned SwiftPM checkout): without an App Store Connect key it waits while the Mac is locked
+rather than start a provisioning build, and Xcode's "No Accounts" fails it with exit 78, so nothing installs; with
+the key it signs at once, locked or not ([DEPLOYING.md](DEPLOYING.md#signing), story 1973).
 
 The simulator cannot be shaken or tapped from a script, so the app reads **launch hooks** from the environment
 (pass them through `simctl` as `SIMCTL_CHILD_<name>`); checks wait for an event in a *new* launch's log instead of
