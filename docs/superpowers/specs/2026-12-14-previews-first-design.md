@@ -45,11 +45,14 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967,
 ## When the simulator is skipped (story 1968)
 - The ladder looks for a call that constructs each affected view in a preview and checks the changed lines for
   markers of behavior a still picture can't show. A call to a view's static helper alone gives it no coverage, and
-  neither does a view the preview builds only behind a tap (a link's destination, a sheet, a popover, a menu), which
-  isn't in its picture (bead context-grabber-h0vg).
+  neither does a view the preview builds only after an interaction, even when a separately declared builder supplies
+  the destination or content. This includes links, navigation destinations, sheets, full-screen covers, popovers,
+  menus, context menus, alerts, confirmation dialogs and inspectors. A link or menu's visible label still counts
+  (bead context-grabber-h0vg).
   - going between screens: navigation, a sheet, a popover, an alert, a dialog, a link opened, dismissing
   - a gesture or a control: taps, long presses, drags, drops, a context menu, swipe actions, keys, focus, a button, a
-    toggle, a picker, a search field, a disabled control, whether or where a tap lands, a button's style, a drag or a drop target, an action, pull to refresh
+    toggle, a picker, a search field, a disabled control, whether or where a tap lands, a button's style, a drag or a
+    drop target, an action, pull to refresh
   - a system service: Health, location, audio, the app's shared model, a launch hook, widgets, Live Activities,
     notifications, iCloud, PaperKit, the pasteboard, speech
   - something over time: what runs when the view appears or changes, a timer, an animation, a transition
@@ -74,14 +77,18 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967,
 - `just test`, which the gate runs, fails when a SwiftUI view file the branch changes under the app has no `#Preview`
   where the rule above looks (its own file or its `+Preview` sibling), naming the file and how to fix it. It runs for
   any change to the app's code.
-- Only changed views are held to it: a view nobody touches keeps working without one, and lanes add a preview as they
-  touch a view. There is no backlog list.
-- The previews it looks at must be Debug-only (inside `#if DEBUG`, as their fixtures are), run on fixtures (no web
-  address but a `.invalid` one that an in-app stand-in answers, and never the app's whole model, which starts Health,
-  location and the Cockpit), and a view that can show the app's copyable error needs a preview whose name says it shows
-  one (error, problem, broken, fail, offline, outage, no Cockpit).
+- Only changed views are held to it, including SwiftUI wrappers around UIKit views and controllers. A view nobody
+  touches keeps working without a preview. There is no backlog list.
+- Previews and fixtures must be Debug-only. The branch containing a preview must require Debug. Fixture data replaces
+  the network and the app's whole model, which starts Health, location and the Cockpit. The only allowed web
+  addresses end in `.invalid` and have an in-app stand-in. These preview checks also apply in changed app files
+  without a view declaration. The whole-model check includes explicit construction in the preview and its Debug-only
+  fixture code. It cannot detect an initializer whose type is inferred.
+- Each view that can show the app's copyable error needs a preview of that view whose name says it shows an error
+  (error, problem, broken, fail, offline, outage, no Cockpit).
 - A file that isn't really a view, or a view that can't be previewed, goes on a reviewed list with the reason, as the
-  simulator-needs list does; a listed file that is gone, or a listing with no reason, fails.
+  simulator-needs list does. A missing list, a listed file that is gone, or a listing with no reason fails. When the
+  branch has no comparison to main, the check says there is no change to compare.
 
 ## Acceptance criteria
 - A branch that changes one padding in a view with two previews renders both, prints the folder, builds for the Mac and

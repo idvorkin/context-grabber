@@ -246,14 +246,15 @@ with tempfile.TemporaryDirectory() as d:
 def checked(root: Path, *paths: str) -> tuple[int, list[str]]:
     r = subprocess.run([sys.executable, "-I", str(PREVIEWS), "check", "--root", str(root), *paths],
                        capture_output=True, text=True)
-    return r.returncode, [l for l in r.stdout.splitlines() if l.startswith("FAIL")]
+    return r.returncode, r.stdout.splitlines() + r.stderr.splitlines()
 
 
 def says(label: str, result: tuple[int, list[str]], code: int, *fragments: str) -> None:
     global failed
     rc, lines = result
     text = "\n".join(lines)
-    if rc == code and all(f in text for f in fragments) and (code == 0) == (not lines):
+    failures = [line for line in lines if line.startswith("FAIL")]
+    if rc == code and all(f in text for f in fragments) and (code == 0) == (not failures):
         print(f"ok   {label}")
     else:
         failed = 1
@@ -269,7 +270,12 @@ with tempfile.TemporaryDirectory() as d:
     root = Path(d)
     app = root / "native/App/Home"
     app.mkdir(parents=True)
+    (app.parent / "Previews").mkdir()
     (root / "scripts/native").mkdir(parents=True)
+    listed = root / "scripts/native/preview-exempt.txt"
+    header = "".join(line for line in PREVIEWS.with_name(listed.name).read_text().splitlines(keepends=True)
+                     if line.startswith("#"))
+    listed.write_text(header)
     w = lambda name, text: (app / name).write_text(text)
     w("Bare.swift", view("Bare"))
     w("Good.swift", view("Good", extra='#if DEBUG\n  #Preview("Good") { Good() }\n#endif\n'))
@@ -282,6 +288,8 @@ with tempfile.TemporaryDirectory() as d:
     w("Shown.swift", view("Shown", 'BugProblemView(problem: p)', '#if DEBUG\n  #Preview("Fine") { Shown() }\n  #Preview("Cockpit down (error on purpose)") { Shown() }\n#endif\n'))
     w("Side.swift", view("Side"))
     w("Side+Preview.swift", '#if DEBUG\n  import SwiftUI\n  #Preview("Side") { Side() }\n#endif\n')
+    w("Representable.swift", "struct Representable: UIKitProtocol, UIViewRepresentable {}\n")
+    w("Controller.swift", "struct Controller: SwiftUI.UIViewControllerRepresentable {}\n")
     w("Listed.swift", view("Listed"))
     h = lambda name: f"native/App/Home/{name}"
 
@@ -301,19 +309,62 @@ with tempfile.TemporaryDirectory() as d:
     says("check: an error the view can show needs an error preview", checked(root, h("Oops.swift")), 1,
          "Oops.swift: it can show an error (BugProblemView)")
     says("check: an error preview by name passes", checked(root, h("Shown.swift")), 0)
-    (root / "scripts/native/preview-exempt.txt").write_text(
+    for name in ("Representable.swift", "Controller.swift"):
+        says(f"check: {name} is a SwiftUI view", checked(root, h(name)), 1,
+             "a changed SwiftUI view with no #Preview")
+        check(f"plan: {name} is a SwiftUI view", plan(root, h(name)), [
+            f"uncovered\t{h(name)}\tno #Preview in it or in {name[:-6]}+Preview.swift",
+        ])
+    w("Model.swift", 'func size() -> Int { 1 }\n#Preview { Link("x", destination: URL(string: "https://example.com")!) }\n')
+    says("check: a preview in a non-view file still has to be Debug-only and offline", checked(root, h("Model.swift")),
+         1, "Model.swift:2: a #Preview outside #if DEBUG", "Model.swift:2: a preview reaches example.com",
+         "preview-exempt.txt")
+    for guard in ("#if DEBUG || os(iOS)", "#if ! DEBUG", "#if DEBUG\n#elseif os(iOS)", "#if DEBUG\n#else"):
+        w("Side+Preview.swift", f"{guard}\n#Preview {{ Side() }}\n#endif\n")
+        says(f"check: {guard!r} can expose the sibling preview to Release", checked(root, h("Side.swift")),
+             1, "a #Preview outside #if DEBUG")
+    for guard in ("#if (DEBUG) && (os(iOS))", "#if DEBUG && (os(iOS) || os(macOS))",
+                  "#if os(macOS)\n#elseif DEBUG", "#if DEBUG\n#if os(macOS)\n#else"):
+        close = "#endif\n" * guard.count("#if ")
+        w("Side+Preview.swift", f"{guard}\n#Preview {{ Side() }}\n{close}")
+        says(f"check: {guard!r} guards the sibling preview", checked(root, h("Side.swift")), 0)
+    w("Side+Preview.swift", '#if DEBUG\nfunc sideModel() -> AppModel { AppModel.init() }\n'
+                           '#Preview { Side() }\n#endif\n')
+    says("check: a sibling preview helper cannot construct the app model", checked(root, h("Side.swift")), 1,
+         "Side+Preview.swift:2: a preview makes the whole AppModel")
+    w("Whole.swift", view("Whole", extra="#if DEBUG\n#Preview { Whole() }\n"
+                          "func helper() -> AppModel { AppModel . init() }\n#endif\n"))
+    says("check: a helper in the inline preview's Debug branch cannot construct the app model",
+         checked(root, h("Whole.swift")), 1, "Whole.swift:8: a preview makes the whole AppModel")
+    w("Whole.swift", view("Whole", extra='let live = AppModel()\n#if DEBUG\n#Preview { Whole() }\n#endif\n'))
+    says("check: the app can still construct its model outside preview code", checked(root, h("Whole.swift")), 0)
+    (app.parent / "Previews/Fixtures.swift").write_text("#if DEBUG\nlet factory = AppModel.init\n#endif\n")
+    says("check: a dedicated fixture without a macro cannot reference the app initializer",
+         checked(root, "native/App/Previews/Fixtures.swift"), 1, "Fixtures.swift:2: a preview makes the whole AppModel")
+
+    w("Oops.swift", view("Oops", "BugProblemView . init(problem: p)",
+                        'struct Badge: View { var body: some View { Text("Badge") } }\n'
+                        '#if DEBUG\n#Preview("Healthy") { Oops() }\n#Preview("Broken badge") { Badge() }\n#endif\n'))
+    says("check: an unrelated error preview doesn't cover the view that shows the error",
+         checked(root, h("Oops.swift")), 1, "BugProblemView) in Oops")
+    w("Oops+Preview.swift", '#if DEBUG\n#Preview("Offline") { Oops.init() }\n#endif\n')
+    says("check: a sibling error preview can explicitly initialize the affected view", checked(root, h("Oops.swift")), 0)
+    listed.unlink()
+    says("check: the reviewed list must exist", checked(root, h("Good.swift")), 1, "exemption list is missing")
+    listed.write_text(
         "# reviewed\nnative/App/Home/Listed.swift  # a container of other screens, each with its own previews\n")
     says("check: a listed view passes", checked(root, h("Listed.swift")), 0)
-    (root / "scripts/native/preview-exempt.txt").write_text("native/App/Home/Listed.swift\n")
+    listed.write_text("native/App/Home/Listed.swift\n")
     says("check: a listing needs its reason", checked(root, h("Listed.swift")), 1, "Listed.swift has no reason")
-    (root / "scripts/native/preview-exempt.txt").write_text("native/App/Home/Gone.swift  # was a view\n")
+    listed.write_text("native/App/Home/Gone.swift  # was a view\n")
     says("check: a listed file that is gone fails", checked(root, h("Good.swift")), 1, "Gone.swift is gone")
-    (root / "scripts/native/preview-exempt.txt").write_text("")
+    listed.write_text(header)
 
     # With no paths, the branch's change against origin/main: a new view with no preview fails.
     git(root, "init", "-q", "-b", "main")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "base")
+    says("check: a checkout without origin/main can run the host checks", checked(root), 0, "no merge base")
     git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
     says("check: main itself, nothing changed, passes", checked(root), 0)
     w("New.swift", view("New"))
@@ -337,6 +388,8 @@ struct Row: View {
   var body: some View {
     Button("Go") {}
       .buttonStyle(.borderless)
+      .onDrag { item }
+      .dropDestination(for: String.self) { _, _ in true }
       .padding(8)
   }
 }
@@ -358,11 +411,16 @@ struct Holder: View {
     git(root, "init", "-q", "-b", "main")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "base")
-    (home / "Row.swift").write_text(row.replace(".buttonStyle(.borderless)", ".buttonStyle(.plain)"))
-    got = plan(root, "--base", "main", "native/App/Home/Row.swift")
-    check("a changed button style needs the simulator", [l for l in got if not l.startswith("render")], [
-        "uncovered\tnative/App/Home/Row.swift\ta changed line shows a gesture or control: .buttonStyle(.plain)",
-    ])
+    for old, new in [
+        (".buttonStyle(.borderless)", ".buttonStyle(.plain)"),
+        (".onDrag { item }", ".onDrag { otherItem }"),
+        (".dropDestination(for: String.self) { _, _ in true }", ".dropDestination(for: String.self) { _, _ in false }"),
+    ]:
+        (home / "Row.swift").write_text(row.replace(old, new))
+        got = plan(root, "--base", "main", "native/App/Home/Row.swift")
+        check(f"changing {new} needs the simulator", [l for l in got if not l.startswith("render")], [
+            f"uncovered\tnative/App/Home/Row.swift\ta changed line shows a gesture or control: {new}",
+        ])
     (home / "Row.swift").write_text(row.replace('Text("holder")', 'Text("holder").padding(4)'))
     got = plan(root, "--base", "main", "native/App/Home/Row.swift")
     check("a view built only behind a link's tap isn't shown", [l for l in got if not l.startswith("render")], [
@@ -373,5 +431,38 @@ struct Holder: View {
     check("the row's own padding is still covered", [l for l in got if not l.startswith("render")], [
         "covered\tnative/App/Home/Row.swift",
     ])
+
+    views_only = row.split("#if DEBUG")[0]
+    (home / "Row.swift").write_text(views_only)
+    git(root, "commit", "-qam", "views for sibling preview coverage")
+    for builder in (
+        "NavigationLink { Holder() } label: { Row() }",
+        "NavigationLink(destination: Holder(), label: { Row() })",
+        "NavigationLink(destination: Holder()) { Row() }",
+        "Menu { Holder() } label: { Row() }",
+        "Menu(content: { Holder() }) { Row() }",
+        "NavigationLink(value: 1) { Row() }.navigationDestination(for: Int.self) { _ in Holder() }",
+        "let content = { Holder() }\nRow().sheet(isPresented: .constant(false), content: content)",
+        "var makeDetail: () -> Holder = { Holder() }\nRow().popover(isPresented: .constant(false)) { makeDetail() }",
+        "Row().fullScreenCover(isPresented: .constant(false)) { Holder() }",
+        "Row().contextMenu(menuItems: { Holder() })",
+        "Row().alert(\"Problem\", isPresented: .constant(false)) {} message: { Holder() }",
+        "Row().confirmationDialog(\"Confirm\", isPresented: .constant(false)) { Holder() }",
+        "Row().inspector(isPresented: .constant(false)) { Holder() }",
+    ):
+        (home / "Row+Preview.swift").write_text(f'#if DEBUG\n#Preview("Controls") {{\n{builder}\n}}\n#endif\n')
+        views_only = row.split("#if DEBUG")[0]
+        for old, new, expected in [
+            ('Text("holder")', 'Text("holder").padding(4)', "uncovered\tnative/App/Home/Row.swift\tno #Preview shows Holder"),
+            (".padding(8)", ".padding(12)", "covered\tnative/App/Home/Row.swift"),
+        ]:
+            (home / "Row.swift").write_text(views_only.replace(old, new))
+            check(f"preview visibility for {builder!r} with {new!r}",
+                  plan(root, "--base", "HEAD", "native/App/Home/Row.swift")[-1:], [expected])
+    (home / "Row+Preview.swift").write_text(
+        "#if DEBUG\n#Preview {\nlet makeHolder = { Holder() }\nMenu(content: makeHolder, label: makeHolder)\n}\n#endif\n")
+    (home / "Row.swift").write_text(views_only.replace('Text("holder")', 'Text("holder").padding(4)'))
+    check("a builder shared with the visible label still counts",
+          plan(root, "--base", "HEAD", "native/App/Home/Row.swift")[-1:], ["covered\tnative/App/Home/Row.swift"])
 
 sys.exit(failed)

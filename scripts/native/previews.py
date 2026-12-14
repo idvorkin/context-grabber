@@ -40,25 +40,37 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+from collections.abc import Iterator
 from dataclasses import dataclass
 from difflib import SequenceMatcher
+from functools import cache
 from pathlib import Path
 
 APP = "native/App/"
 PREVIEWS_DIR = "native/App/Previews/"
-VIEW = re.compile(r"\b(?:struct|extension)\s+([\w.]+)(?:<[^>{]*>)?\s*:\s*[^{}]*?\bView\b")
+VIEW = re.compile(r"\b(?:struct|class|enum|extension)\s+([\w.]+)(?:<[^>{]*>)?\s*:\s*"
+                  r"(?:[\w.]+\s*[,&]\s*)*(?:SwiftUI\.)?(?:View|UIViewRepresentable|UIViewControllerRepresentable)"
+                  r"(?=\s*(?:[,&{]|where\b|$))")
 EXTENSION = re.compile(r"\bextension\s+([\w.]+)")
 BODY = re.compile(r"\b(?:var|func)\s+\w+.*?(?::|->)\s*some\s+View\b(?:\s+where\s+[^{}=]+)?\s*$", re.S)
 PREVIEW = re.compile(r'^[^\S\n]*(#Preview)\b', re.M)
 PREVIEW_NAME = re.compile(r'#Preview\s*\(\s*"((?:[^"\\]|\\.)*)"')
-INITIALIZER_CALL = re.compile(r"\b(\w+)\s*\(")
+INITIALIZER_CALL = re.compile(r"\b(\w+)\s*(?:\.\s*init\s*)?\(")
 SWIFT_TOKEN = re.compile(r'//[^\n]*|/\*|(?P<hashes>\#*)(?P<quote>"""|")')
 BLOCK_COMMENT = re.compile(r"/\*|\*/")
 DELIMITER = re.compile(r"[()\[\]{}]")
 TRAILING_BLOCK = re.compile(r"\)\s*$|\}\s*(?:\w+\s*:|else)\s*$")
 CLOSING = {")": "(", "]": "[", "}": "{"}
-DEFERRED = re.compile(r"NavigationLink|navigationDestination|\.sheet\b|fullScreenCover|\.popover\b|\bMenu\b|contextMenu|"
-                      r"\bdestination\s*:|confirmationDialog|\.alert\b|\binspector\b")
+DEFERRED_CALL = re.compile(r"\b(NavigationLink|Menu)\b(?:\s*\.\s*init\b)?\s*(?=[({])|"
+                           r"\.\s*(navigationDestination|sheet|fullScreenCover|popover|contextMenu|"
+                           r"alert|confirmationDialog|inspector)\b\s*(?=[({])")
+ARGUMENT_TOKEN = re.compile(r"[,([{]")
+ARGUMENT_LABEL = re.compile(r"\s*(\w+)\s*:\s*")
+INVOCATION = re.compile(r"\s*(?=[({])")
+TRAILING_CLOSURE = re.compile(r"\s*(?:(\w+)\s*:\s*)?(?=\{)")
+DEFERRED_LABELS = {"destination", "content", "menuItems", "menu", "preview", "actions", "message",
+                   "onDismiss", "primaryAction"}
+CLOSURE_BINDING = re.compile(r"\b(?:let|var)\s+(\w+)(?:\s*:[^={};]+)?\s*=\s*(?=\{)")
 
 # What a still picture can't show, by kind. A changed line (comments left out) that matches one sends the file to the
 # simulator, as before.
@@ -167,26 +179,104 @@ def scopes(syntax: str) -> list[Scope]:
     return blocks
 
 
-def previews_in(code: str, syntax: str) -> tuple[list[str], set[str]]:
-    names, constructors = [], set()
+def arguments(syntax: str, parens: Scope, by_opening: dict[int, Scope]) -> Iterator[tuple[int, int]]:
+    start = pos = parens.opening + 1
+    end = parens.end - 1
+    while token := ARGUMENT_TOKEN.search(syntax, pos, end):
+        if token.group() == ",":
+            yield start, token.start()
+            start = pos = token.end()
+        else:
+            pos = by_opening[token.start()].end
+    yield start, end
+
+
+def deferred_ranges(syntax: str, body: Scope, by_opening: dict[int, Scope]) -> list[tuple[int, int]]:
+    hidden = []
+    for call in DEFERRED_CALL.finditer(syntax, body.opening + 1, body.end):
+        pos = call.end()
+        labels = set()
+        if syntax[pos] == "(":
+            parens = by_opening[pos]
+            for start, end in arguments(syntax, parens, by_opening):
+                label = ARGUMENT_LABEL.match(syntax, start, end)
+                if label:
+                    labels.add(label.group(1))
+                    if label.group(1) in DEFERRED_LABELS:
+                        hidden.append((label.end(), end))
+                elif call.group(2) == "contextMenu":
+                    hidden.append((start, end))
+            pos = parens.end
+        first_is_content = not (
+            (call.group(1) == "NavigationLink" and labels & {"destination", "value"})
+            or (call.group(1) == "Menu" and "content" in labels)
+        )
+        match = TRAILING_CLOSURE.match(syntax, pos, body.end)
+        while match:
+            closure = by_opening[match.end()]
+            label = match.group(1)
+            if label in DEFERRED_LABELS or (label is None and first_is_content):
+                hidden.append((closure.opening, closure.end))
+            match = TRAILING_CLOSURE.match(syntax, closure.end, body.end)
+            if match and not match.group(1):
+                break
+    return hidden
+
+
+def visible_constructors(syntax: str, body: Scope, by_opening: dict[int, Scope]) -> set[str]:
+    hidden = deferred_ranges(syntax, body, by_opening)
+    if not hidden:
+        return set(INITIALIZER_CALL.findall(syntax, body.opening, body.end))
+    bindings = []
+    for binding in CLOSURE_BINDING.finditer(syntax, body.opening + 1, body.end):
+        closure = by_opening[binding.end()]
+        owner = by_opening[closure.parent]
+        name = re.escape(binding.group(1))
+        references = re.compile(rf"\b{name}\b(?!\s*:)").finditer(syntax, closure.end, owner.end)
+        uses = [any(start <= ref.start() < end for start, end in hidden) for ref in references]
+        if uses and all(uses):
+            bindings.append((closure.opening, closure.end))
+    shown = list(syntax[body.opening:body.end])
+    for start, end in hidden + bindings:
+        shown[start - body.opening:end - body.opening] = " " * (end - start)
+    return set(INITIALIZER_CALL.findall("".join(shown)))
+
+
+@dataclass
+class Preview:
+    name: str
+    start: int
+    end: int
+    constructors: set[str]
+
+
+def previews_in(code: str, syntax: str) -> list[Preview]:
+    if not PREVIEW.search(syntax):
+        return []
     code = code.replace("\0", " ")
+    by_opening = {scope.opening: scope for scope in scopes(syntax)}
+    previews = []
     for macro in PREVIEW.finditer(syntax):
-        name = PREVIEW_NAME.match(code, macro.start(1))
-        names.append(name.group(1) if name else "")
-    if names:
-        all_scopes = scopes(syntax)
-        # Bead context-grabber-h0vg: what a preview builds only behind a tap (a link's destination, a sheet, a popover,
-        # a menu) isn't in its picture, so it is no evidence that the picture shows that view.
-        hidden = [(scope.opening, scope.end) for scope in all_scopes
-                  if scope.delimiter in "({" and DEFERRED.search(syntax[scope.start:scope.opening + 1])]
-        chars = list(syntax)
-        for a, b in hidden:
-            chars[a:b] = " " * (b - a)
-        shown = "".join(chars)
-        for scope in all_scopes:
-            if scope.delimiter == "{" and PREVIEW.match(syntax, scope.start, scope.opening):
-                constructors.update(INITIALIZER_CALL.findall(shown, scope.opening, scope.end))
-    return names, constructors
+        start = macro.start(1)
+        invocation = INVOCATION.match(syntax, macro.end())
+        form = by_opening[invocation.end()] if invocation else None
+        end = form.end if form else macro.end()
+        body = form
+        if form and form.delimiter == "(":
+            trailing = TRAILING_CLOSURE.match(syntax, end)
+            body = None
+            if trailing:
+                body = by_opening[trailing.end()]
+            else:
+                for a, b in arguments(syntax, form, by_opening):
+                    label = ARGUMENT_LABEL.match(syntax, a, b)
+                    if label and label.group(1) == "body" and syntax[label.end():label.end() + 1] == "{":
+                        body = by_opening[label.end()]
+                        break
+        name = PREVIEW_NAME.match(code, start)
+        constructors = visible_constructors(syntax, body, by_opening) if body else set()
+        previews.append(Preview(name.group(1) if name else "", start, max(end, body.end) if body else end, constructors))
+    return previews
 
 
 def is_preview_file(path: str) -> bool:
@@ -207,11 +297,7 @@ def source_lines(code: str) -> list[tuple[int, str, str]]:
     return lines
 
 
-def why_not(code: str, syntax: str, changed: list[tuple[int, str]], constructors: set[str]) -> str | None:
-    if not changed:
-        return None
-    code = code.replace("\0", " ")
-    blocks = scopes(syntax)
+def view_scopes(syntax: str, blocks: list[Scope]) -> dict[int, str]:
     views = {}
     for scope in blocks:
         if scope.delimiter == "{" and (view := VIEW.search(syntax[scope.start:scope.opening])):
@@ -221,6 +307,15 @@ def why_not(code: str, syntax: str, changed: list[tuple[int, str]], constructors
         if scope.delimiter == "{" and (ext := EXTENSION.search(syntax[scope.start:scope.opening])):
             if ext.group(1) in view_names:
                 views[scope.opening] = ext.group(1)
+    return views
+
+
+def why_not(code: str, syntax: str, changed: list[tuple[int, str]], constructors: set[str]) -> str | None:
+    if not changed:
+        return None
+    code = code.replace("\0", " ")
+    blocks = scopes(syntax)
+    views = view_scopes(syntax, blocks)
     bodies = {scope.opening: views[scope.parent] for scope in blocks
               if scope.delimiter == "{" and scope.parent in views and BODY.search(syntax[scope.start:scope.opening])}
     for start, line in changed:
@@ -268,12 +363,14 @@ def plan(root: Path, paths: list[str], base: str | None) -> list[str]:
         p = root / f
         if not p.is_file():
             return 0, set()
-        names, constructors = previews_in(*(source or swift_code(p.read_text(errors="replace"))))
-        for i, name in enumerate(names):
+        previews = previews_in(*(source or swift_code(p.read_text(errors="replace"))))
+        constructors = set()
+        for i, preview in enumerate(previews):
+            constructors.update(preview.constructors)
             if (f, i) not in rendered:
                 rendered.add((f, i))
-                out.append(f"render\t{f}\t{i}\t{name}")
-        return len(names), constructors
+                out.append(f"render\t{f}\t{i}\t{preview.name}")
+        return len(previews), constructors
 
     for path in paths:
         if not path.startswith(APP) or not path.endswith(".swift") or not (root / path).is_file():
@@ -301,31 +398,69 @@ def plan(root: Path, paths: list[str], base: str | None) -> list[str]:
 EXEMPT = "scripts/native/preview-exempt.txt"
 ERROR_NAME = re.compile(r"error|problem|broken|fail|offline|outage|no cockpit", re.I)
 LIVE_URL = re.compile(r"https?://([A-Za-z0-9.-]+)")
+APP_MODEL = re.compile(r"\bAppModel\s*(?:\(|\.\s*init\b)")
+COPYABLE_ERROR = re.compile(r"\bBugProblemView\s*(?:\(|\.\s*init\b)")
+CONDITIONAL = re.compile(r"^[^\S\n]*#(if|elseif|else|endif)\b([^\n]*)", re.M)
+CONDITION_TOKEN = re.compile(r"\|\||&&|[()]")
 
 
-def blocks(text: str) -> list[tuple[int, str]]:
-    """Each #Preview's line number (from 1) and its code, from the macro to its closing brace, comments left out."""
-    code, syntax = swift_code(text)
-    code = code.replace("\0", " ")
-    return [(syntax.count("\n", 0, scope.start) + 1, code[scope.start:scope.end]) for scope in scopes(syntax)
-            if scope.delimiter == "{" and PREVIEW.match(syntax, scope.start, scope.opening)]
+def conditional_value(condition: str, debug: bool) -> bool | None:
+    condition = condition.strip()
+    depth = 0
+    conjunction = None
+    for token in CONDITION_TOKEN.finditer(condition):
+        op = token.group()
+        if op == "(":
+            depth += 1
+        elif op == ")":
+            depth -= 1
+        elif depth == 0:
+            if op == "||":
+                left = conditional_value(condition[:token.start()], debug)
+                right = conditional_value(condition[token.end():], debug)
+                return True if True in (left, right) else None if None in (left, right) else False
+            conjunction = conjunction or token
+    if conjunction:
+        left = conditional_value(condition[:conjunction.start()], debug)
+        right = conditional_value(condition[conjunction.end():], debug)
+        return False if False in (left, right) else None if None in (left, right) else True
+    if condition.startswith("(") and condition.endswith(")"):
+        return conditional_value(condition[1:-1], debug)
+    if condition.startswith("!"):
+        value = conditional_value(condition[1:], debug)
+        return None if value is None else not value
+    return {"DEBUG": debug, "false": False, "true": True}.get(condition)
 
 
-def debug_only(text: str) -> list[int]:
-    """The line numbers of #Previews outside `#if DEBUG` (a commented-out one doesn't count)."""
-    stack: list[bool] = []
-    bad = []
-    for n, line in enumerate(swift_code(text)[1].splitlines(), 1):
-        s = line.strip()
-        if s.startswith("#if"):
-            stack.append(bool(re.search(r"(?<!!)\bDEBUG\b", s)))
-        elif s.startswith("#endif") and stack:
-            stack.pop()
-        elif s.startswith("#else") and stack:
-            stack[-1] = False
-        elif PREVIEW.match(line) and not any(stack):
-            bad.append(n)
-    return bad
+def debug_regions(syntax: str) -> list[tuple[int, int]]:
+    active: list[int | None] = []
+    regions = []
+    for directive in CONDITIONAL.finditer(syntax):
+        kind, condition = directive.groups()
+        if kind != "if" and active:
+            start = active.pop()
+            if start is not None:
+                regions.append((start, directive.start()))
+        if kind != "endif":
+            guarded = (kind in {"if", "elseif"} and conditional_value(condition, debug=False) is False
+                       and conditional_value(condition, debug=True) is not False)
+            active.append(directive.end() if guarded else None)
+    return regions
+
+
+def error_views(syntax: str) -> set[str]:
+    if not COPYABLE_ERROR.search(syntax):
+        return set()
+    blocks = scopes(syntax)
+    views = view_scopes(syntax, blocks)
+    owners = [scope for scope in blocks if scope.opening in views]
+    errors = set()
+    for error in COPYABLE_ERROR.finditer(syntax):
+        for scope in reversed(owners):
+            if scope.opening < error.start() < scope.end:
+                errors.add(views[scope.opening])
+                break
+    return errors
 
 
 def exempt_list(root: Path) -> tuple[dict[str, str], list[str]]:
@@ -333,7 +468,7 @@ def exempt_list(root: Path) -> tuple[dict[str, str], list[str]]:
     problems = []
     f = root / EXEMPT
     if not f.is_file():
-        return listed, problems
+        return listed, [f"{EXEMPT}: the reviewed exemption list is missing; restore it"]
     for n, line in enumerate(f.read_text().splitlines(), 1):
         s = line.strip()
         if not s or s.startswith("#"):
@@ -349,64 +484,68 @@ def exempt_list(root: Path) -> tuple[dict[str, str], list[str]]:
 
 
 def branch_change(root: Path) -> list[str] | None:
-    def git(*args: str) -> str | None:
-        r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
-        return r.stdout if r.returncode == 0 else None
-    base = git("merge-base", "HEAD", "origin/main")
-    if base is None:
+    def git(*args: str, check: bool = True) -> str:
+        return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=check).stdout
+
+    base = git("merge-base", "HEAD", "origin/main", check=False).strip()
+    if not base:
         return None
-    diff = git("diff", "--name-only", "--no-renames", base.strip())
+    diff = git("diff", "--name-only", "--no-renames", base)
     untracked = git("ls-files", "--others", "--exclude-standard")
-    if diff is None or untracked is None:
-        return None
-    return sorted({f for f in (diff + untracked).splitlines() if f})
+    return sorted(set(diff.splitlines()) | set(untracked.splitlines()))
 
 
 def check(root: Path, paths: list[str]) -> list[str]:
     listed, problems = exempt_list(root)
-    seen: set[str] = set()
 
-    def look(f: str) -> None:
-        """Debug-only and offline, for each preview in f."""
-        if f in seen or not (root / f).is_file():
-            return
-        seen.add(f)
-        text = (root / f).read_text(errors="replace")
-        for n in debug_only(text):
-            problems.append(f"{f}:{n}: a #Preview outside #if DEBUG; previews and their fixtures are Debug-only")
-        for n, block in blocks(text):
+    @cache
+    def look(f: str) -> tuple[str, list[Preview]]:
+        file = root / f
+        if not file.is_file():
+            return "", []
+        code, syntax = swift_code(file.read_text(errors="replace"))
+        previews = previews_in(code, syntax)
+        regions = debug_regions(syntax) if previews else []
+        preview_regions = set()
+        for preview in previews:
+            start, end = preview.start, preview.end
+            n = syntax.count("\n", 0, start) + 1
+            guards = [(a, b) for a, b in regions if a <= start < b]
+            if not guards:
+                problems.append(f"{f}:{n}: a #Preview outside #if DEBUG; previews and their fixtures are Debug-only")
+            preview_regions.update(guards)
+            preview_regions.add((start, end))
+            block = code[start:end]
             for host in LIVE_URL.findall(block):
                 if not host.endswith(".invalid"):
                     problems.append(f"{f}:{n}: a preview reaches {host}; use fixtures, or a .invalid address a "
                                     "stand-in answers (PreviewCockpit)")
-            if re.search(r"\bAppModel\(", block):
+        for model in APP_MODEL.finditer(syntax):
+            if is_preview_file(f) or any(a <= model.start() < b for a, b in preview_regions):
+                n = syntax.count("\n", 0, model.start()) + 1
                 problems.append(f"{f}:{n}: a preview makes the whole AppModel, which starts Health, location and the "
                                 "Cockpit; give the view its parts on PreviewFixtures")
+        return syntax, previews
 
     for path in paths:
-        if not path.startswith(APP) or not path.endswith(".swift") or not (root / path).is_file():
+        if not path.startswith(APP) or not path.endswith(".swift"):
             continue
-        text = (root / path).read_text(errors="replace")
-        if is_preview_file(path):
-            look(path)
+        syntax, own = look(path)
+        if is_preview_file(path) or not VIEW.search(syntax):
             continue
-        code, syntax = swift_code(text)
-        if not VIEW.search(syntax):
-            continue
-        names = previews_in(code, syntax)[0]
-        side = root / sibling(path)
-        if side.is_file():
-            names += previews_in(*swift_code(side.read_text(errors="replace")))[0]
-        look(path)
-        look(sibling(path))
+        _, side = look(sibling(path))
+        previews = own + side
         if path in listed:
             continue
-        if not names:
+        if not previews:
             problems.append(f"{path}: a changed SwiftUI view with no #Preview; add one on PreviewFixtures (in it, or in "
-                            f"{Path(sibling(path)).name}), or list it in {EXEMPT} with the reason")
-        elif "BugProblemView(" in syntax and not any(ERROR_NAME.search(n) for n in names):
-            problems.append(f"{path}: it can show an error (BugProblemView) but no preview's name says it shows one; "
-                            "add an error-state preview (its name saying error or problem)")
+                            f"{Path(sibling(path)).name})")
+            continue
+        shown_errors = {name for preview in previews if ERROR_NAME.search(preview.name)
+                        for name in preview.constructors}
+        for view in sorted(error_views(syntax) - shown_errors):
+            problems.append(f"{path}: it can show an error (BugProblemView) in {view}; "
+                            f"add a preview showing {view} with an error-state name")
     return problems
 
 
@@ -430,15 +569,18 @@ def main(argv: list[str]) -> int:
         print("\n".join(plan(top, paths, base)))
         return 0
     if not paths:
-        change = branch_change(top)
-        if change is None:
-            print("previews check: no merge base with origin/main, so no change to check", file=sys.stderr)
+        try:
+            change = branch_change(top)
+        except subprocess.CalledProcessError as error:
+            print(f"previews check: {error.stderr.strip() or error}", file=sys.stderr)
             return 2
-        paths = change
+        if change is None:
+            print("previews check: no merge base with origin/main, so no change to check")
+        paths = change or []
     problems = check(top, paths)
     views = [p for p in paths if p.startswith(APP) and p.endswith(".swift")]
     for p in problems:
-        print(f"FAIL {p}")
+        print(f"FAIL {p}. To exempt a view from preview coverage, list it in {EXEMPT} with a reviewed reason.")
     if not problems:
         print(f"ok   previews: {len(views)} changed app Swift file(s), every changed view has its previews")
     return 1 if problems else 0
