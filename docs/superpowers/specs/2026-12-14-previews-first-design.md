@@ -106,6 +106,8 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967-
 - It takes one build lane for the whole run. A preview that doesn't render is listed with its error; the rest still
   render, and the run fails at the end.
 - A filter limits it to the preview files whose path matches.
+- Each picture is the preview it is named for, never a copy of another preview of the same file; a named preview whose
+  picture can't be confirmed fails, naming what came back.
 
 ## Acceptance criteria
 - A branch that changes one padding in a view with two previews renders both, prints the folder, builds for the Mac and
@@ -121,5 +123,4 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967-
 - A preview outside `#if DEBUG`, one that reaches a real web address or makes the whole app model, fails; so does a view
   that shows the copyable error with no error-state preview.
 
-- `just preview-gallery` renders every preview (32 of 32 on 2026-12-13; the accessory-log preview, added afterwards, makes 33) to a folder with its page and contact sheet; a broken
-  preview is listed with its error and fails the run.
+- `just preview-gallery` renders every preview to a folder with its page and contact sheet; a broken preview is listed with its error and fails the run.
