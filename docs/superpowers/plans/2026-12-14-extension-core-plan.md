@@ -25,13 +25,20 @@ breathing and call presets they carry), the card deal and the roles, the Larry w
 numbers (`TodayGlance`, `UsageSnapshot`, `CockpitUsage`, with the Mirror and daily-strip types they format), the
 accessory log's day key, the Live Activity's kind and call, and the App Group id. The exact list is `extensionSources`.
 
-Cycle breakers, the only source edits:
+Cycle breakers, the only source edits (moves, no behaviour change):
 
 - `LiveActivityKind` and `LiveActivityAccent` leave `LiveActivityContent.swift` for `LiveActivityKind.swift`:
   `LiveActivityContent` builds the card from the timer and breathing engines and stays in ContextCore.
 - `LiveActivityCallTracker` and `LiveActivityPlan` leave `LiveActivityCall.swift` for
   `LiveActivityCallTracker.swift` in ContextCore: they read the call session's snapshots and the timer's card.
-- The App Group id moves to `AppGroup.id`; `InboxStore.appGroup` reads it, so its callers are unchanged.
+- `DailyItem`, `MetricKey`, `CallBackend` and `TimeSpan` leave the files they shared (the daily strip, Weekly, the
+  call protocol, Health) for their own files, which ExtensionCore takes without the rest.
+- `TodayGlance`'s inits from the Mirror's cards and the strip's values move to `TodayGlance+Mirror.swift` in
+  ContextCore.
+- The App Group id moves to `AppGroup.id`; `InboxStore.appGroup` reads it, so its callers are unchanged. The local
+  day key moves to `LocalDayKey.of`; `AccessoryLog.dateKey` returns it, same value.
+- `LarryWidgetSnapshot` keeps the chats not Done itself, the same rule as `ChatListSelection.live`, which stays in
+  ContextCore.
 - Members the rest of ContextCore or its tests used across the new boundary become `public` (found by the compiler).
 
 ## The project
