@@ -1235,6 +1235,12 @@ through the daemon's database, the pipeline's own checkouts, story 1949; `PIPELI
   its start (pid, group, folder), each run state the wait saw, each run sent (span count, trace) or why not, a failed
   send's error, a stop by signal; read it first when a merged PR has no trace. A run is reported once
   (`~/tmp/agent/spans/reported3-<run>`); `pipeline-report.py --run <run id>` reports an old one (a backfill).
+- [On my devices](superpowers/specs/2026-12-14-on-my-devices-design.md) (stories 1983, 1984,
+  `scripts/native/devices-page.py`): what is installed on each device per app, from the deploys ledger, the attempts
+  log, the over-the-air upload log and `device-build-check.py`; `devices.html` and `devices.json` (a Cockpit tile's
+  headline) are built into the week's folder by `pipeline-week.py` and published with it. A ledger row whose commit
+  the app's checkout doesn't have is left out (`left_out_unknown_commits`). The week page's "Median merge to phone"
+  tile links to it.
 - The [pipeline week](superpowers/specs/2026-12-13-pipeline-week-design.md) (stories 1964, 1965) is next in that same
   background job: once the run is sent, the reporter itself runs the main checkout's `pipeline-week.py --publish`
   (`--week`), its output in the report log, and it rebuilds the page and JSON and attempts to publish both.
