@@ -182,7 +182,7 @@ trace said one true thing, but "is my fix on my phone", "what is on my iPad", "h
   name, no per-PR rows, and never counts as the device's previous install, so the next real install still lists
   every PR since the last one the device actually took.
 - **A failure is red, never nothing.** A deploy that fails (the build, a locked device or Mac, no Apple account in
-  Xcode, a device not in the profile or not reachable, a failed install) and an offer whose upload fails are each a
+  Xcode, a device not in the profile or not reachable, a failed install or one that never finished) and an offer whose upload fails are each a
   red trace with one fixed word for why. An install the device's session hasn't confirmed by the end of the check is
   UNCONFIRMED; one whose session names another build is MISMATCH.
 - **Inside, drawn to scale:** one row per PR it brought, named for that PR's wait ("#1799 · merged 10m before"), then

@@ -3525,7 +3525,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1980:
 
 - **Summary:** An offer, a failure and a re-install each read as what they were
-- **Status:** implemented in [5c410913c](https://github.com/idvorkin/context-grabber/commit/5c410913c); host: `scripts/native/test-span.py` (an offer named and tagged offer with no PR rows and not resetting the previous install, a FAILED trace red with error.type, a re-install a new trace), `test-device-build-check.sh` (a locked device's failed attempt)
+- **Status:** implemented in [5c410913c](https://github.com/idvorkin/context-grabber/commit/5c410913c); host: `scripts/native/test-span.py` (an offer named and tagged offer with no PR rows and not resetting the previous install, a FAILED trace red with error.type, a re-install a new trace), `test-device-build-check.sh` (a locked device's failed attempt, an install that never finished a failed attempt with error timeout)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** the deploy-UX review, 2026-12-14 (D2 an offer drawn as an install, D3 failures emit nothing, D4 a
   re-install collides into one trace), bead context-grabber-bt1g
@@ -3574,7 +3574,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1982:
 
 - **Summary:** Every deploy attempt is kept with its evidence
-- **Status:** implemented in [5c410913c](https://github.com/idvorkin/context-grabber/commit/5c410913c); host: `scripts/native/test-device-build-check.sh` (the attempts log: a confirmed install with its launch and check line, a failed device with its reason and no ledger row, an unconfirmed one with the pull's error)
+- **Status:** implemented in [5c410913c](https://github.com/idvorkin/context-grabber/commit/5c410913c); host: `scripts/native/test-device-build-check.sh` (the attempts log: a confirmed install with its launch and check line, a failed device with its reason and no ledger row, an unconfirmed one with the pull's error, one device's pull error kept on its own row and not the other's)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** the deploy-UX review, 2026-12-14 (D8: no phone install confirmed by the phone since 12-11, and the
   deploy's launch and pull results were only ever printed), bead context-grabber-bt1g
