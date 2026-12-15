@@ -27,13 +27,15 @@ let package = Package(
       dependencies: [
         "ContextCore", .product(name: "BugKit", package: "bug-kit"),
         .product(name: "BugKitTracing", package: "bug-kit"), .product(name: "WatchRelayKit", package: "ContextCore"),
+        .product(name: "ExtensionCore", package: "ContextCore"),
         .product(name: "ThinkACardCore", package: "think-a-card-trainer"),
         .product(name: "ThinkACardUI", package: "think-a-card-trainer"),
       ], path: "App", exclude: ["App/Assets.xcassets"]),
     .target(
       name: "GrabberWidgets",
       dependencies: [
-        "ContextCore", .product(name: "ThinkACardCore", package: "think-a-card-trainer"),
+        .product(name: "ExtensionCore", package: "ContextCore"),
+        .product(name: "ThinkACardCore", package: "think-a-card-trainer"),
         .product(name: "ThinkACardUI", package: "think-a-card-trainer"),
       ], path: "Widgets", exclude: ["Widgets/Info.plist"]),
     .target(

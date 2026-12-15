@@ -163,7 +163,7 @@ public struct InboxStore: Sendable {
   }
 
   /// The App Group the app, the widgets and the share extension share (project.yml gives each the entitlement).
-  public static let appGroup = "group.com.idvorkin.grabbernative"
+  public static let appGroup = AppGroup.id
 
   /// The App Group's Inbox, or nil without the group (a test host, a build without the entitlement). On a Mac, the
   /// app's own folder, by which Cockpit this launch talks to.

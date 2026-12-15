@@ -1,6 +1,7 @@
 import XCTest
 
 @testable import ContextCore
+@testable import ExtensionCore
 
 private let profile = TimerProfile(name: "test", workTime: 30, restTime: 10, rounds: 3, prepTime: 5)
 

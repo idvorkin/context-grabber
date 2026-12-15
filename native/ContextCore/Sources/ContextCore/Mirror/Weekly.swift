@@ -3,21 +3,10 @@
 
 import Foundation
 
-public enum MetricKey: String, CaseIterable, Sendable {
-  case steps, heartRate, sleep, activeEnergy, walkingDistance, weight, meditation, hrv, restingHeartRate,
-    exerciseMinutes, movement
-
-  /// The ten series a grab and the export read (Movement is drawn from three of them).
-  public static let series: [MetricKey] = [
-    .steps, .heartRate, .sleep, .activeEnergy, .walkingDistance, .weight, .meditation, .hrv, .restingHeartRate,
-    .exerciseMinutes,
-  ]
-
+extension MetricKey {
   // MetricConfig.all, below, names every case.
   // swiftlint:disable:next force_unwrapping
   public var config: MetricConfig { MetricConfig.all[self]! }
-  /// Heart-rate-shaped days (avg, range, quartiles) rather than one value a day.
-  public var isRanged: Bool { self == .heartRate || self == .hrv || self == .restingHeartRate }
 }
 
 public enum ChartType: Sendable { case bar, line }

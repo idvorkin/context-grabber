@@ -3,13 +3,13 @@
 //  Group and asks WidgetKit to redraw; the widget only draws what the app wrote. Compiled into both: the app writes,
 //  the widget extension reads and draws.
 
-import ContextCore
+import ExtensionCore
 import SwiftUI
 import WidgetKit
 
 enum UsageTileStore {
   /// Shared by the app and the widget extension (project.yml gives both the entitlement).
-  static let group = InboxStore.appGroup
+  static let group = AppGroup.id
   static let kind = "UsageTile"
   private static let key = "usage_snapshot"
 
@@ -122,8 +122,8 @@ extension UsageTileView {
   /// #404, story 226: two short rows fit the small tile; each disappears at its own local midnight.
   @ViewBuilder fileprivate var todayLine: some View {
     VStack(alignment: .leading, spacing: 2) {
-      if let daily, daily.isToday(AccessoryLog.dateKey(now)) { glanceRow(daily.items) }
-      if let today, today.isToday(AccessoryLog.dateKey(now)) { glanceRow(today.healthItems) }
+      if let daily, daily.isToday(LocalDayKey.of(now)) { glanceRow(daily.items) }
+      if let today, today.isToday(LocalDayKey.of(now)) { glanceRow(today.healthItems) }
     }
     .font(.caption2)
     .lineLimit(1)

@@ -3,3 +3,4 @@
 
 @_exported import BoardCore
 @_exported import ChatWireKit
+@_exported import ExtensionCore

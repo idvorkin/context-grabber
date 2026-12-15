@@ -65,9 +65,10 @@ public struct LarryWidgetSnapshot: Codable, Equatable, Sendable {
       self.readAt = readAt
     }
 
-    /// Live chats in the list's own order.
+    /// Live chats in the list's own order: the ones not Done, as `ChatListSelection.live` keeps them (that is in
+    /// ContextCore, which the widgets don't link).
     public init(threads: [ChatSummary], readAt: Date) {
-      let live = ChatListSelection.live(threads)
+      let live = threads.filter { !$0.done }
       rows = live.prefix(LarryWidgetSnapshot.rowLimit).map(Chat.init)
       self.readAt = readAt
     }

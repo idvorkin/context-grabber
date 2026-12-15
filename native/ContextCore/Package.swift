@@ -10,6 +10,34 @@ let chatWireSources = [
   "Chat/ChatDecisionTapGuard.swift",
 ]
 
+// ExtensionCore's files, in place under ContextCore like ChatWireKit's: what the widgets run, so they stop linking all
+// of ContextCore and BoardCore (bead context-grabber-ohxd; plan 2026-12-14-extension-core-plan.md).
+let extensionSources = [
+  "Breathe/BreathEngine.swift",
+  "Call/CallBackend.swift",
+  "Call/PCM.swift",
+  "Card/CardDeal.swift",
+  "Card/EulogyRoles.swift",
+  "Chat/LarryWidgetSnapshot.swift",
+  "Cockpit/AskPush.swift",
+  "Cockpit/CockpitUsage.swift",
+  "Cockpit/UsageSnapshot.swift",
+  "Daily/DailyItem.swift",
+  "Daily/LocalDayKey.swift",
+  "Gym/CustomPreset.swift",
+  "Gym/DuckWindow.swift",
+  "Gym/TimerEngine.swift",
+  "Inbox/AppGroup.swift",
+  "Links/AppLink.swift",
+  "LiveActivity/LiveActivityCall.swift",
+  "LiveActivity/LiveActivityKind.swift",
+  "Mirror/MetricKey.swift",
+  "Mirror/TimeSpan.swift",
+  "Mirror/TodayGlance.swift",
+  "Platform/ExtensionCoreStrings.swift",
+  "ExtensionCoreExports.swift",
+]
+
 // BoardCore's: the whole Whiteboard directory, new files included, and the CoreGraphics stand-ins it needs on Linux.
 let boardSources = ["Whiteboard", "Platform/LinuxGeometry.swift", "Platform/LiteGeometry.swift"]
 
@@ -95,6 +123,8 @@ let package = Package(
   platforms: [.iOS(.v18), .macOS(.v14), .watchOS(.v11)],
   products: [
     .library(name: "ContextCore", targets: ["ContextCore"]),
+    // The widgets and the share card link this alone, not ContextCore (bead context-grabber-ohxd).
+    .library(name: "ExtensionCore", targets: ["ExtensionCore"]),
     // What the Apple Watch app and the phone say to each other (spec 2026-12-02-watch-app-design.md, #1599).
     .library(name: "WatchRelayKit", targets: ["WatchRelayKit"]),
     // Larry's board changes replayed on a copy of a board and drawn to a PNG, on the Mac (#936; `just board-ops`).
@@ -115,10 +145,17 @@ let package = Package(
     .target(
       name: "BoardCore", dependencies: ["ChatWireKit"], path: "Sources/ContextCore", sources: boardSources,
       swiftSettings: essentialsOnly),
+    // What the widgets and the share card run (plan 2026-12-14-extension-core-plan.md): ContextCore excludes the
+    // same files and re-exports the module. It never depends on BoardCore.
+    .target(
+      name: "ExtensionCore", dependencies: ["ChatWireKit"], path: "Sources/ContextCore", sources: extensionSources,
+      swiftSettings: concurrencyWarnings),
     .target(
       name: "ContextCore",
-      dependencies: ["ChatWireKit", "BoardCore", .target(name: "CSQLite", condition: .when(platforms: [.linux]))],
-      exclude: chatWireSources + boardSources, swiftSettings: concurrencyWarnings),
+      dependencies: [
+        "ChatWireKit", "BoardCore", "ExtensionCore", .target(name: "CSQLite", condition: .when(platforms: [.linux])),
+      ],
+      exclude: chatWireSources + boardSources + extensionSources, swiftSettings: concurrencyWarnings),
     // The watch app's relay through the phone (plan 2026-12-02-watch-app-plan.md): the requests, the trimmed
     // payloads built from the chat wire, and their WatchConnectivity encoding. Never in the wasm build.
     .target(name: "WatchRelayKit", dependencies: ["ChatWireKit"]),
