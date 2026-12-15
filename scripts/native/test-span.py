@@ -933,7 +933,7 @@ sent = runs_sent()
 check("sweep: the window is when a run ended: started three days ago and merged an hour ago is sent; ended three days"
       " ago is not", sent == {"RUN25": 1}, sent)
 # Bead context-grabber-iccs: a run cancelled before its rerun, swept while no newer run exists yet, doesn't own the top
-# span (its PR isn't merged or closed); the rerun that merges does, from the first run's start to its own end.
+# span (it isn't completed and its PR isn't merged or closed); the rerun that merges does, from the first run's start to its own end.
 w.execute("insert into runs values ('RUN27','bbbbbbbbbbbb','rerun-later','cancelled',null,0,'',"
           "'https://github.com/o/r/pull/77',?,?,'open')", (now - 7200, now - 7000))
 w.execute("insert into step_results values ('s27','RUN27','lint',1,'completed',0,5000,?,?,null)", (now - 7200, now - 7195))
@@ -951,6 +951,15 @@ tops = [x for x in spans() if attrs(x).get("kind") == "pr"]
 check("top span: the rerun that merged owns it, from the cancelled run's start to the rerun's end",
       runs_sent() == {"RUN28": 1} and len(tops) == 1 and attrs(tops[0]).get("run") == "RUN28"
       and int(tops[0]["startTimeUnixNano"]) == (now - 7200) * 10**9, [attrs(x) for x in tops])
+# A completed run owns the top span even when the daemon still records its PR as open: the merge lands after it ends.
+w.execute("insert into runs values ('RUN29','bbbbbbbbbbbb','merged-after-run','completed',null,0,'',"
+          "'https://github.com/o/r/pull/78',?,?,'open')", (now - 5000, now - 4000))
+w.execute("insert into step_results values ('s29','RUN29','lint',1,'completed',0,5000,?,?,null)", (now - 5000, now - 4995))
+w.commit()
+p = tool([sys.executable, REPORT, "--sweep"], slot, SPAN_SWEEP_DAYS="2")
+tops = [x for x in spans() if attrs(x).get("kind") == "pr"]
+check("top span: a completed run whose PR the daemon still records as open owns it",
+      runs_sent() == {"RUN29": 1} and len(tops) == 1 and attrs(tops[0]).get("run") == "RUN29", [attrs(x) for x in tops])
 # Story 1966: a passed step under 5 s isn't a row: live, it is a count on its parent; in a report, neighbours fold
 # into one "N quick steps" span, the rest into a count, and no gap opens. A check's own fixtures send nothing.
 p, _ = run([BEAD, "outer", "--", "sh", "-c", f"sleep 0.6; {sys.executable} {SPAN} {BEAD} inner -- true"],

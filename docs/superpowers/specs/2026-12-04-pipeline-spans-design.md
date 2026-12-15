@@ -86,9 +86,10 @@ remembering to name a bead.
   and a stop by a signal, so a missing trace has an answer.
 - **Once per run.** Running the merge check again starts no second report while one waits, and a run already
   reported is not sent again, even when two reports or sweeps reach it at the same moment. The bead's top span is sent once, even when two reports of its runs run together, with its branch's newest run and
-  only once that run has ended and its PR is merged or closed: from its first pipeline run's start to the end of that
-  newest run, whatever order the runs are sent in. A failed or cancelled run sent before its rerun starts is sent
-  without the top span, so the rerun that merges still ends the bead's trace (bead context-grabber-iccs).
+  only once that run has completed, or has ended and its PR is merged or closed: from its first pipeline run's start
+  to the end of that newest run, whatever order the runs are sent in. A completed run carries it even when its PR
+  merges after the run ends. A failed or cancelled run whose PR is still open is sent without the top span, so the
+  rerun that merges still ends the bead's trace (bead context-grabber-iccs).
 - **Names and numbers only.** Spans carry the step, round, agent, model, token counts, tool calls, exit and the run
   id; never the intent, findings, prompts or diffs.
 - **The gate's own checkouts find the collector**, through the repo's main checkout, so the host tests and builds the
