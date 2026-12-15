@@ -241,7 +241,7 @@ if [ "${ADVANCE_MAIN:-0}" = 1 ]; then
 fi
 if [ "${FAKE_OTA_EXIT:-0}" != 0 ]; then
   echo "ota: local-only build error"
-  [ "$FAKE_OTA_EXIT" != 76 ] || echo "ota: Tailscale SSH waits for an approval: open https://login.tailscale.com/a/xyz789 on this Mac"
+  [ "$FAKE_OTA_EXIT" != 76 ] || echo "ota: Tailscale SSH waits for an approval: open https://login.tailscale.com/a/${FAKE_TS_LINK:-xyz789} on this Mac"
   exit "$FAKE_OTA_EXIT"
 fi
 full=$(git rev-parse refs/remotes/origin/main)
@@ -252,7 +252,11 @@ cat >"$tmp/larry" <<'STUB'
 echo "larry $* :: $(cat)" >>"$FAKE_LOG"
 exit "${FAKE_POST_EXIT:-0}"
 STUB
-chmod +x "$tmp/ota" "$tmp/larry"
+cat >"$tmp/open" <<'STUB'
+#!/usr/bin/env bash
+echo "open $*" >>"$FAKE_LOG"
+STUB
+chmod +x "$tmp/ota" "$tmp/larry" "$tmp/open"
 log=$tmp/calls
 last=$tmp/state/last-sha
 failed=$tmp/state/failed
@@ -318,8 +322,11 @@ expect $? "watch: a Tailscale approval is a problem, not a stop" 0 "open https:/
 grep -qF -- "--id cc-ota-problem-${head:0:8}-76 :: OTA watcher (grabber): can't publish main ${head:0:8}: Tailscale SSH waits for an approval" "$log" &&
   grep -qF "https://login.tailscale.com/a/xyz789" "$log" && ok "watch: the lead gets the approval link" ||
   { cat "$log"; bad "watch: the lead gets the approval link"; }
+[ "$(grep -c '^open ' "$log")" = 1 ] && grep -qxF "open https://login.tailscale.com/a/xyz789" "$log" &&
+  ok "watch: the approval link opens on this Mac" || { cat "$log"; bad "watch: the approval link opens on this Mac"; }
 FAKE_OTA_EXIT=76 watch $((T0 + 9330))
 expect $? "watch: an approval is checked again two minutes later" 0 "(exit 76, try 2)"
+! grep -q '^open ' "$log" && ok "watch: the same link isn't opened again" || bad "watch: the same link isn't opened again"
 
 # A merge that lands while the publish waits for a lane is in the build, and in the post.
 merge 104 "feat: landed during the wait" $((T0 + 9300)) || exit
@@ -362,6 +369,13 @@ expect $? "watch: a hand-run publish moves the checkpoint" 0 "was published by h
 [ "$(cat "$last")" = "$head" ] && ! grep -q '^ota: run' "$log" && ! grep -q '^larry' "$log" &&
   ok "watch: a hand-run publish is neither rebuilt nor announced" ||
   bad "watch: a hand-run publish is neither rebuilt nor announced"
+
+# Story 1976: a new Tailscale approval link opens too; only a link already opened is skipped.
+merge 107 "feat: after a new approval" $((T0 + 10600)) && publish_main || exit
+FAKE_TS_LINK=new456 FAKE_OTA_EXIT=76 watch $((T0 + 10800))
+expect $? "watch: a new approval link" 0 "(exit 76, try 1)"
+[ "$(grep -c '^open ' "$log")" = 1 ] && grep -qxF "open https://login.tailscale.com/a/new456" "$log" &&
+  ok "watch: a new link opens" || { cat "$log"; bad "watch: a new link opens"; }
 
 # The LaunchAgent: what it runs and that it comes back.
 thread='a & <b> thread'

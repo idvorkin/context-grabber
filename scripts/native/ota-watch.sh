@@ -18,7 +18,8 @@
 #       (a person must act) every OTA_WATCH_RETRY; any other failure three times, then not until main moves
 #   OTA_WATCH_THREAD [igor2-88g.1620]  the Cockpit thread for builds and problems
 #   OTA_WATCH_QUIET [120] seconds with no merge that end a batch; OTA_WATCH_POLL [30]; OTA_WATCH_RETRY [600]
-#   OTA_WATCH_STATE [~/tmp/agent/ota-watch/<app>]  last-sha, failed, publishes.jsonl, problems.log, builds/, launchd.log
+#   OTA_WATCH_STATE [~/tmp/agent/ota-watch/<app>]  last-sha, failed, publishes.jsonl, problems.log, opened-links,
+#       builds/, launchd.log
 #   OTA_WATCH_LEDGER [~/tmp/agent/notes/lead-times/deploys.jsonl], OTA_WATCH_LEDGER_APP [context-grabber]: a build
 #       posted by hand (kind ota_posted) counts as published, so the watcher never rebuilds or re-announces it
 set -uo pipefail
@@ -55,12 +56,14 @@ label=com.idvorkin.ota-watch.$app
 plist=$HOME/Library/LaunchAgents/$label.plist
 lock=$HOME/tmp/agent/locks/ota-watch-$app.lock
 larry=larry
+opener=open
 test_dir=${OTA_WATCH_TEST_DIR:-}
 if [ -n "$test_dir" ]; then
   state=$test_dir/state
   lock=$test_dir/watch.lock
   ota_cmd=$test_dir/ota
   larry=$test_dir/larry
+  opener=$test_dir/open
   ledger=$test_dir/ledger.jsonl
   plist=$test_dir/$label.plist
 fi
@@ -133,6 +136,20 @@ log_publish() { # <from> <to> <version> <build> <started> <published>
   say "published ${2:0:8}: newest merge -> /builds $(($6 - newest)) s, oldest $(($6 - first)) s, build $(($6 - $5)) s ($n merges)"
 }
 
+# Story 1976: a Tailscale approval link opens in this Mac's browser, once per link, so approving it is one click here.
+# A link is remembered only once it opened, so one that failed to open is tried again at the next retry.
+open_link() { # <url>
+  local opened=$state/opened-links
+  [ -n "$1" ] || return 0
+  ! grep -qxF -- "$1" "$opened" 2>/dev/null || return 0
+  if "$opener" "$1" >/dev/null 2>&1; then
+    printf '%s\n' "$1" >>"$opened"
+    say "opened the Tailscale approval link $1 on this Mac"
+  else
+    say "couldn't open $1 on this Mac; the lead has it on $thread"
+  fi
+}
+
 # Story 1976: a publish that failed is remembered by the commit it was for, written up as a copyable problem, and told
 # to the lead once; it is tried again later rather than at every poll, and a new merge starts afresh.
 fail() { # <head> <exit> <log>
@@ -167,6 +184,7 @@ ${detail}"
     printf '%s\n' "$problem" | "$larry" post --thread "$thread" --id "cc-ota-problem-${head:0:8}-$rc" >/dev/null ||
       say "telling the lead on $thread failed; the problem is in $state/problems.log"
   fi
+  [ "$rc" != 76 ] || open_link "$url"
 }
 
 poll() {
