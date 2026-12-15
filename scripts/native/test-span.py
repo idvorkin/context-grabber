@@ -1103,8 +1103,16 @@ with open(leaky, "w") as f:
 os.chmod(leaky, 0o755)
 host_checks = os.path.join(os.path.dirname(SPAN), "host-checks.sh")
 check_env = dict(BEAD=BEAD, HOST_LANES="1", BUILD_LOCK_DIR=locks, HOST_CHECK_TIMES="off", SPAN_KEEP_SHORT="")
+
+
+def unqueued():
+    """The spans, less a "queue: host slot" one: on a loaded Mac the fixture's check can wait 5 s for its slot, and the
+    wait's span (story 1960) is not what these checks are about."""
+    return [x for x in spans() if x["name"] != "queue: host slot"]
+
+
 p = tool([host_checks], slot, stdin=f"{leaky}\n", **check_env)
-s = spans()
+s = unqueued()
 by = {x["name"]: [x] for x in s}
 wrapper = one("just test")
 check("a check's own fixtures never reach the collector, and its named check nests under just test",
@@ -1112,7 +1120,7 @@ check("a check's own fixtures never reach the collector, and its named check nes
       and one("test-fake-leak.sh").get("parentSpanId") == wrapper["spanId"], (p.returncode, sorted(by), p.stdout))
 p = tool([host_checks], slot, stdin=f"{leaky}\n", **dict(check_env, SPAN_SHORT_MS="60000"))
 check("a fast just test keeps its check total",
-      p.returncode == 0 and [(x["name"], attrs(x).get("short_children")) for x in spans()] == [("just test", "1")],
+      p.returncode == 0 and [(x["name"], attrs(x).get("short_children")) for x in unqueued()] == [("just test", "1")],
       (p.returncode, p.stdout, spans()))
 p = tool([host_checks], slot, collector="", stdin=f"{leaky}\n", **check_env)
 check("a collector-off run consumes the check's suppression flag", p.returncode == 0 and not spans(), p.stdout)
