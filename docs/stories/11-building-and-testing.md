@@ -3675,7 +3675,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1983:
 
 - **Summary:** One page says what is installed on each device, per app, and whether the device confirmed it
-- **Status:** in progress (bead context-grabber-sgu4)
+- **Status:** implemented in [0c2850bc1](https://github.com/idvorkin/context-grabber/commit/0c2850bc1); host: `scripts/native/test-devices-page.py` (the phone's real install confirmed by its session, PRs behind main, an offer pending not installed, a fake commit left out, unrecorded apps say so, merge-to-device waits and median, failed attempts and uploads); on this Mac, 2026-12-14, built from the real ledger at phone width
 - **Spec:** [On my devices](../superpowers/specs/2026-12-14-on-my-devices-design.md)
 - **Issues:** Igor, 2026-12-14, approving the deploy-UX review (section 5), bead context-grabber-sgu4
 
@@ -3696,7 +3696,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1984:
 
 - **Summary:** The week page shows the median time from merge to the phone
-- **Status:** in progress (bead context-grabber-sgu4)
+- **Status:** implemented in [0c2850bc1](https://github.com/idvorkin/context-grabber/commit/0c2850bc1); host: `scripts/native/test-devices-page.py` (the week page's Median merge to phone tile, its link and JSON number), `scripts/native/test-pipeline-week.py`
 - **Spec:** [On my devices](../superpowers/specs/2026-12-14-on-my-devices-design.md)
 - **Issues:** Igor, 2026-12-14, bead context-grabber-sgu4
 
