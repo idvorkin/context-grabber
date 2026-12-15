@@ -122,7 +122,7 @@ while True:
     result = reply.get("result", {})
     snapshot = ((result.get("structuredContent") or {}).get("snapshot") or {}).get("path")
     if snapshot and expected and not result.get("isError"):
-        got = re.sub(r" - \d{4}-\d{2}-\d{2} at .*$", "", os.path.splitext(os.path.basename(snapshot))[0])
+        got = previews.snapshot_name(snapshot, device)
         if not previews.snapshot_is(got, expected, names):
             tries += 1
             if tries <= 4:

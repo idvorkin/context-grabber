@@ -49,5 +49,12 @@ check "Live is Live" 'is "Live" "Live"'
 check "another preview's name" '! is "Live, sent" "Live, listening"'
 check "a long name cut short" 'is "Board problem row- a board that didn" "Board problem row: a board that didn'"'"'t save (error on purpose)"'
 check "an unnamed snapshot" '! is "" "Live"'
+# Xcode 27.2 named a snapshot "Name - <date> at <time>.png"; 27.3 names it "name-<device>-<date>-<time>.png".
+named() { python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import previews
+print(previews.snapshot_name(sys.argv[2], "iPad Pro 11-inch (M5)"))' "$here/scripts/native" "$1"; }
+check "27.2's snapshot name" '[ "$(named "/x/Gym Timer- sets - 2026-12-14 at 12.31.31 PM.png")" = "Gym Timer- sets" ]'
+check "27.3's snapshot name" '[ "$(named /x/card-the-deal-ipad-pro-11-inch-m5-2026-12-14-173845.png)" = card-the-deal ]'
+check "27.3's slug is the preview" 'is "card-the-deal" "Card: the deal"'
+check "27.3's slug drops an apostrophe" 'is "the-log-cant-be-read" "The log can'"'"'t be read"'
 
 exit $fail
