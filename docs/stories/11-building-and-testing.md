@@ -3588,9 +3588,10 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1963:
 
 - **Summary:** The trace store holds only real, well-formed spans
-- **Status:** implemented in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b); host: `scripts/native/test-span.py` (a covered fallback not an error, the gate's active_ms, a model always named, no orphan or backwards span, a run the first report sent skipped)
+- **Status:** implemented in [bc049201b](https://github.com/idvorkin/context-grabber/commit/bc049201b); host: `scripts/native/test-span.py` (a covered fallback not an error, the gate's active_ms, a model always named, no orphan or backwards span, a run the first report sent skipped); then [ca86143b8](https://github.com/idvorkin/context-grabber/commit/ca86143b8) (a yes/no tag is a boolValue; host: test-span.py's lid-closed check, which fails on the old value())
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
-- **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4
+- **Issues:** Igor, 2026-12-13 (the design review: 183 of PR #1779's 214 minutes were waiting, drawn as work), bead context-grabber-19i4;
+  2026-12-14, the first after-merge sweep: 32 of 124 runs refused with HTTP 400 for a yes/no tag sent as a number, bead context-grabber-72ql
 
 #### Use Case:
 - **As Igor,** trusting the viewer
@@ -3603,6 +3604,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** they are reported or run
 - **Then:** the fallen-back call is not an error (fallback=yes), the moment lasts a millisecond, the codex spans name their model, and the test's fake jobs send nothing
 - **And:** an agent call's active_ms is the gate's own figure, with idle_ms the rest of its wall time
+- **And:** a yes/no tag (a sleep with the lid closed) is sent as a yes/no, so the collector accepts the run
 
 ### User Story 1966:
 

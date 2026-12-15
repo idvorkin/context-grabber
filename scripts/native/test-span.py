@@ -604,6 +604,11 @@ check("report: a silence with the Mac asleep is idle, named from the power log; 
       fix_kids == [("Mac asleep 1m (lid closed)", (200, 300), "idle"), ("chat gpt-test #1", (300, 395), "codex"),
                    ("codex silent 1m", (130, 200), "idle")]
       and attrs(one("Mac asleep 1m (lid closed)")).get("idle.cause") == "sleep", fix_kids)
+lid = [x["value"] for x in one("Mac asleep 1m (lid closed)")["attributes"] if x["key"] == "lid_closed"]
+# Bead context-grabber-72ql: OTLP/JSON's intValue is an int64 in a string; "True" there made the collector refuse the POST.
+check("report: a yes/no tag is a boolValue, never an intValue the collector refuses",
+      lid == [{"boolValue": True}] and all(re.fullmatch(r"-?\d+", a["value"]["intValue"]) for x in spans()
+                                           for a in x["attributes"] if "intValue" in a["value"]), lid)
 claude_kids = sorted((x["name"], secs(x)) for x in s if parent_name(x) == "claude test: 0 findings")
 check("report: a claude call: its model calls with tokens and its commands with exit codes",
       claude_kids == [("chat claude-test #1", (700, 710)), ("chat claude-test #2", (800, 820)),
