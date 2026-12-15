@@ -658,7 +658,7 @@ def finish_later():
     time.sleep(1.5)
     w = sqlite3.connect(db_path)
     w.execute("insert into step_results values ('s9','RUN2','review',1,'completed',0,5000,?,?,null)", (T + 2000, T + 2005))
-    w.execute("update runs set status='completed' where id='RUN2'")
+    w.execute("update runs set status='completed', pr_state='merged' where id='RUN2'")
     w.commit()
     done["at"] = time.monotonic()
 
@@ -901,7 +901,7 @@ check("sweep: a branch with a newer run still going is left to its own report, s
       "RUN17" not in sent and "RUN18" not in sent and sent.get("RUN16") == 1
       and not os.path.exists(os.path.join(state, "reported3-RUN17")), sent)
 for rid, t in (("RUN19", T + 6900), ("RUN20", T + 7000)):
-    w.execute("insert into runs values (?,'bbbbbbbbbbbb','bead-race','completed',null,0,'',null,?,?,'none')",
+    w.execute("insert into runs values (?,'bbbbbbbbbbbb','bead-race','completed',null,0,'',null,?,?,'merged')",
               (rid, t, t + 50))
     w.execute("insert into step_results values (?,?,'lint',1,'completed',0,5000,?,?,null)", ("s" + rid, rid, t, t + 5))
 w.commit()
@@ -938,6 +938,34 @@ p = tool([sys.executable, REPORT, "--sweep"], slot, SPAN_SWEEP_DAYS="2")
 sent = runs_sent()
 check("sweep: the window is when a run ended: started three days ago and merged an hour ago is sent; ended three days"
       " ago is not", sent == {"RUN25": 1}, sent)
+# Bead context-grabber-iccs: a run cancelled before its rerun, swept while no newer run exists yet, doesn't own the top
+# span (it isn't completed and its PR isn't merged or closed); the rerun that merges does, from the first run's start to its own end.
+w.execute("insert into runs values ('RUN27','bbbbbbbbbbbb','rerun-later','cancelled',null,0,'',"
+          "'https://github.com/o/r/pull/77',?,?,'open')", (now - 7200, now - 7000))
+w.execute("insert into step_results values ('s27','RUN27','lint',1,'completed',0,5000,?,?,null)", (now - 7200, now - 7195))
+w.commit()
+p = tool([sys.executable, REPORT, "--sweep"], slot, SPAN_SWEEP_DAYS="2")
+check("top span: a cancelled run swept before its rerun is sent without the bead's top span",
+      runs_sent() == {"RUN27": 1} and not [x for x in spans() if attrs(x).get("kind") == "pr"],
+      [x["name"] for x in spans()])
+w.execute("insert into runs values ('RUN28','bbbbbbbbbbbb','rerun-later','completed',null,0,'',"
+          "'https://github.com/o/r/pull/77',?,?,'merged')", (now - 6000, now - 3000))
+w.execute("insert into step_results values ('s28','RUN28','lint',1,'completed',0,5000,?,?,null)", (now - 6000, now - 5995))
+w.commit()
+p = tool([sys.executable, REPORT, "--sweep"], slot, SPAN_SWEEP_DAYS="2")
+tops = [x for x in spans() if attrs(x).get("kind") == "pr"]
+check("top span: the rerun that merged owns it, from the cancelled run's start to the rerun's end",
+      runs_sent() == {"RUN28": 1} and len(tops) == 1 and attrs(tops[0]).get("run") == "RUN28"
+      and int(tops[0]["startTimeUnixNano"]) == (now - 7200) * 10**9, [attrs(x) for x in tops])
+# A completed run owns the top span even when the daemon still records its PR as open: the merge lands after it ends.
+w.execute("insert into runs values ('RUN29','bbbbbbbbbbbb','merged-after-run','completed',null,0,'',"
+          "'https://github.com/o/r/pull/78',?,?,'open')", (now - 5000, now - 4000))
+w.execute("insert into step_results values ('s29','RUN29','lint',1,'completed',0,5000,?,?,null)", (now - 5000, now - 4995))
+w.commit()
+p = tool([sys.executable, REPORT, "--sweep"], slot, SPAN_SWEEP_DAYS="2")
+tops = [x for x in spans() if attrs(x).get("kind") == "pr"]
+check("top span: a completed run whose PR the daemon still records as open owns it",
+      runs_sent() == {"RUN29": 1} and len(tops) == 1 and attrs(tops[0]).get("run") == "RUN29", [attrs(x) for x in tops])
 # Story 1966: a passed step under 5 s isn't a row: live, it is a count on its parent; in a report, neighbours fold
 # into one "N quick steps" span, the rest into a count, and no gap opens. A check's own fixtures send nothing.
 p, _ = run([BEAD, "outer", "--", "sh", "-c", f"sleep 0.6; {sys.executable} {SPAN} {BEAD} inner -- true"],
@@ -990,7 +1018,7 @@ with open(os.path.join(codex_dir, "rollout-5.jsonl"), "w") as f:
     events.append((6198, "response_item", {"type": "message", "role": "assistant"}))
     for offset, event_type, payload in events:
         f.write(json.dumps({"timestamp": iso(T + offset), "type": event_type, "payload": payload}) + "\n")
-w.executemany("insert into runs values (?,'0a1b2c3d4e5f',?,'completed',?,0,'',null,?,?,'none')", [
+w.executemany("insert into runs values (?,'0a1b2c3d4e5f',?,'completed',?,0,'',null,?,?,'merged')", [
     ("RUN5", "native/fold-ab12", run5_tree, T + 6000, T + 6239),
     ("RUN6", "native/no-agent-cd34", nm_tree, T + 6200, T + 6204)])
 test_log = os.path.join(logs, "test.log")
@@ -1081,8 +1109,16 @@ with open(leaky, "w") as f:
 os.chmod(leaky, 0o755)
 host_checks = os.path.join(os.path.dirname(SPAN), "host-checks.sh")
 check_env = dict(BEAD=BEAD, HOST_LANES="1", BUILD_LOCK_DIR=locks, HOST_CHECK_TIMES="off", SPAN_KEEP_SHORT="")
+
+
+def unqueued():
+    """The spans, less a "queue: host slot" one: on a loaded Mac the fixture's check can wait 5 s for its slot, and the
+    wait's span (story 1960) is not what these checks are about."""
+    return [x for x in spans() if x["name"] != "queue: host slot"]
+
+
 p = tool([host_checks], slot, stdin=f"{leaky}\n", **check_env)
-s = spans()
+s = unqueued()
 by = {x["name"]: [x] for x in s}
 wrapper = one("just test")
 check("a check's own fixtures never reach the collector, and its named check nests under just test",
@@ -1090,7 +1126,7 @@ check("a check's own fixtures never reach the collector, and its named check nes
       and one("test-fake-leak.sh").get("parentSpanId") == wrapper["spanId"], (p.returncode, sorted(by), p.stdout))
 p = tool([host_checks], slot, stdin=f"{leaky}\n", **dict(check_env, SPAN_SHORT_MS="60000"))
 check("a fast just test keeps its check total",
-      p.returncode == 0 and [(x["name"], attrs(x).get("short_children")) for x in spans()] == [("just test", "1")],
+      p.returncode == 0 and [(x["name"], attrs(x).get("short_children")) for x in unqueued()] == [("just test", "1")],
       (p.returncode, p.stdout, spans()))
 p = tool([host_checks], slot, collector="", stdin=f"{leaky}\n", **check_env)
 check("a collector-off run consumes the check's suppression flag", p.returncode == 0 and not spans(), p.stdout)
