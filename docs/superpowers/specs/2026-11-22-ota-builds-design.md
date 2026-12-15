@@ -73,7 +73,9 @@ development-signed package to the Cockpit's `/builds` page, from where the iPad 
   poll. No failure stops the watcher:
   - a failure is written up in its problems log (the reason, the commit, the publish's own lines and where its full
     output is) and told to the lead on the thread once per commit and reason;
-  - a Tailscale approval is retried every two minutes; a person-must-act failure or an unreachable Cockpit every ten;
+  - a Tailscale approval is retried every two minutes; the watcher also opens its login link in the Mac's browser,
+    once per link, so the approval is one click on the Mac; a person-must-act failure or an unreachable Cockpit every
+    ten;
   - any other failure three times, ten minutes apart, then not until main moves.
 - Each publish is one line in its publish log: the commit, version, build and PRs, when its oldest and newest merges
   landed, when it started and finished, and the seconds from each to published. Its status shows whether the service
@@ -114,7 +116,7 @@ each with an estimated saving.
   hand is neither rebuilt nor announced again.
 - Installed as a service, the watcher is running after a login, a sleep or its own exit.
 - A failed build, an unreachable Cockpit or a pending Tailscale approval never stops the watcher; the lead is told
-  once, with the login link for an approval, and the publish log names every publish's merge-to-published seconds.
+  once, with the login link for an approval (which also opens in the Mac's browser once per link), and the publish log names every publish's merge-to-published seconds.
 - The deploy document is linked from the agent instructions and the testing guide.
 - After `just deploy` or `just native-run-device` installs a commit, the page lists `grabber-<that commit>.ipa` within
   the copy's time, the install having finished without waiting for it; a second install of that commit copies
