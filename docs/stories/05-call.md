@@ -151,7 +151,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1837:
 
 - **Summary:** See *not heard yet* when a sentence I sent hasn't reached the agent after 8 seconds
-- **Status:** implemented in [f4db643](https://github.com/idvorkin/context-grabber/commit/f4db643f2) and [43e0b1d](https://github.com/idvorkin/context-grabber/commit/43e0b1d2); verified by `just test` on the host (`CallUnheardTests` — *not heard yet* at 8 s and not before) and on the simulator on f4db643 (`ChatCallTurnMarkUITests` on the fake bridge's slow agent: *sent*, then *not heard yet* with the words readable), before 43e0b1d changed that test and the fake bridge's timing; the phone still to check that a real *not heard yet* is rare and right
+- **Status:** implemented in [51baf4c](https://github.com/idvorkin/context-grabber/commit/51baf4c73) and [43e0b1d](https://github.com/idvorkin/context-grabber/commit/43e0b1d2); verified by `just test` on the host (`CallUnheardTests` — *not heard yet* at 8 s and not before) and on the simulator on 51baf4c (`ChatCallTurnMarkUITests` on the fake bridge's slow agent: *sent*, then *not heard yet* with the words readable), before 43e0b1d changed that test and the fake bridge's timing; the phone still to check that a real *not heard yet* is rare and right
 - **Issues:** bead `context-grabber-dev`, [#897](https://github.com/idvorkin/context-grabber/issues/897)
 - **Spec:** [Native call — the live line](../superpowers/specs/2026-08-28-native-call-screen-design.md)
 
@@ -171,7 +171,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1838:
 
 - **Summary:** See a sentence marked *not heard yet* drop in marked *heard* when the agent has it after all
-- **Status:** implemented in [f4db643](https://github.com/idvorkin/context-grabber/commit/f4db643f2); verified by `just test` on the host (`CallUnheardTests` — heard late drops in marked heard with its wait logged, a sentence heard in time never shows the mark) and on the simulator on f4db643 (`ChatCallTurnMarkUITests`: heard when the agent has it), before 43e0b1d changed that test and the fake bridge's timing
+- **Status:** implemented in [51baf4c](https://github.com/idvorkin/context-grabber/commit/51baf4c73); verified by `just test` on the host (`CallUnheardTests` — heard late drops in marked heard with its wait logged, a sentence heard in time never shows the mark) and on the simulator on 51baf4c (`ChatCallTurnMarkUITests`: heard when the agent has it), before 43e0b1d changed that test and the fake bridge's timing
 - **Issues:** bead `context-grabber-dev`, [#897](https://github.com/idvorkin/context-grabber/issues/897)
 - **Spec:** [Native call — the live line](../superpowers/specs/2026-08-28-native-call-screen-design.md)
 
@@ -191,7 +191,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1839:
 
 - **Summary:** The *not heard yet* mark goes, and its 8 seconds start over, when I speak again or the call can't have answered
-- **Status:** implemented in [f4db643](https://github.com/idvorkin/context-grabber/commit/f4db643f2) and [43e0b1d](https://github.com/idvorkin/context-grabber/commit/43e0b1d2), and a short mute or hold in the review commit after it; verified by `just test` on the host only (`CallUnheardTests` — speaking again starts the 8 s over, Larry answering or the turn ending stops the clock, never while muted, on hold or reconnecting, a mute or hold, long or short, starts the 8 s over when it ends, hanging up stops it); not yet on the simulator or the phone
+- **Status:** implemented in [f4db643](https://github.com/idvorkin/context-grabber/commit/51baf4c73) and [43e0b1d](https://github.com/idvorkin/context-grabber/commit/43e0b1d2), and a short mute or hold in the review commit after it; verified by `just test` on the host only (`CallUnheardTests` — speaking again starts the 8 s over, Larry answering or the turn ending stops the clock, never while muted, on hold or reconnecting, a mute or hold, long or short, starts the 8 s over when it ends, hanging up stops it); not yet on the simulator or the phone
 - **Issues:** bead `context-grabber-dev`, [#897](https://github.com/idvorkin/context-grabber/issues/897)
 - **Spec:** [Native call — the live line](../superpowers/specs/2026-08-28-native-call-screen-design.md)
 
