@@ -205,7 +205,9 @@ cuts off a card that is still sounding before covering the screen with the train
   in its place. The card screen's own deal is not changed by this rule.
 - **Order**: *Shuffled* (the default) or *Misses first*, where each pass asks first the positions the practice ledger
   has seen missed, worst first, then the never-graded ones, then the rest (trainer #32, story 073, v0.3.7). If the
-  ledger cannot be read, the drill stays shuffled and says so.
+  ledger cannot be read, the drill stays shuffled and says so. Below those, *Order* lists the deals the paired
+  ledger's server writes, and a chosen one deals from a batch kept on the phone; until one is chosen the drill deals
+  as before and asks the server for nothing (trainer story 100, v0.3.17).
 - It follows *Skip easy cards* as it was when the drill opened: on, only the hard positions are drilled.
 - **By ear, eyes closed** (Igor, 2026-12-12; the trainer's story 079): a **Voice** menu at the top offers *Silent*
   (the default), *Say question* and *Say both*. With a voice on, the drill says each question aloud in Igor's own
