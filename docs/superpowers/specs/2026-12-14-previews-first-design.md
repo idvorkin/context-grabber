@@ -121,5 +121,5 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967-
 - A preview outside `#if DEBUG`, one that reaches a real web address or makes the whole app model, fails; so does a view
   that shows the copyable error with no error-state preview.
 
-- `just preview-gallery` renders every preview (33 on 2026-12-13) to a folder with its page and contact sheet; a broken
+- `just preview-gallery` renders every preview (32 of 32 on 2026-12-13; the accessory-log preview, added afterwards, makes 33) to a folder with its page and contact sheet; a broken
   preview is listed with its error and fails the run.

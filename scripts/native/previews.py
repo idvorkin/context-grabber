@@ -310,6 +310,22 @@ def previews_in(code: str, syntax: str) -> list[Preview]:
     return previews
 
 
+def name_key(name: str) -> str:
+    return re.sub(r"[^0-9a-z]+", " ", name.lower()).strip()
+
+
+def snapshot_is(got: str, expected: str, names: list[str]) -> bool:
+    """Whether Xcode's snapshot, named `got`, is the preview named `expected` among the file's `names`. A long name's
+    snapshot may be cut short, so a prefix counts, but only when it is the prefix of that preview's name alone: a short
+    name that starts several of the file's names ("Live" of "Live, listening") is another preview's picture."""
+    g, e = name_key(got), name_key(expected)
+    if not g:
+        return False
+    if g == e:
+        return True
+    return e.startswith(g) and [name_key(n).startswith(g) for n in names].count(True) == 1
+
+
 def is_preview_file(path: str) -> bool:
     return path.startswith(PREVIEWS_DIR) or path.endswith("+Preview.swift")
 

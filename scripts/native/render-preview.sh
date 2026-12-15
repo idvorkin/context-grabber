@@ -100,10 +100,7 @@ render["arguments"]["workspaceIdentifier"] = workspace
 # file's first one instead (the gallery's Gym "sets" came back as "rounds", 2026-12-14). Its snapshot is named for the
 # preview it rendered, so a named preview's picture is checked against the name asked for and asked again, after a
 # pause, until it matches.
-def name_key(name):
-    return re.sub(r"[^0-9a-z]+", " ", name.lower()).strip()
-
-expected = ""
+expected, names = "", []
 try:
     sys.path.insert(0, scripts)
     import previews
@@ -112,7 +109,7 @@ try:
     names = [getattr(p, "name", p) for p in (found[0] if isinstance(found, tuple) else found)]
     expected = names[int(index)] if int(index) < len(names) else ""
 except Exception:  # the check is a guard on the picture, never a reason not to render
-    expected = ""
+    expected, names = "", []
 
 ident, tries = 3, 0
 while True:
@@ -126,8 +123,7 @@ while True:
     snapshot = ((result.get("structuredContent") or {}).get("snapshot") or {}).get("path")
     if snapshot and expected and not result.get("isError"):
         got = re.sub(r" - \d{4}-\d{2}-\d{2} at .*$", "", os.path.splitext(os.path.basename(snapshot))[0])
-        g, e = name_key(got), name_key(expected)
-        if not g or not (e == g or e.startswith(g)):  # a long name's file may be cut short
+        if not previews.snapshot_is(got, expected, names):
             tries += 1
             if tries <= 4:
                 print(f"render-preview: Xcode rendered \"{got}\" for \"{expected}\"; reopening the project and asking again",
