@@ -581,6 +581,13 @@ chat_classes() {
   xcrun simctl terminate "$udid" com.idvorkin.grabbernative >/dev/null 2>&1 || true
   scripts/native/forget-chat-thread.sh "$udid" com.idvorkin.grabbernative igor2-88g.629 >/dev/null \
     || echo "the outbox's leftovers for igor2-88g.629 could not be removed: ChatReactionUITests may fail on them (#801)" >&2
+  # Story 1992 (bead context-grabber-esxq): and without an earlier launch's Inbox fixtures, as test-chat-ui.sh does.
+  local fixtures
+  if fixtures=$(scripts/native/forget-inbox-fixtures.sh "$udid" com.idvorkin.grabbernative); then
+    echo "fixture Inbox items removed: $fixtures"
+  else
+    echo "the Inbox's fixture items could not be removed: the chat list may start with a Not sent yet section" >&2
+  fi
   TEST_RUNNER_GRABBER_FAKE_COCKPIT="http://localhost:${CHAT_PORT:-$((8798 + ${BUILD_LANE_PORT_OFFSET:-0}))}" TEST_RUNNER_GRABBER_FAKE_BRIDGE="ws://localhost:${CHAT_BRIDGE_PORT:-$((8797 + ${BUILD_LANE_PORT_OFFSET:-0}))}" \
     xcodebuild_sim chat "TEST EXECUTE SUCCEEDED" $(only_testing "${chat[@]}") test-without-building
 }
