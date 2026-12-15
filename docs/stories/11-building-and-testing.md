@@ -3393,7 +3393,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1978:
 
 - **Summary:** A merged PR's run reaches the trace viewer even when its slot is returned at once
-- **Status:** implemented in [83b8d16da](https://github.com/idvorkin/context-grabber/commit/83b8d16da); host: `scripts/native/test-span.py` (a branch's report sweeps other repos' unsent runs oldest first and once; reports and sweeps at once send each run once; a waiting report, started as `just pre-merge` starts it, leaves the slot for the main checkout and its caller's process group and then runs the main checkout's week page; the log has each state, each run sent with its trace, a failed send, a stop by signal), `just test` 57 checks passed; on this Mac, 2026-12-14, the cause watched live (gym-timer's reporter stopped by its slot's return 13 s before its run ended)
+- **Status:** implemented in [19f7ce15c](https://github.com/idvorkin/context-grabber/commit/19f7ce15c); host: `scripts/native/test-span.py` (a branch's report sweeps other repos' unsent runs oldest first and once; reports and sweeps at once send each run once; a waiting report, started as `just pre-merge` starts it, leaves the slot for the main checkout and its caller's process group and then runs the main checkout's week page; the log has each state, each run sent with its trace, a failed send, a stop by signal), `just test` 57 checks passed; on this Mac, 2026-12-14, the cause watched live (gym-timer's reporter stopped by its slot's return 13 s before its run ended)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** the deploy-UX review, 2026-12-14 (D1: all 921 sent runs came from one backfill; #1793-#1799 had no
   trace), bead context-grabber-r7pk
@@ -3413,7 +3413,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1986:
 
 - **Summary:** A run whose report was stopped or couldn't send reaches the trace viewer with a later report
-- **Status:** implemented in [83b8d16da](https://github.com/idvorkin/context-grabber/commit/83b8d16da); host: `scripts/native/test-span.py` (a branch's report sweeps other repos' unsent runs oldest first and once; a branch with a newer run still going is left to its own report; reports and sweeps at once send each run, and a bead's top span, once; the top span goes with the branch's newest run and ends where it ends, whatever order the runs are sent in; the window is when a run ended; a failed send and a stop by signal are in the log)
+- **Status:** implemented in [19f7ce15c](https://github.com/idvorkin/context-grabber/commit/19f7ce15c); host: `scripts/native/test-span.py` (a branch's report sweeps other repos' unsent runs oldest first and once; a branch with a newer run still going is left to its own report; reports and sweeps at once send each run, and a bead's top span, once; the top span goes with the branch's newest run and ends where it ends, whatever order the runs are sent in; the window is when a run ended; a failed send and a stop by signal are in the log)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** the deploy-UX review, 2026-12-14 (D1: #1793-#1799 had no trace), bead context-grabber-r7pk
 
