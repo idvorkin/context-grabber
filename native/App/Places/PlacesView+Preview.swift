@@ -53,7 +53,8 @@
       let fmt = DateFormatter()
       fmt.dateFormat = "yyyy-MM-dd"
       let json = [
-        day(fmt.string(from: Date()), 24 * h, true), day(fmt.string(from: Date(timeIntervalSinceNow: -86_400)), 0, false),
+        day(fmt.string(from: Date()), 24 * h, true),
+        day(fmt.string(from: Date(timeIntervalSinceNow: -86_400)), 0, false),
       ]
       guard let data = try? JSONSerialization.data(withJSONObject: json),
         let decoded = try? JSONDecoder().decode([PlaceDaySummary].self, from: data)

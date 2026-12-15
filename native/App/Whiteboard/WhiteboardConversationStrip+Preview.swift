@@ -10,7 +10,8 @@
 
   #Preview("Board problem row: a board that didn't save (error on purpose)") {
     WhiteboardProblemRow(
-      problem: .grabber("The board couldn't be saved: the disk is full.", context: "WhiteboardView.save", autoFile: false),
+      problem: .grabber(
+        "The board couldn't be saved: the disk is full.", context: "WhiteboardView.save", autoFile: false),
       logger: PreviewFixtures.logger, dismissSilence: {}, retryLarry: {}, dismissStuck: {}
     )
     .padding()

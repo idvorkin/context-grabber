@@ -16,7 +16,9 @@
     static let deck: Deck? = {
       var cards: [DeckCard] = []
       for suit in Suit.allCases {
-        for rank in Rank.allCases { cards.append(DeckCard(position: cards.count + 1, card: Card(rank: rank, suit: suit))) }
+        for rank in Rank.allCases {
+          cards.append(DeckCard(position: cards.count + 1, card: Card(rank: rank, suit: suit)))
+        }
       }
       return try? Deck(name: "Preview stack", cards: cards)
     }()
@@ -38,7 +40,8 @@
         if let deck = CardPreview.deck {
           DealScreen(
             session: PromptSession(
-              host: CardScreenHost(deck: deck, log: PreviewFixtures.log, defaults: CardPreview.defaults, maySpeak: { false })),
+              host: CardScreenHost(
+                deck: deck, log: PreviewFixtures.log, defaults: CardPreview.defaults, maySpeak: { false })),
             handlesURLs: false)
         }
       })
