@@ -142,8 +142,8 @@ by service and nothing else, so the kinds of time are services.
   time: "Mac asleep 42m (lid closed)" when the Mac's power log shows it asleep (a maintenance blink with the lid shut
   is still asleep; a sleep ends at a full wake), else "codex silent 9m".
 - **Queue time is its own span** before a lane, slot or simulator job: "queue: host slot", "queue: build lane".
-- **Installs are their own trace**, in service `device`, named for the device and commit ("phone ← 457ad9a46 (3
-  PRs)"), with one span per PR it brought, tagged with that PR and linked to its trace. A PR's trace ends at its merge.
+- **Installs are their own trace**, in service `device`, one per attempt (stories 1980-1982 below). A PR's trace ends
+  at its merge.
 - **Red means failed.** A step or run that failed is an error; an agent call that failed and was covered by its
   fallback is not ("fallback=yes" says it). An agent call's `active_ms` is the gate's own figure, and `idle_ms` the
   rest of its wall time.
@@ -167,6 +167,45 @@ by service and nothing else, so the kinds of time are services.
 - **No stray spans.** A test's own jobs never reach the real store; no span ends before it starts; codex's model is
   named. Runs the first, unversioned report sent are not resent (their spans wait for a purge on Larry's side).
 
+## Installs Igor can read (stories 1980-1982, bead context-grabber-bt1g)
+
+Igor, 2026-12-14, approving the deploy-UX review (`~/tmp/agent/notes/deploy-ux-2026-12-14/review.md`): an install
+trace said one true thing, but "is my fix on my phone", "what is on my iPad", "how long from merge to my phone" and
+"which installs failed" could not be answered from the viewer, and two answers it seemed to give were wrong.
+
+- **One trace per attempt.** Each attempt to put a commit on a device, or to offer it over the air, is its own trace,
+  so installing the same commit twice is two traces, never one with every row doubled. It lasts from the deploy's
+  start until the device had the build (or the attempt gave up, or the check of the device's session ended).
+- **The name says what, where and how fresh**, outcome first when it wasn't a plain install, device first so the
+  list's narrow column still tells rows apart: "phone Grabber a85d6ae3 · #1799 · 10m after merge"; "phone Grabber
+  245f1899 · 13 PRs #1782–#1794 · oldest waited 7h00"; "offered ipad Grabber a85d6ae3 · 2 PRs · not installed";
+  "FAILED phone Grabber a85d6ae3 · device locked"; "OFFER FAILED ipad Grabber dc6e5ebe · device not reachable";
+  "UNCONFIRMED phone Grabber a85d6ae3 · #1799 · 10m after merge · no session 2m after install".
+- **An offer is not an install.** A build posted for the iPad to install over the air is an offer: it has its own
+  name, no per-PR rows, and never counts as the device's previous install, so the next real install still lists
+  every PR since the last one the device actually took.
+- **A failure is red, never nothing.** A deploy that fails (the build, a locked device or Mac, no Apple account in
+  Xcode, a device not in the profile or not reachable, a failed install or one that never finished) and an offer whose upload fails are each a
+  red trace with one fixed word for why. An install the device's session hasn't confirmed by the end of the check is
+  UNCONFIRMED; one whose session names another build is MISMATCH.
+- **Inside, drawn to scale:** one row per PR it brought, named for that PR's wait ("#1799 · merged 10m before"), then
+  the attempt's own parts: the build, the install, and "app reported a85d6ae3 (MATCH)" when the device's next
+  session names the build (or "no session yet").
+- **Tags, the same on every row:** the app, the device, the commit in full and in its 9-character short form, the
+  app's version and build number, install or offer, how it was installed, the outcome, the error's word, the launch
+  (launched, locked, failed); per PR its number, title, merge time and seconds from merge to device; on the top the
+  longest wait. No bead, step or attempt tag on an install.
+- **Links lead to the right run.** Each PR row links to that PR's own run (so a bead with two PRs opens the one
+  named), and the top span carries no anonymous links. The merge moment in a PR's trace carries its merge commit,
+  long and short, so a search on the commit finds the merge and its installs together, and a link to the search for
+  that PR's installs.
+- **Every attempt is kept on the Mac, with its evidence (story 1982).** Beside the deploys ledger, one line per
+  device per attempt: the outcome, the error's word, whether the app launched or the device refused it locked, the
+  build check's verdict, and the log pull's error when it failed. That is the evidence for "installed, but the phone
+  never said so" (no phone session pulled since 2026-12-11).
+- **Nothing a test made.** A commit the repository doesn't have is never sent, and every check that records fake
+  installs runs with the collector off.
+
 ## Acceptance
 - Two steps for one bead, one on the Mac and one on another machine, land in one trace.
 - A step run inside another is its child.
@@ -180,6 +219,11 @@ by service and nothing else, so the kinds of time are services.
 - A step in a branch's slot or in the gate's checkout lands in the branch's bead's trace with no bead named.
 - Work, waiting and idle draw in different colours; the run's name is its verdict; every leaf is one model call, one
   command, one check or one wait with its cause; an install is its own trace linked to its PRs (stories 1958-1963).
-- An install lands in its own trace, with a span for each PR it brought to the device, tagged and linked to that PR.
+- An install lands in its own trace, with a span for each PR it brought to the device, tagged and linked to that PR's
+  run; installing the same commit again makes a second trace.
+- An offer is named "offered …", has no PR rows and doesn't reset the device's previous install; a failed deploy or
+  offer is a red trace with one word for why; an unconfirmed install says so.
+- An install's trace lasts from the deploy's start to its end, with build, install and app-reported rows, and is
+  tagged with the app, the full and short commit, version, build, outcome and minutes from merge to device.
 - A reported run has no gap over about 15 seconds unexplained inside a step, round or agent turn, and each span's
   name says what it was; a backfill sends every repo's runs once.

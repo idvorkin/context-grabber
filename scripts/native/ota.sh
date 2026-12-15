@@ -175,6 +175,17 @@ if ! git merge -q --ff-only "$selected" || [ "$(git rev-parse HEAD)" != "$select
   echo "ota: main can't be pulled fast-forward" >&2
   exit 65
 fi
+# Story 1980 (bead context-grabber-bt1g): an offer that fails from here on is a red "OFFER FAILED" trace, never nothing.
+offer_phase=build offer_done=
+offer_exit() {
+  local rc=$?
+  rm -f "${plist:-}" "${remote_errs:-}"
+  if [ "$rc" -ne 0 ] && [ -z "$offer_done" ] && [ -x "$(dirname "$0")/span.py" ]; then
+    "$(dirname "$0")/span.py" installed ipad ota_posted "$selected" start=$((t0 * 1000)) outcome=offer-failed \
+      error="$offer_phase" >/dev/null 2>&1 || :
+  fi
+}
+trap offer_exit EXIT
 plan=$(scripts/native/testflight.sh --archive-only --dry-run) || exit
 stamp=$(sed -n 's#^  archive: native/Build/Archives/\(.*\)\.xcarchive$#\1#p' <<<"$plan")
 [ -n "$stamp" ] || {
@@ -227,7 +238,6 @@ scripts/native/hot.py check "$ipa" || exit
 
 # What the package says it is, read back rather than assumed.
 plist=$(mktemp) || exit
-trap 'rm -f "$plist" "$remote_errs"' EXIT
 if ! unzip -p "$ipa" 'Payload/GrabberNative.app/Info.plist' >"$plist" ||
   ! version=$(plutil -extract CFBundleShortVersionString raw "$plist") ||
   ! build=$(plutil -extract CFBundleVersion raw "$plist") ||
@@ -246,6 +256,7 @@ quoted_stage="'${stage//"$apostrophe"/$escaped_apostrophe}'"
 quoted_published="'${published//"$apostrophe"/$escaped_apostrophe}'"
 dest="$host:$published"
 t3=$(date +%s)
+offer_phase=unreachable
 # Story 1976: a failed copy is tried again on the same package (never a second archive); an approval stops it at once.
 tries=${OTA_COPY_TRIES:-3}
 copy_limit=${OTA_REMOTE_TIMEOUT:-300}
@@ -278,4 +289,5 @@ mkdir -p "$(dirname "$timings")" && echo "$(date '+%F %T') $version ($build) $sh
 # For the watcher: one line, space separated.
 echo "ota-built: $version $build $sha $selected $sum $dest"
 # Story 1511: the build offered to the iPad, so device-build-check accepts it once the iPad reports it.
-"$(dirname "$0")/record-deploy.sh" ipad "$selected" ota_posted >/dev/null || true
+offer_done=1
+RECORD_DEPLOY_START_MS=$((t0 * 1000)) "$(dirname "$0")/record-deploy.sh" ipad "$selected" ota_posted >/dev/null || true

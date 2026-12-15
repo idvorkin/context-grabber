@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Stories 1027-1029: recipe arguments, profile validation, publication and the watcher against a local origin.
 set -uo pipefail
+# Bead context-grabber-bt1g (D10): this check's fake installs never reach the real collector (empty is off).
+export PIPELINE_TRACES=
 here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d) || exit
 trap 'rm -rf "$tmp"' EXIT

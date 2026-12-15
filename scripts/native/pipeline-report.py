@@ -50,6 +50,7 @@ import sys
 import time
 import traceback
 import urllib.error
+import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -195,11 +196,32 @@ def pr_titles(upstream, pr=None):
     return titles
 
 
+def merge_sha(upstream, pr):
+    """The PR's merge commit (40 hex) through gh, or None."""
+    m = re.search(r"github\.com[:/]([^/]+/[^/.]+)", upstream or "")
+    if not m or not pr:
+        return None
+    try:
+        out = subprocess.run([os.environ.get("SPAN_GH", "gh"), "pr", "view", str(pr), "-R", m.group(1), "--json",
+                              "mergeCommit", "--jq", ".mergeCommit.oid"], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    sha = (out.stdout or "").strip()
+    return sha if re.fullmatch(r"[0-9a-f]{40}", sha) else None
+
+
+def installs_link(pr):
+    """The trace viewer's search for a PR's installs (story 1981), a tag value Jaeger shows as a link."""
+    tags = urllib.parse.quote(json.dumps({"pr": str(pr), "kind": "install"}, separators=(",", ":")))
+    return f"{span.VIEWER}/search?service=device&lookback=7d&tags={tags}"
+
+
 class Run:
     def __init__(self, row, repo):
         (self.id, self.branch, self.status, self.created, self.parked_ms, self.intent, self.pr_url, self.pr_state,
          self.worktree, self.repo_id) = row
         self.repo_path, upstream = repo
+        self.upstream = upstream
         self.repo = os.path.basename(self.repo_path.rstrip("/"))
         m = re.search(r"/pull/(\d+)", self.pr_url or "")
         self.pr = int(m.group(1)) if m else None
@@ -549,8 +571,10 @@ def build(run):
             turn_children(run, turn_sid, step, agent, t0, t1, n_turn, model, call_ok=ex == "ok")
             n_turn += 1
         if step == "ci" and run.pr_state == "merged":
+            merged = merge_sha(run.upstream, run.pr)
             run.add("pipeline", f"merged #{run.pr}" if run.pr else "merged", sid(run.id, "merge"), run_sid, s1, s1,
-                    {"kind": "merge", "step": "merge"})
+                    {"kind": "merge", "step": "merge", "sha": merged, "sha_short": merged[:9] if merged else None,
+                     "installs": installs_link(run.pr) if run.pr else None})
     total = last - run.created
     idle = run.total("idle")
     gates = run.total("wait", kinds=("gate",), skip_step="ci")  # CI's gate is inside the merge wait

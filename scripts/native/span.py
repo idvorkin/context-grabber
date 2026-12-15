@@ -9,9 +9,14 @@ Usage:
   span.py finish <bead> [exit code]         sends the bead's top span, from start (or now) to now
   span.py mark <bead> <name> [--start <unix ms>] [--end <unix ms>] [--exit <code>] [key=value ...]
       sends a span after the fact: a review round the pipeline ran, say. Without --start it is a moment.
-  span.py installed <device> <kind> <sha>   an install as its own trace in the `device` service (story 1962), with a
-      span per PR merged since the device's previous install in the deploys ledger (LEAD_TIMES_DEPLOYS), tagged with its
-      pr and bead and linked to its trace (BEAD's when no PR is found). At most 40 PRs.
+  span.py installed <device> <kind> <sha> [key=value ...]
+      one install attempt, or an offer over the air, as its own trace in the `device` service (stories 1962,
+      1980-1982): named "phone Grabber a85d6ae3 · #1799 · 10m after merge" (FAILED, UNCONFIRMED, MISMATCH, offered or
+      OFFER FAILED first when it wasn't a plain install), with a row per PR merged since the device's previous install
+      in the deploys ledger (LEAD_TIMES_DEPLOYS; an offer is never one) linked to that PR's run, and the attempt's
+      build, install and "app reported" rows. Tags app, device, sha (40) and sha_short (9), version, build, kind
+      (install or offer), install_kind, outcome, error.type, merge_to_device_s. Times are the args' unix ms (start,
+      end, build_start, build_end, install_end, reported_at); see installed(). At most 40 PRs.
   span.py parent [part]                     in the gate's checkout of a run, the report's span id for the step running
       now (or its part, "command", until a round or turn of it has finished), so live steps nest under the report's
       (story 1960); else nothing
@@ -500,13 +505,91 @@ def run_intent(main, branch):
     return rows[0][0] if rows else None
 
 
-def installed(device, kind, sha):
-    """Stories 1950, 1962: an install is its own short trace in the `device` service, named for the device and commit,
-    with one span per PR it brought since that device's previous install: each tagged with its pr and bead and linked
-    to that PR's trace, so a search for pr=<n> finds the run and the install, and the PR's trace ends at its merge."""
+VIEWER = "https://c-5004.squeaker-teeth.ts.net:8686"
+APP_NAMES = {"context-grabber": "Grabber"}
+OFFERS = ("ota_posted", "testflight_upload", "testflight_available")
+INSTALLS = ("cable", "network")
+# Bead context-grabber-bt1g's review (D3): a failure is one fixed word, so a search can count each kind.
+ERROR_TYPES = ("build", "locked", "mac-locked", "no-account", "unreachable", "profile", "install", "timeout", "other")
+
+
+def ago(seconds):
+    """3m, 2h05, 1d04: how long, in the fewest characters that still say it."""
+    m = max(0, int(seconds // 60))
+    if m < 60:
+        return f"{m}m"
+    if m < 1440:
+        return f"{m // 60}h{m % 60:02d}"
+    return f"{m // 1440}d{(m % 1440) // 60:02d}"
+
+
+def version_build(main, sha):
+    """The app's version (MARKETING_VERSION at that commit) and build number (its commit count, as
+    stamp-build-number.sh stamps CFBundleVersion), or None for either it can't read."""
+    yml = git(main, "show", f"{sha}:native/project.yml") if main else ""
+    m = re.search(r"MARKETING_VERSION:\s*\"?([^\"\s]+)", yml or "")
+    count = git(main, "rev-list", "--count", sha) if main else ""
+    return (m.group(1) if m else None), (int(count) if count and count.isdigit() else None)
+
+
+def pr_titles(main):
+    """The run reporter's cached PR titles for this repo ({number: title}), or {}."""
+    url = git(main, "remote", "get-url", "origin") if main else ""
+    m = re.search(r"github\.com[:/]([^/]+)/([^/.\s]+)", url or "")
+    if not m:
+        return {}
+    path = os.path.join(os.environ.get("SPAN_STATE_DIR") or os.path.expanduser("~/tmp/agent/spans"),
+                        f"pr-titles-{m.group(1)}_{m.group(2)}.json")
+    try:
+        with open(path) as f:
+            return {int(k): v for k, v in json.load(f).items()}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def run_link(main, branch, key):
+    """The link to a PR's run span (pipeline-report.py's id for it), so #1794 opens #1794's run even when its bead's
+    trace is named for an earlier PR; the bead's top span when the run isn't known."""
+    rid, _ = repo_id(main)
+    rows = query("select id from runs where repo_id = ? and branch = ? order by created_at desc limit 1",
+                 (rid, branch)) if rid else []
+    return {"traceId": trace_id(key), "spanId": report_sid(rows[0][0], "run") if rows else root_id(key)}
+
+
+def installed(device, kind, sha, args=()):
+    """Stories 1950, 1962, 1980-1982: one attempt to put a commit on a device (or to offer it over the air) as its own
+    trace in the `device` service. Its id comes from the app, device, commit and start, so a re-install is a new trace.
+    The name says what, where and how fresh, outcome first when it isn't plain success; children: one per PR it
+    brought since the device's previous install (an offer doesn't count as one), named for that PR's wait and linked
+    to its run, and the attempt's own parts (build, install, the app reporting the build) drawn to scale.
+    key=value args: start, end, build_start, build_end, install_end, reported_at (unix ms); outcome (installed,
+    confirmed, unconfirmed, mismatch, failed, offered, offer-failed); error (one of ERROR_TYPES); launch; reported
+    (the commit the app's session names); app (context-grabber)."""
     address = collector()
     if not address:
         return
+    opts = pairs(args)
+    app = str(opts.get("app") or "context-grabber")
+    offer = kind in OFFERS
+    outcome = str(opts.get("outcome") or ("offered" if offer else "installed"))
+    error = opts.get("error")
+    if error is not None and str(error) not in ERROR_TYPES:
+        error = "other"
+    failed = outcome in ("failed", "offer-failed")
+    now_ms = time.time_ns() // 1_000_000
+
+    def ms(k, default=None):
+        v = opts.get(k)
+        return int(v) if v is not None and str(v).isdigit() else default
+
+    end_ms = ms("end", now_ms)
+    start_ms = min(ms("start", end_ms), end_ms)
+    done_ms = ms("install_end", end_ms)  # when the device had it: lead time runs to here
+    main = main_checkout(os.getcwd()) or main_checkout(HERE)
+    full = git(main, "rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}") if main and sha else ""
+    if not full:
+        return  # a commit this repo doesn't have (a test's fake one, bead context-grabber-bt1g's D10) is never sent
+    short = full[:9]
     ledger = os.environ.get("LEAD_TIMES_DEPLOYS") or os.path.expanduser("~/tmp/agent/notes/lead-times/deploys.jsonl")
     prev = None
     try:
@@ -514,39 +597,106 @@ def installed(device, kind, sha):
             rows = [json.loads(line) for line in f if line.strip()]
     except (OSError, ValueError):
         rows = []
-    for row in reversed(rows):
-        if row.get("device") == device and row.get("sha") and not sha.startswith(row["sha"][:7]) \
-                and not row["sha"].startswith(sha[:7]):
+    for row in reversed(rows):  # the device's previous install of this app: never an offer, never this commit
+        if row.get("device") == device and row.get("sha") and row.get("app", app) == app \
+                and row.get("kind", "cable") in INSTALLS and row.get("outcome", "installed") != "failed" \
+                and not full.startswith(row["sha"][:7]) and not row["sha"].startswith(full[:7]):
             prev = row["sha"]
             break
-    main = main_checkout(os.getcwd()) or main_checkout(HERE)
-    prs = []
-    if prev and main:
-        for subject in git(main, "log", "--merges", "--first-parent", "--format=%s", f"{prev}..{sha}").splitlines()[:40]:
-            m = re.match(r"Merge pull request #(\d+) from [^/\s]+/(\S+)", subject)
+    prs = []  # (pr, bead or repo:branch, branch, merged at unix s)
+    if prev and main and not failed:
+        log = git(main, "log", "--merges", "--first-parent", "--format=%ct %s", f"{prev}..{full}")
+        for line in log.splitlines()[:40]:
+            m = re.match(r"(\d+) Merge pull request #(\d+) from [^/\s]+/(\S+)", line)
             if m:
-                branch = m.group(2)
+                branch = m.group(3)
                 repo = os.path.basename(main.rstrip("/"))
-                prs.append((int(m.group(1)), bead_for(branch, run_intent(main, branch), main) or f"{repo}:{branch}"))
-    if os.environ.get("BEAD") and not prs:
-        prs = [(None, os.environ["BEAD"])]
-    key = f"install {device} {sha[:9]}"
-    now = time.time_ns()
+                prs.append((int(m.group(2)), bead_for(branch, run_intent(main, branch), main) or f"{repo}:{branch}",
+                            branch, int(m.group(1))))
+    prs.sort()
+    titles = pr_titles(main) if prs else {}
+    waits = [max(0, done_ms // 1000 - merged) for *_, merged in prs]
+    name_app = APP_NAMES.get(app, app)
+    what = f"{device} {name_app} {short[:8]}"
+    if prs and not offer:
+        if len(prs) == 1:
+            fresh = f" · #{prs[0][0]} · {ago(waits[0])} after merge"
+        else:
+            fresh = f" · {len(prs)} PRs #{prs[0][0]}–#{prs[-1][0]} · oldest waited {ago(max(waits))}"
+    elif prs:
+        fresh = f" · {len(prs)} PR{'s' if len(prs) > 1 else ''}"
+    else:
+        fresh = ""
+    reason = {"locked": "device locked", "mac-locked": "Mac locked", "no-account": "no Apple account in Xcode",
+              "build": "build failed", "unreachable": "device not reachable", "profile": "not in the profile",
+              "install": "install failed", "timeout": "timed out"}.get(str(error), str(error or "failed"))
+    reported_at = ms("reported_at")
+    if outcome == "offer-failed":
+        name = f"OFFER FAILED {what} · {reason}"
+    elif offer:
+        name = f"offered {what}{fresh} · not installed"
+    elif outcome == "failed":
+        name = f"FAILED {what} · {reason}"
+    elif outcome == "unconfirmed":
+        name = f"UNCONFIRMED {what}{fresh} · no session {ago((end_ms - done_ms) / 1000)} after install"
+    elif outcome == "mismatch":
+        name = f"MISMATCH {what}{fresh} · the app runs {str(opts.get('reported') or '?')[:8]}"
+    else:
+        name = what + fresh
+    version, build = version_build(main, full)
+    key = f"install {app} {device} {full} {start_ms}"
     top = hashlib.sha256((key + ":root").encode()).hexdigest()[:16]
-    base = {"device": device, "kind": "install", "install_kind": kind, "sha": sha, "vcs.ref.head.revision": sha,
-            "cicd.pipeline.task.type": "deploy", "prs": ",".join(str(p) for p, _ in prs if p) or None}
-    spans = payload(key, f"{device} ← {sha[:9]}" + (f" ({len(prs)} PRs)" if len(prs) > 1 else ""), top, None, now,
-                    now, None, {k: v for k, v in base.items() if v is not None},
-                    links=[{"traceId": trace_id(b), "spanId": root_id(b)} for _, b in prs]
-                    )["resourceSpans"][0]["scopeSpans"][0]["spans"]
-    for pr, b in prs:
-        spans += payload(key, f"#{pr} on {device}" if pr else f"{b} on {device}", secrets.token_hex(8), top, now, now,
-                         None, {k: v for k, v in dict(base, pr=pr, bead=b, prs=None).items() if v is not None},
-                         links=[{"traceId": trace_id(b), "spanId": root_id(b)}]
-                         )["resourceSpans"][0]["scopeSpans"][0]["spans"]
-    body = payload(key, "install", top, None, now, now, None, {"kind": "install"})
-    body["resourceSpans"][0]["scopeSpans"][0]["spans"] = spans
-    send(address, body)
+    tid = trace_id(key)
+    host = socket.gethostname().split(".")[0]
+    base = {"app": app, "device": device, "kind": "offer" if offer else "install", "install_kind": kind,
+            "outcome": outcome, "error.type": error, "sha": full, "sha_short": short, "vcs.ref.head.revision": full,
+            "version": version, "build": build, "launch": opts.get("launch"), "host": host,
+            "cicd.worker.name": host, "cicd.pipeline.task.type": "deploy"}
+
+    def one(name, span_id, parent, a_ms, b_ms, tags, error=False, links=None):
+        attrs = {k: v for k, v in dict(base, **tags).items() if v is not None}
+        s = {"traceId": tid, "spanId": span_id, "name": name, "kind": 1,
+             "startTimeUnixNano": str(a_ms * 1_000_000), "endTimeUnixNano": str(max(b_ms, a_ms + 1) * 1_000_000),
+             "attributes": [{"key": k, "value": value(v)} for k, v in attrs.items()],
+             "status": {"code": 2, "message": str(base["error.type"] or "failed")} if error else {"code": 0}}
+        if parent:
+            s["parentSpanId"] = parent
+        if links:
+            s["links"] = links
+        return s
+
+    sub = lambda *parts: hashlib.sha256(":".join([key, *map(str, parts)]).encode()).hexdigest()[:16]  # noqa: E731
+    spans = [one(name, top, None, start_ms, end_ms,
+                 {"prs": ",".join(str(p) for p, *_ in prs) or None,
+                  "pr": prs[0][0] if len(prs) == 1 else None,
+                  "merge_to_device_s": waits[0] if len(prs) == 1 and not offer else None,
+                  "max_merge_to_device_s": max(waits) if waits and not offer else None}, error=failed)]
+    if not offer:  # an offer brought nothing to the device: no per-PR rows
+        for (pr, b, branch, merged), wait in zip(prs, waits):
+            spans.append(one(f"#{pr} · merged {ago(wait)} before", sub("pr", pr), top, done_ms, done_ms,
+                             {"pr": pr, "bead": b, "pr_title": titles.get(pr), "merged_at": merged,
+                              "merge_to_device_s": wait}, links=[run_link(main, branch, b)]))
+    b0, b1, i1 = ms("build_start"), ms("build_end"), ms("install_end")
+    if b0 is not None and b1 is not None and b1 >= b0:
+        spans.append(one(f"build {ago_s(b1 - b0)}", sub("build"), top, b0, b1, {"step": "build"},
+                         error=failed and error == "build"))
+    if b1 is not None and i1 is not None and i1 >= b1:
+        spans.append(one(f"install {ago_s(i1 - b1)} ({kind})", sub("install"), top, b1, i1, {"step": "install"}))
+    if outcome in ("confirmed", "mismatch") and reported_at:
+        verdict = "MATCH" if outcome == "confirmed" else "MISMATCH"
+        at = min(max(reported_at, start_ms), end_ms)
+        spans.append(one(f"app reported {str(opts.get('reported') or short)[:8]} ({verdict})", sub("reported"), top,
+                         at, at, {"step": "reported", "reported": opts.get("reported")}, error=outcome == "mismatch"))
+    elif outcome == "unconfirmed":
+        spans.append(one("no session yet", sub("reported"), top, end_ms, end_ms, {"step": "reported"}))
+    send(address, {"resourceSpans": [{
+        "resource": {"attributes": [{"key": "service.name", "value": value("device")}]},
+        "scopeSpans": [{"scope": {"name": "pipeline-spans"}, "spans": spans}]}]})
+
+
+def ago_s(ms_):
+    s = ms_ / 1000
+    return f"{s:.0f}s" if s < 120 else ago(s)
 
 
 def main(argv):
@@ -555,8 +705,8 @@ def main(argv):
         if bead:
             (start(bead) if argv[0] == "start" else finish(bead, argv[2:]))
         return
-    if len(argv) == 4 and argv[0] == "installed":
-        installed(*argv[1:])
+    if len(argv) >= 4 and argv[0] == "installed":
+        installed(*argv[1:4], argv[4:])
         return
     if argv == ["bead"]:
         print(checkout_bead(os.getcwd()) or "")

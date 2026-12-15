@@ -3,6 +3,8 @@
 # and the network, with a build linked for hot reload: it stops before the first install, export, copy or upload. A plain
 # build goes through the same way, so a stop is the check's and not the fixture's.
 set -uo pipefail
+# Bead context-grabber-bt1g (D10): this check's fake installs never reach the real collector (empty is off).
+export PIPELINE_TRACES=
 here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(cd "$(mktemp -d)" && pwd -P) || exit
 trap 'rm -rf "$tmp"' EXIT

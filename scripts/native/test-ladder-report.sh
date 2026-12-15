@@ -4,6 +4,8 @@
 # repeat asked for that is no retry, a wrong-device skip, a climb with no known delivery, one only uploaded
 # to TestFlight, one that never finished, and an older climb read from its log.
 set -uo pipefail
+# Bead context-grabber-bt1g (D10): this check's fake installs never reach the real collector (empty is off).
+export PIPELINE_TRACES=
 here=$(cd "$(dirname "$0")" && pwd)
 fx=$here/fixtures/ladder-report
 dir=$(mktemp -d "${TMPDIR:-/tmp}/cg-ladder-report.XXXXXX")

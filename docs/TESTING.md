@@ -1240,9 +1240,21 @@ through the daemon's database, the pipeline's own checkouts, story 1949; `PIPELI
   (`--week`), its output in the report log, and it rebuilds the page and JSON and attempts to publish both.
   Run `just pipeline-week` to rebuild by hand or `just pipeline-week --publish` to also copy them to the Cockpit.
   See the [script's usage](../scripts/native/pipeline-week.py) for paths and overrides.
-- Installs (stories 1950, 1962): each install is its own trace, `install <device> <sha>`, in the `device` service:
-  "phone ← 457ad9a46 (3 PRs)" with one span per PR merged since that device's previous install in the ledger, tagged
-  `pr` and `bead` and linked to the PR's trace. A PR's trace ends at its merge; `pr=<n>` finds both.
+- Installs (stories 1950, 1962, 1980-1982): each attempt is its own trace in the `device` service, keyed by app,
+  device, full commit and start (`span.py installed <device> <kind> <sha> [start= end= build_start= build_end=
+  install_end= reported_at= outcome= error= launch= reported=]`): "phone Grabber a85d6ae3 · #1799 · 10m after merge",
+  or FAILED / UNCONFIRMED / MISMATCH / "offered" / OFFER FAILED first. Rows: one per PR merged since that device's
+  previous install in the ledger (never an `ota_posted` offer), "#1799 · merged 10m before", linked to the PR's run
+  span; then `build`, `install` and "app reported … (MATCH)" from `just deploy`'s timed output and its check. Tags:
+  app, device, sha (40), sha_short (9), version, build, kind (install/offer), install_kind, outcome, error.type,
+  launch, merge_to_device_s, max_merge_to_device_s. `just deploy` sends its trace once the session check ends (a
+  failed deploy-all too, error from its exit: 78 no-account, 79 locked, 80 mac-locked, or the build); `just ota`
+  sends an "OFFER FAILED" trace when it stops after choosing a commit. Every `just deploy` attempt is a line in
+  `~/tmp/agent/notes/lead-times/deploy-attempts.jsonl` (`DEPLOY_ATTEMPTS`): device, outcome, error, launch, the
+  check's line and the log pull's error. A commit the repo doesn't have is never sent. The merge moment carries
+  `sha`, `sha_short` and `installs` (the device search for its PR). Bookmarks: `/search?service=device&lookback=7d&tags=%7B%22pr%22%3A%22<n>%22%2C%22kind%22%3A%22install%22%7D`
+  (is #n on a device), `…%7B%22device%22%3A%22ipad%22%2C%22kind%22%3A%22install%22%7D` (what went on the iPad),
+  `…%7B%22error%22%3A%22true%22%7D` (failed), `…%7B%22outcome%22%3A%22unconfirmed%22%7D`.
 - Under 5 s is not a row (story 1966): a passed span under 5 s is a `short_children` count on its parent, live
   (`SPAN_SHORT_MS`, 5000; `SPAN_KEEP_SHORT=1` keeps them) and in the report, where short neighbours lasting 5 s together
   are one "N quick steps" span. `host-checks.sh` traces each check and runs it with `SPAN_CHILDREN_OFF=1`, so its

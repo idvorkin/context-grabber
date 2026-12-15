@@ -70,6 +70,7 @@ cat >"$dir/deploy-all" <<F
 echo "args: \$*"
 echo "== ipad-air-11-inch-m3: installed and launched"
 echo "== iphone-17-pro: install failed: error 1"
+echo "== iphone-16e: install did not finish within 300 s (device asleep or unreachable?)"
 F
 cat >"$dir/pull" <<F
 #!/usr/bin/env bash
@@ -91,6 +92,18 @@ exits "a deploy that matches exits as deploy-all did" 0
 if [ "$(cat "$dir/pulled")" = ipad ]; then ok "deploy reads only the device it installed on, whatever DEVICE says"; else bad "deploy reads only the device it installed on, whatever DEVICE says"; fi
 
 if grep -q 'last log pull' "$out"; then bad "a match shows no pull error"; else ok "a match shows no pull error"; fi
+# Story 1982 (bead context-grabber-bt1g): each attempt, per device, in the attempts log beside the ledger: the iPad's
+# launch and its check, the phone's failure with its one-word reason.
+attempt_has() {  # name, file, python condition on the rows `r`
+  if python3 -c 'import json,sys; r=[json.loads(l) for l in open(sys.argv[1]) if l.strip()]; sys.exit(0 if eval(sys.argv[2]) else 1)' "$2" "$3" 2>/dev/null
+  then ok "$1"; else cp "$2" "$out" 2>/dev/null; bad "$1"; fi
+}
+attempt_has "an install's attempt: confirmed by the app's session, launched, with the check's line" "$dir/deploy-attempts.jsonl" \
+  "any(x['device']=='ipad' and x['outcome']=='confirmed' and x['launch']=='launched' and x['check'].startswith('ipad: MATCH') and x['pull']=='ok' for x in r)"
+attempt_has "a device deploy-all couldn't install: a failed attempt with its reason, not a ledger row" "$dir/deploy-attempts.jsonl" \
+  "any(x['device']=='phone' and x['outcome']=='failed' and x['error']=='install' for x in r)"
+attempt_has "a device whose install never finished: a failed attempt, error timeout" "$dir/deploy-attempts.jsonl" \
+  "any(x['device']=='phone' and x['outcome']=='failed' and x['error']=='timeout' for x in r)"
 
 # Bead context-grabber-9e5c: a Mac asleep while deploy waits for the device's session. BASH_ENV gives deploy.sh a sleep
 # that moves its wall clock (SECONDS) on 600 s each poll and sleeps only 0.1 s, as a Mac asleep through each poll leaves
@@ -134,6 +147,29 @@ has "a check with nothing pulled is unknown" "ipad: UNKNOWN: no session log pull
 has "and the pull's error is shown" "pull-logs: no id for the ipad"
 if grep -q "a report's words" "$out"; then bad "but not what it copied"; else ok "but not what it copied"; fi
 exits "unknown exits as deploy-all did" 0
+attempt_has "an unconfirmed attempt keeps the pull's error, the evidence for 'installed, never reported'" "$dir/deploy-attempts.jsonl" \
+  "any(x['outcome']=='unconfirmed' and 'no id for the ipad' in x.get('pull','') for x in r)"
+
+# Story 1982: with two devices installed, one device's pull error stays on its own attempt row, never the other's.
+printf '#!/usr/bin/env bash\necho "== ipad-air-11-inch-m3: installed and launched"\necho "== iphone-17-pro: installed and launched"\n' >"$dir/deploy-two" && chmod +x "$dir/deploy-two"
+printf '#!/usr/bin/env bash\necho "== ipad: not reachable (asleep?)" >&2\nexit 1\n' >"$dir/pull-ipad-fails" && chmod +x "$dir/pull-ipad-fails"
+: >"$dir/deploy-attempts.jsonl"
+DEPLOY_ALL=$dir/deploy-two PULL_LOGS=$dir/pull-ipad-fails DEPLOY_REPO=$repo DEPLOY_CHECK_WAIT=1 LEAD_TIMES_DEPLOYS=$dir/deploys8.jsonl \
+  GRABBER_LOGS=$dir/logs8 /bin/bash "$here/deploy.sh" --only ipad,phone >"$out" 2>&1
+attempt_has "two devices, only the iPad's pull fails: the iPad's row has its error" "$dir/deploy-attempts.jsonl" \
+  "any(x['device']=='ipad' and 'not reachable' in x.get('pull','') for x in r)"
+attempt_has "and the phone's row has a clean pull, not the iPad's error" "$dir/deploy-attempts.jsonl" \
+  "any(x['device']=='phone' and x.get('pull')=='ok' for x in r)"
+
+# Story 1980: deploy-all failing before any install (the device locked, exit 79) is a failed attempt per device named.
+printf '#!/usr/bin/env bash\necho "building GrabberNative once, for iphone"\nexit 79\n' >"$dir/deploy-locked" && chmod +x "$dir/deploy-locked"
+: >"$dir/deploys7.jsonl"
+DEPLOY_ALL=$dir/deploy-locked PULL_LOGS=$dir/pull DEPLOY_REPO=$repo DEPLOY_CHECK_WAIT=0 LEAD_TIMES_DEPLOYS=$dir/deploys7.jsonl \
+  GRABBER_LOGS=$logs /bin/bash "$here/deploy.sh" --only phone >"$out" 2>&1
+status=$?
+exits "a locked device: deploy exits as deploy-all did" 79
+attempt_has "a locked device: a failed attempt, error locked, and no ledger row" "$dir/deploy-attempts.jsonl" \
+  "any(x['device']=='phone' and x['outcome']=='failed' and x['error']=='locked' and x['exit']=='79' for x in r) and not open('$dir/deploys7.jsonl').read()"
 
 # Bead context-grabber-hb5y: plain `just deploy` (no options) under macOS's bash 3.2, where set -u fails on an empty
 # array; it must reach deploy-all with nothing after the app's name.
