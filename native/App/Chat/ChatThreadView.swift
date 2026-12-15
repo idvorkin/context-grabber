@@ -6,7 +6,7 @@ import SwiftUI
 import UIKit
 
 struct ChatThreadView: View {
-  @ObservedObject var chat: ChatModel
+  let chat: ChatModel
   @ObservedObject var inbox: InboxModel
   @ObservedObject private var decisions: ChatDecisionsModel
   let voice: ChatVoiceModel

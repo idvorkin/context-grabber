@@ -7,7 +7,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 struct ComposeBar: View {
-  @ObservedObject var chat: ChatModel
+  let chat: ChatModel
   @ObservedObject var voice: ChatVoiceModel
   let thread: String
   /// Where a Send goes (#536): a thread, a new chat's first message, or nowhere yet.

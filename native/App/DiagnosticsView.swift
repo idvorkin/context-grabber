@@ -417,7 +417,7 @@ private struct HoldPopover: View {
 /// Chat (spec 2026-10-25): live threads with an unread reply from Larry plus messages not yet sent, in the tile's
 /// corner as the call's badge is.
 private struct ChatTileCount: View {
-  @ObservedObject var chat: ChatModel
+  let chat: ChatModel
   @ObservedObject var inbox: InboxModel
 
   var body: some View {

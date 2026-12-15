@@ -283,7 +283,7 @@ struct ChatDecisionsRow: View {
 
 /// Every open ask as a card: answerable here, each with its chat a tap away.
 struct ChatDecisionsView: View {
-  @ObservedObject var chat: ChatModel
+  let chat: ChatModel
   @ObservedObject var decisions: ChatDecisionsModel
   /// Story 1132: the search box's words and what they found.
   @StateObject private var search: ChatAskSearchModel

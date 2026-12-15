@@ -16,7 +16,7 @@ private struct ChatRowPressStyle: ButtonStyle {
 }
 
 struct ChatListView: View {
-  @ObservedObject var chat: ChatModel
+  let chat: ChatModel
   @ObservedObject var inbox: InboxModel
   /// #878: the open asks, for the rows' *Decision waiting* and the Decisions row.
   @ObservedObject var decisions: ChatDecisionsModel

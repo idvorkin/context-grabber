@@ -51,7 +51,7 @@
           self.pushGlance(resend: self.feeds.resending)
         }
       // Chats with a reply not yet read, each once, as the badge counts them; none before a first list read.
-      unreadWatch = chat.$threads
+      unreadWatch = chat.threadsPublisher
         .compactMap { [weak chat] rows in
           chat?.listCountedAt.map {
             WatchGlance(.unread, count: rows.filter { !$0.done && $0.unread > 0 }.count, countedAt: $0)
