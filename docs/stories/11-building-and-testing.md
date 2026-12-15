@@ -2178,8 +2178,8 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1968:
 
 - **Summary:** A change the previews fully show skips the simulator; anything a still picture can't show still runs it
-- **Status:** implemented in 5ef48db7d, a0b724a8c, 344d9033 and c738ae4c (bead context-grabber-iugn); measured on the Mac, 2026-12-13, on a one-line padding change to `CounterWeekGraph.swift` from one pool slot: before, rung 2 took 485 s (compile 49 s, `DailyStripUITests` 65 s, the whole smoke 345 s); after, rung 1.7 took 92 s and rung 2 was skipped, the shared rungs unchanged (lint 1 s, host 282 s, Mac 45 s). Verified on the host rung by `scripts/native/test-previews.py` (against a base, a padding or a comment is covered; a gesture, a button, a line inside a button's action, a helper outside every view's body or a new file isn't, naming the line) and `scripts/native/test-ladder-map.sh` (a covered view alone skips rung 2 with no class or smoke and still builds for the Mac; beside another app file, with `--all`, `--full` or `--rung 2` the simulator runs). Regression fixtures also cover a view referenced only through its static helper and edits to hit-testing modifiers
-- **Issues:** bead context-grabber-iugn
+- **Status:** implemented in 5ef48db7d, a0b724a8c, 344d9033 and c738ae4c (bead context-grabber-iugn); measured on the Mac, 2026-12-13, on a one-line padding change to `CounterWeekGraph.swift` from one pool slot: before, rung 2 took 485 s (compile 49 s, `DailyStripUITests` 65 s, the whole smoke 345 s); after, rung 1.7 took 92 s and rung 2 was skipped, the shared rungs unchanged (lint 1 s, host 282 s, Mac 45 s). Verified on the host rung by `scripts/native/test-previews.py` (against a base, a padding or a comment is covered; a gesture, a button, a line inside a button's action, a helper outside every view's body or a new file isn't, naming the line) and `scripts/native/test-ladder-map.sh` (a covered view alone skips rung 2 with no class or smoke and still builds for the Mac; beside another app file, with `--all`, `--full` or `--rung 2` the simulator runs). Regression fixtures also cover a view referenced only through its static helper and edits to hit-testing modifiers. Commit 822ec4b77 added control and deferred-content rules (bead context-grabber-h0vg), verified on the host rung by `scripts/native/test-previews.py`
+- **Issues:** beads context-grabber-iugn and context-grabber-h0vg
 - **Spec:** [Previews first](../superpowers/specs/2026-12-14-previews-first-design.md), When the simulator is skipped
 
 #### Use Case:
@@ -2191,7 +2191,7 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Scenario:** The simulator runs when the previews cannot cover the change
 - **Given:** the branch changes a view that has a preview
 - **When:** the ladder climbs
-- **Then:** a normal climb with only a padding change renders the previews, builds for the Mac and says why it skipped the simulator when a preview constructs the changed view. A preview that only calls the view's static helper leaves its mapped simulator checks in place. If the change also affects a gesture, a button, where taps land, an accessibility identifier, an animation or another app file, the ladder names what needs the simulator and runs its mapped checks. With `--all`, `--full` or `--rung 2`, the simulator selection follows the same rules as before previews were added.
+- **Then:** a normal climb with only a padding change renders the previews, builds for the Mac and says why it skipped the simulator when a preview constructs the changed view. A view reached only through a static helper, deferred destination or deferred contents still needs the simulator, including when a local builder supplies that content. A link or menu's visible label still counts. A change to a gesture, a button or its style, a drag source, a drop target, where taps land, an accessibility identifier, an animation or another app file also keeps its mapped simulator checks. With `--all`, `--full` or `--rung 2`, the simulator selection follows the same rules as before previews were added.
 
 ---
 
@@ -2211,6 +2211,26 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** CoreSimulatorService does not answer the fresh shutdown before `WhiteboardPasteUITests` or a simulator boot request
 - **When:** the call reaches its time limit during the simulator rung
 - **Then:** the call stops and a copyable problem names the simulator, says the service looks wedged and lists any simulator processes at 50% CPU or more. The service stays running. A fresh shutdown times out after 2 minutes and marks the rung failed while the ladder proceeds to the next iPad step. A boot times out after 10 minutes and stops the rung with exit 124.
+
+---
+
+### User Story 1969:
+
+- **Summary:** `just test` fails a SwiftUI view the branch changes when it has no Debug-only, offline preview
+- **Status:** implemented in 822ec4b77 (bead context-grabber-ladz), first fixing bead context-grabber-h0vg for story 1968 (a button style, a drag or a drop target is a control change; a view built only behind a tap isn't shown; `scripts/native/test-previews.py`); verified on the host rung, 2026-12-14, by `just test` (every check but the known `test-span.py` flake, bead context-grabber-q184) and `scripts/native/test-previews.py` (a changed view with no preview fails naming the file; its `+Preview` sibling, or a reviewed listing with its reason, passes; a preview outside `#if DEBUG`, one reaching a real web address, one making the whole `AppModel`, a view showing a `BugProblemView` with no error-named preview, a listing with no reason and a listed file that is gone each fail; in a throwaway repository, main itself passes and a committed or untracked view with no preview fails)
+- **Issues:** bead context-grabber-ladz (Igor, 2026-12-14: "let's use previews whenever we can")
+- **Spec:** [Previews first](../superpowers/specs/2026-12-14-previews-first-design.md), A changed view has its previews
+
+#### Use Case:
+- **As Igor,** reviewing what agents change on Grabber's screens
+- **I want to** have the gate fail a changed view that has no preview on fixture data
+- **so that** every screen an agent touches can be looked at as a picture, healthy and broken, without the app or the network
+
+#### Acceptance Criteria:
+- **Scenario:** A branch changes a view with no preview
+- **Given:** the branch changes a SwiftUI view file under the app whose file and `+Preview` sibling hold no `#Preview`, and the reviewed list doesn't name it
+- **When:** `just test` runs
+- **Then:** it fails, naming the file and saying to add a preview on the preview fixtures or list it with its reason; it fails too for a preview outside `#if DEBUG`, one that reaches a real web address or makes the whole app model, and a view that shows the copyable error with no error-state preview; views the branch doesn't change are never checked
 
 ---
 

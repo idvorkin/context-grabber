@@ -1,0 +1,4 @@
+# Story 1969 (bead context-grabber-ladz): SwiftUI view files under native/App that need no #Preview, each with the
+# reason, reviewed. scripts/native/previews.py check fails a changed view with no preview unless it is here.
+#
+# <path>  # why

@@ -209,6 +209,8 @@ native-test-host:
     scripts/native/test-render-preview.sh
     # Stories 1967, 1968 (context-grabber-iugn): which previews a changed view renders, and which views need no simulator.
     scripts/native/test-previews.py
+    # Story 1969 (context-grabber-ladz): a SwiftUI view the branch changes has its Debug-only, offline #Previews.
+    scripts/native/previews.py check
     # Bead context-grabber-tne1: the wrapper stops only watchdogs still its own, never a reused process number.
     scripts/native/test-own-child.sh
     # Story 827 (#419): the smoke's audio checks are skipped, and said to be, on a locked Mac.
