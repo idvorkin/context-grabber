@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publishes main over the air after each merge batch and posts it to Igor's Cockpit thread (bead context-grabber-omes,
+# Publishes main over the air after each merge batch, posting only failures to Igor's Cockpit thread (bead context-grabber-omes,
 # stories 1029, 1975-1977; docs/DEPLOYING.md). Polls origin/main every 30 s; a batch ends two minutes after its last
 # merge. Runs as a LaunchAgent (install) or in the foreground, one watcher per app.
 #
@@ -21,7 +21,7 @@
 #   OTA_WATCH_STATE [~/tmp/agent/ota-watch/<app>]  last-sha, failed, publishes.jsonl, problems.log, opened-links,
 #       builds/, launchd.log
 #   OTA_WATCH_LEDGER [~/tmp/agent/notes/lead-times/deploys.jsonl], OTA_WATCH_LEDGER_APP [context-grabber]: a build
-#       posted by hand (kind ota_posted) counts as published, so the watcher never rebuilds or re-announces it
+#       posted by hand (kind ota_posted) counts as published, so the watcher never rebuilds it
 set -uo pipefail
 self=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 case "${1:-}" in
@@ -95,17 +95,8 @@ save_checkpoint() {
   printf '%s\n' "$@" >"$last_file.tmp" && mv -f "$last_file.tmp" "$last_file"
 }
 
-announce() { # <full commit> <post id> <message>
-  if printf '%s\n' "$3" | "$larry" post --thread "$thread" --id "$2" >/dev/null; then
-    save_checkpoint "$1" || return
-    say "posted the build of ${1:0:8}"
-  else
-    say "the post $2 failed; trying again at the next poll"
-  fi
-}
-
 # Story 1975: the newest build posted to /builds by hand (`just ota`, kind ota_posted in the deploys ledger), when it
-# is newer than <last> and on main up to <head>, so a hand-run build is never rebuilt or announced again.
+# is newer than <last> and on main up to <head>, so a hand-run build is never rebuilt.
 newer_by_hand() { # <last> <head>
   local sha
   [ -r "$ledger" ] || return 0
@@ -188,18 +179,9 @@ ${detail}"
 }
 
 poll() {
-  local head last="" post_id="" message="" newest remaining hand f_head f_rc f_attempts f_next
-  if [ -s "$last_file" ]; then
-    {
-      IFS= read -r last
-      IFS= read -r post_id
-      IFS= read -r message
-    } <"$last_file"
-    if [ -n "$post_id" ]; then
-      announce "$last" "$post_id" "$message"
-      return
-    fi
-  fi
+  local head last="" newest remaining hand f_head f_rc f_attempts f_next
+  # Only the first line counts: an older watcher left a pending success post after it, which is never sent now.
+  [ ! -s "$last_file" ] || IFS= read -r last <"$last_file"
 
   git fetch -q origin +refs/heads/main:refs/remotes/origin/main 2>/dev/null || {
     say "can't fetch origin/main; trying again at the next poll"
@@ -246,7 +228,7 @@ poll() {
 }
 
 build() { # <last> <head>
-  local last=$1 head=$2 out rc line version num sha full post_id message started
+  local last=$1 head=$2 out rc line version num sha full started
   started=$(now)
   out=$state/builds/${head:0:12}-$(date +%Y%m%d-%H%M%S).log
   say "the batch is done; publishing main (${head:0:8}; $out)"
@@ -274,10 +256,9 @@ build() { # <last> <head>
   fi
   rm -f "$failed_file"
   log_publish "$last" "$full" "$version" "$num" "$started" "$(now)"
-  post_id=cc-ota-$sha
-  message="New build on /builds: $version ($num) $sha, with: $(titles "$last" "$full")"
-  save_checkpoint "$full" "$post_id" "$message" || return
-  announce "$full" "$post_id" "$message"
+  # Story 1029: a published build posts nothing to the thread (only failures do); it is in this log and publishes.jsonl.
+  save_checkpoint "$full" || return
+  say "published $sha: $version ($num), with: $(titles "$last" "$full")"
 }
 
 primary_checkout() {

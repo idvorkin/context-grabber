@@ -132,17 +132,20 @@ just ota-watch             # the same watcher in the foreground (stops at once w
 ```
 
 - It polls origin/main every 30 s. When main has merges since the last build and then two minutes pass with no newer
-  merge, it runs `just ota` in a build lane (`build-lane.sh run nice -n 10 scripts/native/ota.sh`) and posts to
-  Igor's Cockpit thread (`larry post --thread igor2-88g.1620 --id cc-ota-<sha>`):
+  merge, it runs `just ota` in a build lane (`build-lane.sh run nice -n 10 scripts/native/ota.sh`). A published
+  build posts nothing to Igor's Cockpit thread (each post woke Larry; BugKit's watcher is the same, bug-kit #205): it
+  goes to `launchd.log` and `publishes.jsonl`, with its PRs:
 
-  > New build on /builds: 2.0.0 (2990) 1a2b3c4d, with: #1232 feat(native): …; #1231 fix(native): …
+  > published 1a2b3c4d: 2.0.0 (2990), with: #1232 feat(native): …; #1231 fix(native): …
 
-- `just ota` builds main as it is when it gets its lane, so a merge that lands during the wait is in the build and the
-  post. Expected merge to /builds: two quiet minutes, up to 30 s of polling and a three-minute archive, about 6 min.
-- Its state is in `~/tmp/agent/ota-watch/grabber/`: `last-sha` (a restart neither rebuilds nor skips a batch; a
-  pending post is retried there, even after a restart), `publishes.jsonl` (one line per publish, with
-  `newest_merge_to_published_s` and `oldest_merge_to_published_s`), `problems.log`, `failed`, `opened-links` (the Tailscale links it has opened), `builds/<sha>-<time>.log`
-  (each publish's full output) and `launchd.log`. A build posted by hand (`ota_posted` in the deploys ledger) counts
+  Only a failure is posted to the thread (below).
+
+- `just ota` builds main as it is when it gets its lane, so a merge that lands during the wait is in the build and its
+  log line. Expected merge to /builds: two quiet minutes, up to 30 s of polling and a three-minute archive, about 6 min.
+- Its state is in `~/tmp/agent/ota-watch/grabber/`: `last-sha` (a restart neither rebuilds nor skips a batch),
+  `publishes.jsonl` (one line per publish, with `newest_merge_to_published_s` and `oldest_merge_to_published_s`),
+  `problems.log`, `failed`, `opened-links` (the Tailscale links it has opened), `builds/<sha>-<time>.log` (each
+  publish's full output) and `launchd.log`. A build posted by hand (`ota_posted` in the deploys ledger) counts
   as published.
 - Each poll is a fresh process, so the watcher that `just ota` fast-forwarded onto main is the one that runs next.
 - Locked Mac or every lane busy (75, 80): tried at the next poll. Any other failure is written up in

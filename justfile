@@ -434,7 +434,7 @@ testflight *args: native-project
 ota *args:
     scripts/native/ota.sh "$@"
 
-# Runs just ota after each merge batch (merges, then 2 quiet minutes) and posts the build to Igor's Cockpit thread
+# Runs just ota after each merge batch (merges, then 2 quiet minutes), posting only failures to Igor's Cockpit thread
 # (stories 1029, 1975-1977, docs/DEPLOYING.md). In the foreground; `just ota-watch status` reports the service.
 [positional-arguments]
 ota-watch *args:

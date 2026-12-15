@@ -1680,20 +1680,20 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ### User Story 1029:
 
-- **Summary:** After each merge batch, main is built over the air and Igor's thread says what it holds
-- **Status:** implemented in a00720be; the two-minute batch, the merge that lands while the publish waits, and failures that no longer stop the watcher in 9f6decf64. The host fixture in `scripts/native/test-ota.sh` exercises polling remote merges, a merge arriving while the publish waits, announcement retry across restart, and the build exit codes
-- **Issues:** bead `context-grabber-omes`; bead `context-grabber-wsx1` (Igor, 2026-12-14: merge to /builds was a median of 212 minutes, because the watcher wasn't running)
+- **Summary:** After each merge batch, main is built over the air, and the thread hears only of a failure
+- **Status:** implemented in a00720be; the two-minute batch, the merge that lands while the publish waits, and failures that no longer stop the watcher in 9f6decf64; only failures posted to the thread in 4cec69ddf. The host fixture in `scripts/native/test-ota.sh` exercises polling remote merges, a merge arriving while the publish waits, a published build posting nothing (and an older watcher's pending success post dropped), and the build exit codes
+- **Issues:** bead `context-grabber-omes`; bead `context-grabber-wsx1` (Igor, 2026-12-14: merge to /builds was a median of 212 minutes, because the watcher wasn't running; Larry, 2026-12-14: a post for every published build woke him, so only failures are posted, as BugKit's watcher does, bug-kit #205)
 
 #### Use Case:
 - **As Igor,** whose agents merge several PRs in a row
-- **I want to** have a new over-the-air build made once a batch of merges settles, and told in my thread which PRs it holds
-- **so that** the iPad is never far behind main and I know when to install
+- **I want to** have a new over-the-air build made once a batch of merges settles, with the thread told only when a publish needs a person
+- **so that** the iPad is never far behind main without a post waking anyone for every build
 
 #### Acceptance Criteria:
 - **Scenario:** A batch of merges settles
 - **Given:** the watcher is running and main has merges since the last build
 - **When:** two minutes pass with no newer merge
-- **Then:** it builds main as it is when the build starts (a merge that landed while it waited for a build lane is in it), posts *New build on /builds: <version> (<build>) <commit>, with: <the PRs merged since the last build>* to `igor2-88g.1620`, and remembers the build outside the repository. A failed post is retried after a restart without rebuilding. Busy and locked builds are retried at the next poll; other failures are story 1976's, and never stop the watcher
+- **Then:** it builds main as it is when the build starts (a merge that landed while it waited for a build lane is in it), logs *published <commit>* with its version, build and the PRs merged since the last build in its own log and publish log, posts nothing to `igor2-88g.1620`, and remembers the build outside the repository. Busy and locked builds are retried at the next poll and post nothing either; other failures are story 1976's (posted once), and never stop the watcher
 
 ---
 
