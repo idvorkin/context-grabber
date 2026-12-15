@@ -3854,3 +3854,28 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** the Gym Timer covers home
 - **When:** a link to Places arrives
 - **Then:** the `links` `settled` line is written before Places comes up
+
+---
+
+### User Story 1992:
+
+- **Summary:** The chat suite starts without the Inbox fixtures an earlier launch left
+- **Status:** implemented in [9ccc81e27](https://github.com/idvorkin/context-grabber/commit/9ccc81e27) (bead `context-grabber-e1bz`); verified on the host by `scripts/native/test-forget-inbox-fixtures.sh` (a fake simctl) and on lane 2's simulator: `test-chat-ui.sh` printed *fixture Inbox items removed: 3*, and the Inbox lost exactly its three `fixture-` items, its 17 others untouched; the suite then passed (109 tests, 0 failures, 6 skipped, among them `ChatNewThreadUITests.testTheVoiceButtonOpensANewChatWithItsMicTapped` for the locked screen; both `ChatArchiveUITests` swipe tests passed) and the Inbox held no `fixture-` item afterwards
+- **Issues:** bead `context-grabber-e1bz`; found by bead `context-grabber-q6ly` (PR #1826): lanes 1 and 2 held `GRABBER_INBOX_FIXTURE` items, and their *Not sent yet* section pushed the chat list's rows under the floating voice and + buttons, breaking the archive swipe
+- **Spec:** [Grabber Native](../superpowers/specs/2026-10-04-swift-native-app-design.md), the chat suite
+
+#### Use Case:
+- **As Igor,** running the chat UI suite on a lane's simulator that earlier runs used
+- **I want** the suite to remove the Inbox fixture items those runs left, and nothing else
+- **so that** a layout-sensitive chat test never depends on what the simulator went through before
+
+#### Acceptance Criteria:
+- **Scenario:** Fixture items are left on the simulator
+- **Given:** the simulator's Inbox holds items a `GRABBER_INBOX_FIXTURE` launch wrote (ids starting `fixture-`), beside real ones
+- **When:** the chat suite runs
+- **Then:** before its tests, with the app stopped, the fixture items and what lies beside them are removed and the count is printed; every other item stays, as does a file named like a fixture whose id says otherwise
+
+- **Scenario:** A fresh simulator
+- **Given:** the app was never installed, or its Inbox was never written
+- **When:** the chat suite runs
+- **Then:** nothing is removed and the suite goes on; an installed app with no App Group is said, and the suite still runs

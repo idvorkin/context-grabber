@@ -37,6 +37,13 @@ scripts/native/sim-boot.sh "$udid" || exit 1
 xcrun simctl terminate "$udid" com.idvorkin.grabbernative >/dev/null 2>&1 || true
 scripts/native/forget-chat-thread.sh "$udid" com.idvorkin.grabbernative igor2-88g.629 >/dev/null \
   || echo "the outbox's leftovers for igor2-88g.629 could not be removed: ChatReactionUITests may fail on them (#801)" >&2
+# Story 1992 (bead context-grabber-e1bz): an earlier GRABBER_INBOX_FIXTURE launch's items are never sent, and their
+# *Not sent yet* section pushes the chat list's rows under the floating buttons. Only `fixture-` items go.
+if fixtures=$(scripts/native/forget-inbox-fixtures.sh "$udid" com.idvorkin.grabbernative); then
+  echo "fixture Inbox items removed: $fixtures"
+else
+  echo "the Inbox's fixture items could not be removed: the chat list may start with a Not sent yet section" >&2
+fi
 # SUITE_PREBUILT=1 (the ladder's --full, after its own build-for-testing): run what was built rather than build again.
 action=test done="TEST SUCCEEDED"
 [ "${SUITE_PREBUILT:-}" = 1 ] && action=test-without-building done="TEST EXECUTE SUCCEEDED"
