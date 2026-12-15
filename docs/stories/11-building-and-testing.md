@@ -1723,7 +1723,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1976:
 
 - **Summary:** A publish that fails is written up for the lead and tried again later, never stopping the watcher
-- **Status:** implemented in 9f6decf64; verified on the host by `scripts/native/test-ota.sh` (a build failure tried three times then held to the next merge, the lead told once, the Tailscale link passed on, a copy retried on the same package, the Cockpit's reachability checked before the archive)
+- **Status:** implemented in 9f6decf64, the approval link opened on the Mac in 401fbf1fa; verified on the host by `scripts/native/test-ota.sh` (a build failure tried three times then held to the next merge, the lead told once, the Tailscale link passed on and opened once per link, a copy retried on the same package, the Cockpit's reachability checked before the archive)
 - **Issues:** bead `context-grabber-wsx1`
 - **Spec:** [OTA builds](../superpowers/specs/2026-11-22-ota-builds-design.md), failures
 
