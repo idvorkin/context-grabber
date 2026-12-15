@@ -12,6 +12,8 @@ The design review's mock of a weekly roll-up is the model.
   - a one-sentence verdict: what a typical PR took and how much of it was work;
   - four headline numbers: median start to merge compared with the previous week, median work, the cutoff for the
     slowest tenth, and how many Codex calls failed out of all Codex calls started during the week;
+  - the median merge to phone over the week, with a link to [On my devices](2026-12-14-on-my-devices-design.md),
+    which owns how it is measured;
   - where the hours went, as one bar: agents working, checks and commands, parked at a gate, waiting for the merge,
     and stalled (the agent's clock running while it did nothing, mostly the Mac asleep);
   - a 14-day trend of median start to merge against median work in 24-hour windows, leaving out windows with fewer
@@ -19,7 +21,7 @@ The design review's mock of a weekly roll-up is the model.
   - up to ten slowest PRs, each with a split bar, its biggest part named, its review rounds, and a link to its trace;
   - merge counts and median start to merge by repo;
   - what the page cannot see (other Macs, lanes, simulators, installs).
-- A small JSON file with the headline numbers beside the page, for a Cockpit tile.
+- A small JSON file with the headline numbers (the median merge to phone included) beside the page, for a Cockpit tile.
 - They refresh in the background after the run report. If the wait for a run ends before its PR merges, the refresh
   covers the merges recorded so far. Both files can also be rebuilt by hand.
 
