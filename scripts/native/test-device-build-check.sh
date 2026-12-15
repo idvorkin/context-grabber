@@ -67,6 +67,7 @@ cat >"$dir/deploy-all" <<F
 echo "args: \$*"
 echo "== ipad-air-11-inch-m3: installed and launched"
 echo "== iphone-17-pro: install failed: error 1"
+echo "== iphone-16e: install did not finish within 300 s (device asleep or unreachable?)"
 F
 cat >"$dir/pull" <<F
 #!/usr/bin/env bash
@@ -98,6 +99,8 @@ attempt_has "an install's attempt: confirmed by the app's session, launched, wit
   "any(x['device']=='ipad' and x['outcome']=='confirmed' and x['launch']=='launched' and x['check'].startswith('ipad: MATCH') and x['pull']=='ok' for x in r)"
 attempt_has "a device deploy-all couldn't install: a failed attempt with its reason, not a ledger row" "$dir/deploy-attempts.jsonl" \
   "any(x['device']=='phone' and x['outcome']=='failed' and x['error']=='install' for x in r)"
+attempt_has "a device whose install never finished: a failed attempt, error timeout" "$dir/deploy-attempts.jsonl" \
+  "any(x['device']=='phone' and x['outcome']=='failed' and x['error']=='timeout' for x in r)"
 
 # Bead context-grabber-9e5c: a Mac asleep while deploy waits for the device's session. BASH_ENV gives deploy.sh a sleep
 # that moves its wall clock (SECONDS) on 600 s each poll and sleeps only 0.1 s, as a Mac asleep through each poll leaves

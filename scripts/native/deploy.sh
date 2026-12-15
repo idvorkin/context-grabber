@@ -87,11 +87,11 @@ done < <(grep -E '^== [^:]+: installed' "$out" | grep -v 'dry run')
 failed_named=()
 while IFS= read -r line; do  # a device deploy-all named but couldn't install
   name=${line#== }; name=${name%%:*}
-  case $line in *provisioning*) err=profile ;; *) err=install ;; esac
+  case $line in *provisioning*) err=profile ;; *"did not finish"*) err=timeout ;; *) err=install ;; esac
   dev=$(dev_of "$name"); failed_named+=("$dev")
   span "$dev" network "$sha" start="$started_ms" build_start="$build_start" build_end="$build_end" outcome=failed error="$err"
   attempt at="$started" app=context-grabber device="$dev" sha="$sha" outcome=failed error="$err"
-done < <(grep -E '^== [^:]+: (install failed|not in the provisioning profile)' "$out")
+done < <(grep -E '^== [^:]+: (install failed|install did not finish|not in the provisioning profile)' "$out")
 if [ ${#devices[@]} -eq 0 ] && [ ${#failed_named[@]} -eq 0 ] && [ "$status" -ne 0 ]; then
   case $status in 78) err=no-account ;; 79) err=locked ;; 80) err=mac-locked ;; *)
     if grep -q 'build failed' "$out"; then err=build; else err=other; fi ;; esac
@@ -119,7 +119,7 @@ finish() {  # outcome per device from the check (or installed with no check), th
     esac
     [ -n "$reported_at" ] && reported_at=$(($(date -j -u -f '%Y-%m-%d %H:%M:%S' "$reported_at" +%s 2>/dev/null || date -u -d "$reported_at" +%s 2>/dev/null || echo 0) * 1000))
     [ "${reported_at:-0}" = 0 ] && reported_at=
-    pull=$(grep -m1 -i "$dev" <<<"${pull_err:-}" | cut -c1-200)
+    pull=$({ grep -m1 -i "$dev" <<<"${pull_err:-}" || head -n1 <<<"${pull_err:-}"; } | cut -c1-200)
     span "$dev" network "$sha" start="$started_ms" end="$(($(date +%s) * 1000))" build_start="$build_start" \
       build_end="$build_end" install_end="${ends[$i]}" outcome="$verdict" launch="${launches[$i]}" \
       reported="$reported" reported_at="$reported_at"
