@@ -12,8 +12,8 @@ development-signed package to the Cockpit's `/builds` page, from where the iPad 
 - It says what it built: the version, the build number, the commit and the package's checksum, and how long each
   step took.
 - It refuses to publish a package the iPad could not install: one whose profile does not list the iPad.
-- A watcher builds main by itself after each batch of merges, and tells Igor in his Cockpit thread what the new
-  build holds. It runs as a service on the Mac (Igor, 2026-12-14), so main reaches /builds minutes after a merge
+- A watcher builds main by itself after each batch of merges. It speaks on the Cockpit thread only when something
+  needs a person (Larry, 2026-12-14: every success post woke him); a published build is in its publish log. It runs as a service on the Mac (Igor, 2026-12-14), so main reaches /builds minutes after a merge
   without anyone starting it.
 - One document explains every way a build reaches a device, signing and its renewal, adding a device, and what
   would make the loop faster.
@@ -60,13 +60,11 @@ development-signed package to the Cockpit's `/builds` page, from where the iPad 
 - A batch is one or more merges into main followed by two minutes with no further merge. When a batch ends, the
   watcher publishes main in a build lane, at a lower priority than the lanes' own work, so it never slows a merge.
   The publish builds main as it is when it starts: a merge that landed while it waited for a lane is in it.
-  After publishing, it posts to Cockpit thread `igor2-88g.1620`: *New build on /builds: <version> (<build>)
-  <commit>, with: <the pull requests merged since the last build>*.
+  A published build posts nothing to the thread: its version, build, commit and pull requests go to the watcher's
+  own log and publish log. Only a failure is posted (below).
 - It remembers the last commit it built in a file outside the repository, so a restart neither rebuilds nor skips a
   batch. A build posted by hand counts as published. On its first run, with neither, it starts from main as it is and
   builds nothing until the next batch.
-- If a published build's announcement fails, the watcher remembers the pending announcement and retries it on
-  the next poll, including after a restart. It finishes that announcement before starting another build.
 - The batch is judged on when the merges happened, not when the watcher saw them, so a watcher started after a batch
   builds it on its first poll. The Mac is kept awake while a batch is open.
 - A publish that could not start because the Mac was locked or every build lane was busy is tried again at the next
@@ -110,10 +108,10 @@ each with an estimated saving.
 - With no iPad id, or a profile without the iPad, nothing is copied and the reason is printed; the full id never is.
 - `just ota --dry-run` builds and changes nothing and prints the plan.
 - Two ota runs at once: the second stops at once.
-- With merges on main two minutes old and none newer, the watcher builds and posts the build's version, build, commit
-  and the merged pull requests' titles; with a merge newer than that, it waits; with nothing new, it does nothing.
+- With merges on main two minutes old and none newer, the watcher builds and logs the build's version, build, commit
+  and the merged pull requests' titles, posting nothing to the thread; with a merge newer than that, it waits; with nothing new, it does nothing.
 - A watcher restarted between batches neither rebuilds the last build nor misses the next batch; a build posted by
-  hand is neither rebuilt nor announced again.
+  hand is not rebuilt.
 - Installed as a service, the watcher is running after a login, a sleep or its own exit.
 - A failed build, an unreachable Cockpit or a pending Tailscale approval never stops the watcher; the lead is told
   once, with the login link for an approval (which also opens in the Mac's browser once per link), and the publish log names every publish's merge-to-published seconds.

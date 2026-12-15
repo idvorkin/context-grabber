@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publishes main over the air after each merge batch and posts it to Igor's Cockpit thread (bead context-grabber-omes,
+# Publishes main over the air after each merge batch, posting only failures to Igor's Cockpit thread (bead context-grabber-omes,
 # stories 1029, 1975-1977; docs/DEPLOYING.md). Polls origin/main every 30 s; a batch ends two minutes after its last
 # merge. Runs as a LaunchAgent (install) or in the foreground, one watcher per app.
 #
