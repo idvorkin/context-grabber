@@ -3571,7 +3571,8 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Summary:** A run whose report was stopped or couldn't send reaches the trace viewer with a later report
 - **Status:** implemented in [19f7ce15c](https://github.com/idvorkin/context-grabber/commit/19f7ce15c); host: `scripts/native/test-span.py` (a branch's report sweeps other repos' unsent runs oldest first and once; a branch with a newer run still going is left to its own report; reports and sweeps at once send each run, and a bead's top span, once; the top span goes with the branch's newest run and ends where it ends, whatever order the runs are sent in; the window is when a run ended; a failed send and a stop by signal are in the log)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
-- **Issues:** the deploy-UX review, 2026-12-14 (D1: #1793-#1799 had no trace), bead context-grabber-r7pk
+- **Issues:** the deploy-UX review, 2026-12-14 (D1: #1793-#1799 had no trace), bead context-grabber-r7pk; review of
+  #1859 (sweep-claims-top-span-before-rerun: a run cancelled before its rerun took the top span), bead context-grabber-iccs
 
 #### Use Case:
 - **As Igor,** looking for a run whose report was stopped or whose send failed
@@ -3584,6 +3585,8 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** any later report runs
 - **Then:** it sends that run too, oldest first, and only once even when reports run at the same moment
 - **And:** a failed send or a stop by a signal is in the log, and nothing is printed
+- **And:** a run cancelled before its rerun is sent without the bead's top span; the rerun that merges carries it,
+  from the first run's start to its own end
 
 ### User Story 1963:
 

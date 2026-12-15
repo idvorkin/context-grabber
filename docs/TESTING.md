@@ -1231,7 +1231,7 @@ through the daemon's database, the pipeline's own checkouts, story 1949; `PIPELI
   moves to the main checkout and its own session, since `treehouse return` stops every process whose folder is in
   the slot (that stopped every after-merge report until 2026-12-14); each report then sweeps every repo's runs that
   ended in the last `SPAN_SWEEP_DAYS` (2) and were not yet sent, oldest first, each run claimed under a lock so two
-  reports send it once, and the bead's top span sent with its branch's newest run, ending where that run ends (`pipeline-report.py --sweep` alone). Every report logs to `~/tmp/agent/spans/report.log` (`SPAN_REPORT_LOG`):
+  reports send it once, and the bead's top span sent with its branch's newest run once its PR is merged or closed (bead context-grabber-iccs: a run cancelled before its rerun no longer takes it), ending where that run ends (`pipeline-report.py --sweep` alone). Every report logs to `~/tmp/agent/spans/report.log` (`SPAN_REPORT_LOG`):
   its start (pid, group, folder), each run state the wait saw, each run sent (span count, trace) or why not, a failed
   send's error, a stop by signal; read it first when a merged PR has no trace. A run is reported once
   (`~/tmp/agent/spans/reported3-<run>`); `pipeline-report.py --run <run id>` reports an old one (a backfill).

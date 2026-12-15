@@ -638,7 +638,10 @@ def _report_run(row):
 def _send_run(run, row, last, done, root_done):
     newest = span.query("select id from runs where repo_id = ? and branch = ? order by created_at desc limit 1",
                         (run.repo_id, run.branch))
-    owns_root = not os.path.exists(root_done) and bool(newest) and newest[0][0] == run.id
+    # Bead context-grabber-iccs: only a run whose PR is merged or closed owns the top span, so a failed or cancelled
+    # run swept before its rerun starts never ends the bead's trace early.
+    owns_root = (not os.path.exists(root_done) and bool(newest) and newest[0][0] == run.id
+                 and run.pr_state in ("merged", "closed"))
     if owns_root:
         first = span.query("select min(created_at) from runs where repo_id = ? and branch = ?",
                            (run.repo_id, run.branch))
