@@ -162,17 +162,22 @@ def build(now):
                 continue
             last = installs[-1]
             prev = installs[-2] if len(installs) > 1 else None
-            brought = repo.merges(prev["full"] if prev else None, last["full"])
-            behind = repo.merges(last["full"], repo.main) if repo.main and repo.main != last["full"] else []
-            offer = next((r for r in reversed(mine) if r.get("kind") in OFFERS and r["t"] > last["t"]), None)
             confirmed, verdict = None, None
             if app == "context-grabber":
-                _, verdict = checker.check(device, checker.ledger_entries(ledger_path), logs)
-                confirmed = "MATCH" in verdict
+                _, verdict = checker.check(device, mine, logs)
+                confirmed = ": MATCH " in verdict
                 session = checker.newest_session(logs, device)
                 if session:
                     t = session[1].timestamp()
                     seen_any = t if seen_any is None else max(seen_any, t)
+                    if confirmed and not checker.same(session[0], last["full"]):
+                        tapped = next((r for r in reversed(mine) if r.get("kind") in OFFERS and r["t"] >= last["t"]
+                                       and checker.same(session[0], r["full"])), None)
+                        if tapped:
+                            prev, last = last, dict(tapped, kind="ota_tapped")
+            brought = repo.merges(prev["full"] if prev else None, last["full"])
+            behind = repo.merges(last["full"], repo.main) if repo.main and repo.main != last["full"] else []
+            offer = next((r for r in reversed(mine) if r.get("kind") in OFFERS and r["t"] > last["t"]), None)
             waits = [last["t"] - m for _, m in brought]
             rows_out.append({
                 "app": app, "name": NAMES.get(app, app), "recorded": True, "sha": last["full"],
@@ -213,7 +218,7 @@ def build(now):
             t = time.mktime(time.strptime(m.group(1), "%Y-%m-%d %H:%M:%S"))
             if t >= week:
                 problems.append({"at": t, "app": by_ota.get(m.group(2), m.group(2)), "device": "ipad", "sha": None, "what": "offer failed",
-                                 "why": re.sub(r"developer@\S+", "the Cockpit", m.group(3))[:140]})
+                                 "why": re.sub(r"\S+@\S+|(?<=host )[^\s:]+|(?<=hostname )[^\s:]+", "the Cockpit", m.group(3))[:140]})
     problems.sort(key=lambda p: -p["at"])
     phone_waits = [w for x in lead if x["device"] == "phone" and x["app"] == "context-grabber" for w in x["waits_s"]]
     head = {"generated_at": now, "median_merge_to_phone_min": round(statistics.median(phone_waits) / 60, 1)
@@ -267,7 +272,8 @@ def page(head, devices, lead, problems, now):
                       f' · <b>{len(a["behind"])} PR{"s" if len(a["behind"]) > 1 else ""} behind</b>: ' + ", ".join(f"#{p}" for p in a["behind"][:8])
                       + ("…" if len(a["behind"]) > 8 else ""))
             fresh = (f' · {ago(a["newest_wait_s"])} after merge' if a["newest_wait_s"] is not None else "")
-            how = {"cable": "over the cable", "network": "over the network"}.get(a["how"], a["how"])
+            how = {"cable": "over the cable", "network": "over the network",
+                   "ota_tapped": "over the air (offered then, tapped since)"}.get(a["how"], a["how"])
             if a["confirmed"] is True:
                 pill = '<span class="pill ok">confirmed running</span>'
             elif a["confirmed"] is False:
@@ -336,7 +342,7 @@ def main(argv):
     head, devices, lead, problems = build(now)
     os.makedirs(out, exist_ok=True)
     tile = dict(head, devices=[{"device": d["device"], "last_seen": d["last_seen"], "apps": [
-        {k: a.get(k) for k in ("app", "name", "recorded", "sha", "installed_at", "how", "behind", "confirmed", "offer",
+        {k: a.get(k) for k in ("app", "name", "recorded", "sha", "installed_at", "how", "behind", "confirmed", "check", "offer",
                                "last_recorded_at")} for a in d["apps"]]} for d in devices],
         problems=problems[:10], lead=lead[:20])
     for name, text in (("devices.html", page(head, devices, lead, problems, now)), ("devices.json", json.dumps(tile, indent=1))):

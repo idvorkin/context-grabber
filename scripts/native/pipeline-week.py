@@ -249,11 +249,13 @@ def main(argv):
     head, week, trend, by_repo = build(now)
     os.makedirs(out, exist_ok=True)
     head["median_merge_to_phone_min"] = None
+    built = []
     try:  # story 1984: the devices page first, so the week's tile has its number; its trouble never stops the week
         spec = importlib.util.spec_from_file_location("devices_page", os.path.join(HERE, "devices-page.py"))
         devices = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(devices)
         head["median_merge_to_phone_min"] = devices.main(["--out", out, "--now", str(now)])["median_merge_to_phone_min"]
+        built = [os.path.join(out, n) for n in ("devices.html", "devices.json")]
     except Exception as err:  # noqa: BLE001
         print(f"pipeline-week: no devices page: {type(err).__name__}: {err}")
     for name, text in (("pipeline-week.html", page(head, week, trend, by_repo)),
@@ -272,8 +274,7 @@ def main(argv):
                            check=True, capture_output=True, timeout=30)
             subprocess.run(["scp", "-q", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
                             os.path.join(out, "pipeline-week.html"), os.path.join(out, "pipeline-week.json")]
-                           + [os.path.join(out, n) for n in ("devices.html", "devices.json")
-                              if os.path.exists(os.path.join(out, n))] + [f"{dest}/"], check=True, capture_output=True, timeout=60)
+                           + built + [f"{dest}/"], check=True, capture_output=True, timeout=60)
             print(f"pipeline-week: published to {dest}")
         except (OSError, subprocess.SubprocessError) as err:
             print(f"pipeline-week: not published to {dest}: {err}")

@@ -1,7 +1,7 @@
 # On my devices: what is installed where, and how long after its merge
 
-Igor, 2026-12-14, approving the deploy-UX review (`~/tmp/agent/notes/deploy-ux-2026-12-14/review.md`, section 5, and
-its mock `20-mock-installed-where.png`). Bead context-grabber-sgu4. Stories 1983, 1984.
+Igor, 2026-12-14, approving the deploy-UX review (section 5, and its mock of what is installed where). Bead
+context-grabber-sgu4. Stories 1983, 1984.
 
 The trace viewer lists events; "what is on my iPad now" is state: the newest real install per device per app, checked
 against what the device last said it runs. No trace view computes that. This page does, from records the Mac already
@@ -42,6 +42,10 @@ keeps.
 - With a phone install that its newest session names, the phone reads "confirmed running" with the PRs it is behind.
 - An offer after the iPad's last install shows as pending ("tap to install"), and the iPad still shows the build it
   really runs.
+- Once the iPad's newest session runs that offer's build, the iPad shows the offer's build as what it runs, confirmed,
+  with the PRs behind counted from it, and the offer is no longer pending.
+- A device whose newest session since the install runs another build reads "recorded, not confirmed", never
+  "confirmed running"; the check that decides it never sees a fake commit.
 - An app with no recorded install says when it was last recorded (or that it never was).
 - A fake commit in the records is not shown and is counted as left out.
 - Each install of the week lists the PRs it brought and their waits; the median merge to phone matches them.

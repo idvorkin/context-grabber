@@ -93,7 +93,9 @@ dev = {x["device"]: {a["app"]: a for a in x["apps"]} for x in d["devices"]}
 ph, ip = dev["phone"]["context-grabber"], dev["ipad"]["context-grabber"]
 check("the phone's newest real install, not a test's fake commit or an offer",
       ph["sha"] == m2 and ph["how"] == "network" and d["left_out_unknown_commits"] == 2, (ph, d["left_out_unknown_commits"]))
-check("confirmed when the phone's newest session names the build", ph["confirmed"] is True, ph)
+check("confirmed when the phone's newest session names the build, checked against real installs only",
+      ph["confirmed"] is True and ": MATCH " in ph["check"] and "bbbb2222" not in ph["check"]
+      and "bbbb2222" not in page, ph)
 check("PRs behind main", ph["behind"] == [3] and ip["behind"] == [2, 3], (ph["behind"], ip["behind"]))
 check("an offer after the last install is pending, and doesn't count as installed",
       ip["sha"] == m1 and ip["offer"] and ip["offer"]["sha"] == m3 and ip["confirmed"] is False, ip)
@@ -112,6 +114,32 @@ check("the page: verdict, devices, phone-width, dark mode, link to the week page
       "On my devices" in page and "iPhone" in page and "iPad" in page and 'name="viewport"' in page
       and "prefers-color-scheme: dark" in page and 'href="pipeline-week.html"' in page
       and "1 PRs behind" not in page and "tap to install" in d["verdict"], d["verdict"])
+
+# The phone runs another build than its last install (MISMATCH), and the iPad tapped the offer posted after its install.
+logs2, out2 = os.path.join(fx, "logs2"), os.path.join(fx, "out2")
+for device, sha, at in (("phone", m1, NOW - 1000), ("ipad", m3, NOW - 200)):
+    os.makedirs(os.path.join(logs2, device, "logs"))
+    with open(os.path.join(logs2, device, "logs", "grabber-1.jsonl"), "w") as f:
+        f.write(json.dumps({"type": "session_start", "sha": sha[:8], "started": iso(at)}) + "\n")
+uploads2 = os.path.join(notes, "ota-uploads-2.log")
+with open(uploads2, "w") as f:
+    f.write(time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(NOW - 4000))
+            + " grabber: upload failed: ssh: connect to host c-5004 port 22: Operation timed out\n")
+p = subprocess.run([sys.executable, PAGE, "--out", out2, "--now", str(NOW)],
+                   env=dict(env, GRABBER_LOGS=logs2, OTA_UPLOAD_LOG=uploads2), capture_output=True, text=True, timeout=120)
+d2 = json.load(open(os.path.join(out2, "devices.json")))
+page2 = open(os.path.join(out2, "devices.html")).read()
+dev2 = {x["device"]: {a["app"]: a for a in x["apps"]} for x in d2["devices"]}
+ph2, ip2 = dev2["phone"]["context-grabber"], dev2["ipad"]["context-grabber"]
+check("a session running another build than the last install is not confirmed",
+      ph2["confirmed"] is False and ph2["sha"] == m2 and "recorded, not confirmed" in d2["verdict"]
+      and "confirmed running" not in page2.split("iPad")[0].split("What is installed where")[-1], (ph2, d2["verdict"]))
+check("a tapped offer is what the iPad runs: confirmed, current, no longer pending",
+      ip2["sha"] == m3 and ip2["how"] == "ota_tapped" and ip2["confirmed"] is True and ip2["behind"] == []
+      and ip2["offer"] is None and "tap to install" not in d2["verdict"], (ip2, d2["verdict"]))
+check("an upload failure naming the host another way has it scrubbed",
+      [x["why"] for x in d2["problems"] if x["what"] == "offer failed"]
+      == ["upload failed: ssh: connect to host the Cockpit port 22: Operation timed out"], d2["problems"])
 
 # Story 1984: the week page shows the median merge to phone and links to this page.
 WEEK = os.path.join(HERE, "pipeline-week.py")
