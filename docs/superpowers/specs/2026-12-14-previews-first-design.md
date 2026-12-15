@@ -2,7 +2,7 @@
 
 Igor, 2026-12-14: "let's use previews whenever we can", the "do it" on a three-part plan. Beads
 context-grabber-iugn (the ladder's rung), context-grabber-ladz (a changed view must have a preview) and
-context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967, 1968 and 1969 so far.
+context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967-1971.
 
 ## Why
 - The simulator rung builds the app, boots a simulator and runs UI tests: minutes, for a change that may only move a
@@ -91,6 +91,24 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967,
   simulator-needs list does. A missing list, a listed file that is gone, or a listing with no reason fails. When the
   branch has no comparison to main, the check says there is no change to compare.
 
+## Previews of the main screens (story 1970)
+- A UI reviewer can see, as pictures on fixture data: Home's launchers, Today's health cards, Places' day cards, the chat
+  list and a thread, the card's deal and its stack drill, the Gym Timer's modes, Breathe's setup and ring styles,
+  Settings' rows, and the board's problem row.
+- Where a screen needs the app's whole model, its preview shows the parts that fill it, as the screen lays them out.
+- Each screen that can show an error has a preview showing it on purpose, named so.
+- Previews never reach the network, Health, location or iCloud; they are in Debug builds only.
+- Not covered: the board itself, its menus and its note (a live board model and PaperKit).
+
+## The preview gallery (story 1971)
+- One command renders every preview in the app to a folder, with a page showing every picture with its name and a
+  contact sheet, and prints the folder.
+- It takes one build lane for the whole run. A preview that doesn't render is listed with its error; the rest still
+  render, and the run fails at the end.
+- A filter limits it to the preview files whose path matches.
+- Each picture is the preview it is named for, never a copy of another preview of the same file; a named preview whose
+  picture can't be confirmed fails, naming what came back.
+
 ## Acceptance criteria
 - A branch that changes one padding in a view with two previews renders both, prints the folder, builds for the Mac and
   skips the simulator.
@@ -104,3 +122,5 @@ context-grabber-l4ly (previews of the main screens and a gallery). Stories 1967,
   reviewed listing with its reason, passes.
 - A preview outside `#if DEBUG`, one that reaches a real web address or makes the whole app model, fails; so does a view
   that shows the copyable error with no error-state preview.
+
+- `just preview-gallery` renders every preview to a folder with its page and contact sheet; a broken preview is listed with its error and fails the run.

@@ -38,4 +38,23 @@ code=$?
 set -e
 check "missing file exits 2" '[ "$code" = 2 ]'
 
+# Bead context-grabber-l4ly: Xcode can hand back a file's earlier preview for a later one. Its snapshot is named for the
+# preview it drew, so the call file's "Live" is never taken for "Live, listening"; a cut-short long name still counts.
+names='["Live", "Live, listening", "Live, sent", "Board problem row: a board that didn\u0027t save (error on purpose)"]'
+is() { python3 -I -c 'import json, sys; sys.path.insert(0, sys.argv[1]); import previews
+sys.exit(0 if previews.snapshot_is(sys.argv[2], sys.argv[3], json.loads(sys.argv[4])) else 1)' "$here/scripts/native" "$1" "$2" "$names"; }
+check "the preview's own name" 'is "Live, listening" "Live, listening"'
+check "Live is not Live, listening" '! is "Live" "Live, listening"'
+check "Live is Live" 'is "Live" "Live"'
+check "another preview's name" '! is "Live, sent" "Live, listening"'
+check "a long name cut short" 'is "Board problem row- a board that didn" "Board problem row: a board that didn'"'"'t save (error on purpose)"'
+check "an unnamed snapshot" '! is "" "Live"'
+# Xcode 27.2 named a snapshot "Name - <date> at <time>.png"; 27.3 names it "name-<device>-<date>-<time>.png".
+named() { python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import previews
+print(previews.snapshot_name(sys.argv[2], "iPad Pro 11-inch (M5)"))' "$here/scripts/native" "$1"; }
+check "27.2's snapshot name" '[ "$(named "/x/Gym Timer- sets - 2026-12-14 at 12.31.31 PM.png")" = "Gym Timer- sets" ]'
+check "27.3's snapshot name" '[ "$(named /x/card-the-deal-ipad-pro-11-inch-m5-2026-12-14-173845.png)" = card-the-deal ]'
+check "27.3's slug is the preview" 'is "card-the-deal" "Card: the deal"'
+check "27.3's slug turns an apostrophe into a hyphen" 'is "the-log-can-t-be-read" "The log can'"'"'t be read"'
+
 exit $fail

@@ -31,4 +31,12 @@
   }
   #Preview("Stopwatch") { GymTimerPreviews.screen(GymTimerPreviews.model(.stopwatch)) }
   #Preview("Sets") { GymTimerPreviews.screen(GymTimerPreviews.model(.sets)) }
+  // Bead context-grabber-l4ly: the accessory log's sheet when the log can't be read, on purpose.
+  #Preview("Accessory log can't be read (error on purpose)") {
+    AccessorySheet(
+      model: GymTimerPreviews.model(.rounds),
+      historyError: .grabber(
+        "Could not read the log: the database is locked", context: "GymTimer.accessoryHistory", autoFile: false),
+      onSaved: { _ in })
+  }
 #endif

@@ -219,6 +219,8 @@ native-test-host:
     scripts/native/test-previews.py
     # Story 1969 (context-grabber-ladz): a SwiftUI view the branch changes has its Debug-only, offline #Previews.
     scripts/native/previews.py check
+    # Story 1971 (context-grabber-l4ly): the preview gallery, every preview once in a lane, against a stand-in renderer.
+    scripts/native/test-preview-gallery.sh
     # Bead context-grabber-tne1: the wrapper stops only watchdogs still its own, never a reused process number.
     scripts/native/test-own-child.sh
     # Story 827 (#419): the smoke's audio checks are skipped, and said to be, on a locked Mac.
@@ -500,6 +502,11 @@ pen-latency *args:
 # Story 1625: render a SwiftUI #Preview to a PNG through Xcode's headless tool service, no window (docs/TESTING.md)
 render-preview file *args:
     scripts/native/render-preview.sh {{file}} {{args}}
+
+# Story 1971 (context-grabber-l4ly): every #Preview in the app to a folder, with index.html and a contact sheet, in one
+# build lane: the fast path for a UI review. [folder] [filter]; prints the folder.
+preview-gallery *args:
+    scripts/native/preview-gallery.sh {{args}}
 
 # Story 1511: the network install on Igor's paired devices (BugKit's deploy-all; --only ipad|phone), each install in the
 # deploys ledger, then the device's next session checked against it (docs/DEPLOYING.md). Agents install through this.

@@ -63,6 +63,39 @@
       return try! JSONDecoder().decode(ChatAsk.self, from: Data(json.utf8))
     }()
 
+    /// A healthy thread as the Cockpit's GET /chat/<key> sends it: three messages, none an error (the bubbles preview has one).
+    nonisolated static let threadJSON: Data = {
+      let rows: [[String: Any]] = [
+        [
+          "id": "m1", "ts": "2026-11-24T21:00:00Z", "who": "igor", "text": "How far from deploying?",
+          "receipt": ["state": "done"],
+        ],
+        [
+          "id": "m2", "ts": "2026-11-24T21:01:00Z", "who": "larry",
+          "text": "Main **a82a7722** is on the iPad. Next: the ipa on https://example.invalid/builds.",
+          "receipt": ["state": "done"],
+        ],
+        [
+          "id": "m3", "ts": "2026-11-24T21:02:00Z", "who": "larry", "text": "Installed on the iPad and the iPhone.",
+          "receipt": ["state": "done"],
+        ],
+      ]
+      return (try? JSONSerialization.data(withJSONObject: ["ok": true, "full": true, "messages": rows])) ?? Data()
+    }()
+
+    /// A thread shows at once from the device's copy, as one opened before does; written here so the healthy thread's
+    /// picture has its messages, not "Loading", when the preview's snapshot is taken (the stand-in's answer lands after).
+    static func seedThreadCopy(_ key: String) {
+      var poll = ChatThreadPoll()
+      _ = poll.apply(status: 200, etag: nil, body: threadJSON)
+      guard let data = poll.saved,
+        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+          .appendingPathComponent("chat-threads", isDirectory: true)
+      else { return }
+      try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      try? data.write(to: folder.appendingPathComponent(ChatWire.encode(key) + ".json"))
+    }
+
     /// The fixture threads as the Cockpit's GET /chat sends them.
     nonisolated static let listJSON: Data = {
       let rows: [[String: Any]] = [
@@ -117,7 +150,12 @@
 
     override func startLoading() {
       guard let url = request.url else { return }
-      let body = url.path == "/chat" ? PreviewFixtures.listJSON : Data(#"{"ok": true, "threads": [], "asks": []}"#.utf8)
+      // A thread's read (GET /chat/<key>) gets the fixture messages, so a healthy thread shows no "unreadable answer".
+      let body =
+        url.path == "/chat"
+        ? PreviewFixtures.listJSON
+        : url.path.hasPrefix("/chat/") && request.httpMethod != "POST"
+          ? PreviewFixtures.threadJSON : Data(#"{"ok": true, "threads": [], "asks": []}"#.utf8)
       let response = HTTPURLResponse(
         url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])
       if let response { client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed) }

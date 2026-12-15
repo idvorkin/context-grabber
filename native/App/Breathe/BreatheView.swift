@@ -68,7 +68,7 @@ struct BreatheView: View {
 
 // MARK: - setup
 
-private struct BreatheSetup: View {
+struct BreatheSetup: View {
   @ObservedObject var model: BreatheModel
   let onExit: () -> Void
   @State private var showStyles = false

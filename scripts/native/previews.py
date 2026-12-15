@@ -37,6 +37,7 @@ The changed lines compare the source at --base with the working file, ignoring c
 """
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -308,6 +309,34 @@ def previews_in(code: str, syntax: str) -> list[Preview]:
         previews.append(Preview(name.group(1) if name else "", start, max(end, body.end) if body else end,
                                 constructors, guards))
     return previews
+
+
+def name_key(name: str) -> str:
+    return re.sub(r"[^0-9a-z]+", " ", name.lower()).strip()
+
+
+def snapshot_name(path: str, device: str) -> str:
+    """The preview name in Xcode's snapshot file name. Xcode 27.2 wrote "Name - 2026-12-13 at 7.03.40 PM.png";
+    Xcode 27.3 writes a slug with the device and a stamp, "name-ipad-pro-11-inch-m5-2026-12-14-173839.png"."""
+    stem = os.path.splitext(os.path.basename(path))[0]
+    old = re.sub(r" - \d{4}-\d{2}-\d{2} at .*$", "", stem)
+    if old != stem:
+        return old
+    stem = re.sub(r"-\d{4}-\d{2}-\d{2}-\d{6}$", "", stem)
+    slug = "-" + "-".join(name_key(device).split())
+    return stem[: -len(slug)] if slug != "-" and stem.endswith(slug) else stem
+
+
+def snapshot_is(got: str, expected: str, names: list[str]) -> bool:
+    """Whether Xcode's snapshot, named `got`, is the preview named `expected` among the file's `names`. A long name's
+    snapshot may be cut short, so a prefix counts, but only when it is the prefix of that preview's name alone: a short
+    name that starts several of the file's names ("Live" of "Live, listening") is another preview's picture."""
+    g, e = name_key(got), name_key(expected)
+    if not g:
+        return False
+    if g == e:
+        return True
+    return e.startswith(g) and [name_key(n).startswith(g) for n in names].count(True) == 1
 
 
 def is_preview_file(path: str) -> bool:
