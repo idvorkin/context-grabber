@@ -180,7 +180,7 @@ just native-sim-health    # grant simulator Health access (see docs/TESTING.md)
 just native-run-device    # build under the signing lock, install and launch on the iPhone
 just testflight           # the commit to TestFlight beside the cable (--export-only needs no key; docs/TESTING.md)
 just ota                  # main, development-signed, to the Cockpit's /builds for the iPad (docs/DEPLOYING.md)
-just ota-watch-install    # the watcher service: just ota after each merge batch, posted to Igor's thread (docs/DEPLOYING.md)
+just ota-watch-install    # the watcher service: just ota after each merge batch, failures posted to Igor's thread (docs/DEPLOYING.md)
 just pull-logs            # session logs, reports and crashes from the phone (and the iPad)
 just bugs-check           # unfiled reports on every plugged-in device
 ```
