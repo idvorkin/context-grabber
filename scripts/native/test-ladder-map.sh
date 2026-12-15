@@ -505,7 +505,7 @@ run -- --changed docs/TESTING.md
 status=$?
 if [ "$status" -eq 0 ] && ! grep -qE "build(-[0-9]+)?\.lock" "$MARKS/lockf" 2>/dev/null; then ok "docs: climbs without the lane"; else bad "docs: climbs without the lane"; fi
 says "docs: the Mac skipped in the seconds" "  rung 1.5 Mac: skipped"
-says "docs: the end names the phone" "every rung passed; rung 3, the phone, is yours: just native-run-device"
+says "docs: the end names the phone" "every rung passed; rung 3, the phone, is yours: just device"
 
 # #1036: a climb for the replay alone runs the host tests and the Mac build, and starts no simulator.
 run -- --changed native/ContextCore/Sources/ContextCore/Whiteboard/BoardReplay.swift

@@ -32,7 +32,7 @@ printf 'int f(int x){return x;} int h(int x){return f(x);} int main(void){return
 repo=$tmp/repo bin=$tmp/bin home=$tmp/home
 guard=$repo/native/Build/SourcePackages/checkouts/bug-kit/scripts
 mkdir -p "$repo/scripts/native" "$repo/native" "$bin" "$home/bugkit/scripts" "$home/key" "$guard" "$home/builds"
-cp -f "$here"/{hot.py,testflight.sh,ota.sh,deploy.sh,asc-key.sh,uptime.sh} "$repo/scripts/native/"
+cp -f "$here"/{hot.py,testflight.sh,ota.sh,deploy.sh,asc-key.sh,uptime.sh,device-udid.sh} "$repo/scripts/native/"
 cp -f "$here/../../justfile" "$repo/"
 printf 'settings:\n  base:\n    DEVELOPMENT_TEAM: TEAM\n    MARKETING_VERSION: "2.0.0"\n' >"$repo/native/project.yml"
 printf 'native/Build/\nscripts/native/*.local\n' >"$repo/.gitignore"
@@ -98,9 +98,9 @@ key=(env ASC_KEY_ID=K ASC_ISSUER_ID=I ASC_KEY_PATH="$home/key/AuthKey_T.p8")
 # Bead context-grabber-srvp: the upload comes, so its 300 s is a guard only a hang reaches, not a speed test (4ytu).
 settled() { local n=0; until did published || [ $n -ge 3000 ]; do n=$((n + 1)); sleep 0.1; done; }
 
-deliver "$tmp/hot" "$tmp/hot" just native-run-device
+deliver "$tmp/hot" "$tmp/hot" just device
 stops "the cable" $?
-deliver "$tmp/plain" "" just native-run-device
+deliver "$tmp/plain" "" just device
 code=$?
 if grep -qFx 'over the air: publishing the build to /builds in the background' "$out"; then settled; fi
 goes "the cable" $code device-install-app device-process-launch published
@@ -108,7 +108,7 @@ goes "the cable" $code device-install-app device-process-launch published
 # prints it; without one, no key flags. ($calls.build-args is the device build's arguments, from the stand-in above.)
 grep -qx -- '-authenticationKeyPath' "$calls.build-args" && bad "the cable, no key: no key flags" || ok "the cable, no key: no key flags"
 grep -qF "provisioning with Xcode's Apple ID" "$out" && ok "the cable, no key: says Xcode's Apple ID" || bad "the cable, no key: says Xcode's Apple ID"
-deliver "$tmp/plain" "" "${key[@]}" just native-run-device
+deliver "$tmp/plain" "" "${key[@]}" just device
 code=$?
 if grep -qFx 'over the air: publishing the build to /builds in the background' "$out"; then settled; fi
 want=$(printf '%s\n' -allowProvisioningUpdates -authenticationKeyPath "$home/key/AuthKey_T.p8" -authenticationKeyID K \

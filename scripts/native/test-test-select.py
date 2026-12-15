@@ -138,7 +138,7 @@ try:
     rc, got, err = run({"FAKE_JUST_RC": "1"})
     ok("a lint failure fails the run before the host checks", rc == 1 and "host-checks" not in got, got + err)
     rc, got, err = run(None, "--full")
-    ok("--full runs just native-test and nothing else", rc == 0 and got == "just native-test\n", got + err)
+    ok("--full runs just test-full and nothing else", rc == 0 and got == "just test-full\n", got + err)
     (repo / "native/App/x.swift").unlink()
     rc, got, err = run()
     ok("a docs-only change runs no lint", rc == 0 and "native-lint" not in got and "test-story-ids.sh" in got, got + err)

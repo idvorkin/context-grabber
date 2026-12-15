@@ -8,7 +8,7 @@ The change is every file that differs from `git merge-base HEAD origin/main`: co
 untracked files, old and new names of a rename. Each file is matched against MAP below, first rule wins. A file no rule
 covers, anything under scripts/, the justfile, the gate's config, the project spec or the lint configs, an empty change
 (main itself), a merge base that can't be found, or `--full` (or TEST_SELECT=full) means the full run: `just
-native-test`, as before. Otherwise it runs the lint recipes if a rule asks for them, then the chosen lines of the
+test-full`, as before. Otherwise it runs the lint recipes if a rule asks for them, then the chosen lines of the
 justfile's native-test-host list through scripts/native/host-checks.sh. It never skips without saying so: it prints
 each file's rule, then each check it will run and each it leaves out.
 """
@@ -205,7 +205,7 @@ def main(argv: list[str]) -> int:
         print("full" if full else "\n".join(sorted(chosen)))
         return 0
     if full:
-        return run(["just", "native-test"])
+        return run(["just", "test-full"])
     if LINT in chosen:
         rc = run(["just", "native-lint-format", "native-lint"])
         if rc != 0:

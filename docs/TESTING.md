@@ -8,13 +8,13 @@ Maestro rungs, were removed 2026-10-17; [design spec](superpowers/specs/2026-10-
 
 | Rung | What runs | Command | Time | Answers |
 |---|---|---|---|---|
-| 0 Lint | swift-format's lint over touched Swift files on the ladder's map, then SwiftLint over its configured paths (no force unwrap, cast or try, no implicitly unwrapped optional, unless a `swiftlint:disable:next` line gives the reason) | `just native-lint-touched` (`just native-format` fixes the layout) | ~2 s | the layout (`native/.swift-format`) of what changed; a new `!` or `try!` |
+| 0 Lint | swift-format's lint over touched Swift files on the ladder's map, then SwiftLint over its configured paths (no force unwrap, cast or try, no implicitly unwrapped optional, unless a `swiftlint:disable:next` line gives the reason) | `just native-lint-touched` (`just fmt` fixes the layout) | ~2 s | the layout (`native/.swift-format`) of what changed; a new `!` or `try!` |
 | 1L Linux | off the Mac, the first rung: `ContextCore`'s XCTest under Linux Swift; the package and its tests cross-built for macOS, iOS and the simulator; the app's own sources (App and Shared, the widgets, the share extension, the UI tests) compiled for iOS against the real BugKit and ThinkACard pins; the [portable script checks](#off-the-mac-just-test-linux) | `just test-linux` | tests ~10 s once built; ~4 min with the cross-builds | the package's portable logic and script checks, plus type, concurrency and API errors in the app code it compiles. No app is linked, signed or launched, and Catalyst-only code isn't compiled |
-| 1 Host | `ContextCore` XCTest (`native/ContextCore`, the platform-free package) and the [script checks](#the-host-rungs-script-checks). `just board-test [Class]` builds and runs the board's bundle alone, a few seconds an edit (Mac only). `just native-test` lints its configured Swift paths and runs rung 1. `just test`, what the gate runs, runs only the checks the branch's change needs and says which and why (story 1951: [the map](#the-host-rungs-script-checks)); `just test --full` runs them all | `just native-test-host` | varies with load ([measured run](stories/11-building-and-testing.md#user-story-1940)) | everything pure: what a log line can carry, log retention; each ported module's logic |
+| 1 Host | `ContextCore` XCTest (`native/ContextCore`, the platform-free package) and the [script checks](#the-host-rungs-script-checks). `just board-test [Class]` builds and runs the board's bundle alone, a few seconds an edit (Mac only). `just test-full` lints its configured Swift paths and runs rung 1. `just test`, what the gate runs, runs only the checks the branch's change needs and says which and why (story 1951: [the map](#the-host-rungs-script-checks)); `just test --full` runs them all | `just native-test-host` | varies with load ([measured run](stories/11-building-and-testing.md#user-story-1940)) | everything pure: what a log line can carry, log retention; each ported module's logic |
 | 1.5 Mac | the Catalyst build, ad hoc; once open, driven by the same launch hooks (`open --env`), judged from the session log in its sandbox folder; `GRABBER_BUG=<note>` saves a report whose picture is the screen. It reaches Igor's real Cockpit unless named, so a test launch must name the stand-in or nowhere (`https://no-address.invalid`) on every route: `COCKPIT=` sets all three, and a hook-driven `open --env` launch sets `GRABBER_CHAT_URL`, `GRABBER_COCKPIT_URL` and `GRABBER_USAGE_URL` itself. Naming only the chat address leaves the page and the usage strip on the real Cockpit. A launch named anywhere but the real Cockpit has its own outbox (`Inbox-test`, beside `Inbox`), so what it leaves waiting stays among test launches | `just native-build-mac`; `just native-run-mac` opens it, `COCKPIT=<url>` to name a Cockpit | ~5 min | code under `#if targetEnvironment(macCatalyst)`, which the host cannot compile; with `native-run-mac`, it opens and every screen comes up. What a mouse can draw, what iCloud does and the keys (Enter sends, #683) on a Mac still take a person: `MacKeysUITests` presses them but waits for a signed run, as the ad hoc test runner refuses to load it |
 | 1.7 Previews | each changed SwiftUI view's `#Preview`s rendered to PNG through Xcode's tool service, in a build lane (stories 1967, 1968) | `just test-ladder` (`just render-preview <file>` for one) | a cold build for previews first, then about a second a preview | how a view looks on fixture data; a change its previews fully show needs no simulator ([below](#climbing-just-test-ladder)) |
-| 2 Simulator | the build with its UI tests; the UI test classes the change touches; `just native-test-sim`'s smoke, the app driven by launch hooks and judged from its session log; the areas' whole suites (`scripts/native/test-chat-ui.sh`, `test-whiteboard-ui.sh`) | `just test-ladder` for the build, the touched classes and then the smoke's touched sections on the same build and boot (story 755; `LADDER_SMOKE=0` leaves the smoke out), `--full` for the suites; `just native-test-sim` for the smoke alone | build ~5 min; a class ~30 s a test; smoke ~1 min; the whiteboard's suite ~18 min on one boot (an estimate from the 7 Nov per-class times, until the Mac times it; ~28 min with two boots before) | a real view, gesture or system service: it installs and launches, the log's first line names the build, a report is stored with its screenshot, no `error` event; the timer's and breathing's cues and Live Activity events, the card's deal and count |
-| 3 Phone | Grabber Native on the iPhone | `just native-run-device`, then `just pull-logs` | minutes + a person | the shake, and everything the phone-only rows below list |
+| 2 Simulator | the build with its UI tests; the UI test classes the change touches; `just test-sim`'s smoke, the app driven by launch hooks and judged from its session log; the areas' whole suites (`scripts/native/test-chat-ui.sh`, `test-whiteboard-ui.sh`) | `just test-ladder` for the build, the touched classes and then the smoke's touched sections on the same build and boot (story 755; `LADDER_SMOKE=0` leaves the smoke out), `--full` for the suites; `just test-sim` for the smoke alone | build ~5 min; a class ~30 s a test; smoke ~1 min; the whiteboard's suite ~18 min on one boot (an estimate from the 7 Nov per-class times, until the Mac times it; ~28 min with two boots before) | a real view, gesture or system service: it installs and launches, the log's first line names the build, a report is stored with its screenshot, no `error` event; the timer's and breathing's cues and Live Activity events, the card's deal and count |
+| 3 Phone | Grabber Native on the iPhone | `just device`, then `just pull-logs` | minutes + a person | the shake, and everything the phone-only rows below list |
 
 ## The host rung's script checks
 
@@ -31,7 +31,7 @@ check on its own line here and in the recipe.
 `git merge-base HEAD origin/main` (commits, edits and untracked files) and runs the checks its map gives each changed
 file, printing every file's rule, the checks it chose and the ones it left out. Anything under `scripts/`, the
 justfile, `.no-mistakes.yaml`, `native/project.yml`, the lint configs, a path no rule covers, an empty change (main
-itself) or `just test --full` (or `TEST_SELECT=full`) runs everything, as `just native-test` does; so do the ladder's
+itself) or `just test --full` (or `TEST_SELECT=full`) runs everything, as `just test-full` does; so do the ladder's
 host rung and the nightly ladder. A new check that reads the app's or ContextCore's sources goes in the map's rule for
 them too, or a change there won't run it until the full run does (story 1951). `scripts/native/test-testing-lists.sh` fails when the lists disagree
 (story 1502).
@@ -125,7 +125,7 @@ or `#if os(macOS)` (bead `context-grabber-cmk`).
 It prints each step's count or result. It needs a Swift 6 Linux toolchain and SQLite (`libsqlite3-dev`, found through
 `pkg-config sqlite3`); the
 script's header lists the settings for a toolchain that is not on `PATH`. The Mac's rung 1 still decides: Linux runs
-the same tests on another Foundation, and only the Mac's `just native-test` (with SwiftLint, which isn't on Linux, and
+the same tests on another Foundation, and only the Mac's `just test-full` (with SwiftLint, which isn't on Linux, and
 the Mac's own swift-format) and its build say the app is right.
 
 A unit that needs an Apple framework is under `#if canImport(<framework>)`, and so are the tests that use it. Where
@@ -316,7 +316,7 @@ Pass the model name or a lane simulator's UUID to select that model in the acqui
 to the run itself, take the lane first (the lane keeps the Mac awake), as in
 `scripts/native/build-lane.sh run scripts/native/time-limit.sh 30 scripts/native/test-chat-ui.sh "iPhone 17"`.
 
-**Health access for the simulator smoke.** From outside a lane, `just native-sim-health` and `just native-test-sim`
+**Health access for the simulator smoke.** From outside a lane, `just native-sim-health` and `just test-sim`
 both take lane 1 before starting work. From inside a lane, both use the current lane. Use the same `SIM` model
 for the grant and the smoke. The smoke reports a HealthKit skip if the fixture-completion event never arrives.
 The copy and refresh commands below explain how to carry lane 1's grant to other lanes.
@@ -409,7 +409,7 @@ unnoticed.
 **Never run a simulator rung while more xcodebuilds run than the Mac has lanes.** Startup waits fail under contention,
 and a run under contention counts as failed and is rerun, not debugged. The lock doesn't cover this, since a device
 build skips it. `scripts/native/xcodebuild-idle.sh` waits while as many other xcodebuilds run as there are lanes (on a
-one-lane Mac: any other) before the Mac, previews and simulator rungs and `just native-test-sim` start, says so, and refuses
+one-lane Mac: any other) before the Mac, previews and simulator rungs and `just test-sim` start, says so, and refuses
 with exit 75 after half an hour (`XCODEBUILD_IDLE_WAIT`). If more than the lane count run together during the rung, it
 says so at the end: a failure is reported as contention. A pass stands, with a note,
 because contention makes a test fail when it shouldn't, not pass.
@@ -437,12 +437,13 @@ when the bead closes. A run asked to repeat a passing case (`-test-iterations N`
 The host rung has no report suites to skip: nothing in `native/ContextCore/Tests` prints (checked 2026-11-05, 985
 tests).
 
-`native-run-device` needs the iPhone's hardware UDID: `DEVICE=<udid>`
+`just device` (story 1985) needs the iPhone's hardware UDID: `DEVICE=<udid>`
 in the environment, or one line in `scripts/native/phone-udid.local`, which is gitignored because the repo is
-public (`xcrun devicectl list devices` shows the id). Without either it stops with a line saying so. `bugs-check`
+public (`xcrun devicectl list devices` shows the id). Without either it stops with a line saying so. `just device ipad`
+installs on the iPad in `ipad-udid.local`, and `just device <udid>` on any other device. `bugs-check`
 needs no ids. `pull-logs` reads the phone alone (`DEVICE=<id>` names another device, `just pull-logs ipad` the iPad in
 `ipad-udid.local`); its logs, reports and screenshots land in `~/tmp/agent/grabber-logs/<phone|ipad>/`. A device that
-is not reachable is named. `native-run-device` builds under the Mac's one signing lock
+is not reachable is named. `just device` builds under the Mac's one signing lock
 (`~/tmp/agent/locks/xcode-signing.lock`, shared with every app and agent), so it waits while another signing build
 runs; run it bare, not inside another `lockf` on that lock. Its xcodebuild runs through BugKit's `signing-guard.sh`
 (bug-kit#53, from the pinned SwiftPM checkout): without an App Store Connect key it waits while the Mac is locked
@@ -462,7 +463,7 @@ mic, find no sound after it and file an automatic report, which is right for a r
 Mac's screen is locked (the timer and its voice, breathing, the real-audio call): each prints *skipped: Mac screen
 locked*, the run's last lines count them as skipped, not passed, and a rerun unlocked is what checks them. A screen
 that locks during one of them can still fail it; the line at the end says so. `scripts/native/test-smoke-lock.sh`
-checks the skip with the lock probe faked (`SMOKE_LOCK_PROBE`), in `just native-test`.
+checks the skip with the lock probe faked (`SMOKE_LOCK_PROBE`), in `just test-full`.
 
 **A closed lid deafens the real-audio call** (story 1025, bead `context-grabber-qj5y`). The simulator's microphone
 is the Mac's default input, and with the lid closed (an external display, clamshell) the MacBook's built-in
@@ -516,7 +517,7 @@ and `scripts/native/test-build-lane.sh` check it with the lock probe faked.
 this branch changed since `origin/main`: cockpit, whiteboard, timer, breathe, places, call, mirror, drill or
 chat. [`smoke-features.sh`](../scripts/native/smoke-features.sh) maps the changed paths to sections. A change to shared
 code, the project or the smoke itself runs everything, and docs, host tests or UI test files alone run none (the ladder runs a UI test file as its own class). The launch and report
-checks always run. To run every section, set `SMOKE_ONLY=all just native-test-sim`; to pick sections, set
+checks always run. To run every section, set `SMOKE_ONLY=all just test-sim`; to pick sections, set
 `SMOKE_ONLY=timer,breathe`. The app under test plays silently, while the Mac's own sound is left alone. The simulator would otherwise play the
 timer's counts, the breathing voice and the call through the Mac's speakers. `GRABBER_SILENT=1` goes to every launch,
 and it sets the app's players to zero volume, so every cue still plays and still shows in the log. The host rung
@@ -526,15 +527,15 @@ and it sets the app's players to zero volume, so every cue still plays and still
 |---|---|
 | `GRABBER_CHAT_COPIES=off` | the chat keeps no device copy of a thread and reads none, so an opened thread's first read is what shows (the slow-first-read UI test) |
 | `GRABBER_BUG=text` | two seconds after launch, file a problem report with that note, as a shake and *Log it* would |
-| `GRABBER_TIMER=<chip>` | open the Gym Timer on that chip (`30sec`, `1min`, `2min`, `5-1`, `custom`) and start it, as a widget tile would. `GRABBER_TIMER=work,rest,rounds` (seconds, seconds, count) runs that shape as Custom without remembering it: `10,10,2` is a whole workout in 35 s; `just native-test-sim` runs `10,0,1` (15 s) and reads `timer_cue` and `live_activity` from |
-| `GRABBER_BREATHE=breath,cycles[,cue[,pause_at_seconds]]` | open Box breathing and begin exactly that session (seconds a side, whole cycles, `voice` / `tone` / `off`; the cue is used but not remembered): `2,1,voice` is a whole session in 10 s, which `just native-test-sim` runs and reads `breath_cue` and `live_activity` from. A fourth field pauses the session by itself that many seconds into the breathing, as a tap on the circle would (`breath_pause` with reason `hook`): `6,1,off,3` shows the paused circle mid-inhale, for a screenshot. Any other value (`open`) just opens the sliders, for a screenshot |
+| `GRABBER_TIMER=<chip>` | open the Gym Timer on that chip (`30sec`, `1min`, `2min`, `5-1`, `custom`) and start it, as a widget tile would. `GRABBER_TIMER=work,rest,rounds` (seconds, seconds, count) runs that shape as Custom without remembering it: `10,10,2` is a whole workout in 35 s; `just test-sim` runs `10,0,1` (15 s) and reads `timer_cue` and `live_activity` from |
+| `GRABBER_BREATHE=breath,cycles[,cue[,pause_at_seconds]]` | open Box breathing and begin exactly that session (seconds a side, whole cycles, `voice` / `tone` / `off`; the cue is used but not remembered): `2,1,voice` is a whole session in 10 s, which `just test-sim` runs and reads `breath_cue` and `live_activity` from. A fourth field pauses the session by itself that many seconds into the breathing, as a tap on the circle would (`breath_pause` with reason `hook`): `6,1,off,3` shows the paused circle mid-inhale, for a screenshot. Any other value (`open`) just opens the sliders, for a screenshot |
 | `GRABBER_BREATHE_STYLE=line\|glow\|beads\|tide` | with `GRABBER_BREATHE`, draw that session's breath in that ring style (story 240); used but not remembered |
-| `GRABBER_IMPORT_DB=<file>[,recent]` | import that database as *Import from Context Grabber* would (a path, absolute or under the app's Documents). `recent` shifts its timestamps by whole days so the newest point falls in the last 24 hours, at its own time of day, and the fixture's last week fills the last seven days (#217; whole weeks left it up to six days back): `just native-test-sim` copies the real fixture `__tests__/fixtures/context-grabber.db` to `Documents/import-fixture.db` and imports it this way, twice, reading `import` and `places_open` |
+| `GRABBER_IMPORT_DB=<file>[,recent]` | import that database as *Import from Context Grabber* would (a path, absolute or under the app's Documents). `recent` shifts its timestamps by whole days so the newest point falls in the last 24 hours, at its own time of day, and the fixture's last week fills the last seven days (#217; whole weeks left it up to six days back): `just test-sim` copies the real fixture `__tests__/fixtures/context-grabber.db` to `Documents/import-fixture.db` and imports it this way, twice, reading `import` and `places_open` |
 | `GRABBER_PLACES=open\|map[,unnamed[,name]][,edit:<name>]` | open Places (`map`: with the map full screen), for a screenshot and the `places_open` event; `map,unnamed` then opens the card of the longest unnamed place once the trail is read (`ui` unnamed_place, from: hook), and `map,unnamed,name` its naming card (story 056); `open,edit:Home` opens that known place's screen with its icon picker (story 057) |
 | `GRABBER_TRACKING=on\|off` | flip the Background Tracking switch as a tap would; with `xcrun simctl privacy <udid> grant location-always com.idvorkin.grabbernative` first, `on` starts recording, and `xcrun simctl location <udid> start …` moves the simulator so points arrive (`location_point`) |
 | `GRABBER_RETENTION=<days>` | set retention as the stepper would; lowering it prunes at once (`prune` with reason `lowered`) |
 | `GRABBER_EXPORT=1` | make the export file as *Export database* does, without the share sheet; `export` names its path, which the smoke opens with `sqlite3` |
-| `GRABBER_CALL=<ws url>` | open the call screen and, a second later, call that bridge as a tap on *Call Larry* would; hang up after `GRABBER_CALL_SECONDS` (default 8). `just native-test-sim` points it at `scripts/native/fake-bridge.py` on `ws://localhost:8799` and reads the `call_*` events and the bridge's own report |
+| `GRABBER_CALL=<ws url>` | open the call screen and, a second later, call that bridge as a tap on *Call Larry* would; hang up after `GRABBER_CALL_SECONDS` (default 8). `just test-sim` points it at `scripts/native/fake-bridge.py` on `ws://localhost:8799` and reads the `call_*` events and the bridge's own report |
 | `GRABBER_CALL_BRIDGE=<ws url>` | the bridge a call dials, placing none (`GRABBER_CALL` wins over it). Every UI test sets it through `XCUIApplication.forTests()` to `ws://192.0.2.1:8780`, an address routed nowhere, so a test that taps *Call* never reaches Igor's bridge (context-grabber-0mn: the Cockpit's ☎ check, now in `CockpitBackUITests`, placed a real drill call on every run) |
 | `GRABBER_CALL_AUDIO=synthetic` | with `GRABBER_CALL`: a 220 Hz tone for the mic and counted, unplayed playback instead of the audio engine, so the protocol path is checked whatever the simulator's audio does; the smoke run makes the call once this way and once on the real engine |
 | `GRABBER_LIVE_HR_CALLS=1` / `0` | Stories 1088–1089, 1800. Sets the saved *Live heart rate on calls* switch on or off at launch. `XCUIApplication.forTests()` defaults to `0` so a setting saved by an earlier test cannot bring Exercise Analyzer to the foreground during an unrelated call test. `ChatCallLiveHeartRateUITests` sets the value explicitly for each scenario. |
@@ -544,7 +545,7 @@ and it sets the app's players to zero volume, so every cue still plays and still
 | `GRABBER_HEALTH=off` | the Today refresh at launch and on coming to the front asks HealthKit nothing (`mirror_refresh_skipped` with `health_request_status` `health_off`). Every UI test sets it through `XCUIApplication.forTests()`, so a crash inside HealthKit's own logging on the simulator (beads context-grabber-2xyj, context-grabber-8dnk: SIGSEGV in `dtoa` under `HKQuery`'s os_log, 1.6 s after launch) fails only the tests about Health; `GRABBER_MIRROR` still grabs its fixture week, and the launch smoke, which doesn't go through `forTests`, keeps the real refresh (story 1630) |
 | `GRABBER_METRIC=<key>` | with `GRABBER_MIRROR`: open that metric's detail after the grab (`sleep`, `movement`, `heartRate`, …), for a screenshot |
 | `GRABBER_TURN=left\|right` | with `GRABBER_TIMER`: draw the timer as if the phone were on that side (the simulator has no accelerometer), for a screenshot of the turned face |
-| `GRABBER_COUNT_VOICE=adam\|igor\|aussie` | with `GRABBER_TIMER` or `GRABBER_TIMER_SETTINGS`: count in that voice for this launch, not remembered and with no sample (story 187); `just native-test-sim` runs `aussie` and reads the first `timer_cue`'s `voice` |
+| `GRABBER_COUNT_VOICE=adam\|igor\|aussie` | with `GRABBER_TIMER` or `GRABBER_TIMER_SETTINGS`: count in that voice for this launch, not remembered and with no sample (story 187); `just test-sim` runs `aussie` and reads the first `timer_cue`'s `voice` |
 | `GRABBER_SILENT=1` | the app's own sound at zero volume: the timer's and breathing's players, the breathing voice, the song and the call's speaker side. Nothing else changes: every cue still plays and logs as played, and the call's silent-mixer check still hears the call. `sim-smoke.sh` sets it on every launch, so a smoke run is quiet without muting the Mac |
 | `GRABBER_NO_ANIMATIONS=1` | UIKit's animations off: a pushed screen, a sheet or a menu is there at once (story 754). Every UI test sets it through `XCUIApplication.forTests()`, apart from the whiteboard's classes (`forTests(animated: true)`: without the Board menu's closing animation its closing tap reached the canvas); the smoke and the phone keep their animations. Those same launches also skip XCTest's wait for Grabber's own animations to finish after each step. [Story 1924](stories/11-building-and-testing.md#user-story-1924) lists the SpringBoard exceptions. Liquid Glass runs layer animations that never end, and on a busy Mac XCTest's "animations idle" notice sometimes never came, so a step waited 60 s ("App animations complete notification not received"). XCTest still waits for the app's event loop; a test that checks where an animation ends waits for that element itself (`disappears(within:)`, `waitForNonExistence`). The skip is private XCTest API: the run's log names it (`story 1924: swizzled …`, then `XCTest asked …`), says `not found` if an Xcode update removed it, and `TEST_RUNNER_ANIMATION_IDLE_WAIT=keep` turns it off for a run |
 | `GRABBER_TIMER_DIAL=drums\|knobs\|arc\|sliders` | which control sets Custom's Work, Rest and Rounds upright (story 184): the drums are what ships; the knobs, the arc and the old sliders are only for trying and screenshots. Alone it opens the timer on CUSTOM, not started (`ui` open_timer with dial); with `GRABBER_TIMER` it draws that control for the run. Not remembered |
@@ -553,7 +554,7 @@ and it sets the app's players to zero volume, so every cue still plays and still
 | `GRABBER_WINDOW=<screen>[,again][,close]` | on an iPad simulator (a phone has one window): once the home window is up, opens that screen (`chat`, `today`, `cockpit`, `places`, `whiteboard`, `card`) in its own window as *New window* would, then three seconds apart asks again and closes it (story 460, 461). Read `window` from the log: `open`, `appear`, `bring_forward`, `close` and `gone`, with `scenes`, the windows connected; and `title`, what the app just named a window, read back from the scene, and what it was (#661). A hold on a tile, iPadOS's own New Window, what the windows look like beside each other and where iPadOS shows a window's name are checked on the iPad |
 | `GRABBER_WINDOW_CHOOSE=<screen>` | on an iPad simulator: once the home window is up, opens a new window as the Mac's Option+Command+N or iPadOS's New Window would, which shows the chooser since home is taken, and the chooser picks that screen as a tap would (story 731, #782). Read `window` from the log: `extra_home` and `appear` for the chooser, then `choose` with screen and scenes, `open` (or `bring_forward`) with from: new_window, and the chooser's `gone`; `choose_close` with ok: false when iOS refused to close it. The chooser's rows and their order are checked on the iPad or the Mac |
 | `GRABBER_PAPER_STAGE=<draw\|select>[,cancel]` | a bare PaperKit paper over the app, set up as the board sets it up (its feature set and inks, the tool picker shown, its touch watcher on the view around it) with none of the board's handling, and a state line above it (`paper-stage-state`: strokes, markup changes, whether PaperKit can undo, the watcher's ended and cancelled lifts and the last lift's touch phase, the undo's name) and an Undo for PaperKit's stack. `select` sets a finger to select, as the board does while marks show; `cancel` calls off any touch still down 0.3 s after it began. `PaperKitTouchContractUITests` uses it (story 1020) |
-| `GRABBER_WHITEBOARD=open` | open the boards, as the Whiteboard tile on the home screen would (`ui` open_whiteboard, from: hook, then `whiteboard` list with the count, and `whiteboard_sync`: on a simulator with no iCloud account, ok: false with skipped: account_…, never an error). `just native-test-sim` runs it and reads those three. Drawing, the tool picker and a board from another device need a real iPad and iPhone signed into iCloud |
+| `GRABBER_WHITEBOARD=open` | open the boards, as the Whiteboard tile on the home screen would (`ui` open_whiteboard, from: hook, then `whiteboard` list with the count, and `whiteboard_sync`: on a simulator with no iCloud account, ok: false with skipped: account_…, never an error). `just test-sim` runs it and reads those three. Drawing, the tool picker and a board from another device need a real iPad and iPhone signed into iCloud |
 | `GRABBER_HOME=settings` | open the home screen's Settings sheet (logs `ui` action: home_settings), for a screenshot of the launchers and the diagnostics (story 147) |
 | `GRABBER_HOME=ink-side-by-side` | open Settings with Ink side by side pushed on it, on the iPad or the Mac only (logs `ink_side_by_side` action: open; story 1209) |
 | `GRABBER_SUPERMIX=workout\|liked\|feel_good` | open that mix as a choice from the music tile's press-and-hold popover would (story 221; the simulator has no YouTube Music, so it opens in Safari); the log's `ui` open_workout_supermix carries the mix, from: hook and how |
@@ -610,9 +611,9 @@ and it sets the app's players to zero volume, so every cue still plays and still
 | `GRABBER_TRACE_URL=http://127.0.0.1:<port>/v1/traces` | that launch's trace collector (stories 1920–1923). It is the only way a simulator or Mac build traces: both ignore the address saved in Settings ▸ Tracing and the Cockpit default, so a test never sends to a real collector. A local Jaeger's OTLP port takes the launch, list, thread, send and upload steps; the fake Cockpit records the `traceparent` it was sent |
 | `GRABBER_CHAT_SEND_FILE=<thread>\|<path>` | that file attached and sent as the bar's paperclip would (`new\|<path>` starts a thread; stories 480, 487, the picker itself is a phone check); use it only with `GRABBER_CHAT_URL`. The upload follows the fake Cockpit's rules above. `InboxOutboxTests` and `ChatFileTests` cover refusal without a subsequent message on the host. The simulator smoke skips this check |
 | `GRABBER_CHAT_SEND_AGAIN=1` | every refused file on the phone sent again, as a tap on its *Send again* would (story 489); use it only with `GRABBER_CHAT_URL`. That the kept file uploads a second time, is refused again and that still no message follows is a host test (`InboxOutboxTests`); the smoke no longer runs it |
-| `GRABBER_ARCHIVE=run` / `GRABBER_ARCHIVE_URL=<url>` | run the stats archive now (story 270), as a background refresh would, sending to that URL. On a simulator or Mac build the URL is required and nothing is sent without it (both reach the tailnet, and a simulator's fixture week and imported trail must never land in the real archive); the run itself (an unreachable Cockpit failing the trail's first page and stopping the run, a locked run recording nothing, a cancel keeping cursors, when the next run is due) is `ArchiveTests` on the host, so `just native-test-sim` no longer runs it |
+| `GRABBER_ARCHIVE=run` / `GRABBER_ARCHIVE_URL=<url>` | run the stats archive now (story 270), as a background refresh would, sending to that URL. On a simulator or Mac build the URL is required and nothing is sent without it (both reach the tailnet, and a simulator's fixture week and imported trail must never land in the real archive); the run itself (an unreachable Cockpit failing the trail's first page and stopping the run, a locked run recording nothing, a cancel keeping cursors, when the next run is due) is `ArchiveTests` on the host, so `just test-sim` no longer runs it |
 | `GRABBER_LINK=<url>` | route that link as if iOS had opened it (`simctl openurl` stops at an "Open in Grabber Native?" confirmation a script cannot tap): `grabbernative://timer?preset=10,10,2`, `grabbernative://breathe?breath=5&minutes=2`; the log's `open_url` says how it was read. `LinksUITests` opens real links through iOS instead, cold and warm |
-| `GRABBER_DRILL=card_to_position\|position_to_card\|mixed` | open the card screen (`ui` open_card, from: hook) and the trainer's drill over it in that direction, as a tap on *Drill the stack* would (story 220); `just native-test-sim` runs `mixed` and reads the library's `drill` how: open |
+| `GRABBER_DRILL=card_to_position\|position_to_card\|mixed` | open the card screen (`ui` open_card, from: hook) and the trainer's drill over it in that direction, as a tap on *Drill the stack* would (story 220); `just test-sim` runs `mixed` and reads the library's `drill` how: open |
 | `GRABBER_COCKPIT=open` | open the Cockpit screen, as its row on the home screen would |
 | `GRABBER_COCKPIT=browser` | open the Cockpit and, once its first page shows, press the footer's browser button (story 326): the log's `cockpit_open_in_browser` has the address, and an `error` with where: cockpit_open_in_browser follows if iOS would not open it |
 | `GRABBER_COCKPIT_URL=<url or page>` | load the Cockpit from elsewhere: a URL (`https://127.0.0.1:65530/` shows the unreachable panel; the panel itself, and that it comes down when the next page loads, are `CockpitPageStateTests` on the host), or the name of a page in the app bundle — `cockpit-bridge-test` speaks the audio bridge the way the Cockpit does and reports the round trip as `getRoute("roundtrip:<microphones>:tagged")`. A Mac build without it loads the real Cockpit; named `https://no-address.invalid`, it loads nothing and shows the error panel, saying so |
@@ -962,7 +963,7 @@ no project links it. The build is apart, in `native/Build/hot`, and its settings
 build logs go through `xcodebuild-log.sh`, which takes the account tokens out, and only their owner can read them.
 
 `hot.py check` refuses a build that carries the library, is linked for hot reload, or can't be read: `just testflight` and
-`just ota` check the archive and then the package, `just native-run-device` checks the app before it installs it, and
+`just ota` check the archive and then the package, `just device` checks the app before it installs it, and
 `just deploy` is stopped by a build phase in `native/project.yml`, because BugKit's `deploy-all.sh` builds and installs
 in one go. A failed phase is a failed build, which it never installs. That phase runs before signing.
 
@@ -1113,7 +1114,7 @@ keeps a pool of eighteen (`treehouse.toml`; at most three per build lane at the 
 
 ```bash
 slot=$(scripts/native/lease-slot.sh native/123-my-change) || exit 1   # the slot's path; the branch is cut from origin/main
-cd "$slot" && just native-test-sim                      # work, build, commit and push from here
+cd "$slot" && just test-sim                             # work, build, commit and push from here
 treehouse return "$slot"                                # when the branch is pushed; the branch itself is kept
 ```
 
@@ -1156,7 +1157,7 @@ a device; an upload
 (`testflight_upload`) has its own column (#1038).
 
 The ledger is written by `scripts/native/record-deploy.sh <phone|ipad|testflight> <sha> [kind]`: `just
-native-run-device` records each cable install, `just deploy` each network install, `just ota` the build it posts
+device` records each cable install, `just deploy` each network install, `just ota` the build it posts
 (`ota_posted`, story 1511), `just testflight` its upload, and the day TestFlight offers the build
 is recorded by hand with `testflight_available`. Until 2026-11-21 the recorder was a mac-driver script that was never
 checked out on this Mac, so no install had been recorded.
@@ -1213,7 +1214,7 @@ through the daemon's database, the pipeline's own checkouts, story 1949; `PIPELI
   the merge wait, `queue: host slot` and `queue: build lane` before a job that waited, story 1960), `idle` (the Mac
   asleep from `pmset -g log`, or an agent silent a minute or more, story 1961) and `device` (installs).
 - Sent without changing anything: `just test`'s checks (`just test`, story 1966), each host slot's job (named for what it ran, story 1960) and
-  build lane's (`build lane: <what it ran>`), every `xcodebuild-log.sh` run (`xcodebuild <name>`, with its simulator), `just native-test-sim`
+  build lane's (`build lane: <what it ran>`), every `xcodebuild-log.sh` run (`xcodebuild <name>`, with its simulator), `just test-sim`
   (`sim-test`), `just pre-merge`, `just deploy`, `just ota`, and each install `record-deploy.sh` records (`install`,
   with device, kind and commit).
 - By the worker, by hand: `span.py start <bead>` at the start and `span.py finish <bead> [exit]` at the end (the top
@@ -1326,7 +1327,7 @@ primary checkout (it refuses a worktree, such as a pool slot, that another branc
 How a build gets to a device at all, the cable and network install, the over-the-air `just ota` and its watcher,
 signing and adding a device, is [DEPLOYING.md](DEPLOYING.md).
 
-`just native-run-device` builds, installs and launches; `just pull-logs` brings back the session logs, reports and
+`just device` builds, installs and launches; `just pull-logs` brings back the session logs, reports and
 crashes. What only the phone can show: HealthKit and CoreLocation (and CoreLocation's silence while the phone is
 still), the audio session — the Gym Timer's ducking window, a podcast resuming, echo cancellation on a call, the
 keepalive with the screen locked — the Live Activity and the widgets, Shortcuts and Siri, the Cockpit page over the

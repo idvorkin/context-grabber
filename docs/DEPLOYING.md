@@ -11,15 +11,15 @@ While the whiteboard work is in progress (Igor, 2026-11-22), nothing is deployed
 
 | Path | Command | Build | Gets there | Logs back with `just pull-logs` (the iPad: `just pull-logs ipad`) |
 |---|---|---|---|---|
-| Cable or network, one device | `just native-run-device` (`DEVICE=<udid>` for the iPad) | Debug, development-signed | about a minute after the build; the device unlocked, on the cable or the same network | yes |
+| Cable or network, one device | `just device` (`just device ipad` for the iPad, `just device <udid>` for another) | Debug, development-signed | about a minute after the build; the device unlocked, on the cable or the same network | yes |
 | Cable or network, every device | `just deploy --only <device>` (BugKit's `deploy-all.sh`) | Debug, development-signed, built once | the same | yes |
 | Over the air | `just ota`, or the watcher service after each merge batch | Release, development-signed | the iPad installs it from the Cockpit's /builds page, anywhere | yes (a development build) |
 | TestFlight | `just testflight` | Release, App Store-signed | the TestFlight app, 5-30 minutes after the upload | no |
 
 ## The cable and network install
 
-`just native-run-device` builds under the signing lock, installs and launches on the phone, or on the device named
-by `DEVICE`, and records the install in the deploys ledger ([TESTING.md](TESTING.md) "The phone").
+`just device` builds under the signing lock, installs and launches on the phone, or on the device named
+by `just device ipad`, `just device <udid>` or `DEVICE`, and records the install in the deploys ledger ([TESTING.md](TESTING.md) "The phone").
 
 `just deploy` runs BugKit's `deploy-all.sh`, which builds once and installs on every paired iPhone and iPad (bug-kit
 `docs/ops/deploying.md`), records each device that took the build in the deploys ledger, and then checks the build the
@@ -63,7 +63,7 @@ lands, so the "is Igor using it" check applies when the device comes back, not w
 ### Which build is on the device: `just device-build-check`
 
 Story 1511 ([spec](superpowers/specs/2026-11-22-device-build-check-design.md)). Every install is in the deploys ledger
-(`~/tmp/agent/notes/lead-times/deploys.jsonl`): `cable` from `just native-run-device`, `network` from `just deploy`,
+(`~/tmp/agent/notes/lead-times/deploys.jsonl`): `cable` from `just device`, `network` from `just deploy`,
 and `ota_posted` from `just ota` (an offer: the iPad installs it when Igor taps it). `just device-build-check [ipad|phone]`
 reads each device's newest pulled session log (`just pull-logs phone ipad` first) and compares the build it names with the last
 install:
@@ -110,7 +110,7 @@ install is the Cockpit's side (igor2), not this repo's. *Unverified here: the in
 ## Every install lands on /builds
 
 Stories 1634–1637 and 1639 ([spec](superpowers/specs/2026-11-22-ota-builds-design.md), "Every install lands on /builds"). After
-`just deploy` (BugKit's `deploy-all.sh`) or `just native-run-device` installs a build, BugKit's `ota-upload.sh` copies
+`just deploy` (BugKit's `deploy-all.sh`) or `just device` installs a build, BugKit's `ota-upload.sh` copies
 that very bundle to the Cockpit's builds folder as `grabber-<sha8>.ipa`, in the background: the install and the launch
 don't wait, and a failed copy never fails them. It reads the commit from the bundle (`-dirty` when built from
 uncommitted changes), touches rather than copies a commit already there, and logs each outcome to
@@ -191,7 +191,7 @@ just ota-watch             # the same watcher in the foreground (stops at once w
   Xcode's account was still there after the unlock. xcodebuild still logs `Failed to load credentials` during a keyed
   run; BugKit 0.3.21's guard treats that as noise for a keyed build that succeeds.
 - **Cable and network installs sign with the key too** (story 1973, Igor 2026-12-14: Xcode's account kept being wiped,
-  so no install may depend on it). `native-run-device` passes the same three flags to its incremental device build,
+  so no install may depend on it). `device` passes the same three flags to its incremental device build,
   right after `-allowProvisioningUpdates`. `deploy` hands the three values to BugKit's `deploy-all` in the
   environment, and BugKit's guard adds them to the build (bug-kit story 029). The guard also adds the key to any
   provisioning build that names none, from `~/.config/bug-kit/asc-key.local`, so every app's device recipe signs with
@@ -222,8 +222,7 @@ unreliable. *Unverified here: a renewal itself; the first one is due 2027-11.*
 1. Find it in `xcrun devicectl list devices` (on the cable, trusted, Developer Mode on). Put its UDID in the gitignored
    `scripts/native/ipad-udid.local` or `phone-udid.local`; never in a committed file, a PR or a post.
 2. Register it with the team: one build with it as the destination and the account signed in
-   (`~/gits/bug-kit/scripts/deploy-all.sh context-grabber --register <device folder>`, or `just native-run-device` with
-   `DEVICE=<udid>`, which passes `-allowProvisioningDeviceRegistration`), or add it by hand in the developer account
+   (`~/gits/bug-kit/scripts/deploy-all.sh context-grabber --register <device folder>`, or `just device <udid>`, which passes `-allowProvisioningDeviceRegistration`), or add it by hand in the developer account
    (Certificates, Identifiers & Profiles, Devices).
 3. Rebuild so the profile picks it up: the next signing build regenerates the team profile with the device in it.
    An over-the-air package made before the registration doesn't list it; `just ota` refuses one that lacks the iPad,

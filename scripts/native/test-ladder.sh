@@ -680,7 +680,7 @@ phone_steps() {
   if [ "$n_places" -gt 0 ]; then step "places classes" places_classes; kept $? || return; fi
   if [ "$n_other" -gt 0 ]; then step "other classes" other_classes; kept $? || return; fi
   # Story 755: the smoke's touched sections on this build and this boot, rather than a second build and boot from
-  # `just native-test-sim` (the same build: native-build-sim's flags). LADDER_SMOKE=0 leaves it out.
+  # `just test-sim` (the same build: native-build-sim's flags). LADDER_SMOKE=0 leaves it out.
   if [ "${LADDER_SMOKE:-1}" = 1 ]; then
     step smoke env SMOKE_ONLY="${SMOKE_ONLY-$(smoke_sections)}" SIM_PROFILES="$(device_profiles "$udid")" \
       bash "${SIM_SMOKE:-scripts/native/sim-smoke.sh}" "$udid" com.idvorkin.grabbernative \
@@ -917,7 +917,7 @@ if [ "$sim_build" -eq 1 ]; then climb 2 Simulator rung_simulator; else skipped 2
 note finish --arg outcome pass --argjson status 0
 finish
 if [ -z "$only" ]; then
-  echo "every rung passed; rung 3, the phone, is yours: just native-run-device"
+  echo "every rung passed; rung 3, the phone, is yours: just device"
 else
   echo "rung $only passed"
 fi

@@ -1,6 +1,6 @@
 //  Story 056 (#162): on the full-screen map, an unnamed place's card names it, and its grey dot becomes a named pin.
 //  Story 047 (#160): the name card shows where the place is on a small map.
-//  Needs the real fixture in the app's Documents, as `just native-test-sim` puts it there:
+//  Needs the real fixture in the app's Documents, as `just test-sim` puts it there:
 //  cp __tests__/fixtures/context-grabber.db "$(xcrun simctl get_app_container <udid> com.idvorkin.grabbernative data)/Documents/import-fixture.db"
 //  The place it names is deleted again at the end, so the test can run twice.
 

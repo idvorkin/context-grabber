@@ -151,7 +151,7 @@ recipe() {
 }
 : >"$MARKS/xcodebuild"
 : >"$MARKS/xcrun"
-recipe lockf -k -t 0 "$tmp/locks/build.lock" just native-test-sim
+recipe lockf -k -t 0 "$tmp/locks/build.lock" just test-sim
 is "the standalone smoke waits for lane 1 even when lane 2 is free" "$?" 75
 if [ -s "$MARKS/xcodebuild" ] || [ -s "$MARKS/xcrun" ]; then
   bad "busy lane 1: the standalone smoke started work"
@@ -161,10 +161,10 @@ recipe just native-sim-health
 is "the default Health grant succeeds" "$?" 0
 has "the default Health grant runs on lane 1's iPad" "$MARKS/xcodebuild" "xcodebuild lane=1 -project native/GrabberNative.xcodeproj -scheme GrabberNative -derivedDataPath native/Build -destination platform=iOS Simulator,id=$PAD"
 
-recipe just native-test-sim
+recipe just test-sim
 has "the standalone smoke installs on the iPad with the default Health grant" "$MARKS/xcrun" "simctl install $PAD "
 
-recipe BUILD_LANE=2 just native-test-sim
+recipe BUILD_LANE=2 just test-sim
 has "a smoke already in lane 2 installs on its own iPad" "$MARKS/xcrun" "simctl install $L2PAD "
 
 exit "$fail"

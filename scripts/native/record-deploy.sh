@@ -3,7 +3,7 @@
 # and ladder reports can tell merged from on a device. The ledger is LEAD_TIMES_DEPLOYS (default
 # ~/tmp/agent/notes/lead-times/deploys.jsonl), outside the repo: it names devices, and the repo is public.
 # Usage: record-deploy.sh <phone|ipad|testflight> <sha> [cable|network|ota_posted|testflight_upload|testflight_available]
-#   cable                 installed over the cable (just native-run-device); the default
+#   cable                 installed over the cable (just device); the default
 #   network               installed over the network by BugKit's deploy-all (just deploy; story 1511)
 #   ota_posted            posted to the Cockpit's /builds for the iPad (just ota); installed only when Igor taps it
 #   testflight_upload     uploaded to App Store Connect (just testflight); not on a device yet

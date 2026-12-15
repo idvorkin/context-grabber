@@ -32,8 +32,8 @@ Grab the week and share the JSON with the iOS share sheet: paste it into Claude,
 ```bash
 just setup                # swiftlint, xcbeautify, imagemagick, xcodegen from Homebrew
 just test                 # the lint and host checks the change needs (--full: all of them)
-just native-test-sim      # build for the simulator and run the smoke checks
-just native-run-device    # build, install and launch on the iPhone (DEVICE=<udid>)
+just test-sim             # build for the simulator and run the smoke checks
+just device               # build, install and launch on the iPhone (just device ipad, or a udid)
 just native-run-mac       # build and open the Mac app, unsigned, on the real Cockpit (COCKPIT=<url> for another)
 ```
 

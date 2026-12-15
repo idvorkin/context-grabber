@@ -1,12 +1,13 @@
 # Context Grabber task runner: Grabber Native, the Swift app under native/
 # (docs/superpowers/specs/2026-10-04-swift-native-app-design.md). The React Native app's code was removed 2026-10-17.
 
-# Shared entry points across Igor's native repos: just build, test, install, run.
+# The shared recipe vocabulary across Igor's apps (story 1985; chop-conventions skills/ios-codev/recipes.md): setup,
+# fmt, lint, test, test-full, test-linux, build, run, test-sim, device, deploy, ota, pull-logs, bugs-check, pre-merge.
 alias build := native-build-sim
 alias run := native-run-mac
 
 # The host checks this branch's change needs (story 1951, scripts/native/test-select.py): it prints what it chose and
-# why, and runs everything (just native-test) for scripts, the justfile, the gate's config, a path its map doesn't
+# why, and runs everything (just test-full) for scripts, the justfile, the gate's config, a path its map doesn't
 # cover, main itself, or `just test --full`.
 test *args:
     @scripts/native/test-select.py {{args}}
@@ -92,7 +93,7 @@ pre-merge *branch:
 
 # The pipeline's lint step (.no-mistakes.yaml commands.lint; it runs after review and document, before the push): the
 # whole tree's lint, then story 1515's check that no story ID this branch adds is added by another open PR too.
-pipeline-lint: native-lint-format native-lint
+pipeline-lint: lint
     scripts/native/story-ids.py claimed
 
 # --- The native app (native/, docs/superpowers/specs/2026-10-04-swift-native-app-design.md) ---
@@ -113,10 +114,10 @@ bugkit_scripts := "native/Build/SourcePackages/checkouts/bug-kit/scripts"
 native_swift := "native/App native/ContextCore/Package.swift native/ContextCore/Sources native/ContextCore/Tests native/UITests native/ContractTests native/Widgets native/Shared native/Share native/BoardLab"
 
 # The native app in swift-format's layout (native/.swift-format), in place.
-native-format:
+fmt:
     xcrun swift-format format -i --recursive --parallel --configuration native/.swift-format {{native_swift}}
 
-# Fails on any swift-format finding: what native-format would change, or a rule it cannot fix.
+# Fails on any swift-format finding: what fmt would change, or a rule it cannot fix.
 native-lint-format:
     scripts/native/host-lane.sh run xcrun swift-format lint --strict --recursive --parallel --configuration native/.swift-format {{native_swift}}
 
@@ -132,8 +133,11 @@ native-lint:
 native-lint-touched:
     scripts/native/test-ladder.sh --rung 0
 
-# What the gate runs: the whole tree's lint, then the host rung.
-native-test: native-lint-format native-lint native-test-host
+# Every lint, changing nothing: swift-format's over the whole tree, then SwiftLint.
+lint: native-lint-format native-lint
+
+# The whole host rung, no selection: every lint, then every host test and script check.
+test-full: lint native-test-host
 
 # Native rung 1: ContextCore's host tests on the Mac and the script checks
 native-test-host:
@@ -280,7 +284,7 @@ native-test-host:
     CHECKS
 # The board's host tests alone (bead wq2j): builds ChatWireKit, BoardCore and BoardCoreTests, not the rest of ContextCore,
 # and runs that bundle. FILTER is a test class or class/test (`just board-test BoardRoomTests`). Mac only (xctest);
-# `just native-test` still runs every test, these included.
+# `just test-full` still runs every test, these included.
 board-test filter="":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -369,7 +373,7 @@ hot-device-check:
 # Native rung 2's smoke: the simulator build driven by launch hooks, judged from its session log. It waits while another
 # xcodebuild runs: a simulator run under contention counts as failed.
 # Only the features this branch touched (scripts/native/smoke-features.sh), the app silent; SMOKE_ONLY=all for every one.
-native-test-sim:
+test-sim:
     #!/usr/bin/env bash
     set -euo pipefail
     [ -z "${BEAD:-}" ] || [ -n "${SPAN_SIM_TEST:-}" ] || SPAN_SIM_TEST=1 exec scripts/native/span.py "$BEAD" sim-test "simulator={{ native_sim }}" -- bash "$0"
@@ -416,8 +420,18 @@ native-build-device: _phone native-project
       -allowProvisioningUpdates ${ASC_AUTH[@]+"${ASC_AUTH[@]}"} -allowProvisioningDeviceRegistration \
       GIT_SHA="$(git rev-parse --short HEAD)" GIT_BRANCH="$(git branch --show-current)" BUGKIT_COMMIT="$(git describe --always --dirty --exclude='*')" build
 
-# Native rung 3: build, install and launch Grabber Native on the iPhone (a locked phone fails the launch only)
-native-run-device: native-build-device
+# Native rung 3 (story 1985): TARGET is phone (the default: DEVICE, else scripts/native/phone-udid.local), ipad
+# (scripts/native/ipad-udid.local) or a UDID, resolved by scripts/native/device-udid.sh; the build then runs under
+# DEVICE=<that id>. A locked device fails the launch only.
+# Build, install and launch this checkout on one device: phone (the default), ipad or a UDID.
+device target="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    udid=$(scripts/native/device-udid.sh {{target}})
+    DEVICE="$udid" just _device
+
+# The device recipe's build, install and launch on DEVICE (native_device).
+_device: native-build-device
     @# Bead context-grabber-8eyz: nothing carrying the simulator's hot reload is installed or published.
     scripts/native/hot.py check {{native_device_app}}
     xcrun devicectl device install app --device {{native_device}} {{native_device_app}}
@@ -560,3 +574,30 @@ setup:
     command -v xcbeautify >/dev/null || brew install xcbeautify
     command -v magick >/dev/null || brew install imagemagick
     command -v xcodegen >/dev/null || brew install xcodegen
+
+# --- Retired names (story 1985): each prints its new name to stderr and runs it. Remove on or after 2027-01-14. ---
+
+# Renamed to `fmt` (2026-12-14); this name goes on or after 2027-01-14.
+[private]
+native-format:
+    @echo "just native-format: renamed to just fmt" >&2
+    @just fmt
+
+# Renamed to `test-full` (2026-12-14); this name goes on or after 2027-01-14.
+[private]
+native-test:
+    @echo "just native-test: renamed to just test-full" >&2
+    @just test-full
+
+# Renamed to `test-sim` (2026-12-14); this name goes on or after 2027-01-14.
+[private]
+native-test-sim:
+    @echo "just native-test-sim: renamed to just test-sim" >&2
+    @just test-sim
+
+# Renamed to `device` (2026-12-14); this name goes on or after 2027-01-14.
+[private]
+[positional-arguments]
+native-run-device *args:
+    @echo "just native-run-device: renamed to just device" >&2
+    @just device "$@"

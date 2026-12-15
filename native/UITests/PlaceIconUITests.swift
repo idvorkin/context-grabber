@@ -1,5 +1,5 @@
 //  Story 057 (#161, #260): choosing an icon on a known place's screen changes its pin at once, Use the guess gives
-//  it back, and the gym's name gives it a kettlebell. Needs the fixture's places, imported as `just native-test-sim`
+//  it back, and the gym's name gives it a kettlebell. Needs the fixture's places, imported as `just test-sim`
 //  imports them (PlacesUnnamedUITests says how); the test puts Home's icon back at the end.
 
 import XCTest
