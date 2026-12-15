@@ -3525,7 +3525,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1980:
 
 - **Summary:** An offer, a failure and a re-install each read as what they were
-- **Status:** implemented in [5c410913c](https://github.com/idvorkin/context-grabber/commit/5c410913c); host: `scripts/native/test-span.py` (an offer named and tagged offer with no PR rows and not resetting the previous install, a FAILED trace red with error.type, a re-install a new trace), `test-device-build-check.sh` (a locked device's failed attempt, an install that never finished a failed attempt with error timeout)
+- **Status:** implemented in [7614b508e](https://github.com/idvorkin/context-grabber/commit/7614b508e); host: `scripts/native/test-span.py` (an offer named and tagged offer with no PR rows and not resetting the previous install, a FAILED trace red with error.type, a re-install a new trace), `test-device-build-check.sh` (a locked device's failed attempt, an install that never finished a failed attempt with error timeout)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** the deploy-UX review, 2026-12-14 (D2 an offer drawn as an install, D3 failures emit nothing, D4 a
   re-install collides into one trace), bead context-grabber-bt1g
@@ -3552,7 +3552,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1981:
 
 - **Summary:** An install's trace says how fresh it is and leads to the right PR
-- **Status:** implemented in [5c410913c](https://github.com/idvorkin/context-grabber/commit/5c410913c); host: `scripts/native/test-span.py` (the name with PRs and the oldest wait, the 92 s duration with build, install and app-reported rows to scale, the tags, PR rows linked to each PR's run span, the merge's sha and installs link)
+- **Status:** implemented in [7614b508e](https://github.com/idvorkin/context-grabber/commit/7614b508e); host: `scripts/native/test-span.py` (the name with PRs and the oldest wait, the 92 s duration with build, install and app-reported rows to scale, the tags, PR rows linked to each PR's run span, the merge's sha and installs link)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** the deploy-UX review, 2026-12-14 (D5 the commit 9 or 40 characters, D6 no app, version or build, D9
   anonymous links and #1794 opening #1792's trace; names cut, every bar 0 long), bead context-grabber-bt1g
@@ -3574,7 +3574,7 @@ Part of the [user stories](README.md); persona and format are described there.
 ### User Story 1982:
 
 - **Summary:** Every deploy attempt is kept with its evidence
-- **Status:** implemented in [5c410913c](https://github.com/idvorkin/context-grabber/commit/5c410913c); host: `scripts/native/test-device-build-check.sh` (the attempts log: a confirmed install with its launch and check line, a failed device with its reason and no ledger row, an unconfirmed one with the pull's error, one device's pull error kept on its own row and not the other's)
+- **Status:** implemented in [7614b508e](https://github.com/idvorkin/context-grabber/commit/7614b508e); host: `scripts/native/test-device-build-check.sh` (the attempts log: a confirmed install with its launch and check line, a failed device with its reason and no ledger row, an unconfirmed one with the pull's error, one device's pull error kept on its own row and not the other's)
 - **Spec:** [Pipeline spans](../superpowers/specs/2026-12-04-pipeline-spans-design.md)
 - **Issues:** the deploy-UX review, 2026-12-14 (D8: no phone install confirmed by the phone since 12-11, and the
   deploy's launch and pull results were only ever printed), bead context-grabber-bt1g
