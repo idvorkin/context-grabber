@@ -9,66 +9,108 @@ import Foundation
 import SwiftUI
 import UserNotifications
 
-/// A chat one of Chat's screens opened, with the title it opened under (bead context-grabber-ght3).
-struct ChatOpened: Equatable {
-  let key: String
-  let title: String
-}
-
 @MainActor
 final class ChatModel: ObservableObject {
   /// Settable for the archive (`ChatArchiver`), which moves a row at once and puts it back on a refusal.
   @Published var threads: [ChatSummary] = []
-  /// Why the list could not be read; nil once it has been.
-  @Published private(set) var listProblem: String?
   @Published private(set) var messages: [String: [ChatMessage]] = [:]
-  @Published private(set) var threadProblem: [String: String] = [:]
-  /// The thread on screen, polled while it is.
+  /// What the list and each thread show when the Cockpit can't be read, in ContextCore with its host tests.
+  private var problems = ChatReadProblems()
+  /// Why the list could not be read; nil once it has been.
+  var listProblem: String? { problems.listProblem }
+  var threadProblem: [String: String] { problems.threadProblem }
+  /// Whether the list's problem, and each thread's, came from an outage (or the device offline): it files nothing.
+  var listQuiet: Bool { problems.listQuiet }
+  var threadQuiet: Set<String> { problems.threadQuiet }
+  /// Bead context-grabber-ght3: Chat's screens as state, so a widget tap can close them; their rules are in
+  /// ContextCore with its host tests (`ChatScreens`).
+  private var screens = ChatScreens()
+  /// The thread on screen, polled while it is: published on its own, as the app's window names follow it.
   @Published private(set) var openThread: String?
   /// A thread a link asked for (a notification's tap): pushed over the list when it opens.
-  @Published var linkThread: String?
+  var linkThread: String? {
+    get { screens.linkThread }
+    set { changeScreens { $0.linkThread = newValue } }
+  }
   /// Story 1714: the ask whose card a "New decision" alert or its link opened, shown first, with nothing before it.
-  @Published var linkAsk: String?
+  var linkAsk: String? {
+    get { screens.linkAsk }
+    set { changeScreens { $0.linkAsk = newValue } }
+  }
   /// The ask whose card is on screen now: nil while a chat opened from it covers it.
   var askOnScreen: String? { askScreen.isUp ? linkAsk : nil }
   var askScreen = ScreenOwner()
   /// Story 1784: Decisions, opened by its link, with nothing before it.
-  @Published var linkDecisions = false
+  var linkDecisions: Bool {
+    get { screens.linkDecisions }
+    set { changeScreens { $0.linkDecisions = newValue } }
+  }
   /// The list's *Earlier shares*, pushed over it.
-  @Published var earlierSharesOpen = false
-  /// Bead context-grabber-ght3: what Chat's own screens push, as state, so a widget tap can close them.
+  var earlierSharesOpen: Bool {
+    get { screens.earlierSharesOpen }
+    set { changeScreens { $0.earlierSharesOpen = newValue } }
+  }
   /// A decision's chat, from Decisions (its card's *Open chat*, or a search hit).
-  @Published var decisionsChat: ChatOpened?
+  var decisionsChat: ChatOpened? {
+    get { screens.decisionsChat }
+    set { changeScreens { $0.decisionsChat = newValue } }
+  }
   /// A decision card's chat (*Open chat*), and its *Decisions*, from the card a link or an alert opened.
-  @Published var askChat: ChatOpened?
-  @Published var askDecisions = false
+  var askChat: ChatOpened? {
+    get { screens.askChat }
+    set { changeScreens { $0.askChat = newValue } }
+  }
+  var askDecisions: Bool {
+    get { screens.askDecisions }
+    set { changeScreens { $0.askDecisions = newValue } }
+  }
   /// Decisions is on screen, however it was opened.
   var decisionsScreen = ScreenOwner()
   /// The new chat on screen: not up while something covers it.
   private(set) var newChatOnScreen = ScreenOwner()
-  /// The screen `openThread` is open on.
-  private var threadScreen = ScreenOwner()
-  /// The thread open in Chat itself, and its screen: never one slid in over a whiteboard.
-  private var chatThread: String?
-  private var chatThreadScreen = ScreenOwner()
-  func showsInChat(_ thread: String) -> Bool { chatThreadScreen.isUp && chatThread == thread }
+  func showsInChat(_ thread: String) -> Bool { screens.showsInChat(thread) }
   /// The list is in front: one a link opened a screen over can still say it is on screen.
-  var listInFront: Bool {
-    listOnScreen && !newChatAtRoot && !newChatOpen && linkThread == nil && linkAsk == nil && !linkDecisions
-      && !earlierSharesOpen
-  }
+  var listInFront: Bool { screens.listInFront(listOnScreen: listOnScreen) }
   /// The + (#536): a new, empty thread is on screen, its first Send starts it.
-  @Published var newChatOpen = false
+  var newChatOpen: Bool {
+    get { screens.newChatOpen }
+    set { changeScreens { $0.newChatOpen = newValue } }
+  }
   /// Which new chat is on screen: a fresh one replaces, in place, one whose first message has gone (#1578).
-  @Published private(set) var newChatID = 0
-  /// The open new chat's first message has gone, so it is a thread now and no longer a new chat to keep.
-  private var newChatSent = false
-  /// Story 579, bead context-grabber-b639: the new chat is Chat's first screen (the home screen's +), with no list
-  /// under it, so Back from it is the home screen. Opening Chat's list, a thread or an ask puts the list back.
-  @Published private(set) var newChatAtRoot = false
+  var newChatID: Int { screens.newChatID }
+  /// Story 579: the new chat is Chat's first screen (the home screen's +), with no list under it.
+  var newChatAtRoot: Bool { screens.newChatAtRoot }
   /// Chat opened some other way, or gone from the screen: the list is its first screen again.
   func leaveNewChatRoot() {
-    if newChatAtRoot { newChatAtRoot = false }
+    changeScreens { $0.leaveNewChatRoot() }
+  }
+
+  /// Every change to the screens goes through here: the views are told only when what they read changed, as each
+  /// screen's own published flag told them before (`ChatScreens.shown`).
+  @discardableResult
+  private func changeScreens<T>(_ body: (inout ChatScreens) -> T) -> T {
+    var next = screens
+    let result = body(&next)
+    if next.shown != screens.shown { objectWillChange.send() }
+    screens = next
+    return result
+  }
+
+  /// The same for the problems (`ChatReadProblems.shown`).
+  private func changeProblems<T>(_ body: (inout ChatReadProblems) -> T) -> T {
+    var next = problems
+    let result = body(&next)
+    if next.shown != problems.shown { objectWillChange.send() }
+    problems = next
+    return result
+  }
+
+  /// The same for the threads' links (`ChatThreadLinks.shown`).
+  private func changeLinks(_ body: (inout ChatThreadLinks) -> Void) {
+    var next = threadLinks
+    body(&next)
+    if next.shown != threadLinks.shown { objectWillChange.send() }
+    threadLinks = next
   }
   private var newChatVoice = ChatNewChatVoice()
   /// The last archive from the list, offered back for five seconds (#589); the archive sets it.
@@ -111,17 +153,9 @@ final class ChatModel: ObservableObject {
       if listScreen.isUp, !oldValue.isUp, !threads.isEmpty { recordShown(threads) }
     }
   }
-  /// Story 1136: the Cockpit's outage as the reads see it; a problem from it files no report of its own.
-  private var outage = CockpitOutage()
-  /// Whether the list's problem, and each thread's, came from an outage (or the device offline): it files nothing.
-  @Published private(set) var listQuiet = false
-  @Published private(set) var threadQuiet: Set<String> = []
   /// Story 1136: while the list shows an outage's problem on screen, it reads again this often.
   static let listRetrySeconds = 15.0
   private var listRetry: Task<Void, Never>?
-  /// Stories 1604–1606: the Cockpit down, as the list and each thread see it, for their *Cockpit not answering* banner.
-  private var listDown = CockpitDown()
-  private var threadDown: [String: CockpitDown] = [:]
   /// #603, set by the app: why a board can't be opened (nil when it can), given the board and where it was asked from.
   var findBoard: @MainActor (String, String) async -> BugProblem? = { _, _ in nil }
   /// #603, set by the app: leaves the thread for that board.
@@ -140,12 +174,13 @@ final class ChatModel: ObservableObject {
   /// The list or a thread has left the screen: when Chat is closing, a link waiting for it goes on (bead
   /// context-grabber-mzdf). It also leaves when a thread is pushed over it, which the stack tells apart.
   var viewGone: @MainActor () -> Void = {}
-  /// Threads whose strip of links Igor folded away (#736), remembered across launches.
-  @Published private(set) var foldedLinks: Set<String> = []
-  /// Each thread's links (#736), from its last read: the open thread's strip and a wide list's rows.
-  @Published private(set) var rowLinks: [String: [ChatLink]] = [:]
-  /// The row's last activity each thread's links were read for: read again only when it changes.
-  private var rowLinksAt: [String: String] = [:]
+  /// Links in a thread (#736): the folds, remembered across launches, and each thread's links from its last read,
+  /// in ContextCore with its host tests.
+  private var threadLinks: ChatThreadLinks
+  /// Threads whose strip of links Igor folded away.
+  var foldedLinks: Set<String> { threadLinks.folded }
+  /// Each thread's links: the open thread's strip and a wide list's rows.
+  var rowLinks: [String: [ChatLink]] { threadLinks.links }
   /// Bead context-grabber-exg6: the list's reads, and each thread's, in order; only the newest finished one shows.
   private var listOrder = ChatReadClock()
   /// When `threads` was last read whole; nil before any read, so an empty list then is no count (story 1793).
@@ -162,12 +197,12 @@ final class ChatModel: ObservableObject {
   }
   private var listCache = ChatListCache()
   /// Polls answered "no change" since the thread opened, and the bytes all its reads brought: logged when it closes.
-  private var quietPolls: [String: (count: Int, bytes: Int)] = [:]
+  private var polls = ChatPollTally()
 
   static let backgroundTask = "com.idvorkin.grabbernative.chat"
   static let notifiedKey = "chat_notified"
   static let askedKey = "chat_asked_notifications"
-  static let foldedLinksKey = "chat_links_folded"
+  static let foldedLinksKey = ChatThreadLinks.settingKey
   /// Larry's *Looks done* proposals turned down on this phone (#1098), remembered across launches.
   private var declined = ChatLooksDoneDeclined()
   /// How often an open thread is read again.
@@ -191,11 +226,9 @@ final class ChatModel: ObservableObject {
     self.database = database
     self.cockpit = cockpit
     decisions = ChatDecisionsModel(log: log, inbox: inbox, cockpit: cockpit)
+    threadLinks = ChatThreadLinks(saved: database.setting(Self.foldedLinksKey))
     inbox.didAdd = { [weak self] in self?.askForNotificationsOnce() }
     decisions.readThread = { [weak self] key in await self?.readAgain(key) }
-    foldedLinks =
-      database.setting(Self.foldedLinksKey)
-      .flatMap { try? JSONDecoder().decode(Set<String>.self, from: Data($0.utf8)) } ?? []
     declined = .restored(database.setting(ChatLooksDoneDeclined.settingKey))
     restoreSiteNames()
   }
@@ -228,10 +261,8 @@ final class ChatModel: ObservableObject {
   // MARK: Links in a thread (#736)
 
   func setLinksFolded(_ key: String, _ folded: Bool) {
-    if folded { foldedLinks.insert(key) } else { foldedLinks.remove(key) }
-    if let data = try? JSONEncoder().encode(foldedLinks.sorted()) {
-      database.setSetting(Self.foldedLinksKey, String(decoding: data, as: UTF8.self))
-    }
+    changeLinks { $0.setFolded(key, folded) }
+    if let saved = threadLinks.saved { database.setSetting(Self.foldedLinksKey, saved) }
     log.event("chat", ["action": "links_folded", "thread": key, "folded": folded])
   }
 
@@ -242,8 +273,7 @@ final class ChatModel: ObservableObject {
 
   /// A wide list's row reads its thread's links once per new activity; a failure only logs, the row shows none.
   func readRowLinks(_ thread: ChatSummary) async {
-    guard thread.count > 0, rowLinksAt[thread.key] != thread.lastTs, !inbox.offline,
-      cockpit != ChatCockpit.nowhere
+    guard threadLinks.rowNeedsRead(thread), !inbox.offline, cockpit != ChatCockpit.nowhere
     else { return }
     do {
       let request = try ChatWire.threadRequest(thread.key, cockpit: cockpit)
@@ -252,8 +282,7 @@ final class ChatModel: ObservableObject {
       guard status == 200, let rows = ChatWire.messages(data) else {
         return rowLinksFailed(thread, "HTTP \(status)")
       }
-      rowLinksAt[thread.key] = thread.lastTs
-      rowLinks[thread.key] = ChatLinks.inThread(rows)
+      changeLinks { $0.rowRead(thread, rows) }
     } catch is CancellationError {
     } catch let error as URLError where error.code == .cancelled {
     } catch {
@@ -263,7 +292,7 @@ final class ChatModel: ObservableObject {
 
   /// Logged once per thread and activity; the next activity tries again. A read the row cancelled is tried again.
   private func rowLinksFailed(_ thread: ChatSummary, _ why: String) {
-    rowLinksAt[thread.key] = thread.lastTs
+    changeLinks { $0.rowFailed(thread) }
     log.event("chat", ["action": "links_read_failed", "thread": thread.key, "reason": why])
   }
 
@@ -271,8 +300,9 @@ final class ChatModel: ObservableObject {
 
   /// What the Cockpit last said of each PR ref; a chip whose ref is missing shows its number alone.
   @Published private(set) var prStates: [String: ChatLink.PullRequestState] = [:]
-  /// Set by a failed check, cleared by an answer: a Cockpit that stays down is logged once.
-  private var prStatesFailing = false
+  /// The states and whether checks are failing, in ContextCore with its host tests: a Cockpit that stays down is logged
+  /// once.
+  private var prWatch = ChatPRWatch()
 
   /// The links as their chips read, with the states known so far.
   func withStates(_ links: [ChatLink]) -> [ChatLink] { ChatPRStates.applied(prStates, to: links) }
@@ -300,10 +330,7 @@ final class ChatModel: ObservableObject {
         prStatesFailed(why, refs: refs.count, from: place)
         return false
       }
-      prStatesFailing = false
-      var next = prStates
-      for ref in refs { next[ref] = answer.states[ref] }
-      if next != prStates { prStates = next }
+      if prWatch.answered(refs, answer) { prStates = prWatch.states }
       return answer.pending
     } catch is CancellationError {
     } catch let error as URLError where error.code == .cancelled {
@@ -315,8 +342,7 @@ final class ChatModel: ObservableObject {
 
   /// The chips keep what they showed; only the log hears of it, once until a check succeeds.
   private func prStatesFailed(_ why: String, refs: Int, from place: String) {
-    guard !prStatesFailing else { return }
-    prStatesFailing = true
+    guard prWatch.failed() else { return }
     log.event("chat", ["action": "pr_states_failed", "reason": why, "refs": refs, "from": place])
   }
 
@@ -347,7 +373,7 @@ final class ChatModel: ObservableObject {
       }
       guard names != ChatSiteNames.current else { return }
       ChatSiteNames.current = names
-      rowLinks = rowLinks.mapValues { $0.map(ChatLinks.relabeled) }
+      changeLinks { $0.relabel() }
       database.setSetting(Self.siteNamesKey, String(decoding: names.saved, as: UTF8.self))
       objectWillChange.send()
       log.event("chat", ["action": "site_names_read", "sites": names.names.count])
@@ -466,10 +492,7 @@ final class ChatModel: ObservableObject {
 
   /// A list read is what shows now, so the list has no problem and any outage is over.
   private func listReadLanded() {
-    readGotThrough()
-    listDown.answered(now: Self.nowMs)
-    listQuiet = false
-    listProblem = nil
+    logOutageEnded(changeProblems { $0.listLanded(now: Self.nowMs) })
   }
 
   /// A newer list read came first: the decisions are still read, and a retry goes on while no newer read has landed.
@@ -504,32 +527,28 @@ final class ChatModel: ObservableObject {
     return (archiver.overlaid(answer.rows), archiver.overlaid(answer.newest), 200)
   }
 
-  private static let listFailure = "Could not read the chats from the Cockpit"
+  private static let listFailure = ChatReadProblems.listFailure
 
   private func listFailed(_ why: String, reason: String, kind: CockpitOutage.Kind, problem: String? = nil) {
     let shown = problem ?? "\(Self.listFailure): \(why)"
-    listQuiet = readFailed(kind, problem: shown, context: "ChatListView.refresh", extra: ["cockpit": .string(cockpit)])
-    listProblem = shown
+    let failure = changeProblems { $0.listFailed(shown, kind: kind, now: Self.nowMs) }
+    fileOutage(failure.report)
     log.event("chat", ["action": "refresh_failed", "why": reason, "reason": why])
-    if kind != .other { retryList() }
+    if failure.retry { retryList() }
   }
 
   /// Stories 1604–1606: the list's read found the Cockpit down. The banner, with the rows last read kept under it,
   /// shows at once on an empty list, else at the second failure in a row; the list keeps reading meanwhile.
   private func listDownFailed(_ how: String, why: String, reason: String) {
-    let shows = listDown.failed(how, loaded: !threads.isEmpty, now: Self.nowMs)
-    let problem = listDown.problem(what: "reading the chats", timeZone: .current)
-    let quiet = readFailed(
-      .away, problem: problem, context: "ChatListView.refresh", extra: ["cockpit": .string(cockpit)])
-    if shows {
-      listQuiet = quiet
-      listProblem = problem
+    let failure = changeProblems {
+      $0.listDown(how, loaded: !threads.isEmpty, now: Self.nowMs, timeZone: .current)
     }
+    fileOutage(failure.report)
     log.event(
       "chat",
       [
-        "action": "refresh_failed", "why": reason, "reason": why, "down": true, "shown": shows,
-        "failures": listDown.failures,
+        "action": "refresh_failed", "why": reason, "reason": why, "down": true, "shown": failure.shown,
+        "failures": failure.failures,
       ])
     retryList()
   }
@@ -540,38 +559,30 @@ final class ChatModel: ObservableObject {
     listRetry?.cancel()
     listRetry = Task { [weak self] in
       try? await Task.sleep(for: .seconds(Self.listRetrySeconds))
-      guard let self, !Task.isCancelled, self.listOnScreen, self.listProblem != nil || self.listDown.since != nil
-      else { return }
+      guard let self, !Task.isCancelled, self.listOnScreen, self.problems.listKeepsRetrying else { return }
       await self.refreshList(reason: "retry")
     }
   }
 
-  /// Story 1136: a read failed with `kind`. True when its problem on screen must file nothing (an outage, or the
-  /// device offline); when the outage has lasted long enough, it files its one report here.
-  private func readFailed(
-    _ kind: CockpitOutage.Kind, problem: String, context: String, extra: [String: JSONValue]
-  ) -> Bool {
-    let verdict = outage.failed(kind, now: Self.nowMs)
-    switch verdict {
-    case .file: return false
-    case .quiet: return true
-    case .fileOutage(let ms, let failures):
-      log.event(
-        "chat", ["action": "cockpit_outage", "state": "filed", "ms": ms, "failures": failures, "where": context])
-      var fields = extra
-      fields["outage_ms"] = .int(Int(ms))
-      fields["failures"] = .int(failures)
-      let report = BugProblem.grabber(
-        "\(problem) (the Cockpit has been away for \(ms / 60_000) minutes, \(failures) reads failed)",
-        context: context, extra: fields)
-      Task { await BugProblemFiler.current?.file(report) }
-      return true
-    }
+  /// Story 1136: an outage that has lasted long enough files its one report, with the screen's context.
+  private func fileOutage(_ outage: ChatReadProblems.OutageReport?) {
+    guard let outage else { return }
+    log.event(
+      "chat",
+      [
+        "action": "cockpit_outage", "state": "filed", "ms": outage.ms, "failures": outage.failures,
+        "where": outage.context,
+      ])
+    var fields: [String: JSONValue] = outage.thread.map { ["thread": .string($0)] } ?? ["cockpit": .string(cockpit)]
+    fields["outage_ms"] = .int(Int(outage.ms))
+    fields["failures"] = .int(outage.failures)
+    let report = BugProblem.grabber(outage.message, context: outage.context, extra: fields)
+    Task { await BugProblemFiler.current?.file(report) }
   }
 
   /// Story 1136: a read got through, so any outage is over.
-  private func readGotThrough() {
-    guard let ended = outage.succeeded(now: Self.nowMs) else { return }
+  private func logOutageEnded(_ ended: CockpitOutage.Ended?) {
+    guard let ended else { return }
     log.event(
       "chat",
       ["action": "cockpit_outage", "state": "ended", "ms": ended.ms, "failures": ended.failures, "filed": ended.filed])
@@ -649,12 +660,8 @@ final class ChatModel: ObservableObject {
   // MARK: One thread
 
   func open(_ key: String, screen: String, inChat: Bool) {
-    threadScreen.appeared(screen)
-    if inChat {
-      chatThreadScreen.appeared(screen)
-      chatThread = key
-    }
-    openThread = key
+    changeScreens { $0.threadOpened(key, screen: screen, inChat: inChat) }
+    openThread = screens.openThread
     outboxLogged[key] = nil
     log.event(
       "ui",
@@ -681,13 +688,12 @@ final class ChatModel: ObservableObject {
   }
 
   func close(_ key: String, screen: String) {
-    chatThreadScreen.left(screen)
-    guard threadScreen.left(screen) else { return }
-    openThread = nil
+    guard changeScreens({ $0.threadClosed(screen: screen) }) else { return }
+    openThread = screens.openThread
     poll?.cancel()
     poll = nil
-    if let quiet = quietPolls.removeValue(forKey: key), quiet.count > 0 {
-      log.event("chat", ["action": "thread_polls", "thread": key, "unchanged": quiet.count, "bytes": quiet.bytes])
+    if let quiet = polls.closed(key) {
+      log.event("chat", ["action": "thread_polls", "thread": key, "unchanged": quiet.unchanged, "bytes": quiet.bytes])
     }
     Task { await refreshList(reason: "thread_closed") }
   }
@@ -741,16 +747,15 @@ final class ChatModel: ObservableObject {
 
   /// Every whole or changed read is logged with its bytes; "no change" polls are counted and logged when it closes.
   private func logRead(_ key: String, _ outcome: ChatThreadPoll.Outcome, bytes: Int, opening: Bool) {
+    polls.read(key, outcome, bytes: bytes)
     switch outcome {
     case .unchanged:
-      quietPolls[key, default: (0, 0)].count += 1
+      break
     case .whole(let count):
-      quietPolls[key, default: (0, 0)].bytes += bytes
       log.event(
         "chat",
         ["action": "thread_read", "thread": key, "read": "whole", "messages": count, "bytes": bytes, "open": opening])
     case .changed(let new, let changed):
-      quietPolls[key, default: (0, 0)].bytes += bytes
       log.event(
         "chat",
         [
@@ -805,12 +810,10 @@ final class ChatModel: ObservableObject {
       }
       let before = messages[key]?.last?.id
       messages[key] = rows
-      rowLinks[key] = ChatLinks.inThread(rows)
-      readGotThrough()
-      threadDown[key, default: CockpitDown()].answered(now: Self.nowMs)
-      threadQuiet.remove(key)
-      threadProblem[key] = nil
-      if let last = rows.last, last.isError, last.id != before {
+      changeLinks { $0.threadRead(key, rows) }
+      logOutageEnded(changeProblems { $0.threadLanded(key, now: Self.nowMs) })
+      let landed = ChatThreadLanding.landed(key, rows: rows, before: before, opening: markSeen, items: inbox.items)
+      if let last = landed.failedReply {
         log.event(
           "chat",
           [
@@ -820,14 +823,11 @@ final class ChatModel: ObservableObject {
       }
       logOutbox(key, rows)
       // A sent message the Cockpit's thread now holds is done with the outbox.
-      let known = Set(rows.map(\.id))
-      let delivered = inbox.items.filter { $0.status == .sent && $0.chatThread == key && known.contains($0.id) }
-      if !delivered.isEmpty { inbox.forget(delivered) }
+      if !landed.delivered.isEmpty { inbox.forget(landed.delivered) }
       // What is on screen is shown: it never notifies later.
       if let last = rows.last { notified = ChatNotify.record(key, last.ts, into: notified) }
-      // A new reply on screen is read here and on the laptop.
-      let reply = rows.last.map { $0.id != before && !$0.fromIgor && !$0.isSystem } ?? false
-      if markSeen || (before != nil && reply) {
+      // The open's first read, or a new reply on screen, is read here and on the laptop.
+      if landed.marksSeen {
         return await seen(key, shown: rows)
       }
       return true
@@ -862,27 +862,27 @@ final class ChatModel: ObservableObject {
     log.event("chat", look.logFields(thread: key))
   }
 
-  private static let threadFailure = "Could not read this chat from the Cockpit"
+  private static let threadFailure = ChatReadProblems.threadFailure
 
   /// Logged once per spell: a poll that fails the same way again stays quiet.
   private func threadFailed(_ key: String, _ problem: String, why: String, kind: CockpitOutage.Kind) {
-    let quiet = readFailed(kind, problem: problem, context: "ChatThreadView.load", extra: ["thread": .string(key)])
-    if quiet { threadQuiet.insert(key) } else { threadQuiet.remove(key) }
-    if threadProblem[key] != problem { log.event("error", ["where": "chat_thread", "thread": key, "message": why]) }
-    threadProblem[key] = problem
+    let failure = changeProblems { $0.threadFailed(key, problem, kind: kind, now: Self.nowMs) }
+    fileOutage(failure.report)
+    if failure.newProblem { log.event("error", ["where": "chat_thread", "thread": key, "message": why]) }
   }
 
   /// Stories 1604–1606: the thread's read found the Cockpit down. Its banner, the messages last read kept under it,
   /// shows at once on a thread never read, else at the second failed poll in a row; the poll goes on reading.
   private func threadDownFailed(_ key: String, _ how: String, why: String) {
-    let shows = threadDown[key, default: CockpitDown()].failed(how, loaded: messages[key] != nil, now: Self.nowMs)
-    let problem = threadDown[key, default: CockpitDown()].problem(what: "reading this chat", timeZone: .current)
-    guard shows else {
-      _ = readFailed(.away, problem: problem, context: "ChatThreadView.load", extra: ["thread": .string(key)])
+    let failure = changeProblems {
+      $0.threadDown(key, how, loaded: messages[key] != nil, now: Self.nowMs, timeZone: .current)
+    }
+    fileOutage(failure.report)
+    guard failure.shown else {
       return log.event(
         "chat", ["action": "thread_read_failed", "thread": key, "reason": why, "down": true, "shown": false])
     }
-    threadFailed(key, problem, why: why, kind: .away)
+    if failure.newProblem { log.event("error", ["where": "chat_thread", "thread": key, "message": why]) }
   }
 
   /// Story 2050: marks the thread read through the newest message `shown`, never one the phone hasn't shown.
@@ -968,11 +968,7 @@ final class ChatModel: ObservableObject {
       "ui", ["action": "open_ask", "ask": id, "from": source, "list": listOnScreen, "thread": openThread ?? ""])
     var instant = Transaction()
     instant.disablesAnimations = true
-    withTransaction(instant) {
-      linkDecisions = false
-      clearPushedOver()
-      linkAsk = id
-    }
+    withTransaction(instant) { changeScreens { $0.openAsk(id) } }
   }
 
   /// DEBUG only: one widget tap's steps and the chat state at each, for bead context-grabber-ght3.
@@ -990,21 +986,7 @@ final class ChatModel: ObservableObject {
   /// The chat list with nothing over it (bead context-grabber-ght3): every screen Chat pushes is one of these, so
   /// clearing them is SwiftUI closing each, in one update.
   func showList() {
-    leaveNewChatRoot()
-    newChatOpen = false
-    linkThread = nil
-    linkAsk = nil
-    linkDecisions = false
-    earlierSharesOpen = false
-    clearPushedOver()
-  }
-
-  /// What a decision's card or Decisions pushed, gone with them: a new card or Decisions never opens under the last
-  /// one's chat (bead context-grabber-ght3).
-  private func clearPushedOver() {
-    decisionsChat = nil
-    askChat = nil
-    askDecisions = false
+    changeScreens { $0.showList() }
   }
 
   /// Story 1784: Decisions, straight away, as `openAsk` opens an ask.
@@ -1012,11 +994,7 @@ final class ChatModel: ObservableObject {
     log.event("ui", ["action": "open_decisions", "from": source, "list": listOnScreen, "thread": openThread ?? ""])
     var instant = Transaction()
     instant.disablesAnimations = true
-    withTransaction(instant) {
-      linkAsk = nil
-      clearPushedOver()
-      linkDecisions = true
-    }
+    withTransaction(instant) { changeScreens { $0.openDecisions() } }
   }
 
   /// The + (#536): an empty thread with the ordinary bar, not a sheet. `voice`: the button beside it (#637), the same
@@ -1036,50 +1014,31 @@ final class ChatModel: ObservableObject {
         "thread": openThread ?? "",
       ])
     newChatVoice.open(voice: voice)
-    newChatTap += 1
-    let tap = newChatTap
-    Task { [weak self] in
-      try? await Task.sleep(for: .milliseconds(HomeStack.coverSettles + 1500))
-      self?.checkNewChatShown(tap: tap, wasOpen: wasOpen, from: source)
-    }
-    if root {
-      if wasOpen && newChatSent { newChatID += 1 }
-      newChatOpen = false
-      newChatAtRoot = true
-      newChatSent = false
-      return
-    }
-    if direct {
+    let opened: ChatScreens.NewChatTap
+    if direct && !root {
       // One update, no animation: a Chat coming up shows the new chat at once, and one in front shows it in place.
       var instant = Transaction()
       instant.disablesAnimations = true
-      withTransaction(instant) {
-        if wasOpen && newChatSent { newChatID += 1 }
-        newChatOpen = true
-      }
-      newChatSent = false
-      return
+      opened = withTransaction(instant) { changeScreens { $0.openNewChat(direct: true, root: false) } }
+    } else {
+      opened = changeScreens { $0.openNewChat(direct: direct, root: root) }
     }
-    newChatSent = false
-    guard wasOpen else {
-      newChatOpen = true
-      return
+    Task { [weak self] in
+      try? await Task.sleep(for: .milliseconds(HomeStack.coverSettles + 1500))
+      self?.checkNewChatShown(tap: opened.tap, wasOpen: wasOpen, from: source)
     }
-    newChatOpen = false
+    // A new chat already pushed from the list went down: it comes back once the cover settles, a fresh push.
+    guard opened.reopens else { return }
     Task {
       try? await Task.sleep(for: .milliseconds(HomeStack.coverSettles))
-      newChatOpen = true
+      changeScreens { $0.reopenNewChat() }
     }
   }
-
-  /// #1365: the + taps so far, and the last one a new chat's screen came on for.
-  private var newChatTap = 0
-  private var newChatShownFor = 0
 
   /// A new chat's screen came on screen (or went): logged, and the last + counted as answered.
   func newChatScreen(_ id: String, shown: Bool, landed: String?) {
     if shown {
-      newChatShownFor = newChatTap
+      changeScreens { $0.newChatShown() }
       newChatOnScreen.appeared(id)
     } else {
       newChatOnScreen.left(id)
@@ -1088,17 +1047,17 @@ final class ChatModel: ObservableObject {
       "chat",
       [
         "action": shown ? "new_chat_shown" : "new_chat_gone", "landed": landed ?? "",
-        "flag": newChatOpen || newChatAtRoot,
+        "flag": screens.newChatFlagged,
       ])
   }
 
   /// #1365: a + whose new chat never came on screen, with the state that explains it. Only the latest tap reports.
   private func checkNewChatShown(tap: Int, wasOpen: Bool, from source: String) {
-    guard tap == newChatTap, newChatShownFor < tap else { return }
+    guard screens.newChatNotShown(tap: tap) else { return }
     log.event(
       "chat",
       [
-        "action": "new_chat_not_shown", "from": source, "was_open": wasOpen, "flag": newChatOpen || newChatAtRoot,
+        "action": "new_chat_not_shown", "from": source, "was_open": wasOpen, "flag": screens.newChatFlagged,
         "list": listOnScreen, "thread": openThread ?? "",
       ])
   }
@@ -1110,7 +1069,7 @@ final class ChatModel: ObservableObject {
   /// `id` so a new chat's screen can follow its first message to the thread it lands in.
   func send(_ draft: inout InboxDraft, thread: String?, id: String = UUID().uuidString.lowercased()) throws {
     try inbox.add(&draft, id: id, thread: thread)
-    if thread == nil { newChatSent = true }
+    if thread == nil { changeScreens { $0.sentFromNewChat() } }
     if let thread { Task { await load(thread, markSeen: false) } }
   }
 
