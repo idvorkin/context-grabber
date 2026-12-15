@@ -246,7 +246,9 @@ wrapper, `scripts/native/xcodebuild-log.sh <name> "TEST SUCCEEDED" xcodebuild â€
 - **A new chat feature gets its own file too** (review 2026-12-14, context-grabber-kyn4). Chat's views are one file
   per piece in `native/App/Chat/` (the list in `ChatViews.swift`, a thread in `ChatThreadView.swift`, its row, links,
   bubble, words, picture, document, bar and mic each in its own `Chat<Piece>.swift`); a new chat feature adds its
-  own file rather than growing one of those.
+  own file rather than growing one of those. `ChatModel.swift` holds the model's state, init and the helpers they
+  need; its methods live in `ChatModel+<Feature>.swift` (List, Thread, Screens, Actions, Links, PRStates, SiteNames,
+  Move, LooksDone, Notifications, context-grabber-g49o), and its rules in ContextCore with host tests.
 - **Never put `invalidatableContent()` on a `Button(intent:)` label.** With it, the tap stops running the intent and
   falls through to `widgetURL` (opens the app) â€” bisected on the memdeck card, 2026-09-07. If a dim-while-changing
   look is wanted, mark a sibling view, not the button's own label. Keep widget intents discoverable. iPhone
