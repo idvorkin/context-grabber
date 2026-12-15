@@ -3741,6 +3741,45 @@ Part of the [user stories](README.md); persona and format are described there.
 - **When:** it waits, runs and ends
 - **Then:** the Mac is held awake from its start until it ends, then let go
 
+### User Story 1983:
+
+- **Summary:** One page says what is installed on each device, per app, and whether the device confirmed it
+- **Status:** implemented in [66f8c854d](https://github.com/idvorkin/context-grabber/commit/66f8c854d); host: `scripts/native/test-devices-page.py` (the phone's real install confirmed by its session, PRs behind main, an offer pending not installed, a tapped offer as the build running, a session on another build not confirmed, a fake commit left out and never compared against, unrecorded apps say so, merge-to-device waits and median, failed attempts and uploads); on this Mac, 2026-12-14, built from the real ledger at phone width
+- **Spec:** [On my devices](../superpowers/specs/2026-12-14-on-my-devices-design.md)
+- **Issues:** Igor, 2026-12-14, approving the deploy-UX review (section 5), bead context-grabber-sgu4
+
+#### Use Case:
+- **As Igor,** on my phone, wondering whether my fix is on my phone and what my iPad runs
+- **I want** one page with each device's build per app, how far behind main, whether it's confirmed, and what failed
+- **so that** I don't have to search traces or ask an agent
+
+#### Acceptance Criteria:
+- **Scenario:** The phone installed and confirmed, the iPad offered a newer build
+- **Given:** the phone's newest session names its last install, and an over-the-air offer came after the iPad's last install
+- **When:** the page is built after a merge
+- **Then:** the phone reads "confirmed running" with the PRs it is behind, and the iPad its real build with the offer pending
+- **And:** an app with no recorded install says when it was last recorded, and a test's fake commit is never shown
+- **And:** the week's installs list the PRs each brought and their waits, and failed attempts and uploads are listed with why
+- **And:** a JSON beside it carries the headline for a Cockpit tile
+- **And:** once the iPad's newest session runs the offered build, the iPad shows that build, confirmed and counted from for PRs behind, and the offer is no longer pending; a device whose newest session runs another build than its install reads "recorded, not confirmed"
+
+### User Story 1984:
+
+- **Summary:** The week page shows the median time from merge to the phone
+- **Status:** implemented in [66f8c854d](https://github.com/idvorkin/context-grabber/commit/66f8c854d); host: `scripts/native/test-devices-page.py` (the week page's Median merge to phone tile, its link and JSON number), `scripts/native/test-pipeline-week.py`
+- **Spec:** [On my devices](../superpowers/specs/2026-12-14-on-my-devices-design.md)
+- **Issues:** Igor, 2026-12-14, bead context-grabber-sgu4
+
+#### Use Case:
+- **As Igor,** reading the pipeline week
+- **I want** the median merge-to-phone time beside merge times, and a link to what is on my devices
+- **so that** "merged" and "on my phone" read together
+
+#### Acceptance Criteria:
+- **Scenario:** A week with phone installs
+- **When:** the week page is built
+- **Then:** a "Median merge to phone" tile shows the week's median and links to On my devices, and its JSON carries the number
+
 ### User Story 1964:
 
 - **Summary:** One page says where a week of PRs went and whether it is getting faster

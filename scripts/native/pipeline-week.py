@@ -8,11 +8,15 @@ Usage:
       both to the Cockpit's data folder, PIPELINE_WEEK_DEST (developer@c-5004:gits/igor2/cockpit-data/analytics), over
       scp. A copy that fails says so and exits 0.
 
+Story 1984 (bead context-grabber-sgu4): it also builds "On my devices" (devices-page.py) into DIR first, shows its
+median merge to phone as a tile with a link to it, and publishes devices.html and devices.json beside the week's.
+
 Report definitions: docs/superpowers/specs/2026-12-13-pipeline-week-design.md.
 Trace links follow the run reporter's naming so both tools point to the same trace.
 """
 
 import html
+import importlib.util
 import json
 import os
 import statistics
@@ -161,6 +165,9 @@ def page(head, week, trend, by_repo):
              ("Median work", mins(head["median_work_min"] * 60), "agents plus checks, per PR"),
              ("Slowest tenth took over", mins(head["slowest_tenth_hours"] * 3600), f"{head['merged']} PRs merged"),
              ("Codex calls that failed", f"{head['codex_failed']} of {head['codex_calls']}", "each falls back to Claude")]
+    phone = head.get("median_merge_to_phone_min")
+    tiles.append(("Median merge to phone", mins(phone * 60) if phone is not None else "no installs",
+                  '<a href="devices.html">On my devices</a>, last 7 days'))
     legend = "".join(f'<span class="lg"><i style="background:{c}"></i>{label}</span>' for _, label, c in KINDS)
     where = bar({k: v * 3600 for k, v in hours.items()}, 1000, 30)
     where_lab = " · ".join(f"{label} {hours[k]:.0f} h" for k, label, _ in KINDS)
@@ -213,6 +220,7 @@ a{{color:var(--link);text-decoration:none;font-weight:600}} .lg{{margin-right:14
 previous week {head["merged_previous_week"]} · built {time.strftime("%Y-%m-%d %H:%M", time.localtime(head["generated_at"]))}</div>
 <div class="verdict"><b>{e(verdict.split(". ")[0])}.</b> {e(". ".join(verdict.split(". ")[1:]))}</div>
 <div class="tiles">{"".join(f'<div class="tile"><div class="sub">{a}</div><div class="big">{b}</div><div class="sub">{c}</div></div>' for a, b, c in tiles)}</div>
+<div class="sub" style="margin-top:8px">What is installed on each device, and how long after its merge: <a href="devices.html">On my devices</a></div>
 <div class="card"><h2>Where the {total_h:.0f} hours went</h2>{where}<div class="sub">{where_lab}</div></div>
 <div class="card"><h2>Is it getting faster? Median minutes per merged PR, by day</h2>{pts}</div>
 <div class="card"><h2>Slowest PRs this week · each opens its trace</h2><div style="margin-bottom:8px">{legend}</div>
@@ -240,6 +248,16 @@ def main(argv):
             raise SystemExit(__doc__)
     head, week, trend, by_repo = build(now)
     os.makedirs(out, exist_ok=True)
+    head["median_merge_to_phone_min"] = None
+    built = []
+    try:  # story 1984: the devices page first, so the week's tile has its number; its trouble never stops the week
+        spec = importlib.util.spec_from_file_location("devices_page", os.path.join(HERE, "devices-page.py"))
+        devices = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(devices)
+        head["median_merge_to_phone_min"] = devices.main(["--out", out, "--now", str(now)])["median_merge_to_phone_min"]
+        built = [os.path.join(out, n) for n in ("devices.html", "devices.json")]
+    except Exception as err:  # noqa: BLE001
+        print(f"pipeline-week: no devices page: {type(err).__name__}: {err}")
     for name, text in (("pipeline-week.html", page(head, week, trend, by_repo)),
                        ("pipeline-week.json", json.dumps(dict(head, trend=trend), indent=1))):
         tmp = os.path.join(out, f".{name}.{os.getpid()}")
@@ -255,8 +273,8 @@ def main(argv):
             subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", host, "mkdir", "-p", folder],
                            check=True, capture_output=True, timeout=30)
             subprocess.run(["scp", "-q", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
-                            os.path.join(out, "pipeline-week.html"), os.path.join(out, "pipeline-week.json"),
-                            f"{dest}/"], check=True, capture_output=True, timeout=60)
+                            os.path.join(out, "pipeline-week.html"), os.path.join(out, "pipeline-week.json")]
+                           + built + [f"{dest}/"], check=True, capture_output=True, timeout=60)
             print(f"pipeline-week: published to {dest}")
         except (OSError, subprocess.SubprocessError) as err:
             print(f"pipeline-week: not published to {dest}: {err}")

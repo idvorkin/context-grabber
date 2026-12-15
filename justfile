@@ -247,6 +247,9 @@ native-test-host:
     scripts/native/test-span.py
     # Stories 1964, 1965 (context-grabber-t2ea): the pipeline week's page and JSON on a fixture of the gate's records.
     scripts/native/test-pipeline-week.py
+    # Stories 1983, 1984 (context-grabber-sgu4): On my devices, from the deploys ledger and each device's session, and the
+    # week page's median merge to phone.
+    scripts/native/test-devices-page.py
     # Story 1628 (bead context-grabber-cd3c.4): the store walk's checks.json: the phone's simulator by default, `stages`
     # as the skill's list, a rung killed at its time limit read killed, an unrun class's own reason.
     scripts/native/test-walk.py
