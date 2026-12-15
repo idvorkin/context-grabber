@@ -17,6 +17,7 @@ mic GrabberNativeUITests/CockpitBackUITests/testBackAndCockpitLeaveAPageTheDashb
 reviewed ChatCallControlsUITests/testTheCallsControlsAreBigAndAtTheBottomWithHangUpFarFromMute  # a synthetic call (GRABBER_CALL_AUDIO=synthetic: no audio hardware); taps mute and hang-up
 reviewed ChatCallLiveHeartRateUITests/testWithTheSwitchOnAMissingExerciseAnalyzerLeavesTheCallLiveWithANote  # a synthetic call (GRABBER_CALL_AUDIO=synthetic: no audio hardware)
 reviewed ChatCallLiveHeartRateUITests/testWithTheSwitchOffACallAsksNothing  # a synthetic call (GRABBER_CALL_AUDIO=synthetic: no audio hardware)
+reviewed ChatCallTurnMarkUITests/testASentSentenceSaysNotHeardYetThenHeardWhenTheAgentHasIt  # a synthetic call (GRABBER_CALL_AUDIO=synthetic: no audio hardware) on the fake bridge's slow agent
 reviewed ChatDecisionUITests/testOtherAnswersInIgorsOwnWords  # looks at the mic beside Send, types the answer
 reviewed ChatNewThreadUITests/testALiveCallKeepsTheMicFromTheVoiceButton  # a synthetic call (GRABBER_CALL_AUDIO=synthetic: no audio hardware), and the voice button is refused while it's live
 reviewed IPadUITests/testHomeFillsTheIPadAndEachLauncherOpensInLandscape  # opens the Call screen and looks for Call Larry; never dials

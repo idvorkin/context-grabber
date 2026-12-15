@@ -148,6 +148,66 @@ Part of the [user stories](README.md); persona and format are described there.
 
 ---
 
+### User Story 1837:
+
+- **Summary:** See *not heard yet* when a sentence I sent hasn't reached the agent after 8 seconds
+- **Status:** implemented in [51baf4c](https://github.com/idvorkin/context-grabber/commit/51baf4c73) and [43e0b1d](https://github.com/idvorkin/context-grabber/commit/43e0b1d2); verified by `just test` on the host (`CallUnheardTests` — *not heard yet* at 8 s and not before) and on the simulator on 51baf4c (`ChatCallTurnMarkUITests` on the fake bridge's slow agent: *sent*, then *not heard yet* with the words readable), before 43e0b1d changed that test and the fake bridge's timing; the phone still to check that a real *not heard yet* is rare and right
+- **Issues:** bead `context-grabber-dev`, [#897](https://github.com/idvorkin/context-grabber/issues/897)
+- **Spec:** [Native call — the live line](../superpowers/specs/2026-08-28-native-call-screen-design.md)
+
+#### Use Case:
+- **As a** Larry's client on a call with static or cut-off replies, unsure whether the agent heard me
+- **I want to** see my sentence plainly marked *not heard yet* when it has been *sent* for 8 seconds and the agent still doesn't have it
+- **so that** I know to say it again instead of waiting on a reply that isn't coming
+
+#### Acceptance Criteria:
+- **Scenario:** A sent sentence the agent doesn't have
+- **Given:** a live call, not muted, not on hold and not reconnecting
+- **When:** I say a sentence and stop, the live line shows *sent*, and 8 seconds pass with no new words from me and the agent still without it
+- **Then:** the *sent* mark becomes *not heard yet*, in a warning colour, beside my words
+
+---
+
+### User Story 1838:
+
+- **Summary:** See a sentence marked *not heard yet* drop in marked *heard* when the agent has it after all
+- **Status:** implemented in [51baf4c](https://github.com/idvorkin/context-grabber/commit/51baf4c73); verified by `just test` on the host (`CallUnheardTests` — heard late drops in marked heard with its wait logged, a sentence heard in time never shows the mark) and on the simulator on 51baf4c (`ChatCallTurnMarkUITests`: heard when the agent has it), before 43e0b1d changed that test and the fake bridge's timing
+- **Issues:** bead `context-grabber-dev`, [#897](https://github.com/idvorkin/context-grabber/issues/897)
+- **Spec:** [Native call — the live line](../superpowers/specs/2026-08-28-native-call-screen-design.md)
+
+#### Use Case:
+- **As a** Larry's client on a call, looking at a sentence marked *not heard yet*
+- **I want to** see it turn into a *heard* row when the agent gets it late
+- **so that** I don't say it again when the agent already has it, and the call log says how long it took
+
+#### Acceptance Criteria:
+- **Scenario:** Heard after all
+- **Given:** the live line shows *not heard yet*
+- **When:** the agent has the sentence
+- **Then:** the live line empties and the sentence is an *Igor* row marked *heard* ([story 216](#user-story-216)), and the call log says how long it waited
+
+---
+
+### User Story 1839:
+
+- **Summary:** The *not heard yet* mark goes, and its 8 seconds start over, when I speak again or the call can't have answered
+- **Status:** implemented in [f4db643](https://github.com/idvorkin/context-grabber/commit/51baf4c73) and [43e0b1d](https://github.com/idvorkin/context-grabber/commit/43e0b1d2), and a short mute or hold in the review commit after it; verified by `just test` on the host only (`CallUnheardTests` — speaking again starts the 8 s over, Larry answering or the turn ending stops the clock, never while muted, on hold or reconnecting, a mute or hold, long or short, starts the 8 s over when it ends, hanging up stops it); not yet on the simulator or the phone
+- **Issues:** bead `context-grabber-dev`, [#897](https://github.com/idvorkin/context-grabber/issues/897)
+- **Spec:** [Native call — the live line](../superpowers/specs/2026-08-28-native-call-screen-design.md)
+
+#### Use Case:
+- **As a** Larry's client on a call who has just said something more, muted, or been put on hold
+- **I want to** see *not heard yet* only when the agent could have answered me for a full 8 seconds
+- **so that** the mark means the agent truly didn't get my sentence, not that I was talking, muted or cut off
+
+#### Acceptance Criteria:
+- **Scenario:** I speak again, or the call can't have answered
+- **Given:** the live line shows *sent* or *not heard yet*
+- **When:** something means the agent couldn't have answered yet: I start talking again, Larry answers, the turn or the call ends, I mute, a phone call puts the call on hold, or the connection drops
+- **Then:** the mark goes (or never turns to *not heard yet*), and the 8 seconds start over the next time I stop, or once I unmute, the hold ends or the call is back
+
+---
+
 ### User Story 325:
 
 - **Summary:** Keep what I'm saying in one live line when something else arrives

@@ -267,9 +267,11 @@ final class CallHarness {
   func last(_ type: String) -> [String: Any]? { events.last { $0.0 == type }?.1 }
 
   var texts: [String] {
-    // ? pending (the live line), + sent (#897: it has left the phone), ! heard (the agent has it).
+    // ? pending (the live line), + sent (#897: it has left the phone), ! heard (the agent has it), ~ not heard yet
+    // (story 1837).
     session.snapshot.captions.map {
-      "\($0.who.rawValue)\($0.pending ? "?" : "")\($0.sent ? "+" : "")\($0.heard ? "!" : ""):\($0.text)"
+      "\($0.who.rawValue)\($0.pending ? "?" : "")\($0.sent ? "+" : "")\($0.unheard ? "~" : "")"
+        + "\($0.heard ? "!" : ""):\($0.text)"
     }
   }
 }

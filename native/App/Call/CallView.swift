@@ -197,25 +197,33 @@ struct CallView: View {
   }
 
   /// What the recognizer hears Igor saying right now, big, before the agent has it (story 084); marked sent once he
-  /// has finished the sentence and it has left the phone (#897, story 332).
+  /// has finished the sentence and it has left the phone (#897, story 332); *not heard yet* once that has gone on for
+  /// 8 seconds without the agent having it (story 1837).
   private var liveLine: some View {
     let pending = call.snapshot.captions.last { $0.who == .igor && $0.pending }
     let muted = call.snapshot.muted
     let text = muted ? "muted" : (pending?.text ?? "")
     let sent = !muted && !text.isEmpty && pending?.sent == true
+    // Story 1837: sent 8 s ago and the agent still doesn't have it.
+    let unheard = sent && pending?.unheard == true
     return ScrollViewReader { proxy in
       ScrollView {
         Text(text.isEmpty ? "listening…" : text)
           .font(.title2)
           .foregroundStyle(text.isEmpty ? .tertiary : .primary)
           .frame(maxWidth: .infinity, alignment: .leading)
+          // Story 1837: the mark sits below the words, never over the last of them.
+          .padding(.bottom, sent ? 18 : 0)
           .id("live")
       }
       .frame(height: 76)
       .padding(.horizontal, 12)
       .background(Color(.secondarySystemBackground))
       .overlay(alignment: .bottomTrailing) {
-        if sent {
+        if unheard {
+          Text("not heard yet").font(.caption2.weight(.semibold)).foregroundStyle(.orange).padding(6)
+            .accessibilityIdentifier("call-live-unheard")
+        } else if sent {
           Text("sent").font(.caption2).foregroundStyle(.tertiary).padding(6)
             .accessibilityIdentifier("call-live-sent")
         }

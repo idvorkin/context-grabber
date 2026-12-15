@@ -19,6 +19,11 @@ a `resume_token`, and the first call's connection is cut once, after Tony's sent
 `resume` with `ready` and `resumed: true`, then a new held row; `refuse` answers
 `error` with code `resume_failed` and closes, and the phone's fresh call then runs as usual.
 
+A connection to the path `/unheard` (story 1837, bead context-grabber-dev), whatever the mode, plays a slow agent
+instead: once UNHEARD_FRAME mic frames have arrived (5 s of the synthetic mic, so the UI test is looking by then) Igor's
+sentence is finished (`speech_final`, so the phone shows *sent*), and the agent's account of it, Larry's answer and the
+turn end come only UNHEARD_SECONDS (18 s) later, 10 s past the phone's 8 s *not heard yet*.
+
 Usage: scripts/native/fake-bridge.py <port> <report.jsonl> [drop|resume|refuse]
 """
 
@@ -41,11 +46,28 @@ def tone(seconds: float, hz: float = 330) -> bytes:
 
 
 cut_ready = None
+UNHEARD_FRAME = 50
+UNHEARD_SECONDS = 18.0
+
+
+async def slow_agent(ws) -> None:
+    """Story 1837: the sentence is sent, and the agent has it only after UNHEARD_SECONDS."""
+    await ws.send(json.dumps({"type": "stt_partial", "text": "are you"}))
+    await ws.send(json.dumps({"type": "stt_final", "text": "are you there", "speech_final": True}))
+    await asyncio.sleep(UNHEARD_SECONDS)
+    await ws.send(json.dumps({"type": "transcript", "who": "igor", "text": "are you there"}))
+    await ws.send(json.dumps({"type": "transcript", "who": "larry", "text": "Sorry, I'm here now."}))
+    await ws.send(json.dumps({"type": "turn_end"}))
 
 
 async def handle(ws, report_path: str, mode: str) -> None:
     global cut_ready
+    # Story 1837: the path picks a slow agent for this connection alone, so one bridge serves every UI test.
+    unheard = (getattr(getattr(ws, "request", None), "path", "") or "").split("?")[0] == "/unheard"
+    if unheard:
+        mode = ""
     drop = mode == "drop"
+    slow = None
     summary = {"start": None, "texts": [], "binary_frames": 0, "binary_bytes": 0, "stopped": False, "diagnostics_bytes": 0}
     ready = None
     spoke = False
@@ -59,7 +81,11 @@ async def handle(ws, report_path: str, mode: str) -> None:
                     summary["dropped"] = True
                     await ws.close(code=1011, reason="fake bridge drop")
                     break
-                if summary["binary_frames"] == 5 and not spoke:
+                if summary["binary_frames"] == UNHEARD_FRAME and not spoke and unheard:
+                    spoke = True
+                    summary["unheard"] = True
+                    slow = asyncio.create_task(slow_agent(ws))
+                if summary["binary_frames"] == 5 and not spoke and not unheard:
                     spoke = True
                     await ws.send(json.dumps({"type": "stt_partial", "text": "hello"}))
                     await ws.send(json.dumps({"type": "stt_final", "text": "hello Larry"}))
@@ -135,6 +161,8 @@ async def handle(ws, report_path: str, mode: str) -> None:
     except websockets.ConnectionClosed:
         pass
     finally:
+        if slow is not None:
+            slow.cancel()
         with open(report_path, "a") as f:
             f.write(json.dumps(summary) + "\n")
 
