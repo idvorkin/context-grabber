@@ -74,7 +74,9 @@ cog's sheet has *Updates* right under *About*. It opens the same screen every ap
   Retry; it is not filed as a bug, because being offline is expected.
 - Only main's builds count (BugKit 0.4.15, bug-kit bug-e2b): a build made from a branch or with local changes is
   neither listed nor offered, and newer means a higher build number, not a later file. The update banner (story 447)
-  offers by the same rule.
+  offers by the same rule, an offer remembered from an earlier check included. When the Cockpit lists only branch
+  builds, the screen says so rather than that it has none; a branch build running says it is one rather than that it
+  isn't on the Cockpit (BugKit 0.4.19, bug-kit bug-0fb).
 
 It reads the same Cockpit address the Cockpit screen opens. Installing hands the build's over-the-air link to iOS,
 which asks before it installs; nothing installs on its own. The Mac build has no *Updates* row: an over-the-air
