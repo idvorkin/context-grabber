@@ -55,6 +55,6 @@ print(previews.snapshot_name(sys.argv[2], "iPad Pro 11-inch (M5)"))' "$here/scri
 check "27.2's snapshot name" '[ "$(named "/x/Gym Timer- sets - 2026-12-14 at 12.31.31 PM.png")" = "Gym Timer- sets" ]'
 check "27.3's snapshot name" '[ "$(named /x/card-the-deal-ipad-pro-11-inch-m5-2026-12-14-173845.png)" = card-the-deal ]'
 check "27.3's slug is the preview" 'is "card-the-deal" "Card: the deal"'
-check "27.3's slug drops an apostrophe" 'is "the-log-cant-be-read" "The log can'"'"'t be read"'
+check "27.3's slug turns an apostrophe into a hyphen" 'is "the-log-can-t-be-read" "The log can'"'"'t be read"'
 
 exit $fail

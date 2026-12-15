@@ -312,7 +312,7 @@ def previews_in(code: str, syntax: str) -> list[Preview]:
 
 
 def name_key(name: str) -> str:
-    return re.sub(r"[^0-9a-z]+", " ", re.sub(r"['’]", "", name.lower())).strip()
+    return re.sub(r"[^0-9a-z]+", " ", name.lower()).strip()
 
 
 def snapshot_name(path: str, device: str) -> str:
