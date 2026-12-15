@@ -103,7 +103,7 @@ Mac, never by hand: watch `~/tmp/agent/bugs/inbox.jsonl` (or its Herdr notificat
   another.
 - **Build in a pool slot, not a new worktree.** `slot=$(scripts/native/lease-slot.sh <branch>) || exit 1` (story 1901: it retries a full pool and never prints an empty path or the main checkout, so a failed lease can't drop a lane into `~/gits/context-grabber`; the lane runs also refuse branch work there), work and build there,
   `treehouse return "$slot"` once the branch is pushed. A slot keeps its `native/Build` across returns, so disk stays
-  bounded and the device ids are seeded; a new worktree leaves another build folder behind (the speed gain is ~30 s). Twelve slots (`treehouse.toml`), two per build lane on the M5 Pro's six;
+  bounded and the device ids are seeded; a new worktree leaves another build folder behind (the speed gain is ~30 s). Eighteen slots (`treehouse.toml`), at most three per build lane on the M5 Pro's six;
   [TESTING.md](docs/TESTING.md) has the rest, pruning included.
 - **Background agents** that investigate are read-only, in a worktree, notes under `~/tmp/agent/notes/`; confirm
   scope before an agent that writes to the repo. Reap background commands when done.

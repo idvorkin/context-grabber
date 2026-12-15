@@ -3,10 +3,11 @@
 # generated project stay in it across returns, so disk stays bounded at one build folder per slot
 # and the next branch's build reuses it (a modest ~30 s saving; docs/TESTING.md has the timings).
 
-# Twelve slots: two for each build lane the M5 Pro runs (six, from BUILD_LANES=6; story 785, #954), so an agent can
-# work while another's job holds a lane, and the bound on disk (twelve build folders, about 6 GB). A Mac with fewer
-# lanes needs fewer, but an idle slot costs only its build folder.
-max_trees = 12
+# Eighteen slots: at most three for each build lane the M5 Pro runs (six, from BUILD_LANES=6; story 785, #954), so
+# agents can work while others' jobs hold a lane, and the bound on disk: about eighteen build folders (5 to 25 GB each,
+# about 9 GB on average on 2026-12-14, so each added slot costs about 9 GB once warm and the full pool about 160 GB).
+# A Mac with fewer lanes needs fewer; an idle slot costs only its build folder, but that folder is not small.
+max_trees = 18
 
 # Named so a missing main is an error, never a quiet fall back to whatever branch the checkout is on.
 base_branch = "main"
