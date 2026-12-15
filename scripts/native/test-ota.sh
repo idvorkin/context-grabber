@@ -328,14 +328,17 @@ FAKE_OTA_EXIT=76 watch $((T0 + 9330))
 expect $? "watch: an approval is checked again two minutes later" 0 "(exit 76, try 2)"
 ! grep -q '^open ' "$log" && ok "watch: the same link isn't opened again" || bad "watch: the same link isn't opened again"
 
-# A merge that lands while the publish waits for a lane is in the build, and in the post.
+# A merge that lands while the publish waits for a lane is in the build, and in its log line. Story 1029: a published
+# build posts nothing to the thread (as BugKit's watcher, bug-kit #205); only failures do.
 merge 104 "feat: landed during the wait" $((T0 + 9300)) || exit
-FAKE_POST_EXIT=1 ADVANCE_MAIN=1 watch $((T0 + 9500))
-expect $? "watch: a failed post is deferred" 0 "trying again at the next poll"
+ADVANCE_MAIN=1 watch $((T0 + 9500))
+rc=$?
 head=$(git -C "$origin" rev-parse main)
-grep -qF -- "--thread igor2-88g.1620 --id cc-ota-${head:0:8} :: New build on /builds: 2.0.0 (9) ${head:0:8}, with: #104 feat: landed during the wait; #103 feat: the merge racing OTA; #102 fix: the second change; #101 feat: the first change" "$log" &&
-  ok "watch: the announcement names the build and every PR in it, the late one too" ||
-  { cat "$log"; bad "watch: the announcement names the build and every PR in it, the late one too"; }
+expect $rc "watch: the publish's log line names the build and every PR in it, the late one too" 0 \
+  "published ${head:0:8}: 2.0.0 (9), with: #104 feat: landed during the wait; #103 feat: the merge racing OTA; #102 fix: the second change; #101 feat: the first change"
+! grep -q '^larry' "$log" && [ "$(cat "$last")" = "$head" ] &&
+  ok "watch: a published build posts nothing to the thread and records the commit" ||
+  { cat "$log"; bad "watch: a published build posts nothing to the thread and records the commit"; }
 [ ! -e "$failed" ] && ok "watch: a publish clears the failure" || bad "watch: a publish clears the failure"
 # Story 1977: one line per publish, with merge -> /builds.
 grep -qF "\"sha\":\"$head\"" "$tmp/state/publishes.jsonl" && grep -qF '"prs":[104,103,102,101]' "$tmp/state/publishes.jsonl" &&
@@ -343,32 +346,33 @@ grep -qF "\"sha\":\"$head\"" "$tmp/state/publishes.jsonl" && grep -qF '"prs":[10
   grep -qF '"oldest_merge_to_published_s":10400,' "$tmp/state/publishes.jsonl" &&
   ok "watch: the publish log has its PRs and merge -> published" ||
   { cat "$tmp/state/publishes.jsonl"; bad "watch: the publish log has its PRs and merge -> published"; }
-failed_post=$(sed -n '/^larry /p' "$log")
+# A success post an older watcher left pending is never sent.
+printf '%s\ncc-ota-%s\nNew build on /builds: 2.0.0 (9) %s\n' "$head" "${head:0:8}" "${head:0:8}" >"$last"
 watch $((T0 + 9560))
-expect $? "watch: a fresh process retries the pending notice" 0 "posted the build"
-[ "$(cat "$log")" = "$failed_post" ] && [ "$(cat "$last")" = "$head" ] &&
-  ok "watch: the restart posts the same notice without rebuilding and records the commit" ||
-  bad "watch: the restart posts the same notice without rebuilding and records the commit"
+expect $? "watch: a pending success post from an older watcher is dropped" 0 "nothing new since ${head:0:8}"
+! grep -q '^larry' "$log" && ! grep -q '^ota: run' "$log" &&
+  ok "watch: the restart neither posts nor rebuilds" || { cat "$log"; bad "watch: the restart neither posts nor rebuilds"; }
 watch $((T0 + 9620))
 expect $? "watch: a second restart finds nothing new" 0 "nothing new since ${head:0:8}"
-[ ! -s "$log" ] && ok "watch: a delivered build stays quiet after restart" ||
-  bad "watch: a delivered build stays quiet after restart"
+[ ! -s "$log" ] && ok "watch: a published build stays quiet after restart" ||
+  bad "watch: a published build stays quiet after restart"
 
 merge 105 "feat: the next batch" $((T0 + 9700)) && publish_main || exit
 watch $((T0 + 10000))
-expect $? "watch: a batch that ended while no watcher ran builds on the first poll" 0 "posted the build"
-grep -qF "with: #105 feat: the next batch" "$log" && ! grep -qF "#104" "$log" &&
-  ok "watch: the next post includes only its own PRs" || bad "watch: the next post includes only its own PRs"
+expect $? "watch: a batch that ended while no watcher ran builds on the first poll" 0 "with: #105 feat: the next batch"
+! grep -qF "#104" "$out" && ! grep -q '^larry' "$log" &&
+  ok "watch: the next publish names only its own PRs, and posts nothing" ||
+  bad "watch: the next publish names only its own PRs, and posts nothing"
 
-# Story 1975: a build posted by hand (just ota, in the deploys ledger) counts as published: not rebuilt, not announced.
+# Story 1975: a build posted by hand (just ota, in the deploys ledger) counts as published: not rebuilt, not posted.
 merge 106 "feat: published by hand" $((T0 + 10100)) && publish_main || exit
 head=$(git -C "$origin" rev-parse main)
 printf '{"at":"x","app":"context-grabber","device":"ipad","sha":"%s","kind":"ota_posted"}\n' "$head" >>"$tmp/ledger.jsonl"
 watch $((T0 + 10500))
 expect $? "watch: a hand-run publish moves the checkpoint" 0 "was published by hand"
 [ "$(cat "$last")" = "$head" ] && ! grep -q '^ota: run' "$log" && ! grep -q '^larry' "$log" &&
-  ok "watch: a hand-run publish is neither rebuilt nor announced" ||
-  bad "watch: a hand-run publish is neither rebuilt nor announced"
+  ok "watch: a hand-run publish is neither rebuilt nor posted" ||
+  bad "watch: a hand-run publish is neither rebuilt nor posted"
 
 # Story 1976: a new Tailscale approval link opens too; only a link already opened is skipped.
 merge 107 "feat: after a new approval" $((T0 + 10600)) && publish_main || exit
