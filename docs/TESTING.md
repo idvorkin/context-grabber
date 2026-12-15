@@ -897,7 +897,8 @@ the renderer's result. `SIM_SLIM=0` skips the check and slimming for that run. S
 
 Asked for a file's later preview soon after another of its previews, Xcode can hand back the earlier preview's picture
 (2026-12-14: the Gym Timer's "sets" came back as "rounds", in the gallery and from back-to-back renders). Xcode names
-each snapshot for the preview it rendered, so `render-preview.sh` checks a named preview's picture against the name it
+each snapshot for the preview it rendered (27.2: "Name - <date> at <time>"; 27.3: "name-<device>-<date>-<time>", an
+apostrophe made a hyphen), so `render-preview.sh` checks a named preview's picture against the name it
 asked for; on a mismatch it closes and reopens the project, which starts the file's preview session afresh, and asks
 again (up to four times, about 15-20 s each), then fails naming both (story 1971). An unnamed `#Preview` can't be checked
 this way.
@@ -923,7 +924,7 @@ one when a branch changes a view (story 1969).
 `native/Build/logs/previews/gallery-<stamp>`), with `index.tsv` (each picture, its file, preview number, name and
 seconds), `index.html` (every picture, named) and `contact.png` (a labelled contact sheet), and prints the folder: the
 fast path for a UI review (story 1971). A preview that won't render is listed with its error and the run goes on, failing
-at the end. Measured 2026-12-13 from a pool slot: 32 previews in 220 s (33 since the accessory log's error preview) with the app already built for previews, the first
+at the end. Measured 2026-12-14 on Xcode 27.3 from a pool slot: 64 previews in 228 s (2026-12-13, Xcode 27.2: 32 in 220 s) with the app already built for previews, the first
 of each file 5-20 s and the rest 3-5 s.
 
 ## Seeing an edit at once: `just hot` (stories 1905–1909, 1925, 1926)
