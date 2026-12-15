@@ -129,6 +129,13 @@ class Repo:
         return sorted(out)
 
 
+def scrub_host(text):
+    """A host name in an upload failure becomes "the Cockpit": user@host, or the word after "host"/"hostname". One
+    pass, so the word after a scrubbed user@host is left alone."""
+    return re.sub(r"\S+@\S+|\b(host|hostname) [^\s:]+",
+                  lambda m: f"{m.group(1)} the Cockpit" if m.group(1) else "the Cockpit", text)
+
+
 def build(now):
     ledger_path = os.environ.get("LEAD_TIMES_DEPLOYS") or os.path.expanduser("~/tmp/agent/notes/lead-times/deploys.jsonl")
     ledger = jsonl(ledger_path)
@@ -220,7 +227,7 @@ def build(now):
             t = time.mktime(time.strptime(m.group(1), "%Y-%m-%d %H:%M:%S"))
             if t >= week:
                 problems.append({"at": t, "app": by_ota.get(m.group(2), m.group(2)), "device": "ipad", "sha": None, "what": "offer failed",
-                                 "why": re.sub(r"\S+@\S+|(?<=host )[^\s:]+|(?<=hostname )[^\s:]+", "the Cockpit", m.group(3))[:140]})
+                                 "why": scrub_host(m.group(3))[:140]})
     problems.sort(key=lambda p: -p["at"])
     phone_waits = [w for x in lead if x["device"] == "phone" and x["app"] == "context-grabber" for w in x["waits_s"]]
     head = {"generated_at": now, "median_merge_to_phone_min": round(statistics.median(phone_waits) / 60, 1)

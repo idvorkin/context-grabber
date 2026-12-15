@@ -109,7 +109,9 @@ check("the median merge to phone, in minutes", d["median_merge_to_phone_min"] ==
 whats = sorted((x["app"], x["what"], x["why"][:14]) for x in d["problems"])
 check("failed attempts and failed offers of the last week, named per app",
       whats == [("context-grabber", "failed", "locked"), ("exercise-analyzer", "offer failed", "the upload of ")]
-      and "developer@" not in json.dumps(d), whats)
+      and "developer@" not in json.dumps(d)
+      and [x["why"] for x in d["problems"] if x["what"] == "offer failed"]
+      == ["the upload of ea-1.ipa to the Cockpit didn't finish within 120s; publication unconfirmed"], d["problems"])
 check("the page: verdict, devices, phone-width, dark mode, link to the week page",
       "On my devices" in page and "iPhone" in page and "iPad" in page and 'name="viewport"' in page
       and "prefers-color-scheme: dark" in page and 'href="pipeline-week.html"' in page
