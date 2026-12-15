@@ -229,6 +229,8 @@ def pipeline_parent(cwd, part=None):
     return report_sid(run_id, step)
 
 def value(v):
+    if isinstance(v, bool):  # bead context-grabber-72ql: a bool is an int in Python; as intValue "True" the collector
+        return {"boolValue": v}  # rejected the whole POST (HTTP 400), so a run with a lid-closed sleep was never sent
     if isinstance(v, int):
         return {"intValue": str(v)}
     return {"stringValue": str(v)}

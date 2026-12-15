@@ -29,6 +29,9 @@ Igor 2026-12-13: "yes, both").
 - Attributes: the bead, the step, the lane, the machine, the exit code, the attempt number (1 unless set), and where
   known the simulator, the device, the kind of install and the commit.
 - Never prompts, diffs, file contents or command lines.
+- Each attribute is sent as its own type: a number as a number, a yes/no as a yes/no, the rest as text, so the
+  collector never refuses a report for one malformed value (bead context-grabber-72ql: a lid-closed sleep's yes/no went
+  as a malformed number and the collector refused every run that had one).
 
 ## What a wrapped step does
 - With no bead named, or no collector set, the step runs exactly as it would unwrapped, and nothing is sent.
