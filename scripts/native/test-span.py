@@ -247,7 +247,8 @@ for name, text in (("test.log", "running tests: just test\n── ok   a (1 s)\n
         f.write(text)
 fake_gh = os.path.join(fx, "gh")
 with open(fake_gh, "w") as f:  # gh pr list -R o/r ...: the repo's PR titles
-    f.write('#!/bin/sh\n[ "$4" = o/r ] && cat "$(dirname "$0")/titles.json" || echo []\n')
+    f.write('#!/bin/sh\n[ "$2" = view ] && [ "$3" = 42 ] && { echo 4242424242424242424242424242424242424242; exit 0; }\n'
+            '[ "$4" = o/r ] && cat "$(dirname "$0")/titles.json" || echo []\n')
 with open(os.path.join(fx, "titles.json"), "w") as f:
     f.write('[{"number":42,"title":"Thing title"}]\n')
 os.chmod(fake_gh, 0o755)
@@ -631,6 +632,11 @@ check("report: every parent is in the trace, and nothing ends before it starts (
       and all(int(x["endTimeUnixNano"]) > int(x["startTimeUnixNano"]) for x in s), None)
 check("report: the merge, a moment at the CI step's end, under the run",
       placed("merged #42") == [(RUN, (1000, 1000), "pipeline")], sorted(by))
+mg = [attrs(x) for x in s if x["name"] == "merged #42"]
+check("report: the merge carries its commit, long and short, and a link to the PR's installs (story 1981)",
+      mg and mg[0].get("sha") == "42" * 20 and mg[0].get("sha_short") == "424242424"
+      and mg[0].get("installs", "").startswith("https://") and "service=device" in mg[0]["installs"]
+      and "%22pr%22%3A%2242%22" in mg[0]["installs"], mg)
 check("report: no intent, findings' text, command argument or output in any span",
       SECRET not in json.dumps(Collector.bodies) and ARG not in json.dumps(Collector.bodies)
       and LEAK not in json.dumps(Collector.bodies), None)
@@ -1155,25 +1161,77 @@ for b, n in (("native/thing-ab12", 7), ("native/drill-0314", 8)):
        f"Merge pull request #{n} from o/{b}", cwd=main)
 after = subprocess.run(["git", "rev-parse", "HEAD"], cwd=main, capture_output=True, text=True).stdout.strip()
 ledger = os.path.join(fx, "deploys.jsonl")
-with open(ledger, "w") as f:
+with open(ledger, "w") as f:  # the phone's last install was `before`; an offer of `after` since is not an install
     f.write(json.dumps({"device": "phone", "sha": before[:9], "kind": "network"}) + "\n")
+    f.write(json.dumps({"device": "phone", "sha": after, "kind": "ota_posted"}) + "\n")
     f.write(json.dumps({"device": "ipad", "sha": after, "kind": "ota_posted"}) + "\n")
-p = tool(["bash", os.path.join(os.path.dirname(SPAN), "record-deploy.sh"), "phone", after[:9], "network"], main,
-         LEAD_TIMES_DEPLOYS=ledger)
+count = subprocess.run(["git", "rev-list", "--count", after], cwd=main, capture_output=True, text=True).stdout.strip()
+S = int(time.time() * 1000) // 1000 * 1000
+install_args = ["phone", "network", after[:9], f"start={S}", f"build_start={S}", f"build_end={S + 58000}",
+                f"install_end={S + 79000}", f"end={S + 92000}", "outcome=confirmed", f"reported_at={S + 85000}",
+                f"reported={after[:8]}", "launch=launched"]
+p = tool([sys.executable, SPAN, "installed"] + install_args, main, LEAD_TIMES_DEPLOYS=ledger)
 s = spans()
 svc = services()
-key = f"install phone {after[:9]}"
-tid = hashlib.sha256(key.encode()).hexdigest()[:32]
+tid = hashlib.sha256(f"install context-grabber phone {after} {S}".encode()).hexdigest()[:32]
 top = [x for x in s if not x.get("parentSpanId")]
-prs = sorted((x["name"], attrs(x).get("pr"), attrs(x).get("bead"), [(lk["traceId"], lk["spanId"]) for lk in x.get("links", [])])
-             for x in s if x.get("parentSpanId"))
-want = sorted((f"#{pr} on phone", pr, b, [(hashlib.sha256(b.encode()).hexdigest()[:32],
-                                           hashlib.sha256((b + ":root").encode()).hexdigest()[:16])])
-              for b, pr in (("context-grabber-ab12", "7"), ("context-grabber-cd34", "8")))
-check("install: its own trace in the device service, a span per PR tagged and linked to its trace (story 1962)",
-      p.returncode == 0 and all(x["traceId"] == tid for x in s) and len(top) == 1
-      and top[0]["name"] == f"phone ← {after[:9]} (2 PRs)" and prs == want
-      and set(svc.values()) == {"device"} and len(top[0].get("links", [])) == 2, (p.stderr, [x["name"] for x in s], prs))
+kids = {x["name"]: x for x in s if x.get("parentSpanId")}
+check("install: one trace per attempt (app, device, commit, start), all in the device service (stories 1962, 1981)",
+      p.returncode == 0 and s and all(x["traceId"] == tid for x in s) and len(top) == 1 and set(svc.values()) == {"device"},
+      (p.stderr, [x["name"] for x in s]))
+t = attrs(top[0]) if top else {}
+check("install: named for device, app, commit, its PRs and how long the oldest waited (story 1981)",
+      top and re.fullmatch(rf"phone Grabber {after[:8]} · 2 PRs #7–#8 · oldest waited \dm", top[0]["name"]),
+      top and top[0]["name"])
+def at_s(x):
+    return (int(x["startTimeUnixNano"]) // 10**9 - S // 1000, int(x["endTimeUnixNano"]) // 10**9 - S // 1000)
+
+
+NONE = {"startTimeUnixNano": "0", "endTimeUnixNano": "0"}
+check("install: a real start-to-end duration, with build, install and app-reported rows to scale (story 1981)",
+      top and at_s(top[0]) == (0, 92) and at_s(kids.get("build 58s", NONE)) == (0, 58)
+      and at_s(kids.get("install 21s (network)", NONE)) == (58, 79)
+      and at_s(kids.get(f"app reported {after[:8]} (MATCH)", NONE))[0] == 85, sorted(kids))
+check("install: tags app, full and short sha, build, kind, outcome, launch, the longest wait; no bead, step or attempt",
+      t.get("app") == "context-grabber" and t.get("sha") == after and t.get("sha_short") == after[:9]
+      and str(t.get("build")) == count and t.get("kind") == "install" and t.get("install_kind") == "network"
+      and t.get("outcome") == "confirmed" and t.get("launch") == "launched" and t.get("prs") == "7,8"
+      and isinstance(t.get("max_merge_to_device_s"), str) and not {"bead", "step", "attempt"} & set(t)
+      and not top[0].get("links"), t)
+want_links = {"7": (hashlib.sha256(b"context-grabber-ab12").hexdigest()[:32],
+                    hashlib.sha256(("3:RUN1:run").encode()).hexdigest()[:16]),
+              "8": (hashlib.sha256(b"context-grabber-cd34").hexdigest()[:32],
+                    hashlib.sha256(("3:RUN2:run").encode()).hexdigest()[:16])}
+rows = {str(attrs(x).get("pr")): x for x in s if x["name"].startswith("#")}
+check("install: a row per PR named for its wait, tagged with its merge, linked to that PR's run span (story 1981)",
+      sorted(rows) == ["7", "8"] and all(re.fullmatch(rf"#{n} · merged \dm before", x["name"]) for n, x in rows.items())
+      and all("merge_to_device_s" in attrs(x) and "merged_at" in attrs(x) for x in rows.values())
+      and {n: [(lk["traceId"], lk["spanId"]) for lk in x.get("links", [])] for n, x in rows.items()}
+      == {n: [v] for n, v in want_links.items()}, {n: (x["name"], x.get("links")) for n, x in rows.items()})
+p = tool([sys.executable, SPAN, "installed"] + install_args[:3] + [f"start={S + 600000}"], main, LEAD_TIMES_DEPLOYS=ledger)
+check("install: the same commit installed again is a new trace, never the first one's (story 1980)",
+      spans() and all(x["traceId"] != tid for x in spans()), None)
+p = tool([sys.executable, SPAN, "installed", "ipad", "ota_posted", after, f"start={S}"], main, LEAD_TIMES_DEPLOYS=ledger)
+o = [x for x in spans() if not x.get("parentSpanId")]
+check("offer: kind offer, its own name, no per-PR rows (story 1980)",
+      len(spans()) == 1 and o and o[0]["name"] == f"offered ipad Grabber {after[:8]} · not installed"
+      and attrs(o[0]).get("kind") == "offer" and attrs(o[0]).get("outcome") == "offered",
+      [x["name"] for x in spans()])
+p = tool([sys.executable, SPAN, "installed", "phone", "network", after, f"start={S}", "outcome=failed", "error=locked"],
+         main, LEAD_TIMES_DEPLOYS=ledger)
+f_ = [x for x in spans() if not x.get("parentSpanId")]
+check("failed: a red trace named FAILED with its one-word error, and no PR rows (story 1980)",
+      len(spans()) == 1 and f_ and f_[0]["name"] == f"FAILED phone Grabber {after[:8]} · device locked"
+      and f_[0]["status"]["code"] == 2 and attrs(f_[0]).get("error.type") == "locked"
+      and attrs(f_[0]).get("outcome") == "failed", [(x["name"], x["status"]) for x in spans()])
+p = tool([sys.executable, SPAN, "installed", "phone", "network", after, f"start={S}", f"install_end={S}",
+          f"end={S + 120000}", "outcome=unconfirmed"], main, LEAD_TIMES_DEPLOYS=ledger)
+u = [x for x in spans() if not x.get("parentSpanId")]
+check("unconfirmed: named UNCONFIRMED with how long the device has been silent, a 'no session yet' row",
+      u and u[0]["name"].startswith(f"UNCONFIRMED phone Grabber {after[:8]} · 2 PRs")
+      and u[0]["name"].endswith(" · no session 2m after install") and "no session yet" in [x["name"] for x in spans()], [x["name"] for x in spans()])
+p = tool([sys.executable, SPAN, "installed", "phone", "cable", "bbbb2222"], main, LEAD_TIMES_DEPLOYS=ledger)
+check("install: a commit the repo doesn't have (a test's fake one) is never sent", not Collector.bodies, len(Collector.bodies))
 shutil.rmtree(fx, ignore_errors=True)
 
 server.shutdown()

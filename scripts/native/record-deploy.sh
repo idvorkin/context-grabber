@@ -18,6 +18,9 @@ mkdir -p "${ledger%/*}" || exit 1
 printf '{"at":"%s","app":"context-grabber","device":"%s","sha":"%s","kind":"%s"}\n' \
   "${RECORD_DEPLOY_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" "$device" "$sha" "$kind" >>"$ledger"
 echo "record-deploy: $kind of ${sha:0:8} to $device, in $ledger"
-# Stories 1927-1929, 1950: the install as a moment in BEAD's trace, else in each trace of the PRs it brought since the
-# device's previous install (nothing without a collector; never fails).
-[ -x "$(dirname "$0")/span.py" ] && "$(dirname "$0")/span.py" installed "$device" "$kind" "$sha" >/dev/null 2>&1 || true
+# Stories 1950, 1962, 1980-1982: the install (or the offer, for ota_posted and TestFlight) as its own trace, with a row
+# per PR it brought since the device's previous install (nothing without a collector; never fails).
+# RECORD_DEPLOY_SPAN=0: the caller sends the trace itself, once it knows how the attempt ended (deploy.sh does).
+[ "${RECORD_DEPLOY_SPAN:-1}" = 0 ] || { [ -x "$(dirname "$0")/span.py" ] &&
+  "$(dirname "$0")/span.py" installed "$device" "$kind" "$sha" ${RECORD_DEPLOY_START_MS:+start=$RECORD_DEPLOY_START_MS} \
+    >/dev/null 2>&1; } || true
