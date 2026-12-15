@@ -119,7 +119,7 @@ finish() {  # outcome per device from the check (or installed with no check), th
     esac
     [ -n "$reported_at" ] && reported_at=$(($(date -j -u -f '%Y-%m-%d %H:%M:%S' "$reported_at" +%s 2>/dev/null || date -u -d "$reported_at" +%s 2>/dev/null || echo 0) * 1000))
     [ "${reported_at:-0}" = 0 ] && reported_at=
-    pull=$({ grep -m1 -i "$dev" <<<"${pull_err:-}" || head -n1 <<<"${pull_err:-}"; } | cut -c1-200)
+    pull=$({ grep -m1 -i "$dev" <<<"${pull_err:-}" || grep -m1 -viE "$(IFS='|'; echo "${devices[*]}")" <<<"${pull_err:-}"; } | cut -c1-200)
     span "$dev" network "$sha" start="$started_ms" end="$(($(date +%s) * 1000))" build_start="$build_start" \
       build_end="$build_end" install_end="${ends[$i]}" outcome="$verdict" launch="${launches[$i]}" \
       reported="$reported" reported_at="$reported_at"

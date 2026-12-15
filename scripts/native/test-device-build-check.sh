@@ -147,6 +147,17 @@ exits "unknown exits as deploy-all did" 0
 attempt_has "an unconfirmed attempt keeps the pull's error, the evidence for 'installed, never reported'" "$dir/deploy-attempts.jsonl" \
   "any(x['outcome']=='unconfirmed' and 'no id for the ipad' in x.get('pull','') for x in r)"
 
+# Story 1982: with two devices installed, one device's pull error stays on its own attempt row, never the other's.
+printf '#!/usr/bin/env bash\necho "== ipad-air-11-inch-m3: installed and launched"\necho "== iphone-17-pro: installed and launched"\n' >"$dir/deploy-two" && chmod +x "$dir/deploy-two"
+printf '#!/usr/bin/env bash\necho "== ipad: not reachable (asleep?)" >&2\nexit 1\n' >"$dir/pull-ipad-fails" && chmod +x "$dir/pull-ipad-fails"
+: >"$dir/deploy-attempts.jsonl"
+DEPLOY_ALL=$dir/deploy-two PULL_LOGS=$dir/pull-ipad-fails DEPLOY_REPO=$repo DEPLOY_CHECK_WAIT=1 LEAD_TIMES_DEPLOYS=$dir/deploys8.jsonl \
+  GRABBER_LOGS=$dir/logs8 /bin/bash "$here/deploy.sh" --only ipad,phone >"$out" 2>&1
+attempt_has "two devices, only the iPad's pull fails: the iPad's row has its error" "$dir/deploy-attempts.jsonl" \
+  "any(x['device']=='ipad' and 'not reachable' in x.get('pull','') for x in r)"
+attempt_has "and the phone's row has a clean pull, not the iPad's error" "$dir/deploy-attempts.jsonl" \
+  "any(x['device']=='phone' and x.get('pull')=='ok' for x in r)"
+
 # Story 1980: deploy-all failing before any install (the device locked, exit 79) is a failed attempt per device named.
 printf '#!/usr/bin/env bash\necho "building GrabberNative once, for iphone"\nexit 79\n' >"$dir/deploy-locked" && chmod +x "$dir/deploy-locked"
 : >"$dir/deploys7.jsonl"
