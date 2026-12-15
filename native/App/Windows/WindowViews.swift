@@ -168,7 +168,7 @@ struct ScreenWindow: View {
 /// Chat's list in a window of its own, back to its top when the Larry widget asks for the list.
 private struct ChatWindowList: View {
   let model: AppModel
-  @ObservedObject private var chat: ChatModel
+  private let chat: ChatModel
 
   init(model: AppModel) {
     self.model = model

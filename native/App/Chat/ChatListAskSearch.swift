@@ -8,7 +8,7 @@ import ContextCore
 import SwiftUI
 
 struct ChatListAskGroup: View {
-  @ObservedObject var chat: ChatModel
+  let chat: ChatModel
   @ObservedObject var decisions: ChatDecisionsModel
   @ObservedObject var search: ChatAskSearchModel
   /// The lowercased words now in the list's box.

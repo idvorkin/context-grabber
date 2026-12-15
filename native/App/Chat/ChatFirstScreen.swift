@@ -4,7 +4,7 @@ import SwiftUI
 /// Chat's first screen on the home screen's stack: the list, or (story 579, bead context-grabber-b639) the home
 /// screen's new chat with no list under it, so Back from it is the home screen.
 struct ChatFirstScreen: View {
-  @ObservedObject var chat: ChatModel
+  let chat: ChatModel
   let voice: ChatVoiceModel
   let logger: BugLogger
 

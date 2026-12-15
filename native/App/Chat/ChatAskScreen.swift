@@ -7,7 +7,7 @@ import ContextCore
 import SwiftUI
 
 struct ChatAskScreen: View {
-  @ObservedObject var chat: ChatModel
+  @Bindable var chat: ChatModel
   @ObservedObject var decisions: ChatDecisionsModel
   let id: String
   let voice: ChatVoiceModel

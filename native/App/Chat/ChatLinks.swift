@@ -72,7 +72,7 @@ struct ThreadChipsLine: View {
 
 /// Stories 549-552: the thread's links under its title, folded or not as this thread was left.
 struct ThreadLinksStrip: View {
-  @ObservedObject var chat: ChatModel
+  let chat: ChatModel
   let thread: String
   let links: [ChatLink]
   @State private var allOpen = false

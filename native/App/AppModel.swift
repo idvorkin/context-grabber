@@ -321,7 +321,7 @@ final class AppModel: ObservableObject {
       self?.reporter.autoReport(reason: reason, context: context, files: files)
     }
     windowNames = objectWillChange.receive(on: RunLoop.main).sink { [weak self] _ in self?.nameWindows() }
-    chatWindowNames = chat.$openThread.map { _ in () }.merge(with: chat.$threads.map { _ in () })
+    chatWindowNames = chat.openThreadPublisher.map { _ in () }.merge(with: chat.threadsPublisher.map { _ in () })
       .receive(on: RunLoop.main).sink { [weak self] _ in self?.nameWindows() }
     windowDisconnects = NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)
       .compactMap { ($0.object as? UIScene)?.session.persistentIdentifier }

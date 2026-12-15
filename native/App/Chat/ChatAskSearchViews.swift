@@ -8,7 +8,7 @@ import ContextCore
 import SwiftUI
 
 struct ChatAskSearchResults: View {
-  @ObservedObject var chat: ChatModel
+  let chat: ChatModel
   @ObservedObject var search: ChatAskSearchModel
   let voice: ChatVoiceModel
   let logger: BugLogger

@@ -20,7 +20,7 @@ final class LarryWidgetFeed {
         self.keep(self.snapshot.take(read))
       }
       .store(in: &watches)
-    chat.$threads
+    chat.threadsPublisher
       .compactMap { [weak chat] rows in chat?.listCountedAt.map { .init(threads: rows, readAt: $0) } }
       .sink { [weak self] (read: LarryWidgetSnapshot.Chats) in
         guard let self else { return }
