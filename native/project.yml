@@ -85,6 +85,9 @@ targets:
           - $(AppIdentifierPrefix)com.idvorkin.paired-device
     dependencies:
       - package: ContextCore
+      # Shared/ imports ExtensionCore, as the widgets do (plan 2026-12-14-extension-core-plan.md).
+      - package: ContextCore
+        product: ExtensionCore
       # What the watch app and the phone say to each other (#1599, plan 2026-12-02-watch-app-plan.md).
       - package: ContextCore
         product: WatchRelayKit
@@ -238,8 +241,11 @@ targets:
       properties:
         com.apple.security.application-groups:
           - group.com.idvorkin.grabbernative
+    # ExtensionCore alone, not ContextCore: what the widgets use, without BoardCore (bead context-grabber-ohxd, plan
+    # 2026-12-14-extension-core-plan.md).
     dependencies:
       - package: ContextCore
+        product: ExtensionCore
       - package: ThinkACard
         product: ThinkACardCore
       - package: ThinkACard
@@ -349,6 +355,8 @@ targets:
       - BoardLab
     dependencies:
       - package: ContextCore
+      - package: ContextCore
+        product: ExtensionCore
       # Bead context-grabber-psmw: the lab compiles the app's sources, the watch bridge (#1599) among them.
       - package: ContextCore
         product: WatchRelayKit

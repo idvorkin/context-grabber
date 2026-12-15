@@ -4,12 +4,6 @@
 
 import Foundation
 
-public enum DailyItem: String, CaseIterable, Sendable {
-  case gym, meditation, journal, balloons, magic
-
-  public var isCounter: Bool { self == .balloons || self == .magic }
-}
-
 public struct DailyStrip {
   private let db: SQLiteDatabase
 

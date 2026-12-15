@@ -1,6 +1,7 @@
 import XCTest
 
 @testable import ContextCore
+@testable import ExtensionCore
 
 /// Story 135: every link, its parameters, and what a bad link does.
 final class AppLinkTests: XCTestCase {

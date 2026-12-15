@@ -6,17 +6,6 @@
 
 import Foundation
 
-public enum LiveActivityKind: String, Equatable, Sendable {
-  case gymTimer, breathe
-  /// Stories 1801–1807: a card that holds only a call (`LiveActivityCall`), nothing else running.
-  case call
-}
-
-/// Colour tokens; the widget extension turns them into colours.
-public enum LiveActivityAccent: String, Equatable, Sendable {
-  case red, green, amber, white
-}
-
 public struct LiveActivityContent: Equatable, Sendable {
   public var kind: LiveActivityKind
   /// GET READY / WORK / Inhale / PAUSED / DONE! …

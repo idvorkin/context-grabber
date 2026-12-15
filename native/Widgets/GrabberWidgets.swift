@@ -6,7 +6,7 @@
 
 import ActivityKit
 import AppIntents
-import ContextCore
+import ExtensionCore
 import SwiftUI
 import WidgetKit
 

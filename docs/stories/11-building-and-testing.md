@@ -3983,3 +3983,23 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** the app was never installed, or its Inbox was never written
 - **When:** the chat suite runs
 - **Then:** nothing is removed and the suite goes on; an installed app with no App Group is said, and the suite still runs
+
+---
+
+### User Story 1993:
+
+- **Summary:** The widgets carry only the code they run, not the whiteboard
+- **Status:** implemented in [f0f3a9984](https://github.com/idvorkin/context-grabber/commit/f0f3a9984) (bead `context-grabber-ohxd`); verified on the host (ContextCore's tests), the Mac build, a Release iOS build (the widget extension 13.4 MB to 3.9 MB, no BoardCore symbols) and the simulator: `LarryWidgetUITests`, `TodaysHandUITests`, `UsageTileUITests` and the call smoke's Live Activity
+- **Issues:** bead `context-grabber-ohxd` (Fable review 2026-12-14 #9: the widget extension linked all of ContextCore, the whiteboard's code included, 13.4 MB in Release); the share card's half is bead `context-grabber-njom`, which needs Igor
+- **Spec:** [Grabber Native](../superpowers/specs/2026-10-04-swift-native-app-design.md); plan [ExtensionCore](../superpowers/plans/2026-12-14-extension-core-plan.md)
+
+#### Use Case:
+- **As Igor,** with widgets, a Live Activity and a lock-screen card on the phone
+- **I want to** have the widget extension hold only what its cards draw
+- **so that** it stays well inside a widget's memory, and a phone build stops linking the whole app's shared code a second time for it
+
+#### Acceptance Criteria:
+- **Scenario:** A Release build of the widgets
+- **Given:** the home and lock widgets, the Larry widget and the Live Activity, drawing as before
+- **When:** the app is built for release
+- **Then:** the widget extension contains none of the whiteboard's code and is smaller than before, and every widget and the Live Activity render as they did

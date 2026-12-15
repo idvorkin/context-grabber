@@ -4,7 +4,7 @@
 //  (Shared/CardStore.swift), without the easy cards when the card screen's Skip easy cards is on.
 
 import AppIntents
-import ContextCore
+import ExtensionCore
 import OSLog
 import SwiftUI
 import ThinkACardCore

@@ -21,16 +21,6 @@ public struct SleepSample: Equatable, Sendable {
   }
 }
 
-/// A mindful session: only its span counts.
-public struct TimeSpan: Equatable, Sendable {
-  public var start: Double
-  public var end: Double
-  public init(start: Double, end: Double) {
-    self.start = start
-    self.end = end
-  }
-}
-
 /// A timed quantity reading (heart rate, weight in kg, …).
 public struct QuantityReading: Equatable, Sendable {
   public var start: Double
