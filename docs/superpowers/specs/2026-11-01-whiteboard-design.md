@@ -46,7 +46,9 @@ Lavish page with a working board: four rounds of drawing, and Igor's answers to 
   filled with the current one. The new name shows at once in the list and in the board's bar, is the name the board's
   chat thread takes from the next *Send to Larry* or turn, and reaches the other devices when they next sync. A blank
   name, or *Cancel*, leaves the name as it was. A renamed board counts as changed: it moves to the top of the list and
-  isn't dropped as an empty new board. A board drawn on another device offers no *Rename*.
+  isn't dropped as an empty new board. The name is kept on the device the moment it's confirmed: quit the app and
+  open it again (context-grabber-77a), and the row and the board's bar still say the new name. A board drawn on
+  another device offers no *Rename*.
 - **Rename from the board's own bar** (Igor, 2026-11-22, context-grabber-5chm: he looked for rename inside a board and
   couldn't find it). A tap on the board's name in the middle of its top bar opens the same box as the row's *Rename*,
   filled with the current name, with the same *Rename* and *Cancel*. The new name shows at once in the bar (and in the

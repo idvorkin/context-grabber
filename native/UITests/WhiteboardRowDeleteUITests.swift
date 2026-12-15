@@ -120,4 +120,43 @@ final class WhiteboardRowDeleteUITests: XCTestCase {
     shot.lifetime = .keepAlways
     add(shot)
   }
+
+  /// Story 836 (context-grabber-77a): the new name is kept through a relaunch, in the row and in the board's bar. The
+  /// second launch has no fixture, so nothing could put the board back under its first name.
+  func testARenameIsStillThereAfterARelaunch() {
+    let id = "board-77a-\(UUID().uuidString.lowercased())"
+    var app = XCUIApplication.forTests(animated: true)
+    app.launchEnvironment["GRABBER_WHITEBOARD"] = "open"
+    app.launchEnvironment["GRABBER_SILENT"] = "1"
+    app.launchEnvironment["GRABBER_BOARD_FIXTURE"] = id
+    app.launch()
+    var cards = app.buttons.matching(identifier: "whiteboard-card")
+    XCTAssertTrue(cards.firstMatch.appears(within: 20), app.debugDescription)
+
+    let name = "Kept \(id.suffix(6))"
+    cards.firstMatch.swipeLeft()
+    let swipeRename = app.buttons["Rename"].firstMatch
+    XCTAssertTrue(swipeRename.appears(within: 5), app.debugDescription)
+    swipeRename.tap()
+    rename(app, to: name)
+    XCTAssertTrue(
+      cards.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch.appears(within: 5),
+      app.debugDescription)
+
+    app.terminate()
+    app = XCUIApplication.forTests(animated: true)
+    app.launchEnvironment["GRABBER_WHITEBOARD"] = "open"
+    app.launchEnvironment["GRABBER_SILENT"] = "1"
+    app.launch()
+    cards = app.buttons.matching(identifier: "whiteboard-card")
+    let row = cards.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+    XCTAssertTrue(row.appears(within: 20), "the row keeps the new name: \(app.debugDescription)")
+    row.tap()
+    let title = app.buttons["whiteboard-title"]
+    XCTAssertTrue(title.appears(within: 10), app.debugDescription)
+    XCTAssertEqual(title.label, name, "and so does the board's bar")
+    let shot = XCTAttachment(screenshot: app.screenshot())
+    shot.lifetime = .keepAlways
+    add(shot)
+  }
 }

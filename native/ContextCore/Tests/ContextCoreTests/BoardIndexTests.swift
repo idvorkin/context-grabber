@@ -346,6 +346,19 @@ final class BoardIndexTests: XCTestCase {
     XCTAssertEqual(index.board("a")?.title, "Energy week", "a blank name is ignored")
   }
 
+  /// Story 878 (context-grabber-77a): a refused name changes nothing at all, so a new board left without a stroke still
+  /// goes when it closes, and the list's order stays; a name for a board not in the list is ignored.
+  func testABlankRenameIsNoChangeAtAll() throws {
+    var index = BoardIndex()
+    index.add(id: "a", at: nov1, device: "ipad", deviceName: "iPad")
+    let before = try XCTUnwrap(index.board("a"))
+    for blank in ["", " ", "\n", " \t\n "] { index.rename("a", to: blank, at: before.updated + 1000) }
+    index.rename("missing", to: "Energy week", at: before.updated + 1000)
+    XCTAssertEqual(index.board("a"), before, "nothing changed")
+    XCTAssertNil(index.board("missing"), "and nothing added")
+    XCTAssertTrue(BoardKeeping.dropsOnClose(index.board("a"), empty: true, device: "ipad"), "still an empty new board")
+  }
+
   /// Story 836 (#916): a new name is kept through the list's save, waits to go up, isn't undone by iCloud's older copy,
   /// and is what another device shows once it syncs.
   func testARenameIsKeptAndReachesTheOtherDevices() throws {
