@@ -116,7 +116,7 @@ each with an estimated saving.
   hand is neither rebuilt nor announced again.
 - Installed as a service, the watcher is running after a login, a sleep or its own exit.
 - A failed build, an unreachable Cockpit or a pending Tailscale approval never stops the watcher; the lead is told
-  once, with the login link for an approval, and the publish log names every publish's merge-to-published seconds.
+  once, with the login link for an approval (which also opens in the Mac's browser once per link), and the publish log names every publish's merge-to-published seconds.
 - The deploy document is linked from the agent instructions and the testing guide.
 - After `just deploy` or `just native-run-device` installs a commit, the page lists `grabber-<that commit>.ipa` within
   the copy's time, the install having finished without waiting for it; a second install of that commit copies
