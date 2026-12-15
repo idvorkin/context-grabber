@@ -1206,7 +1206,7 @@ through the daemon's database, the pipeline's own checkouts, story 1949; `PIPELI
   reports send it once, and the bead's top span sent with its branch's newest run, ending where that run ends (`pipeline-report.py --sweep` alone). Every report logs to `~/tmp/agent/spans/report.log` (`SPAN_REPORT_LOG`):
   its start (pid, group, folder), each run state the wait saw, each run sent (span count, trace) or why not, a failed
   send's error, a stop by signal; read it first when a merged PR has no trace. A run is reported once
-  (`~/tmp/agent/spans/reported2-<run>`); `pipeline-report.py --run <run id>` reports an old one (a backfill).
+  (`~/tmp/agent/spans/reported3-<run>`); `pipeline-report.py --run <run id>` reports an old one (a backfill).
 - The [pipeline week](superpowers/specs/2026-12-13-pipeline-week-design.md) (stories 1964, 1965) is next in that same
   background job: once the run is sent, the reporter itself runs the main checkout's `pipeline-week.py --publish`
   (`--week`), its output in the report log, and it rebuilds the page and JSON and attempts to publish both.
