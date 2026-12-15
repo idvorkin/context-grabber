@@ -54,6 +54,7 @@ cat >"$repo/scripts/native/xcodebuild-log.sh" <<'S'
 app() {
   mkdir -p "$1" && cp -f "$2" "$1/GrabberNative" && cp -f "$APP_FILES"/* "$1/"
 }
+[ "$1" != build-device ] || printf '%s\n' "$@" >"$CALLS.build-args"
 name=$1 archive='' export=''
 while [ $# -gt 1 ]; do
   case $1 in -archivePath) archive=$2 ;; -exportPath) export=$2 ;; esac
@@ -101,6 +102,20 @@ deliver "$tmp/plain" "" just native-run-device
 code=$?
 if grep -qFx 'over the air: publishing the build to /builds in the background' "$out"; then settled; fi
 goes "the cable" $code device-install-app device-process-launch published
+# Story 1973: with the App Store Connect key, the cable build carries it right after -allowProvisioningUpdates and never
+# prints it; without one, no key flags. ($calls.build-args is the device build's arguments, from the stand-in above.)
+grep -qx -- '-authenticationKeyPath' "$calls.build-args" && bad "the cable, no key: no key flags" || ok "the cable, no key: no key flags"
+grep -qF "provisioning with Xcode's Apple ID" "$out" && ok "the cable, no key: says Xcode's Apple ID" || bad "the cable, no key: says Xcode's Apple ID"
+deliver "$tmp/plain" "" "${key[@]}" just native-run-device
+code=$?
+if grep -qFx 'over the air: publishing the build to /builds in the background' "$out"; then settled; fi
+want=$(printf '%s\n' -allowProvisioningUpdates -authenticationKeyPath "$home/key/AuthKey_T.p8" -authenticationKeyID K \
+  -authenticationKeyIssuerID I -allowProvisioningDeviceRegistration)
+if grep -A7 -x -- '-allowProvisioningUpdates' "$calls.build-args" | diff -q - <(echo "$want") >/dev/null && [ "$code" -eq 0 ]; then
+  ok "the cable, with a key: the build carries it after -allowProvisioningUpdates"
+else sed 's/^/     arg: /' "$calls.build-args"; bad "the cable, with a key: the build carries it after -allowProvisioningUpdates (exit $code)"; fi
+grep -qF "provisioning with the App Store Connect key" "$out" && ok "the cable, with a key: says so" || bad "the cable, with a key: says so"
+grep -qF "AuthKey_T" "$out" && bad "the cable, with a key: the key's path is never printed" || ok "the cable, with a key: the key's path is never printed"
 
 for mode in --archive-only --export-only; do
   deliver "$tmp/hot" "$tmp/hot" scripts/native/testflight.sh "$mode"

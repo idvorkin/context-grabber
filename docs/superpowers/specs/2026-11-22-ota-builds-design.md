@@ -93,6 +93,20 @@ straight to his devices. He wants the page never behind the devices, for every a
 - A build from uncommitted changes goes up as `grabber-<commit>-dirty.ipa`, never under the clean commit's name.
 - The installed build is the Debug build the devices run; `just ota`'s is Release. Both are development-signed.
 
+## Every install signs with the App Store Connect key
+
+Igor, 2026-12-14: "just use the OTA path and be done". The Mac keeps losing Xcode's Apple ID, through locked-screen
+builds and because it stopped saving app preferences on 12-02. Only `ota` and `testflight` signed with the key, so
+every cable or network install stopped on a missing account.
+
+- When the App Store Connect key is set up (the same three values `ota` and `testflight` use), the cable install
+  (`just native-run-device`) and the network install (`just deploy`) sign with it too. They build incrementally, as
+  before, with no archive, and they never need Xcode's Apple ID.
+- The key's ids and path are never printed.
+- Without a usable key from this checkout, the recipe adds no key, and BugKit's signing guard may still add the Mac-wide key from its own config; the plan line says so. With neither key nothing changes: the build signs with Xcode's Apple ID and waits for an unlock, as before.
+- A build that needs what the key's role can't do (registering a new device with a Developer key) still needs the
+  account. The error says so.
+
 ## The deploy document
 
 One document covers: the cable and network install to named devices and what *unavailable* means; waiting for a
@@ -119,3 +133,5 @@ each with an estimated saving.
 - After `just deploy` or `just native-run-device` installs a commit, the page lists `grabber-<that commit>.ipa` within
   the copy's time, the install having finished without waiting for it; a second install of that commit copies
   nothing; with the Cockpit unreachable, the install still succeeds and the log says the copy failed.
+- With the key set up and Xcode's account list empty, `just deploy --only ipad` builds, installs and launches on the
+  iPad, and `just native-run-device` passes the key to its build; neither prints the key's values.

@@ -189,8 +189,15 @@ just ota-watch             # the same watcher in the foreground (stops at once w
   changes. **Proved 2026-12-01:** with the screen locked, a keyed development export succeeded
   with a signed .ipa (codesign from the login keychain works locked, so no separate build keychain is needed), and
   Xcode's account was still there after the unlock. xcodebuild still logs `Failed to load credentials` during a keyed
-  run; BugKit 0.3.21's guard treats that as noise for a keyed build that succeeds. Cable and network installs
-  (`native-run-device`, `deploy`) don't use the key yet.
+  run; BugKit 0.3.21's guard treats that as noise for a keyed build that succeeds.
+- **Cable and network installs sign with the key too** (story 1973, Igor 2026-12-14: Xcode's account kept being wiped,
+  so no install may depend on it). `native-run-device` passes the same three flags to its incremental device build,
+  right after `-allowProvisioningUpdates`. `deploy` hands the three values to BugKit's `deploy-all` in the
+  environment, and BugKit's guard adds them to the build (bug-kit story 029). The guard also adds the key to any
+  provisioning build that names none, from `~/.config/bug-kit/asc-key.local`, so every app's device recipe signs with
+  it. Both recipes print which credential they use, never the values. A keyed incremental build reads neither
+  Xcode's account nor the data-protection keychain (bug-kit `docs/ops/signing.md`, probed 2026-12-14 with the
+  account list empty). Registering a new device still needs a key whose role allows it, or the account.
 - **The key's role decides what it can sign.** A **Developer** key is enough for `just ota`: the archive and the
   development export. `just testflight`'s App Store export signs with a cloud-managed distribution certificate, and
   with a Developer key it fails (`Cloud signing permission error`, `No signing certificate "iOS Distribution"`,

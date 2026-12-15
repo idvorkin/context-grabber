@@ -37,7 +37,8 @@ just native-run-device    # build, install and launch on the iPhone (DEVICE=<udi
 just native-run-mac       # build and open the Mac app, unsigned, on the real Cockpit (COCKPIT=<url> for another)
 ```
 
-Needs Xcode, an Apple ID signed into Xcode, and Developer Mode on the iPhone. With a free Apple ID the app expires
+Needs Xcode, an Apple ID signed into Xcode (or an App Store Connect key, see [docs/DEPLOYING.md](docs/DEPLOYING.md#signing)),
+and Developer Mode on the iPhone. With a free Apple ID the app expires
 after seven days. The Mac app needs only Xcode.
 
 ## Related

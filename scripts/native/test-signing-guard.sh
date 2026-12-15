@@ -66,7 +66,10 @@ run() {
   export MARKS=$tmp/marks/$1
   mkdir -p "$MARKS"
   shift
-  env -u ASC_KEY_ID -u ASC_ISSUER_ID -u ASC_KEY_PATH BUGKIT_ASC_KEY=0 "$@" PATH="$fakes:$PATH" MARKS="$MARKS" DEVICE="$device" NATIVE_LOG_DIR="$tmp/logs" \
+  # Story 1973: native-build-device's own key lookup (ASC_*, testflight.local, the main checkout's copy) must not
+  # reach the unkeyed cases either: no local file, and a HOME of the run's own (a keyed build skips the lock wait).
+  env -u ASC_KEY_ID -u ASC_ISSUER_ID -u ASC_KEY_PATH BUGKIT_ASC_KEY=0 TESTFLIGHT_LOCAL="$tmp/no-key.local" HOME="$tmp/home" \
+    "$@" PATH="$fakes:$PATH" MARKS="$MARKS" DEVICE="$device" NATIVE_LOG_DIR="$tmp/logs" \
     just bugkit_scripts="$guard_dir" native-build-device >"$MARKS/out" 2>&1
 }
 check() {
