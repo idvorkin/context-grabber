@@ -475,7 +475,7 @@ Part of the [user stories](README.md); persona and format are described there.
 
 - **Summary:** Settings → Updates: is a newer build on the Cockpit, what it brings, and Install
 - **Issues:** [bug-kit#151](https://github.com/idvorkin/bug-kit/issues/151)
-- **Status:** implemented in [b3efbc3b](https://github.com/idvorkin/context-grabber/commit/b3efbc3b) (BugKit 0.3.20); the address rule verified on the host (`ChatCockpitTests`), the row opening the screen with no Cockpit on the iPhone simulator (`SettingsUpdatesUITests`); newer builds and Install not yet seen on the phone; only main's builds listed, ordered by build number (BugKit 0.4.15, bug-kit bug-e2b): [e9ed792e](https://github.com/idvorkin/context-grabber/commit/e9ed792e), verified on bug-kit's host (`bug-kit:UpdatesTests`); not yet seen on the phone
+- **Status:** implemented in [b3efbc3b](https://github.com/idvorkin/context-grabber/commit/b3efbc3b) (BugKit 0.3.20); the address rule verified on the host (`ChatCockpitTests`), the row opening the screen with no Cockpit on the iPhone simulator (`SettingsUpdatesUITests`); newer builds and Install not yet seen on the phone; only main's builds listed, ordered by build number (BugKit 0.4.15, bug-kit bug-e2b): [e9ed792e](https://github.com/idvorkin/context-grabber/commit/e9ed792e), verified on bug-kit's host (`bug-kit:UpdatesTests`); not yet seen on the phone; a branch build running, or a Cockpit with only branch builds, is named as such (BugKit 0.4.19, bug-kit bug-0fb): [9449e25b](https://github.com/idvorkin/context-grabber/commit/9449e25b), verified on bug-kit's host and the Mac Catalyst build (rung 1.5); not yet seen on the phone
 
 #### Use Case:
 - **As** someone who just got told "a new build is on the Cockpit"
@@ -492,6 +492,11 @@ Part of the [user stories](README.md); persona and format are described there.
 - **Given:** the Cockpit's newest kept build is the one running
 - **When:** I open *Updates*
 - **Then:** it says *Up to date*
+
+- **Scenario:** A build from a branch
+- **Given:** the running build was made from a branch, or the Cockpit lists only branch builds
+- **When:** I open *Updates*
+- **Then:** it says the running build is a branch build, or that only branch builds are on the Cockpit, rather than that the build isn't on the Cockpit or that there are no builds
 
 - **Scenario:** No Cockpit
 - **Given:** the phone can't reach the Cockpit
