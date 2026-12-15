@@ -78,7 +78,13 @@ pre-merge *branch:
     set -uo pipefail
     [ -z "${BEAD:-}" ] || [ -n "${SPAN_PRE_MERGE:-}" ] || SPAN_PRE_MERGE=1 exec scripts/native/span.py "$BEAD" pre-merge -- bash "$0"
     b=$(scripts/native/pr-branch.sh pre-merge {{branch}}) || exit 1
-    (scripts/native/pipeline-report.py --wait "$b"; scripts/native/pipeline-week.py --publish) </dev/null >/dev/null 2>&1 & # stories 1947, 1964: the run as spans once it ends, then the week's page
+    # Stories 1947, 1964, 1978: the run as spans once it ends, then the week's page, logged to
+    # ~/tmp/agent/spans/report.log. `treehouse return` stops every process whose folder is in the slot, which stopped
+    # every after-merge report until 2026-12-14 (bead context-grabber-r7pk): the report leaves the slot for the main
+    # checkout and this process group at once, and runs the main checkout's week page itself.
+    log=${SPAN_STATE_DIR:-$HOME/tmp/agent/spans}/report.log
+    mkdir -p "${log%/*}"
+    scripts/native/pipeline-report.py --wait --week "$b" </dev/null >>"$log" 2>&1 &
     scripts/native/story-commits-pre-merge.sh "$b" &&
       scripts/native/pre-merge.sh "$b" &&
       scripts/native/release-check.sh "$b" &&

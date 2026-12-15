@@ -23,6 +23,8 @@ FAKE
 chmod +x "$tmp/caffeinate"
 export CAFFEINATE=$tmp/caffeinate REC=$rec
 db=$tmp/state.sqlite
+# The fixture's writes wait out the watcher's read rather than fail "database is locked" (seen under a loaded `just test`).
+sqlite3() { command sqlite3 -cmd '.timeout 5000' "$@"; }
 sqlite3 "$db" "create table runs (id text, status text, awaiting_agent_since integer);
   create table step_results (run_id text, step_name text, status text);
   insert into runs values ('R1', 'completed', null); insert into step_results values ('R1', 'review', 'completed');
