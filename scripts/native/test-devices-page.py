@@ -132,7 +132,8 @@ page2 = open(os.path.join(out2, "devices.html")).read()
 dev2 = {x["device"]: {a["app"]: a for a in x["apps"]} for x in d2["devices"]}
 ph2, ip2 = dev2["phone"]["context-grabber"], dev2["ipad"]["context-grabber"]
 check("a session running another build than the last install is not confirmed",
-      ph2["confirmed"] is False and ph2["sha"] == m2 and "recorded, not confirmed" in d2["verdict"]
+      ph2["confirmed"] is False and ph2["sha"] == m2 and ": MISMATCH:" in ph2["check"]
+      and f"iPhone runs {m1[:8]}, not this install" in d2["verdict"] and "no session" not in d2["verdict"].split("iPad")[0]
       and "confirmed running" not in page2.split("iPad")[0].split("What is installed where")[-1], (ph2, d2["verdict"]))
 check("a tapped offer is what the iPad runs: confirmed, current, no longer pending",
       ip2["sha"] == m3 and ip2["how"] == "ota_tapped" and ip2["confirmed"] is True and ip2["behind"] == []

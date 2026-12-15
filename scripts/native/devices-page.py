@@ -162,7 +162,7 @@ def build(now):
                 continue
             last = installs[-1]
             prev = installs[-2] if len(installs) > 1 else None
-            confirmed, verdict = None, None
+            confirmed, verdict, other = None, None, None
             if app == "context-grabber":
                 _, verdict = checker.check(device, mine, logs)
                 confirmed = ": MATCH " in verdict
@@ -170,6 +170,8 @@ def build(now):
                 if session:
                     t = session[1].timestamp()
                     seen_any = t if seen_any is None else max(seen_any, t)
+                    if ": MISMATCH:" in verdict:
+                        other = session[0]
                     if confirmed and not checker.same(session[0], last["full"]):
                         tapped = next((r for r in reversed(mine) if r.get("kind") in OFFERS and r["t"] >= last["t"]
                                        and checker.same(session[0], r["full"])), None)
@@ -185,7 +187,7 @@ def build(now):
                 "prs": [p for p, _ in brought], "oldest_wait_s": max(waits) if waits else None,
                 "newest_wait_s": min(waits) if waits else None,
                 "behind": [p for p, _ in behind], "main": repo.main or None,
-                "confirmed": confirmed, "check": verdict,
+                "confirmed": confirmed, "check": verdict, "runs_other": other,
                 "offer": {"sha": offer["full"], "at": offer["t"]} if offer else None,
                 "trace": f"{VIEWER}/search?service=device&lookback=7d&tags="
                          + json.dumps({"sha": last["full"], "kind": "install"}, separators=(",", ":")),
@@ -245,7 +247,9 @@ def verdict_line(devices, now):
             continue
         s = f"{d['label']}: Grabber {g['sha'][:8]}"
         s += ", current" if not g["behind"] else f", {len(g['behind'])} PR{'s' if len(g['behind']) > 1 else ''} behind"
-        if g["confirmed"] is False:
+        if g.get("runs_other"):
+            s += f"; recorded, not confirmed: the {d['label']} runs {g['runs_other'][:8]}, not this install"
+        elif g["confirmed"] is False:
             seen = f" since {local(d['last_seen'], now)}" if d["last_seen"] else ""
             s += f"; recorded, not confirmed by the {d['label']} (no session{seen})"
         if g["offer"]:
@@ -342,7 +346,7 @@ def main(argv):
     head, devices, lead, problems = build(now)
     os.makedirs(out, exist_ok=True)
     tile = dict(head, devices=[{"device": d["device"], "last_seen": d["last_seen"], "apps": [
-        {k: a.get(k) for k in ("app", "name", "recorded", "sha", "installed_at", "how", "behind", "confirmed", "check", "offer",
+        {k: a.get(k) for k in ("app", "name", "recorded", "sha", "installed_at", "how", "behind", "confirmed", "check", "runs_other", "offer",
                                "last_recorded_at")} for a in d["apps"]]} for d in devices],
         problems=problems[:10], lead=lead[:20])
     for name, text in (("devices.html", page(head, devices, lead, problems, now)), ("devices.json", json.dumps(tile, indent=1))):
