@@ -107,6 +107,9 @@ Mac, never by hand: watch `~/tmp/agent/bugs/inbox.jsonl` (or its Herdr notificat
   [TESTING.md](docs/TESTING.md) has the rest, pruning included.
 - **Background agents** that investigate are read-only, in a worktree, notes under `~/tmp/agent/notes/`; confirm
   scope before an agent that writes to the repo. Reap background commands when done.
+- **Never stop processes by name** (`pkill -f`, `killall`, or patterns on run names or slot paths); stop only PIDs
+  you started, since names are shared across gates, slots and lanes. A gate agent's `pkill -f test-span.py` killed
+  another gate's check (bead context-grabber-4fbe), as `pkill -f test-xcodebuild-log.sh` did before (context-grabber-aqwg).
 - **Every change goes through the no-mistakes pipeline, and the agent merges it.** The gate is installed in
   this repo: `no-mistakes axi run --intent "…"` (or push to the `no-mistakes` remote). When the run reaches
   `checks-passed`, run `just pre-merge` in the branch's checkout immediately before `gh pr merge` (story 793: the
