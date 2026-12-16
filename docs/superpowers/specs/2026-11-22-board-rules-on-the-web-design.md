@@ -27,7 +27,7 @@ lands. The answers are the iPad's, computed by the same code, not a JavaScript c
 - Not text measuring: placing a text needs a font, and the module has none, so nothing that lays out letters is offered.
 - Not a smaller module yet. It is about 56 MB stripped (about 20 MB gzipped, 13 MB with brotli), nearly all Foundation
   and its Unicode data. Moving the rules to a lighter Foundation is later work.
-- Not the iPad's own precision (below).
+- Board geometry uses the runtime's native precision (below).
 
 ## What the Cockpit sees
 
@@ -77,8 +77,8 @@ before.
 | `bw_replay` | pointer, length of a recorded session (JSONL) | a reply: the replay (below). For tests |
 
 - `bw_info`: `abi` is this interface's version; it goes up when an export's arguments, results or JSON shapes
-  change, and a host that sees a version it doesn't know stops. `cgfloat_bits` is the width of the rules'
-  arithmetic, `contract` the board contract the replay reads, `line` and `near` the ruled line and how far a cut
+  change, and a host that sees a version it doesn't know stops. `cgfloat_bits` is the bit width of board geometry,
+  `contract` the board contract the replay reads, `line` and `near` the ruled line and how far a cut
   looks for a clear one, in board points.
 - A board is the body of the iPad's `POST /whiteboard/strokes`: `{"board": id, "strokes": [...]}`. A stroke is
   `{"id", "points": [[x, y], ...], "width"}` with optional `"hidden"`, `"t"`, `"color"`, `"tool"` and
@@ -620,10 +620,53 @@ version 22 and every point accepted; this version settles the rule's side of tho
 
 `bw_info` says `"abi": 23`. Every other export's arguments and answers are as in version 22.
 
+### Interface 24: playing a board back (story 1373; bead context-grabber-2wyo)
+
+Interface 24 gives the Cockpit's web board (Cockpit story 269) the [iPad's playback timeline](2026-11-01-whiteboard-design.md#playing-a-board-back-as-notability-does-bead-context-grabber-3tdv-stories-954959-the-ink-alone-decided-and-built-the-words-and-the-sound-still-to-choose).
+The Cockpit can use it to replace its JavaScript timeline. The page prepares playback strokes from the board and
+the pen times it logged, formats the clock text, and controls the playhead (play, pause, seek, and speed). It loads
+the strokes once, then passes a time to the module for each animation frame. The load reply supplies
+the skip interval and speed choices for the playhead.
+
+| Export | Arguments | Returns |
+|---|---|---|
+| `bw_playback_load` | pointer, length of `{"strokes": [{"began", "offsets"}]}` | a reply: `{"count", "length", "timed", "shared", "real_span", "long_pause", "pause_plays", "together", "skip", "speeds"}`, or `{"error"}` with nothing loaded |
+| `bw_playback_frame` | `t` (`f64`, seconds into playback) | a reply: `{"shown", "partial", "latest"}`; `{"error"}` with no playback loaded |
+| `bw_playback_start` | the stroke's zero-based index in the drawing | when it starts, seconds into playback (`f64`), or NaN with no playback loaded or no such stroke |
+| `bw_playback_nearest` | pointer, length of `{"x", "y", "reach", "strokes": [{"index", "points": [[x, y], ...]}]}` | a reply: `{"index": n \| null}`, or `{"error"}` |
+
+- A playback stroke is the stroke's start, `began`, in seconds since 1970, and `offsets`, each point's time since
+  `began` in seconds, in the drawing's order; its place in the list is its place in the drawing. A stroke appears
+  at once if `offsets` is omitted or empty. A present `offsets` field must be an array of numbers.
+  Playback uses 64-bit floating-point times, including epoch seconds and point offsets read from JSON.
+- A stroke with no `began`, or a time that is not a number, makes the load fail with the stroke's index and clears
+  the loaded playback. The page decides when a stroke with no logged time began.
+- The load's answer: how many strokes, the whole playback's length in seconds, how many were drawn over time and how
+  many share their moment with another (for the log). The real span (`real_span`) runs from the first start to the
+  latest end across all stroke groups, including overlapping ones. A group that appears together ends at its start.
+  The reply also gives the longest pause that plays as itself, what a longer one plays as, how close strokes count
+  as together, and the bar's skip in seconds and its playback speeds.
+- A frame at `t` gives `shown`, the strokes whose start is strictly before `t`, in the drawing's order (all of them
+  at or beyond the end). It also gives `partial`,
+  `{"index", "points"}`, the one stroke still being drawn and how many of its points are drawn so far (at least one),
+  or null; `latest`, the stroke being drawn or the one drawn last, null before the first begins.
+- `bw_playback_load` replaces the loaded playback, held apart from the board and the outline: loading a board or an
+  outline leaves it, and it leaves them.
+- A tap during playback means the stroke with a point nearest it within `reach`, among the strokes the page sends
+  (the ones showing), each by its place in the drawing. The tap requires numeric `x`, `y` and `reach`, a strokes
+  array, and an integer index and an array of exact numeric `[x, y]` pairs for each stroke. It returns `null` when
+  no point is that close and keeps nothing.
+- Invalid load input returns `{"error": "no strokes"}`, `{"error": "stroke <n> has no began"}` or `{"error": "stroke <n>
+  has an offset that is not a number"}`. A tap with missing or non-numeric coordinates or reach returns
+  `{"error": "no x and y"}` or `{"error": "no reach"}`, respectively. A missing or invalid strokes array returns
+  `{"error": "no strokes"}`. An invalid stroke reports its position in the array and which field failed.
+
+`bw_info` says `"abi": 24`. Every other export's arguments and answers are as in version 23.
+
 ## Precision: a known difference from the iPad
 
-In WebAssembly the rules' arithmetic is 32-bit (the SDK has no 64-bit target), where the iPad's is 64-bit. Boxes
-agree to about 1e-4 points. A decision differs only when a height sits
+Board geometry uses 32-bit `CGFloat` in the WebAssembly build and 64-bit `CGFloat` on the iPad. Boxes
+agree to about 1e-4 points. In the clear-line comparison, a decision differs only when a height sits
 within about 1e-4 points of the exact middle of a row, where the rule breaks a tie between the row's top and bottom:
 in the spike, 9 of about 4,600 queries on the recorded boards, 8 of them heights placed there on purpose and one from a
 plain 1.5-point sweep (the title-build board at 100). The module answers as the 32-bit rules do; the replay test pins

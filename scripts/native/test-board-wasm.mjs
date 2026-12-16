@@ -56,7 +56,7 @@ function check(ok, what) {
 
 // The interface's version and sizes.
 const info = JSON.parse(read(x.bw_info()));
-check(info.abi === 23, `bw_info abi is 23: ${JSON.stringify(info)}`);
+check(info.abi === 24, `bw_info abi is 24: ${JSON.stringify(info)}`);
 check(info.contract === 1 && info.line === 40 && info.near === 80, `bw_info contract, line, near: ${JSON.stringify(info)}`);
 check(info.cgfloat_bits === 32, `bw_info says the rules' arithmetic is 32-bit: ${info.cgfloat_bits}`);
 
@@ -726,6 +726,63 @@ check(same(restored.applied, [0]) && restored.board.things['s-a'].erased === und
   `bw_store_clash restores erased ink, refuses an op naming nothing, skips select: ${JSON.stringify(restored)}`);
 const ahead = ask('bw_store_clash', { board: { rev: 4 }, base_rev: 9, device: 'ipad', by: 'igor', at: 't', ops: [{ op: 'add_strokes', strokes: [{ id: 's-1' }] }] });
 check(same(ahead.applied, []) && ahead.refused[0].reason === 'ahead' && ahead.rev === 4, `bw_store_clash refuses a base ahead of the board: ${JSON.stringify(ahead)}`);
+
+// Interface 24, story 1373 (spec, playing a board back): the app's BoardPlayback timeline, loaded once, then a frame
+// asked with a plain number. Worked by hand: a stroke over 1 s, a 9 s pause played as 0.5, one over 2 s, an 8 s pause
+// played as 0.5, then a paste (two strokes within a millisecond) that appears at once: 4 s in all. Epoch seconds, so a
+// time that went through the rules' 32-bit geometry would lose the millisecond that makes the paste one moment.
+const pbFrame = (t) => JSON.parse(read(x.bw_playback_frame(t)));
+check(pbFrame(0).error === 'no playback is loaded', `bw_playback_frame with nothing loaded says so: ${JSON.stringify(pbFrame(0))}`);
+check(Number.isNaN(x.bw_playback_start(0)), 'bw_playback_start with nothing loaded is NaN');
+const base = 1764000000;
+const pb = ask('bw_playback_load', { strokes: [
+  { began: base, offsets: [0, 0.5, 1] }, { began: base + 10, offsets: [0, 2] },
+  { began: base + 20, offsets: [0, 1] }, { began: base + 20.0005 },
+] });
+check(pb.count === 4 && Math.abs(pb.length - 4) < 1e-9 && pb.timed === 2 && pb.shared === 2 && Math.abs(pb.real_span - 20) < 1e-6,
+  `bw_playback_load's timeline: ${JSON.stringify(pb)}`);
+check(pb.skip === 10 && pb.long_pause === 2 && pb.pause_plays === 0.5 && pb.together === 0.001 && same(pb.speeds, [0.7, 1, 1.25, 1.5, 2]),
+  `bw_playback_load's constants: ${JSON.stringify(pb)}`);
+const mid = pbFrame(0.6);
+check(same(mid.shown, [0]) && mid.partial.index === 0 && mid.partial.points === 2 && mid.latest === 0, `a frame mid-stroke: ${JSON.stringify(mid)}`);
+const first = pbFrame(0);
+check(same(first.shown, []) && first.partial === null && first.latest === null, `the first frame: ${JSON.stringify(first)}`);
+const paused = pbFrame(1.2);
+check(same(paused.shown, [0]) && paused.partial === null && paused.latest === 0, `a frame in a pause: ${JSON.stringify(paused)}`);
+const last = pbFrame(4);
+check(same(last.shown, [0, 1, 2, 3]) && last.partial === null && last.latest === 3, `the last frame, in the drawing's order: ${JSON.stringify(last)}`);
+check(x.bw_playback_start(1) === 1.5 && x.bw_playback_start(3) === 4 && Number.isNaN(x.bw_playback_start(9)),
+  `bw_playback_start: ${x.bw_playback_start(1)}, ${x.bw_playback_start(3)}, ${x.bw_playback_start(9)}`);
+const tapOn = { reach: 24, strokes: [{ index: 0, points: [[0, 0], [100, 0]] }, { index: 3, points: [[0, 30], [100, 30]] }] };
+check(ask('bw_playback_nearest', { ...tapOn, x: 5, y: 22 }).index === 3 && ask('bw_playback_nearest', { ...tapOn, x: 5, y: 10 }).index === 0
+  && ask('bw_playback_nearest', { ...tapOn, x: 50, y: 10 }).index === null, 'bw_playback_nearest: the nearest point within reach');
+check(ask('bw_playback_nearest', { reach: 3 }).error === 'no x and y', 'bw_playback_nearest without x and y says so');
+for (const [request, error] of [
+  [{ ...tapOn, reach: undefined }, 'no reach'],
+  [{ ...tapOn, x: true }, 'no x and y'],
+  [{ ...tapOn, reach: true }, 'no reach'],
+  [{ ...tapOn, strokes: undefined }, 'no strokes'],
+  [{ ...tapOn, strokes: [{ index: true, points: [[0, 0]] }] }, 'stroke 0 has no index'],
+  [{ ...tapOn, strokes: [{ index: 3 }] }, 'stroke 0 has no points'],
+  [{ ...tapOn, strokes: [{ index: 3, points: [[0, true]] }] }, 'stroke 0 has an invalid point'],
+  [{ ...tapOn, strokes: [{ index: 3, points: [[0, 0, 1]] }] }, 'stroke 0 has an invalid point'],
+]) {
+  const badTap = ask('bw_playback_nearest', { x: 0, y: 0, ...request });
+  check(badTap.error === error, `an invalid tap reports its bad input: ${JSON.stringify(request)} -> ${JSON.stringify(badTap)}`);
+}
+const badOffset = 'stroke 0 has an offset that is not a number';
+for (const [strokes, error] of [
+  [[{ began: 1 }, { offsets: [0] }], 'stroke 1 has no began'],
+  [[{ began: true }], 'stroke 0 has no began'],
+  [[{ began: 1, offsets: [0, 'x'] }], badOffset],
+  [[{ began: 1, offsets: [0, true] }], badOffset],
+  [[{ began: 1, offsets: null }], badOffset],
+]) {
+  const reloaded = ask('bw_playback_load', { strokes: [{ began: 1, offsets: [0, 1] }] });
+  const badPb = ask('bw_playback_load', { strokes });
+  check(reloaded.length === 1 && badPb.error === error && pbFrame(0).error === 'no playback is loaded'
+    && Number.isNaN(x.bw_playback_start(0)), `an invalid playback load clears the timeline: ${JSON.stringify(strokes)} -> ${JSON.stringify(badPb)}`);
+}
 
 // The shared board-store goldens (cockpit-8kh, stories 1293–1329, 1299, 1300, 1342): every one through the wasm gives the
 // answer the host gives (StoreClashGoldenTests), as the Cockpit's vendored copy runs them.
