@@ -126,10 +126,12 @@ Mac, never by hand: watch `~/tmp/agent/bugs/inbox.jsonl` (or its Herdr notificat
   two publishes, bead context-grabber-py7h). A setting that must change now (pool size, a lane cap) is set through
   its environment variable for the session and lands as a PR. Never hide an edit with
   `git update-index --assume-unchanged` or `--skip-worktree`.
-- **Installs go only through `just deploy`** (`--only …`). It pulls main, installs, checks the build and writes the
+- **Installs go only through the recipes: `just deploy` (`--only …`) for main, `just device` for a branch.** `just
+  deploy` builds the main checkout BugKit's `apps.json` names at its current commit, not the slot it runs in, and
+  does not pull: check that checkout's HEAD is `origin/main` first. It installs, checks the build and writes the
   ledger only on success. Never hand-write a `devicectl … install` loop and never run the ledger script yourself:
-  hand-rolled installs wrote false ledger lines twice and built a stale checkout once. If the recipe can't do what's
-  needed (a branch build, a prebuilt `.ipa`), add the option to the recipe in a PR.
+  hand-rolled installs wrote false ledger lines twice and built a stale checkout once. If the recipes can't do
+  what's needed (a prebuilt `.ipa`), add the option to one in a PR.
 - **Every change goes through the no-mistakes pipeline, and the agent merges it.** The gate is installed in
   this repo: `no-mistakes axi run --intent "…"` (or push to the `no-mistakes` remote). When the run reaches
   `checks-passed`, run `just pre-merge` in the branch's checkout immediately before `gh pr merge` (story 793: the
