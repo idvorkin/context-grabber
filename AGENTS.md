@@ -122,8 +122,9 @@ Mac, never by hand: watch `~/tmp/agent/bugs/inbox.jsonl` (or its Herdr notificat
   ~/.claude/projects/*/*.jsonl`, newest first), check the pipeline step's timeout and the lane wrapper's log. Write
   the sender, or "sender not found", on the bead. Only a test that fails its own assertion on a rerun is a flake.
 - **The main checkout (`~/gits/context-grabber`) is never edited, by anyone, for any length of time.** Deploys and
-  the OTA watcher build from it and refuse a dirty tree (2026-12-14: a "temporary" `treehouse.toml` edit there failed
-  two publishes, bead context-grabber-py7h). A setting that must change now (pool size, a lane cap) is set through
+  the OTA watcher build from it: an OTA publish refuses a dirty tree (2026-12-14: a "temporary" `treehouse.toml`
+  edit there failed two publishes, bead context-grabber-py7h), and `just deploy` builds it anyway, shipping the
+  uncommitted edit as a `-dirty` build. A setting that must change now (pool size, a lane cap) is set through
   its environment variable for the session and lands as a PR. Never hide an edit with
   `git update-index --assume-unchanged` or `--skip-worktree`.
 - **Installs go only through the recipes: `just deploy` (`--only …`) for main, `just device` for a branch.** `just
