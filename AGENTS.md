@@ -111,6 +111,25 @@ Mac, never by hand: watch `~/tmp/agent/bugs/inbox.jsonl` (or its Herdr notificat
 - **Never stop processes by name** (`pkill -f`, `killall`, or patterns on run names or slot paths); stop only PIDs
   you started, since names are shared across gates, slots and lanes. A gate agent's `pkill -f test-span.py` killed
   another gate's check (bead context-grabber-4fbe), as `pkill -f test-xcodebuild-log.sh` did before (context-grabber-aqwg).
+  The rest of the machine is shared the same way: the git stash list (every worktree sees one), simulators, an app
+  that runs one copy, and any scratch folder. Never use `git stash` (park work as a WIP commit or a patch file), name
+  scratch files by your bead or run, and boot, reset or shut down only a simulator your own lane holds (2026-12-14:
+  a `git stash pop` took another lane's stash, two lanes' `intent2.txt` sent a run the wrong intent, two lanes'
+  self-tests closed each other's app).
+  **A run that ends 143 or 137 was killed by a signal: it is not a flaky test and not "load"** (load sends no
+  signals; four kills on 2026-12-14 were blamed on it and one was the `pkill` above). Before rerunning, find the
+  sender: search the last hour of agent transcripts for kills by name (`grep -l "pkill\|killall"
+  ~/.claude/projects/*/*.jsonl`, newest first), check the pipeline step's timeout and the lane wrapper's log. Write
+  the sender, or "sender not found", on the bead. Only a test that fails its own assertion on a rerun is a flake.
+- **The main checkout (`~/gits/context-grabber`) is never edited, by anyone, for any length of time.** Deploys and
+  the OTA watcher build from it and refuse a dirty tree (2026-12-14: a "temporary" `treehouse.toml` edit there failed
+  two publishes, bead context-grabber-py7h). A setting that must change now (pool size, a lane cap) is set through
+  its environment variable for the session and lands as a PR. Never hide an edit with
+  `git update-index --assume-unchanged` or `--skip-worktree`.
+- **Installs go only through `just deploy`** (`--only …`). It pulls main, installs, checks the build and writes the
+  ledger only on success. Never hand-write a `devicectl … install` loop and never run the ledger script yourself:
+  hand-rolled installs wrote false ledger lines twice and built a stale checkout once. If the recipe can't do what's
+  needed (a branch build, a prebuilt `.ipa`), add the option to the recipe in a PR.
 - **Every change goes through the no-mistakes pipeline, and the agent merges it.** The gate is installed in
   this repo: `no-mistakes axi run --intent "…"` (or push to the `no-mistakes` remote). When the run reaches
   `checks-passed`, run `just pre-merge` in the branch's checkout immediately before `gh pr merge` (story 793: the
@@ -144,6 +163,12 @@ Mac, never by hand: watch `~/tmp/agent/bugs/inbox.jsonl` (or its Herdr notificat
   **A docs-or-pin change** (every changed file is Markdown, or a package's version line in `native/project.yml` with
   nothing else in that file changed) gets one round: fix round 1's errors only, file its warnings and info as beads,
   and approve round 2 whatever it raises, filing that too.
+- **Never approve an ask-user finding, or a failed or killed test step, yourself** (Igor, 2026-12-15). The rounds
+  above cover ordinary review findings. An ask-user finding, a test step that failed or was killed, and a "no-go"
+  go to whoever started you (the lead session, or Igor), word for word, and you wait; never run a pipeline with `--yes`.
+  The lead may approve one that is an engineering call, with the evidence it checked in `--reason` (never a guessed
+  cause: "cause unknown, rerun green on <sha>, bead <id>" if unknown). Product behaviour, security, keys and data
+  loss go to Igor. If the permission check refuses an approval, don't retry it or find another way: report it.
 - **Put the build turn's live evidence in the intent** (story 1945). The test step runs before the PR exists, so the
   intent is all it reads: write the rung (the simulator or the phone; the Mac app alone doesn't count), what ran,
   what it showed and the commit it ran on (`--intent-file`). Evidence stops counting once a later commit, a review
