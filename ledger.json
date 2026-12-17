@@ -1,200 +1,32 @@
 {
  "reservations": [
   {
-   "id": 1969,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/preview-check-ladz",
-   "at": 1797215783.549547,
-   "until": "2026-12-15T02:36:23Z"
-  },
-  {
-   "id": 1970,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/preview-gallery-l4ly",
-   "at": 1797217544.390542,
-   "until": "2026-12-15T03:05:44Z"
-  },
-  {
-   "id": 1971,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/preview-gallery-l4ly",
-   "at": 1797217544.390542,
-   "until": "2026-12-15T03:05:44Z"
-  },
-  {
-   "id": 1973,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/asc-key-device-builds",
-   "at": 1797262061.0847628,
-   "until": "2026-12-15T15:27:41Z"
-  },
-  {
-   "id": 447,
-   "journey": "01-mirror.md",
-   "branch": "feat/bugkit-auto-update",
-   "at": 1797263482.4893062,
-   "until": "2026-12-15T15:51:22Z"
-  },
-  {
-   "id": 1974,
-   "journey": "11-building-and-testing.md",
-   "branch": "main",
-   "at": 1797263945.600994,
-   "until": "2026-12-15T15:59:05Z"
-  },
-  {
-   "id": 448,
-   "journey": "01-mirror.md",
-   "branch": "?",
-   "at": 1797264281.801001,
-   "until": "2026-12-15T16:04:41Z"
-  },
-  {
-   "id": 449,
-   "journey": "01-mirror.md",
-   "branch": "?",
-   "at": 1797264281.801001,
-   "until": "2026-12-15T16:04:41Z"
-  },
-  {
-   "id": 450,
-   "journey": "01-mirror.md",
-   "branch": "?",
-   "at": 1797264281.801001,
-   "until": "2026-12-15T16:04:41Z"
-  },
-  {
-   "id": 1975,
-   "journey": "11-building-and-testing.md",
-   "branch": "main",
-   "at": 1797264473.960446,
-   "until": "2026-12-15T16:07:53Z"
-  },
-  {
-   "id": 1976,
-   "journey": "11-building-and-testing.md",
-   "branch": "main",
-   "at": 1797264473.960446,
-   "until": "2026-12-15T16:07:53Z"
-  },
-  {
-   "id": 1977,
-   "journey": "11-building-and-testing.md",
-   "branch": "main",
-   "at": 1797264473.960446,
-   "until": "2026-12-15T16:07:53Z"
-  },
-  {
-   "id": 1978,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/report-after-merge-r7pk",
-   "at": 1797264544.217196,
-   "until": "2026-12-15T16:09:04Z"
-  },
-  {
-   "id": 1979,
-   "journey": "11-building-and-testing.md",
-   "branch": "main",
-   "at": 1797264779.5427608,
-   "until": "2026-12-15T16:12:59Z"
-  },
-  {
-   "id": 1980,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/install-traces-r7pk",
-   "at": 1797273484.836246,
-   "until": "2026-12-15T18:38:04Z"
-  },
-  {
-   "id": 1981,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/install-traces-r7pk",
-   "at": 1797273484.836246,
-   "until": "2026-12-15T18:38:04Z"
-  },
-  {
-   "id": 1982,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/install-traces-r7pk",
-   "at": 1797273484.836246,
-   "until": "2026-12-15T18:38:04Z"
-  },
-  {
-   "id": 1983,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/devices-page",
-   "at": 1797273686.749415,
-   "until": "2026-12-15T18:41:26Z"
-  },
-  {
-   "id": 1984,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/devices-page",
-   "at": 1797273686.749415,
-   "until": "2026-12-15T18:41:26Z"
-  },
-  {
    "id": 2061,
    "journey": "02-larry-export.md",
-   "branch": "native/split-larry-stories-pk5j",
-   "at": 1797275167.6348212,
-   "until": "2026-12-15T19:06:07Z"
+   "branch": "native/larry-today-widget-lnky",
+   "at": 1797471991.9479911,
+   "until": "2026-12-18T01:46:31Z"
   },
   {
    "id": 2062,
    "journey": "02-larry-export.md",
-   "branch": "native/split-larry-stories-pk5j",
-   "at": 1797275173.989577,
-   "until": "2026-12-15T19:06:13Z"
+   "branch": "native/larry-today-widget-lnky",
+   "at": 1797471991.9479911,
+   "until": "2026-12-18T01:46:31Z"
   },
   {
-   "id": 1985,
-   "journey": "11-building-and-testing.md",
-   "branch": "main",
-   "at": 1797275823.686047,
-   "until": "2026-12-15T19:17:03Z"
+   "id": 2063,
+   "journey": "02-larry-export.md",
+   "branch": "native/larry-today-widget-lnky",
+   "at": 1797471991.9479911,
+   "until": "2026-12-18T01:46:31Z"
   },
   {
-   "id": 1986,
-   "journey": "11-building-and-testing.md",
-   "branch": "?",
-   "at": 1797277861.223315,
-   "until": "2026-12-15T19:51:01Z"
-  },
-  {
-   "id": 1837,
-   "journey": "05-call.md",
-   "branch": "native/call-unheard-dev",
-   "at": 1797282746.615199,
-   "until": "2026-12-15T21:12:26Z"
-  },
-  {
-   "id": 1992,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/e1bz-inbox-fixtures",
-   "at": 1797284788.12364,
-   "until": "2026-12-15T21:46:28Z"
-  },
-  {
-   "id": 1993,
-   "journey": "11-building-and-testing.md",
-   "branch": "native/slim-extensions-ohxd",
-   "at": 1797288774.151089,
-   "until": "2026-12-15T22:52:54Z"
-  },
-  {
-   "id": 1838,
-   "journey": "05-call.md",
-   "branch": "?",
-   "at": 1797289000.880704,
-   "until": "2026-12-15T22:56:40Z"
-  },
-  {
-   "id": 1839,
-   "journey": "05-call.md",
-   "branch": "?",
-   "at": 1797289000.880704,
-   "until": "2026-12-15T22:56:40Z"
+   "id": 2064,
+   "journey": "02-larry-export.md",
+   "branch": "native/larry-today-widget-lnky",
+   "at": 1797471991.9479911,
+   "until": "2026-12-18T01:46:31Z"
   }
  ]
 }
