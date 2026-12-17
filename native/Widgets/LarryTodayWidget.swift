@@ -85,8 +85,9 @@ struct LarryTodayWidget: Widget {
       .configurationDisplayName("Larry today")
       .description("Today's top three, the decisions waiting, your weight and days since a workout.")
       .supportedFamilies([
-        .systemSmall, .systemMedium, .systemLarge, .systemExtraLarge, .accessoryRectangular, .accessoryCircular,
-        .accessoryInline,
+        // The iPad's wide extra large, and (story 2070) the iPhone's full screen, the tall extra large of iOS 27.
+        .systemSmall, .systemMedium, .systemLarge, .systemExtraLarge, .systemExtraLargePortrait,
+        .accessoryRectangular, .accessoryCircular, .accessoryInline,
       ])
   }
 }

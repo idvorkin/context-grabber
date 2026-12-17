@@ -1,4 +1,4 @@
-//  Stories 2061–2069: the Larry today widget in every size, on the Lock Screen, before its first read and with its
+//  Stories 2061–2070: the Larry today widget in every size, on the Lock Screen, before its first read and with its
 //  private text hidden, drawn at each family's iPhone size (the iPad's for extra large) on offline data. Debug builds
 //  only; `just render-preview native/App/Previews/LarryTodayPreviews.swift <out.png> <index>` renders one.
 
@@ -24,6 +24,15 @@
         readAt: now.addingTimeInterval(-12 * 60))
     }
 
+    /// The full screen's cap: three priorities and six decisions, every one long enough for two lines.
+    static var full: LarryToday {
+      let long = " — and a second clause long enough to wrap onto the next line"
+      return LarryToday(
+        top: day.top.map { $0 + long },
+        asks: (0..<6).map { .init(title: "Decision \($0 + 1)\(long)", thread: nil, url: nil, index: $0) },
+        body: day.body, readAt: day.readAt)
+    }
+
     static var empty: LarryToday {
       LarryToday(top: [], asks: [], body: .init(), readAt: now.addingTimeInterval(-3 * 3600))
     }
@@ -34,6 +43,8 @@
       case .systemMedium: CGSize(width: 364, height: 170)
       case .systemLarge: CGSize(width: 364, height: 382)
       case .systemExtraLarge: CGSize(width: 715, height: 330)
+      // Story 2070: the iPhone's full screen, as measured on the iPhone 17 simulator (iOS 27.3, 402 x 874).
+      case .systemExtraLargePortrait: CGSize(width: 350, height: 566)
       case .accessoryRectangular: CGSize(width: 172, height: 76)
       case .accessoryCircular: CGSize(width: 76, height: 76)
       default: CGSize(width: 260, height: 26)
@@ -69,6 +80,13 @@
     LarryTodayPreview.widget(LarryTodayPreview.day, .systemLarge).preferredColorScheme(.dark)
   }
   #Preview("Larry today extra large") { LarryTodayPreview.widget(LarryTodayPreview.day, .systemExtraLarge) }
+  #Preview("Larry today full screen") { LarryTodayPreview.widget(LarryTodayPreview.day, .systemExtraLargePortrait) }
+  #Preview("Larry today full screen dark") {
+    LarryTodayPreview.widget(LarryTodayPreview.day, .systemExtraLargePortrait).preferredColorScheme(.dark)
+  }
+  #Preview("Larry today full screen, nine long rows") {
+    LarryTodayPreview.widget(LarryTodayPreview.full, .systemExtraLargePortrait)
+  }
   #Preview("Larry today lock screen") {
     VStack(spacing: 12) {
       LarryTodayPreview.widget(LarryTodayPreview.day, .accessoryRectangular)
