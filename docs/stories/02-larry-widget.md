@@ -260,7 +260,7 @@ and the days since a workout, asked of the Cockpit by the widget itself.
 ### User Story 2061:
 
 - **Summary:** Today's top three, the decisions and my body figures on a Larry today widget, in every size
-- **Status:** built (commit to follow); host-tested (LarryTodayTests, on the fixture of cockpit PR #98's shape); every size, light and dark, in LarryTodayPreviews; not yet on a device
+- **Status:** built in 6bcb0be35; host-tested (LarryTodayTests, on the fixture of cockpit PR #98's shape); the large widget seen on the iPhone 17 simulator drawing the fake Cockpit's feed (LarryTodayWidgetUITests); the other sizes, light and dark, in LarryTodayPreviews, not yet rendered; not yet on a device
 - **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
 - **Issues:** bead context-grabber-lnky (Igor, 2026-12-16, igor2-88g.2257: "you need to build it into Larry")
 
@@ -280,7 +280,7 @@ and the days since a workout, asked of the Cockpit by the widget itself.
 ### User Story 2062:
 
 - **Summary:** Larry today on the Lock Screen, with private text hidden when the phone hides it
-- **Status:** built (commit to follow); the rectangular, circular and inline widgets and the redacted state in LarryTodayPreviews; not yet on a device
+- **Status:** built in 6bcb0be35; the rectangular, circular and inline widgets and the redacted state in LarryTodayPreviews, not yet rendered; not yet on a device
 - **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
 - **Issues:** bead context-grabber-lnky
 
@@ -302,7 +302,7 @@ and the days since a workout, asked of the Cockpit by the widget itself.
 ### User Story 2063:
 
 - **Summary:** A row on Larry today opens what it names
-- **Status:** built (commit to follow); host-tested (LarryTodayTests' links, LinkRunnerTests' Cockpit page); a decision's tap opening its chat checked on the iPhone simulator by LarryTodayWidgetUITests; not yet on a device
+- **Status:** built in 6bcb0be35; host-tested (LarryTodayTests' links, LinkRunnerTests' Cockpit page); a decision's tap opening its chat directly, with no home screen on the way, on the iPhone 17 simulator (LarryTodayWidgetUITests); the priority's hand-off to Safari not yet on a device
 - **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
 - **Issues:** bead context-grabber-lnky
 
@@ -328,7 +328,7 @@ and the days since a workout, asked of the Cockpit by the widget itself.
 ### User Story 2064:
 
 - **Summary:** Larry today stays fresh by itself, and a failed read keeps the last one
-- **Status:** built (commit to follow); host-tested (LarryTodayTests: a failed read, a dash before any read, the day count moving on); the widget reading the fake Cockpit on the iPhone simulator (LarryTodayWidgetUITests); the half-hourly refresh and the button not yet on a device
+- **Status:** built in 6bcb0be35; host-tested (LarryTodayTests: a failed read, a dash before any read, the day count moving on); the widget reading the fake Cockpit on the iPhone simulator (LarryTodayWidgetUITests); the half-hourly refresh and the button not yet on a device
 - **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
 - **Issues:** bead context-grabber-lnky
 
