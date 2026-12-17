@@ -14,7 +14,7 @@ while Grabber is closed. A refresh button asks again on the spot.
 ## Goals
 
 - See the day's plan and what waits on Igor at a glance, on the home screen and the Lock Screen.
-- One tap from a decision to its thread, and from a priority to the priorities page.
+- One tap from a decision to its card, and from a priority to the priorities page.
 - It stays current without Grabber being opened.
 
 ## Non-goals
@@ -33,12 +33,12 @@ size. The light palette is ground #FFBFDC, well #FFA3CF, ink #331123 and accent 
 **Small.** "Decisions waiting" above the count, drawn big. Under it, the #1 priority, as "1. …".
 
 **Medium.** The heading "Today, N decisions", then the list: the top three priorities, numbered in the accent colour,
-then the decisions, each with a question mark. Only what fits is shown. A refresh button sits at the top right.
+then the decisions, each with a question mark. Only what fits is shown (in medium, four rows). A refresh button sits at the top right.
 
 **Large.** A header with two figures: the weight (*Weight, goal 180*: "185 lb") and the days since the last workout
 (*Since workout*: "3 days"). Then the heading "Today and decisions" and the same list as medium, with more rows.
 
-**Extra large (iPad).** As large, plus an Inbox box: "N decisions waiting".
+**Extra large (iPad).** As large, with an Inbox box beside the two figures: "N decisions waiting".
 
 **Lock Screen.**
 - *Rectangular*: "Larry", then the #1 priority on up to two lines.
@@ -46,7 +46,7 @@ then the decisions, each with a question mark. Only what fits is shown. A refres
 - *Inline*: "N decisions waiting".
 
 **Taps.** Each lands directly on what was tapped, with no screen in between:
-- A decision opens its thread in Grabber's Chat.
+- A decision opens its card in Grabber, as the Larry widget's newest decision does; its chat is a tap away there.
 - A priority opens the priorities page, the Cockpit page the morning priorities build wrote, in Safari.
 - The Inbox box, the count and anywhere else open Decisions in Grabber.
 - The refresh button asks the Cockpit again without opening Grabber.
@@ -81,7 +81,7 @@ asks nothing and shows "Today's plan, one moment".
   large widget shows 185 lb, "Weight, goal 180", 3 days, the three priorities numbered 1 to 3 and the two decision
   titles.
 - Each size shows what its section above says. Each reads well in light and dark.
-- A decision's tap opens its thread, and a priority's tap opens the priorities page. Neither shows Grabber's home on
+- A decision's tap opens its card, and a priority's tap opens the priorities page. Neither shows Grabber's home on
   the way.
 - A failed read keeps the previous reading and its age. Before any read the counts are dashes.
 - A reading taken yesterday says one more day since the workout today.

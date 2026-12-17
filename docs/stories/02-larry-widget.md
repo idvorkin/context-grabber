@@ -274,7 +274,7 @@ and the days since a workout, asked of the Cockpit by the widget itself.
 - **Given:** the Cockpit's plan has three priorities, two decisions are waiting, I weigh 185 lb against a goal of 180 and my last workout was three days ago
 - **When:** I look at the Larry today widget in its large size
 - **Then:** it shows "185 lb" under "Weight, goal 180", "3 days" under "Since workout", the three priorities numbered 1 to 3, then the two decisions each with a question mark
-- **And:** small shows the decisions count big with the #1 priority under it, medium shows "Today, 2 decisions" and the list, and extra large on the iPad adds an Inbox box saying "2 decisions waiting"
+- **And:** small shows the decisions count big with the #1 priority under it, medium shows "Today, 2 decisions" and the list, and extra large on the iPad adds an Inbox box beside the figures saying "2 decisions waiting"
 - **What's new:** a new widget, Larry today: your top three, the decisions waiting, your weight and days since a workout, on the home screen in every size and on the Lock Screen.
 
 ### User Story 2062:
@@ -302,20 +302,20 @@ and the days since a workout, asked of the Cockpit by the widget itself.
 ### User Story 2063:
 
 - **Summary:** A row on Larry today opens what it names
-- **Status:** built in 6bcb0be35; host-tested (LarryTodayTests' links, LinkRunnerTests' Cockpit page); a decision's tap opening its chat directly, with no home screen on the way, on the iPhone 17 simulator (LarryTodayWidgetUITests); the priority's hand-off to Safari not yet on a device
+- **Status:** built in 6bcb0be35; host-tested (LarryTodayTests' links, LinkRunnerTests' Cockpit page); a decision's tap opening its card directly, with no home screen on the way, on the iPhone 17 simulator (LarryTodayWidgetUITests); the priority's hand-off to Safari not yet on a device
 - **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
 - **Issues:** bead context-grabber-lnky
 
 #### Use Case:
 - **As** Igor, seeing a decision or a priority on Larry today
-- **I want** a tap on it to open that decision's thread or the priorities page
+- **I want** a tap on it to open that decision or the priorities page
 - **so that** I act on it at once instead of finding it
 
 #### Acceptance Criteria:
 - **Scenario:** Tapping a decision
-- **Given:** "Lunch on Friday: where?" on the widget, its link naming its Cockpit thread
+- **Given:** "Lunch on Friday: where?" on the widget, its link naming the ask's Cockpit thread
 - **When:** I tap it
-- **Then:** Grabber opens that chat directly, without its home screen on the way
+- **Then:** Grabber opens that decision's card directly, without its home screen on the way
 - **Scenario:** Tapping a priority
 - **Given:** the plan's link to its priorities page on the Cockpit
 - **When:** I tap a priority

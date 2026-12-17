@@ -34,7 +34,7 @@ final class LarryTodayTests: XCTestCase {
     let today = try LarryToday.read(fixture(), at: readAt, cockpit: cockpit)
     XCTAssertEqual(today.top, ["Ship the Larry today widget", "Walk after lunch", "Call Mom"], "three, none blank")
     XCTAssertEqual(today.asks.map(\.title), ["Lunch on Friday: where?", "Decision", "A link elsewhere"])
-    XCTAssertEqual(today.asks.map(\.thread), ["igor2-88g.878", "igor2-88g.881", nil])
+    XCTAssertEqual(today.asks.map(\.thread), ["igor2-88g.881", "igor2-88g.882", nil])
     XCTAssertNil(today.asks[2].url, "a link off the Cockpit is dropped")
     XCTAssertEqual(today.body.weightLb, 185)
     XCTAssertEqual(today.body.goalLb, 180)
@@ -102,9 +102,9 @@ final class LarryTodayTests: XCTestCase {
 
   // MARK: Where a tap goes
 
-  func testADecisionOpensItsThreadAndOneWithoutOpensDecisions() throws {
+  func testADecisionOpensItsCardAndOneWithoutOpensDecisions() throws {
     let today = try LarryToday.read(fixture(), at: readAt, cockpit: cockpit)
-    XCTAssertEqual(LarryToday.link(for: today.asks[0]), "grabbernative://larry?open=chat&id=igor2-88g.878")
+    XCTAssertEqual(LarryToday.link(for: today.asks[0]), "grabbernative://larry?open=ask&id=igor2-88g.881")
     XCTAssertEqual(LarryToday.link(for: today.asks[2]), "grabbernative://larry?open=decisions")
     XCTAssertEqual(LarryToday.decisionsLink, "grabbernative://larry?open=decisions")
     for link in [LarryToday.link(for: today.asks[0]), LarryToday.decisionsLink] {

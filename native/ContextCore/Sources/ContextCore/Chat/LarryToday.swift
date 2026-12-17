@@ -7,7 +7,7 @@ import Foundation
 public struct LarryToday: Codable, Equatable, Sendable {
   public struct Ask: Codable, Equatable, Sendable, Identifiable {
     public let title: String
-    /// The Cockpit thread the ask's link names; nil when it named none.
+    /// The ask's id, from the Cockpit thread its link names (`#thread/<ask id>`); nil when it named none.
     public let thread: String?
     /// The ask's link as the Cockpit gave it, when it is on the Cockpit.
     public let url: URL?
@@ -245,10 +245,11 @@ public struct LarryToday: Codable, Equatable, Sendable {
 
   // MARK: Where a tap goes
 
-  /// A decision opens its thread in Grabber's Chat; one whose link named no thread opens Decisions.
+  /// A decision opens its card in Grabber, its chat a tap away, as the Larry widget's newest decision does; one whose
+  /// link named no ask opens Decisions.
   public static func link(for ask: Ask) -> String {
-    guard let thread = ask.thread else { return decisionsLink }
-    return AppLink.link(for: .larryWidget(.chat(thread: thread)))
+    guard let id = ask.thread.flatMap(AskPush.validID) else { return decisionsLink }
+    return AppLink.link(for: .larryWidget(.ask(id: id)))
   }
 
   /// The Inbox box, the count and the background: Decisions in Grabber.

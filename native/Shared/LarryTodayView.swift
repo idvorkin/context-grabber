@@ -69,7 +69,7 @@ struct LarryTodayView<Refresh: View>: View {
     if let today {
       switch family {
       case .systemSmall: small(today)
-      case .systemMedium: list(today, heading: "Today, \(LarryToday.decisionsText(today))", rows: 3, lines: 1)
+      case .systemMedium: list(today, heading: "Today, \(LarryToday.decisionsText(today))", rows: 4, lines: 1)
       default: big(today)
       }
     } else {
@@ -101,24 +101,27 @@ struct LarryTodayView<Refresh: View>: View {
       HStack(spacing: 16) {
         stat(today.weightLabel, today.weightText, id: "larry-today-weight")
         stat("Since workout", today.workoutText(now: now), id: "larry-today-workout")
+        // Extra large is wide, not tall: the Inbox box sits beside the figures.
+        if family == .systemExtraLarge { inbox(today) }
       }
-      if family == .systemExtraLarge {
-        Link(destination: decisions) {
-          VStack(alignment: .leading, spacing: 4) {
-            Text("Inbox").font(.subheadline).foregroundStyle(P.gray)
-            Text("\(LarryToday.decisionsText(today)) waiting").font(.title3.bold()).foregroundStyle(P.accent)
-          }
-          .padding(12)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .background(P.well, in: .rect(cornerRadius: 16))
-        }
-        .accessibilityIdentifier("larry-today-inbox")
-      }
-      list(today, heading: "Today and decisions", rows: family == .systemExtraLarge ? 5 : 6, lines: 2)
+      list(today, heading: "Today and decisions", rows: 6, lines: family == .systemExtraLarge ? 1 : 2)
       Text("Read \(today.readAt, style: .relative) ago").font(.caption2)
         .foregroundStyle(today.isOld(now: now) ? Color.orange : P.gray).lineLimit(1)
         .accessibilityIdentifier("larry-today-age")
     }
+  }
+
+  private func inbox(_ today: LarryToday) -> some View {
+    Link(destination: decisions) {
+      VStack(alignment: .leading, spacing: 4) {
+        Text("Inbox").font(.subheadline).foregroundStyle(P.gray)
+        Text("\(LarryToday.decisionsText(today)) waiting").font(.title3.bold()).foregroundStyle(P.accent)
+      }
+      .padding(12)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(P.well, in: .rect(cornerRadius: 16))
+    }
+    .accessibilityIdentifier("larry-today-inbox")
   }
 
   private func stat(_ label: String, _ value: String, id: String) -> some View {

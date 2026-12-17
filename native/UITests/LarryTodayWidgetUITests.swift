@@ -22,7 +22,7 @@ final class LarryTodayWidgetUITests: XCTestCase {
     }
   }
 
-  /// The fake Cockpit's asks, and the chat igor2-88g.878 ("Lunch on Friday") they come from.
+  /// The fake Cockpit's asks: igor2-88g.881, "Lunch on Friday: where?", the fixture's first decision.
   private func post(_ cockpit: String, _ path: String, _ body: [String: Any]) throws {
     var request = URLRequest(url: try XCTUnwrap(URL(string: cockpit + path)))
     request.httpMethod = "POST"
@@ -47,8 +47,9 @@ final class LarryTodayWidgetUITests: XCTestCase {
 
   private func item(_ id: String) -> XCUIElement { springboard.descendants(matching: .any)[id].firstMatch }
 
-  /// The large one: the body figures, the top three numbered, the decisions, and a decision's tap opens its chat.
-  func testTheLargeWidgetShowsTheDayAndADecisionOpensItsChat() throws {
+  /// The large one: the body figures, the top three numbered, the decisions, the refresh button, and a decision's tap
+  /// opens its card.
+  func testTheLargeWidgetShowsTheDayAndADecisionOpensItsCard() throws {
     // A removal alert an earlier run left up would hold the home screen.
     let leftover = springboard.alerts.buttons["Remove"]
     if leftover.exists { tapUntilGone(leftover) }
@@ -77,6 +78,11 @@ final class LarryTodayWidgetUITests: XCTestCase {
     XCTAssertTrue(item("larry-today-ask-0").label.contains("Lunch on Friday"), item("larry-today-ask-0").label)
     XCTAssertTrue(item("larry-today-refresh").exists, springboard.debugDescription)
     shot("larry-today-large")
+    // The refresh button asks again in place: never the app (AGENTS.md: no invalidatableContent on its label).
+    item("larry-today-refresh").tap()
+    RunLoop.current.run(until: Date().addingTimeInterval(3))
+    XCTAssertNotEqual(app.state, .runningForeground, "the refresh button opened the app")
+    XCTAssertTrue(item("larry-today-weight").exists, "the widget is still drawn after a refresh")
     // The iPad's SpringBoard reports a large widget's links about a row off (bead context-grabber-505v).
     guard UIDevice.current.userInterfaceIdiom != .pad else { return }
 
@@ -84,13 +90,14 @@ final class LarryTodayWidgetUITests: XCTestCase {
     let open = springboard.buttons["Open"]
     let deadline = Date().addingTimeInterval(15)
     var home = false
-    while Date() < deadline, !app.navigationBars["Lunch on Friday"].exists {
+    while Date() < deadline, !app.staticTexts["Lunch on Friday: where?"].exists {
       if open.exists { open.tap() }
       if app.state == .runningForeground, app.buttons["home-new-chat"].isHittable { home = true }
       RunLoop.current.run(until: Date().addingTimeInterval(0.2))
     }
     shot("larry-today-ask-tap")
-    XCTAssertTrue(app.navigationBars["Lunch on Friday"].exists, app.debugDescription)
+    XCTAssertTrue(app.navigationBars["Decision"].exists, app.debugDescription)
+    XCTAssertTrue(app.staticTexts["Lunch on Friday: where?"].exists, app.debugDescription)
     XCTAssertFalse(home, "Grabber's home showed on the way")
   }
 
