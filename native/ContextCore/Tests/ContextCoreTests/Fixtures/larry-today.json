@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "updated": "2026-12-16T09:00:00-08:00",
+  "top": ["Ship the Larry today widget", "Walk after lunch", "  ", "Call Mom", "A fourth one"],
+  "priorities_url": "https://c-5004.squeaker-teeth.ts.net:8444/session/7d7f837c3898ed37",
+  "asks": [
+    {"title": "Lunch on Friday: where?", "url": "https://c-5004.squeaker-teeth.ts.net/#thread/igor2-88g.881"},
+    {"title": "", "url": "https://c-5004.squeaker-teeth.ts.net/#thread/igor2-88g.882"},
+    {"title": "A link elsewhere", "url": "https://evil.example/#thread/igor2-88g.1"}
+  ],
+  "inbox_url": "https://c-5004.squeaker-teeth.ts.net/",
+  "body": {
+    "weight_lb": 185.0,
+    "weight_date": "2026-12-15",
+    "goal_lb": 180.0,
+    "goal_by": "Dec 31",
+    "last_workout": "2026-12-13",
+    "days_since_workout": 3
+  }
+}

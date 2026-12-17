@@ -158,4 +158,17 @@ final class LinkRunnerTests: XCTestCase {
     let unknown = try XCTUnwrap(URL(string: "grabbernative://nowhere-at-all"))
     XCTAssertEqual(LinkIntake.classify(unknown).fields(unknown)["ok"] as? Bool, false)
   }
+
+  /// Story 2066: a Cockpit page, such as the priorities page a Larry today row links, goes on to Safari; a thread link
+  /// and another site's page route as before.
+  func testACockpitPageGoesOnToSafari() throws {
+    let page = try XCTUnwrap(URL(string: "https://c-5004.squeaker-teeth.ts.net:8444/session/7d7f837c3898ed37"))
+    XCTAssertEqual(LinkIntake.classify(page), .web(page))
+    XCTAssertEqual(LinkIntake.classify(page).fields(page)["route"] as? String, "web")
+    XCTAssertEqual(LinkIntake.classify(page).fields(page)["ok"] as? Bool, true)
+    let thread = try XCTUnwrap(URL(string: "https://c-5004.squeaker-teeth.ts.net/#thread/igor2-88g.1"))
+    XCTAssertEqual(LinkIntake.classify(thread), .route(AppLink.parse(thread)))
+    let other = try XCTUnwrap(URL(string: "https://example.com/session/1"))
+    XCTAssertEqual(LinkIntake.classify(other), .route(AppLink.parse(other)))
+  }
 }

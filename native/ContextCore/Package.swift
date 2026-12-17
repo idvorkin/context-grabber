@@ -18,6 +18,7 @@ let extensionSources = [
   "Call/PCM.swift",
   "Card/CardDeal.swift",
   "Card/EulogyRoles.swift",
+  "Chat/LarryToday.swift",
   "Chat/LarryWidgetSnapshot.swift",
   "Cockpit/AskPush.swift",
   "Cockpit/CockpitUsage.swift",

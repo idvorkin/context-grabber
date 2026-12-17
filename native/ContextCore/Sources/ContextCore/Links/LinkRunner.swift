@@ -110,11 +110,19 @@ public enum LinkIntake: Equatable {
   case importFile
   case liveHeartRate(LiveHeartRateLink.Callback)
   case route(AppLink.Parsed)
+  /// Story 2066: a Cockpit page that isn't a thread, such as the priorities page a Larry today widget's row links.
+  /// The app can't draw it, so it goes on to Safari.
+  case web(URL)
 
   public static func classify(_ url: URL) -> LinkIntake {
     if url.isFileURL { return .importFile }
     if let answer = LiveHeartRateLink.callback(url), AppLink.schemes.contains(url.scheme?.lowercased() ?? "") {
       return .liveHeartRate(answer)
+    }
+    if let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
+      url.host?.lowercased() == CockpitPage.host, ChatCockpitLink.threadKey(url) == nil
+    {
+      return .web(url)
     }
     return .route(AppLink.parse(url))
   }
@@ -128,6 +136,8 @@ public enum LinkIntake: Equatable {
       return ["url": url.absoluteString, "route": "live_heart_rate", "ok": true, "from": "link"]
     case .route(let parsed):
       return ["url": url.absoluteString, "route": parsed.route.name, "ok": parsed.understood, "from": "link"]
+    case .web:
+      return ["url": url.absoluteString, "route": "web", "ok": true, "from": "link"]
     }
   }
 }
