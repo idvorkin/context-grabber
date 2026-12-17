@@ -44,7 +44,7 @@ then the decisions, each with a question mark. Only what fits is shown (in mediu
 2026-12-16, igor2-88g.2261: he wants the full-screen widget on iPhone). As large, with the Inbox box under the two
 figures ("N decisions waiting"), then the same list with room for more rows, each on up to two lines: the top three and
 the decisions under them, as many as fit the height. Its taps are large's, and the Inbox box opens Decisions. The
-iPad's wide extra large is unchanged.
+iPad's wide extra large is unchanged; iOS also offers the tall size in the iPad's Today View, where it looks the same.
 
 **Lock Screen.**
 - *Rectangular*: "Larry", then the #1 priority on up to two lines.

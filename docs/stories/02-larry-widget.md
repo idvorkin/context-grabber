@@ -424,19 +424,19 @@ and the days since a workout, asked of the Cockpit by the widget itself.
 ### User Story 2070:
 
 - **Summary:** Larry today full screen on the iPhone
-- **Status:** not yet built
+- **Status:** built in 4cc181f23 and 88b5598ff; added through the gallery on the iPhone 17 simulator (iOS 27.3) drawing the fake Cockpit's feed, the Inbox box under the figures and all six rows, the widget about 350 x 566 pt on the 402 x 874 screen (LarryTodayWidgetUITests); nine long rows and dark in LarryTodayPreviews, not yet rendered; not yet on a device
 - **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
 - **Issues:** bead context-grabber-qh03 (Igor, 2026-12-16, through Larry on igor2-88g.2261: the full-screen widget on iPhone)
 
 #### Use Case:
 - **As** Igor, on my iPhone's home screen
 - **I want** Larry today as a full-screen widget
-- **so that** the whole day's plan and every decision waiting fill one page, not just the first few rows
+- **so that** the day's plan and more of the decisions waiting fill one page, not just the first few rows
 
 #### Acceptance Criteria:
 - **Scenario:** The full-screen widget
 - **Given:** the Cockpit's plan has three priorities, several decisions are waiting, I weigh 185 lb against a goal of 180 and my last workout was three days ago
 - **When:** I add Larry today from the iPhone's widget gallery in its tall extra large size
-- **Then:** it shows "185 lb" and "3 days" at the top, an Inbox box under them saying how many decisions wait, then the three priorities numbered 1 to 3 and the decisions under them, filling the height
+- **Then:** it shows "185 lb" and "3 days" at the top, an Inbox box under them saying how many decisions wait, then the three priorities numbered 1 to 3 and as many decisions under them as fit the height
 - **And:** tapping the Inbox box opens Decisions, and the iPad's wide extra large still has its Inbox box beside the figures
-- **What's new:** Larry today now comes full screen on the iPhone: the day's plan and every decision waiting on one page.
+- **What's new:** Larry today now comes full screen on the iPhone: the day's plan and the decisions waiting on one page.
