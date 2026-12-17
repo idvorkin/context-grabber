@@ -420,3 +420,23 @@ and the days since a workout, asked of the Cockpit by the widget itself.
 - **Given:** a reading from yesterday saying my last workout was 3 days ago
 - **When:** I look at it today
 - **Then:** it says 4 days
+
+### User Story 2070:
+
+- **Summary:** Larry today full screen on the iPhone
+- **Status:** not yet built
+- **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
+- **Issues:** bead context-grabber-qh03 (Igor, 2026-12-16, through Larry on igor2-88g.2261: the full-screen widget on iPhone)
+
+#### Use Case:
+- **As** Igor, on my iPhone's home screen
+- **I want** Larry today as a full-screen widget
+- **so that** the whole day's plan and every decision waiting fill one page, not just the first few rows
+
+#### Acceptance Criteria:
+- **Scenario:** The full-screen widget
+- **Given:** the Cockpit's plan has three priorities, several decisions are waiting, I weigh 185 lb against a goal of 180 and my last workout was three days ago
+- **When:** I add Larry today from the iPhone's widget gallery in its tall extra large size
+- **Then:** it shows "185 lb" and "3 days" at the top, an Inbox box under them saying how many decisions wait, then the three priorities numbered 1 to 3 and the decisions under them, filling the height
+- **And:** tapping the Inbox box opens Decisions, and the iPad's wide extra large still has its Inbox box beside the figures
+- **What's new:** Larry today now comes full screen on the iPhone: the day's plan and every decision waiting on one page.

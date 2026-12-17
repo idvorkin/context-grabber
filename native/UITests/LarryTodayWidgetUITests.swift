@@ -1,4 +1,4 @@
-//  Stories 2061–2069: the Larry today widget, added through SpringBoard's own gallery, drawing the fake Cockpit's
+//  Stories 2061–2070: the Larry today widget, added through SpringBoard's own gallery, drawing the fake Cockpit's
 //  /widget/larry.json (the host fixture, scripts/native/test-chat-ui.sh), and a decision's tap landing on its chat.
 //  Screenshots under GRABBER_SHOTS.
 
@@ -50,25 +50,7 @@ final class LarryTodayWidgetUITests: XCTestCase {
   /// The large one: the body figures, the top three numbered, the decisions, the refresh button, and a decision's tap
   /// opens its card.
   func testTheLargeWidgetShowsTheDayAndADecisionOpensItsCard() throws {
-    // A removal alert an earlier run left up would hold the home screen.
-    let leftover = springboard.alerts.buttons["Remove"]
-    if leftover.exists { tapUntilGone(leftover) }
-    try post(cockpit(), "/fake/asks", ["open": true])
-    let app = XCUIApplication.forTests()
-    // The app leaves this address in the App Group for the widget, which gets no launch hooks.
-    app.launchEnvironment["GRABBER_CHAT_URL"] = try cockpit()
-    app.launchEnvironment["GRABBER_SILENT"] = "1"
-    app.launch()
-    XCTAssertTrue(app.buttons["home-new-chat"].appears(within: 15), app.debugDescription)
-    XCUIDevice.shared.press(.home)
-    let left = XCTNSPredicateExpectation(
-      predicate: NSPredicate { object, _ in (object as? XCUIApplication)?.state != .runningForeground }, object: app)
-    XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 10), .completed, "the app left the front after Home")
-    if !item("larry-today-weight").appears(within: 3) {
-      addGrabberWidget(swipes: 7, springboard: springboard) { shot($0) }
-      addTeardownBlock { [self] in removeTheLarryTodayWidget() }
-    }
-    XCTAssertTrue(item("larry-today-weight").appears(within: 20), springboard.debugDescription)
+    let app = try showTheWidget(swipes: 7)
     XCTAssertTrue(item("larry-today-weight").label.contains("185 lb"), item("larry-today-weight").label)
     XCTAssertTrue(item("larry-today-weight").label.contains("goal 180"), item("larry-today-weight").label)
     XCTAssertTrue(item("larry-today-workout").label.contains("day"), item("larry-today-workout").label)
@@ -101,6 +83,57 @@ final class LarryTodayWidgetUITests: XCTestCase {
     XCTAssertFalse(home, "Grabber's home showed on the way")
   }
 
+  /// Story 2070: the iPhone's full screen, the tall extra large: the figures, the Inbox box under them, the whole list,
+  /// and the widget taller than it is wide. Its size goes in the log and the screenshot.
+  func testTheFullScreenWidgetOnTheIPhoneShowsTheInboxUnderTheFigures() throws {
+    guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("the full screen is the iPhone's") }
+    _ = try showTheWidget(swipes: 8, onlyAdd: true)
+    let weight = item("larry-today-weight")
+    let inbox = item("larry-today-inbox")
+    XCTAssertTrue(inbox.appears(within: 20), springboard.debugDescription)
+    XCTAssertTrue(inbox.label.contains("3 decisions waiting"), inbox.label)
+    XCTAssertGreaterThan(inbox.frame.minY, weight.frame.maxY - 1, "the Inbox box sits under the figures")
+    XCTAssertTrue(item("larry-today-top-3").label.contains("Call Mom"), item("larry-today-top-3").label)
+    XCTAssertTrue(item("larry-today-ask-2").exists, "the third decision fits: \(springboard.debugDescription)")
+    let widget = theLarryTodayWidget()
+    XCTAssertTrue(widget.exists, springboard.debugDescription)
+    let size = widget.frame.size
+    print("larry-today full screen: \(size.width) x \(size.height) pt on a \(XCUIScreen.main.screenshot().image.size)")
+    XCTAssertGreaterThan(size.height, size.width * 1.4, "the full screen is tall: \(size)")
+    shot("larry-today-full-screen")
+  }
+
+  /// Grabber launched on the fake Cockpit, then Home, and the Larry today widget at gallery page `swipes` added if
+  /// none is drawn yet (with `onlyAdd`, added always, so a large one an earlier test left doesn't stand in for it).
+  private func showTheWidget(swipes: Int, onlyAdd: Bool = false) throws -> XCUIApplication {
+    // A removal alert an earlier run left up would hold the home screen.
+    let leftover = springboard.alerts.buttons["Remove"]
+    if leftover.exists { tapUntilGone(leftover) }
+    try post(cockpit(), "/fake/asks", ["open": true])
+    let app = XCUIApplication.forTests()
+    // The app leaves this address in the App Group for the widget, which gets no launch hooks.
+    app.launchEnvironment["GRABBER_CHAT_URL"] = try cockpit()
+    app.launchEnvironment["GRABBER_SILENT"] = "1"
+    app.launch()
+    XCTAssertTrue(app.buttons["home-new-chat"].appears(within: 15), app.debugDescription)
+    XCUIDevice.shared.press(.home)
+    let left = XCTNSPredicateExpectation(
+      predicate: NSPredicate { object, _ in (object as? XCUIApplication)?.state != .runningForeground }, object: app)
+    XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 10), .completed, "the app left the front after Home")
+    if onlyAdd, item("larry-today-weight").appears(within: 3) { removeTheLarryTodayWidget() }
+    if !item("larry-today-weight").appears(within: 3) {
+      addGrabberWidget(swipes: swipes, springboard: springboard) { shot($0) }
+      addTeardownBlock { [self] in removeTheLarryTodayWidget() }
+    }
+    XCTAssertTrue(item("larry-today-weight").appears(within: 20), springboard.debugDescription)
+    return app
+  }
+
+  private func theLarryTodayWidget() -> XCUIElement {
+    springboard.icons.matching(NSPredicate(format: "identifier == 'Grabber Native' AND value == 'Widget'"))
+      .containing(.any, identifier: "larry-today-weight").firstMatch
+  }
+
   /// Taps an alert's button until the alert has gone: a tap lost to its animation left the alert up for every later
   /// test once.
   private func tapUntilGone(_ button: XCUIElement) {
@@ -115,8 +148,7 @@ final class LarryTodayWidgetUITests: XCTestCase {
   /// context-grabber-y5sv found for the Larry widget).
   private func removeTheLarryTodayWidget() {
     XCUIDevice.shared.press(.home)
-    let widget = springboard.icons.matching(NSPredicate(format: "identifier == 'Grabber Native' AND value == 'Widget'"))
-      .containing(.any, identifier: "larry-today-weight").firstMatch
+    let widget = theLarryTodayWidget()
     guard widget.appears(within: 5) else { return XCTFail("no Larry today widget to remove") }
     let hittable = NSPredicate(format: "hittable == true")
     let remove = springboard.buttons["Remove Widget"]

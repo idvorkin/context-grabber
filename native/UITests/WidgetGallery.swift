@@ -5,7 +5,8 @@ import XCTest
 
 extension XCTestCase {
   /// Long press, Edit, Add Widget, search, swipe to the size, Add Widget. The gallery: usage small, usage medium,
-  /// Today's hand, Larry medium, Larry large, then Larry today small, medium and large (and extra large on iPad).
+  /// Today's hand, Larry medium, Larry large, then Larry today small, medium, large and
+  /// full screen on iPhone (extra large on iPad).
   func addGrabberWidget(swipes: Int, springboard: XCUIApplication, shot: (String) -> Void) {
     let hittable = NSPredicate(format: "hittable == true")
     // On a home screen that already holds a widget there, the press opens that widget's menu: its Edit Home Screen.

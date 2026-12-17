@@ -40,6 +40,12 @@ then the decisions, each with a question mark. Only what fits is shown (in mediu
 
 **Extra large (iPad).** As large, with an Inbox box beside the two figures: "N decisions waiting".
 
+**Full screen (iPhone).** The tall, portrait extra large size iOS 27 brings to the iPhone's home screen (Igor,
+2026-12-16, igor2-88g.2261: he wants the full-screen widget on iPhone). As large, with the Inbox box under the two
+figures ("N decisions waiting"), then the same list with room for more rows, each on up to two lines: the top three and
+the decisions under them, as many as fit the height. Its taps are large's, and the Inbox box opens Decisions. The
+iPad's wide extra large is unchanged.
+
 **Lock Screen.**
 - *Rectangular*: "Larry", then the #1 priority on up to two lines.
 - *Circular*: a question mark over the decisions count.
@@ -74,8 +80,8 @@ asks nothing and shows "Today's plan, one moment".
 
 ## Acceptance criteria
 
-- The gallery lists *Larry today* beside the Larry widget, in small, medium and large on iPhone, and extra large too
-  on iPad. Its Lock Screen widgets are listed in rectangular, circular and inline. The gallery shows a made-up plan,
+- The gallery lists *Larry today* beside the Larry widget, in small, medium, large and full screen on iPhone, and extra large
+  too on iPad. Its Lock Screen widgets are listed in rectangular, circular and inline. The gallery shows a made-up plan,
   never Igor's.
 - With a reading of three priorities, two decisions, 185 lb against a goal of 180 and a workout three days ago, the
   large widget shows 185 lb, "Weight, goal 180", 3 days, the three priorities numbered 1 to 3 and the two decision
@@ -90,4 +96,4 @@ asks nothing and shows "Today's plan, one moment".
 
 ## Stories
 
-[2061–2069](../../stories/02-larry-widget.md#user-story-2061) in *Feeding Larry*.
+[2061–2070](../../stories/02-larry-widget.md#user-story-2061) in *Feeding Larry*.

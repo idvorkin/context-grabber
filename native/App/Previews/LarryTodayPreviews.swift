@@ -1,4 +1,4 @@
-//  Stories 2061–2069: the Larry today widget in every size, on the Lock Screen, before its first read and with its
+//  Stories 2061–2070: the Larry today widget in every size, on the Lock Screen, before its first read and with its
 //  private text hidden, drawn at each family's iPhone size (the iPad's for extra large) on offline data. Debug builds
 //  only; `just render-preview native/App/Previews/LarryTodayPreviews.swift <out.png> <index>` renders one.
 
@@ -34,6 +34,7 @@
       case .systemMedium: CGSize(width: 364, height: 170)
       case .systemLarge: CGSize(width: 364, height: 382)
       case .systemExtraLarge: CGSize(width: 715, height: 330)
+      case .systemExtraLargePortrait: CGSize(width: 342, height: 554)  // story 2070: the iPhone's full screen
       case .accessoryRectangular: CGSize(width: 172, height: 76)
       case .accessoryCircular: CGSize(width: 76, height: 76)
       default: CGSize(width: 260, height: 26)
@@ -69,6 +70,10 @@
     LarryTodayPreview.widget(LarryTodayPreview.day, .systemLarge).preferredColorScheme(.dark)
   }
   #Preview("Larry today extra large") { LarryTodayPreview.widget(LarryTodayPreview.day, .systemExtraLarge) }
+  #Preview("Larry today full screen") { LarryTodayPreview.widget(LarryTodayPreview.day, .systemExtraLargePortrait) }
+  #Preview("Larry today full screen dark") {
+    LarryTodayPreview.widget(LarryTodayPreview.day, .systemExtraLargePortrait).preferredColorScheme(.dark)
+  }
   #Preview("Larry today lock screen") {
     VStack(spacing: 12) {
       LarryTodayPreview.widget(LarryTodayPreview.day, .accessoryRectangular)

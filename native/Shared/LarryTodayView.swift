@@ -1,4 +1,4 @@
-//  Stories 2061–2069 (spec 2026-12-16-larry-today-widget-design.md): how the Larry today widget looks in each size and
+//  Stories 2061–2070 (spec 2026-12-16-larry-today-widget-design.md): how the Larry today widget looks in each size and
 //  on the Lock Screen. Compiled into the widget extension, which draws it, and the app, whose previews show it. The
 //  refresh button comes from the widget, since its intent runs there.
 
@@ -101,15 +101,21 @@ struct LarryTodayView<Refresh: View>: View {
       HStack(spacing: 16) {
         stat(today.weightLabel, today.weightText, id: "larry-today-weight", privateLabel: today.body.goalLb != nil)
         stat("Since workout", today.workoutText(now: now), id: "larry-today-workout")
-        // Extra large is wide, not tall: the Inbox box sits beside the figures.
+        // The iPad's extra large is wide, not tall: the Inbox box sits beside the figures.
         if family == .systemExtraLarge { inbox(today) }
       }
-      list(today, heading: "Today and decisions", rows: 6, lines: family == .systemExtraLarge ? 1 : 2)
+      // Story 2070: the iPhone's full screen is tall: the Inbox box goes under the figures, and the list gets the
+      // height that is left.
+      if family == .systemExtraLargePortrait { inbox(today) }
+      list(today, heading: "Today and decisions", rows: rows, lines: family == .systemExtraLarge ? 1 : 2)
       Text("Read \(today.readAt, style: .relative) ago").font(.caption2)
         .foregroundStyle(today.isOld(now: now) ? Color.orange : P.gray).lineLimit(1)
         .accessibilityIdentifier("larry-today-age")
     }
   }
+
+  /// The list's rows in the big sizes: the iPhone's full screen has the height for about nine of two lines.
+  private var rows: Int { family == .systemExtraLargePortrait ? 9 : 6 }
 
   private func inbox(_ today: LarryToday) -> some View {
     Link(destination: decisions) {
