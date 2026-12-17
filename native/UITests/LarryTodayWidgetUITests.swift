@@ -98,7 +98,8 @@ final class LarryTodayWidgetUITests: XCTestCase {
     let widget = theLarryTodayWidget()
     XCTAssertTrue(widget.exists, springboard.debugDescription)
     let size = widget.frame.size
-    print("larry-today full screen: \(size.width) x \(size.height) pt on a \(XCUIScreen.main.screenshot().image.size)")
+    // The icon's frame holds the widget and the app's name under it.
+    print("larry-today full screen with its name: \(size.width) x \(size.height) pt, on \(springboard.frame.size)")
     XCTAssertGreaterThan(size.height, size.width * 1.4, "the full screen is tall: \(size)")
     shot("larry-today-full-screen")
   }
@@ -147,8 +148,10 @@ final class LarryTodayWidgetUITests: XCTestCase {
   /// Takes the widget this test added off again, or every run adds one until the page is full (as bead
   /// context-grabber-y5sv found for the Larry widget).
   private func removeTheLarryTodayWidget() {
-    XCUIDevice.shared.press(.home)
+    // Home only from the app: pressed on a home screen whose page the full screen fills, it left SpringBoard showing
+    // no widget, and the full screen stayed behind (2026-12-16, iOS 27.3).
     let widget = theLarryTodayWidget()
+    if !widget.appears(within: 2) { XCUIDevice.shared.press(.home) }
     guard widget.appears(within: 5) else { return XCTFail("no Larry today widget to remove") }
     let hittable = NSPredicate(format: "hittable == true")
     let remove = springboard.buttons["Remove Widget"]
