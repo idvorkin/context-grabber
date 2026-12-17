@@ -249,3 +249,104 @@ One of the *Feeding Larry* journey's files; the [journey table](README.md) lists
   when I close the report, the chat I tapped is in that window, and the first chat still holds its words
 - **What's new:** on the iPad, a Larry widget tap while a report is up in Chat's own window opens the chat behind the
   report in that window; the home window no longer comes forward over it.
+
+---
+
+## Larry today
+
+The day's plan on the home screen and the Lock Screen: the top three, the decisions waiting, weight against the goal
+and the days since a workout, asked of the Cockpit by the widget itself.
+
+### User Story 2061:
+
+- **Summary:** Today's top three, the decisions and my body figures on a Larry today widget, in every size
+- **Status:** built (commit to follow); host-tested (LarryTodayTests, on the fixture of cockpit PR #98's shape); every size, light and dark, in LarryTodayPreviews; not yet on a device
+- **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
+- **Issues:** bead context-grabber-lnky (Igor, 2026-12-16, igor2-88g.2257: "you need to build it into Larry")
+
+#### Use Case:
+- **As** Igor, looking at my iPhone or iPad home screen
+- **I want** to see today's top three priorities, the decisions waiting, my weight against my goal and the days since my last workout
+- **so that** I know what matters today and what waits on me without opening anything
+
+#### Acceptance Criteria:
+- **Scenario:** The large widget
+- **Given:** the Cockpit's plan has three priorities, two decisions are waiting, I weigh 185 lb against a goal of 180 and my last workout was three days ago
+- **When:** I look at the Larry today widget in its large size
+- **Then:** it shows "185 lb" under "Weight, goal 180", "3 days" under "Since workout", the three priorities numbered 1 to 3, then the two decisions each with a question mark
+- **And:** small shows the decisions count big with the #1 priority under it, medium shows "Today, 2 decisions" and the list, and extra large on the iPad adds an Inbox box saying "2 decisions waiting"
+- **What's new:** a new widget, Larry today: your top three, the decisions waiting, your weight and days since a workout, on the home screen in every size and on the Lock Screen.
+
+### User Story 2062:
+
+- **Summary:** Larry today on the Lock Screen, with private text hidden when the phone hides it
+- **Status:** built (commit to follow); the rectangular, circular and inline widgets and the redacted state in LarryTodayPreviews; not yet on a device
+- **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
+- **Issues:** bead context-grabber-lnky
+
+#### Use Case:
+- **As** Igor, glancing at my locked phone
+- **I want** to see the #1 priority and how many decisions wait, without my plan showing when the phone hides widget details
+- **so that** a glance is enough and nobody else reads my day off my Lock Screen
+
+#### Acceptance Criteria:
+- **Scenario:** The Lock Screen widgets
+- **Given:** a reading with "Ship the widget" first and two decisions waiting
+- **When:** I look at the Lock Screen
+- **Then:** the rectangular one says "Larry" and "Ship the widget", the circular one a question mark over 2, and the inline one "2 decisions waiting"
+- **Scenario:** Private text hidden
+- **Given:** iOS hides the widget's private content
+- **When:** I look at any Larry today widget
+- **Then:** no priority, decision title, weight or days since the workout can be read; the counts and headings stay
+
+### User Story 2063:
+
+- **Summary:** A row on Larry today opens what it names
+- **Status:** built (commit to follow); host-tested (LarryTodayTests' links, LinkRunnerTests' Cockpit page); a decision's tap opening its chat checked on the iPhone simulator by LarryTodayWidgetUITests; not yet on a device
+- **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
+- **Issues:** bead context-grabber-lnky
+
+#### Use Case:
+- **As** Igor, seeing a decision or a priority on Larry today
+- **I want** a tap on it to open that decision's thread or the priorities page
+- **so that** I act on it at once instead of finding it
+
+#### Acceptance Criteria:
+- **Scenario:** Tapping a decision
+- **Given:** "Lunch on Friday: where?" on the widget, its link naming its Cockpit thread
+- **When:** I tap it
+- **Then:** Grabber opens that chat directly, without its home screen on the way
+- **Scenario:** Tapping a priority
+- **Given:** the plan's link to its priorities page on the Cockpit
+- **When:** I tap a priority
+- **Then:** the priorities page opens in Safari
+- **Scenario:** A link off the Cockpit
+- **Given:** the feed links a row somewhere other than the Cockpit
+- **When:** I tap that row
+- **Then:** nothing it named opens; the widget's own tap opens Decisions
+
+### User Story 2064:
+
+- **Summary:** Larry today stays fresh by itself, and a failed read keeps the last one
+- **Status:** built (commit to follow); host-tested (LarryTodayTests: a failed read, a dash before any read, the day count moving on); the widget reading the fake Cockpit on the iPhone simulator (LarryTodayWidgetUITests); the half-hourly refresh and the button not yet on a device
+- **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
+- **Issues:** bead context-grabber-lnky
+
+#### Use Case:
+- **As** Igor, with Grabber closed all day
+- **I want** the widget to ask the Cockpit about every half hour, and again when I tap its refresh button
+- **so that** what it shows is today's, and an outage never shows me a made-up day
+
+#### Acceptance Criteria:
+- **Scenario:** A failed read
+- **Given:** a reading from 10 minutes ago, and the Cockpit unreachable
+- **When:** the widget asks again
+- **Then:** it keeps the last reading and says how long ago it was read, in orange once that is over two hours
+- **Scenario:** Before any read
+- **Given:** a new widget that hasn't read the Cockpit yet
+- **When:** I look at it
+- **Then:** it says "Today's plan, one moment" and the counts are dashes, never 0
+- **Scenario:** A new day
+- **Given:** a reading from yesterday saying my last workout was 3 days ago
+- **When:** I look at it today
+- **Then:** it says 4 days

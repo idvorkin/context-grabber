@@ -17,6 +17,7 @@ struct GrabberWidgets: WidgetBundle {
     UsageTileWidget()
     TodaysHandWidget()
     LarryWidget()
+    LarryTodayWidget()
   }
 }
 

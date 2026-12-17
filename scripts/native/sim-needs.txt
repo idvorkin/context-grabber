@@ -21,5 +21,6 @@ health BreatheMindfulUITests  # a finished session asks Health's access sheet an
 health HealthAccessUITests  # answers Health's access sheet
 slim:health IPadUITests  # Today's launcher takes the Health sheet or the sleep card alike; passed 4 of 4 fully slim (2026-12-10)
 widgets LarryWidgetUITests  # adds the Larry widget through SpringBoard's gallery and taps its links
+widgets LarryTodayWidgetUITests  # adds the Larry today widget through SpringBoard's gallery and taps a decision
 widgets TodaysHandUITests  # adds the large widget through the gallery; its deal is a Button(intent:), so linkd too (bead 505v)
 widgets UsageTileUITests  # adds the usage tile through the gallery (bead 3hj9.4)

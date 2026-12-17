@@ -3,7 +3,7 @@
 
   scripts/native/fake-cockpit.py PORT REPORT
 
-GET /chat, GET /chat/<key>, POST /chat (a new thread; with subject_id, the ask's own thread, #1387), POST /chat/<key>, POST /chat-seen, POST /attachments,
+GET /widget/larry.json (the Larry today widget's feed, the host fixture), GET /chat, GET /chat/<key>, POST /chat (a new thread; with subject_id, the ask's own thread, #1387), POST /chat/<key>, POST /chat-seen, POST /attachments,
 POST /chat/<key>/action (stories 1708-1709, the thread igor2-88g.1707 below), POST /chat/<key>/archive and /unarchive (#589; a new message brings a thread back; 415 unless application/json, as on
 the Cockpit's write boundary),
 GET /attachments/<ref>, the board store's /boards routes (fake_cockpit_store.py, stories 1330-1334), POST /whiteboard/strokes (story 419: counted and answered, never kept), POST /whiteboard/suggest (a ghost circle at the picture's right edge, streamed as NDJSON when the request
@@ -126,6 +126,10 @@ import time
 import urllib.parse
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+LARRY_TODAY = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "../../native/ContextCore/Tests/ContextCoreTests/Fixtures/larry-today.json"
+)
 
 import fake_cockpit_store  # the board store's routes (stories 1330-1334), beside this file
 
@@ -854,6 +858,13 @@ class Handler(BaseHTTPRequestHandler):
                 list_delay = 0 if DOWN else SLOW_LIST
             if list_delay:
                 time.sleep(list_delay)
+        if path == "/widget/larry.json":
+            # Stories 2061-2064: the Larry today widget's feed (cockpit PR #98), the host fixture's day with its links
+            # on this Cockpit, as the real one builds them from the request's Host.
+            with open(LARRY_TODAY) as f:
+                here = "http://" + (self.headers.get("Host") or "localhost")
+                feed = re.sub(r"https://c-5004\.squeaker-teeth\.ts\.net(:\d+)?", here, f.read())
+            return self._json(200, json.loads(feed))
         with LOCK:
             if path == "/asks":
                 return self._json(200, {"ok": True, "fetched_at": now(), "asks": list(ASKS.values())})

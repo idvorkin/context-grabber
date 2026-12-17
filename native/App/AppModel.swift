@@ -442,6 +442,9 @@ final class AppModel: ObservableObject {
       // Stories 1088-1089: Exercise Analyzer's answer to a live heart rate ask; the call stays on screen.
       call.liveHeartRate.handle(answer)
     case .route(let parsed): go(to: parsed.route, from: "link")
+    case .web(let page):
+      homeProblem = nil
+      Task { homeProblem = await openCockpitPage(page) }
     }
   }
 
