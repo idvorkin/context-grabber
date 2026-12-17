@@ -1,4 +1,4 @@
-//  Stories 2061–2064: the Larry today widget in every size, on the Lock Screen, before its first read and with its
+//  Stories 2061–2069: the Larry today widget in every size, on the Lock Screen, before its first read and with its
 //  private text hidden, drawn at each family's iPhone size (the iPad's for extra large) on offline data. Debug builds
 //  only; `just render-preview native/App/Previews/LarryTodayPreviews.swift <out.png> <index>` renders one.
 

@@ -1,4 +1,4 @@
-//  Story 2063 (spec 2026-12-16-larry-today-widget-design.md): a Cockpit page that reaches the app as a link, such as
+//  Story 2066 (spec 2026-12-16-larry-today-widget-design.md): a Cockpit page that reaches the app as a link, such as
 //  the priorities page a Larry today widget's row opens. The app can't draw it, so it goes on to Safari, as a web
 //  board's link does (story 569); no screen changes.
 

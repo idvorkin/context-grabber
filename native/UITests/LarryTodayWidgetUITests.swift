@@ -1,4 +1,4 @@
-//  Stories 2061–2064: the Larry today widget, added through SpringBoard's own gallery, drawing the fake Cockpit's
+//  Stories 2061–2069: the Larry today widget, added through SpringBoard's own gallery, drawing the fake Cockpit's
 //  /widget/larry.json (the host fixture, scripts/native/test-chat-ui.sh), and a decision's tap landing on its chat.
 //  Screenshots under GRABBER_SHOTS.
 

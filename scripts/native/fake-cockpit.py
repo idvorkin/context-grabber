@@ -859,7 +859,7 @@ class Handler(BaseHTTPRequestHandler):
             if list_delay:
                 time.sleep(list_delay)
         if path == "/widget/larry.json":
-            # Stories 2061-2064: the Larry today widget's feed (cockpit PR #98), the host fixture's day with its links
+            # Stories 2061-2069: the Larry today widget's feed (cockpit PR #98), the host fixture's day with its links
             # on this Cockpit, as the real one builds them from the request's Host.
             with open(LARRY_TODAY) as f:
                 here = "http://" + (self.headers.get("Host") or "localhost")

@@ -1,4 +1,4 @@
-//  Stories 2061–2064 (spec 2026-12-16-larry-today-widget-design.md): how the Larry today widget looks in each size and
+//  Stories 2061–2069 (spec 2026-12-16-larry-today-widget-design.md): how the Larry today widget looks in each size and
 //  on the Lock Screen. Compiled into the widget extension, which draws it, and the app, whose previews show it. The
 //  refresh button comes from the widget, since its intent runs there.
 
@@ -99,7 +99,7 @@ struct LarryTodayView<Refresh: View>: View {
   private func big(_ today: LarryToday) -> some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 16) {
-        stat(today.weightLabel, today.weightText, id: "larry-today-weight")
+        stat(today.weightLabel, today.weightText, id: "larry-today-weight", privateLabel: today.body.goalLb != nil)
         stat("Since workout", today.workoutText(now: now), id: "larry-today-workout")
         // Extra large is wide, not tall: the Inbox box sits beside the figures.
         if family == .systemExtraLarge { inbox(today) }
@@ -124,9 +124,10 @@ struct LarryTodayView<Refresh: View>: View {
     .accessibilityIdentifier("larry-today-inbox")
   }
 
-  private func stat(_ label: String, _ value: String, id: String) -> some View {
+  private func stat(_ label: String, _ value: String, id: String, privateLabel: Bool = false) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(label).font(.subheadline).foregroundStyle(P.gray).lineLimit(1).minimumScaleFactor(0.8)
+        .privacySensitive(privateLabel)
       Text(value).font(.title.bold()).foregroundStyle(P.accent).lineLimit(1).minimumScaleFactor(0.7).privacySensitive()
     }
     .frame(maxWidth: .infinity, alignment: .leading)

@@ -110,7 +110,7 @@ public enum LinkIntake: Equatable {
   case importFile
   case liveHeartRate(LiveHeartRateLink.Callback)
   case route(AppLink.Parsed)
-  /// Story 2063: a Cockpit page that isn't a thread, such as the priorities page a Larry today widget's row links.
+  /// Story 2066: a Cockpit page that isn't a thread, such as the priorities page a Larry today widget's row links.
   /// The app can't draw it, so it goes on to Safari.
   case web(URL)
 

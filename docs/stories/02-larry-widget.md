@@ -260,7 +260,7 @@ and the days since a workout, asked of the Cockpit by the widget itself.
 ### User Story 2061:
 
 - **Summary:** Today's top three, the decisions and my body figures on a Larry today widget, in every size
-- **Status:** built in 6bcb0be35; host-tested (LarryTodayTests, on the fixture of cockpit PR #98's shape); the large widget seen on the iPhone 17 simulator drawing the fake Cockpit's feed (LarryTodayWidgetUITests); the other sizes, light and dark, in LarryTodayPreviews, not yet rendered; not yet on a device
+- **Status:** built in 6bcb0be35; medium's decision row and extra large's Inbox beside the figures in 549d947e6; host-tested (LarryTodayTests, on the fixture of cockpit PR #98's shape); the large widget seen on the iPhone 17 simulator drawing the fake Cockpit's feed (LarryTodayWidgetUITests); the other sizes, light and dark, in LarryTodayPreviews, not yet rendered; not yet on a device
 - **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
 - **Issues:** bead context-grabber-lnky (Igor, 2026-12-16, igor2-88g.2257: "you need to build it into Larry")
 
@@ -279,47 +279,89 @@ and the days since a workout, asked of the Cockpit by the widget itself.
 
 ### User Story 2062:
 
-- **Summary:** Larry today on the Lock Screen, with private text hidden when the phone hides it
-- **Status:** built in 6bcb0be35; the rectangular, circular and inline widgets and the redacted state in LarryTodayPreviews, not yet rendered; not yet on a device
+- **Summary:** Larry today on the Lock Screen
+- **Status:** built in 6bcb0be35; the rectangular, circular and inline widgets in LarryTodayPreviews, not yet rendered; not yet on a device
 - **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
 - **Issues:** bead context-grabber-lnky
 
 #### Use Case:
 - **As** Igor, glancing at my locked phone
-- **I want** to see the #1 priority and how many decisions wait, without my plan showing when the phone hides widget details
-- **so that** a glance is enough and nobody else reads my day off my Lock Screen
+- **I want** to see the #1 priority and how many decisions wait
+- **so that** a glance is enough
 
 #### Acceptance Criteria:
 - **Scenario:** The Lock Screen widgets
 - **Given:** a reading with "Ship the widget" first and two decisions waiting
 - **When:** I look at the Lock Screen
 - **Then:** the rectangular one says "Larry" and "Ship the widget", the circular one a question mark over 2, and the inline one "2 decisions waiting"
-- **Scenario:** Private text hidden
-- **Given:** iOS hides the widget's private content
-- **When:** I look at any Larry today widget
-- **Then:** no priority, decision title, weight or days since the workout can be read; the counts and headings stay
 
-### User Story 2063:
+### User Story 2065:
 
-- **Summary:** A row on Larry today opens what it names
-- **Status:** built in 6bcb0be35; host-tested (LarryTodayTests' links, LinkRunnerTests' Cockpit page); a decision's tap opening its card directly, with no home screen on the way, on the iPhone 17 simulator (LarryTodayWidgetUITests); the priority's hand-off to Safari not yet on a device
+- **Summary:** Larry today hides my plan and body figures when the phone hides private content
+- **Status:** built in 6bcb0be35; the goal weight hidden too in this branch's review fix; the redacted state in LarryTodayPreviews, not yet rendered; not yet on a device
 - **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
 - **Issues:** bead context-grabber-lnky
 
 #### Use Case:
-- **As** Igor, seeing a decision or a priority on Larry today
-- **I want** a tap on it to open that decision or the priorities page
-- **so that** I act on it at once instead of finding it
+- **As** Igor, with my phone locked on a table
+- **I want** my plan and figures not to show when the phone hides widget details
+- **so that** nobody else reads my day off my Lock Screen or home screen
+
+#### Acceptance Criteria:
+- **Scenario:** Private text hidden
+- **Given:** iOS hides the widget's private content
+- **When:** I look at any Larry today widget
+- **Then:** no priority, decision title, weight, goal weight or days since the workout can be read; the counts and headings stay
+
+### User Story 2063:
+
+- **Summary:** A decision on Larry today opens its card
+- **Status:** built in 6bcb0be35 (opening its chat); its card in 549d947e6; host-tested (LarryTodayTests' links); a decision's tap opening its card directly, with no home screen on the way, on the iPhone 17 simulator (LarryTodayWidgetUITests); not yet on a device
+- **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
+- **Issues:** bead context-grabber-lnky
+
+#### Use Case:
+- **As** Igor, seeing a decision on Larry today
+- **I want** a tap on it to open that decision
+- **so that** I answer it at once instead of finding it
 
 #### Acceptance Criteria:
 - **Scenario:** Tapping a decision
 - **Given:** "Lunch on Friday: where?" on the widget, its link naming the ask's Cockpit thread
 - **When:** I tap it
 - **Then:** Grabber opens that decision's card directly, without its home screen on the way
+
+### User Story 2066:
+
+- **Summary:** A priority on Larry today opens the priorities page
+- **Status:** built in 6bcb0be35; host-tested (LarryTodayTests' links, LinkRunnerTests' Cockpit page); the hand-off to Safari not yet on a device
+- **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
+- **Issues:** bead context-grabber-lnky
+
+#### Use Case:
+- **As** Igor, seeing a priority on Larry today
+- **I want** a tap on it to open the Cockpit's priorities page
+- **so that** I can change the plan from where it lives
+
+#### Acceptance Criteria:
 - **Scenario:** Tapping a priority
 - **Given:** the plan's link to its priorities page on the Cockpit
 - **When:** I tap a priority
 - **Then:** the priorities page opens in Safari
+
+### User Story 2067:
+
+- **Summary:** Larry today never opens a link off the Cockpit
+- **Status:** built in 6bcb0be35; host-tested (LarryTodayTests' links); not yet on a device
+- **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
+- **Issues:** bead context-grabber-lnky
+
+#### Use Case:
+- **As** Igor, trusting a tap on my home screen
+- **I want** a row the feed links elsewhere to open nothing it named
+- **so that** a bad feed can't send me to a page I didn't choose
+
+#### Acceptance Criteria:
 - **Scenario:** A link off the Cockpit
 - **Given:** the feed links a row somewhere other than the Cockpit
 - **When:** I tap that row
@@ -328,7 +370,7 @@ and the days since a workout, asked of the Cockpit by the widget itself.
 ### User Story 2064:
 
 - **Summary:** Larry today stays fresh by itself, and a failed read keeps the last one
-- **Status:** built in 6bcb0be35; host-tested (LarryTodayTests: a failed read, a dash before any read, the day count moving on); the widget reading the fake Cockpit on the iPhone simulator (LarryTodayWidgetUITests); the half-hourly refresh and the button not yet on a device
+- **Status:** built in 6bcb0be35; host-tested (LarryTodayTests: a failed read); the widget reading the fake Cockpit on the iPhone simulator (LarryTodayWidgetUITests); the half-hourly refresh and the button not yet on a device
 - **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
 - **Issues:** bead context-grabber-lnky
 
@@ -342,10 +384,38 @@ and the days since a workout, asked of the Cockpit by the widget itself.
 - **Given:** a reading from 10 minutes ago, and the Cockpit unreachable
 - **When:** the widget asks again
 - **Then:** it keeps the last reading and says how long ago it was read, in orange once that is over two hours
+
+### User Story 2068:
+
+- **Summary:** Larry today before its first read says so
+- **Status:** built in 6bcb0be35; host-tested (LarryTodayTests: a dash before any read); the state in LarryTodayPreviews, not yet rendered; not yet on a device
+- **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
+- **Issues:** bead context-grabber-lnky
+
+#### Use Case:
+- **As** Igor, adding the widget for the first time
+- **I want** it to say it is still reading rather than show zeros
+- **so that** I never take an empty widget for an empty day
+
+#### Acceptance Criteria:
 - **Scenario:** Before any read
 - **Given:** a new widget that hasn't read the Cockpit yet
 - **When:** I look at it
 - **Then:** it says "Today's plan, one moment" and the counts are dashes, never 0
+
+### User Story 2069:
+
+- **Summary:** Larry today counts the days since a workout on with the day
+- **Status:** built in 6bcb0be35; host-tested (LarryTodayTests: the day count moving on); not yet on a device
+- **Spec:** [Larry today](../superpowers/specs/2026-12-16-larry-today-widget-design.md)
+- **Issues:** bead context-grabber-lnky
+
+#### Use Case:
+- **As** Igor, looking at the widget the morning after its last read
+- **I want** the days since my workout to count on at midnight
+- **so that** the figure is true today, not yesterday
+
+#### Acceptance Criteria:
 - **Scenario:** A new day
 - **Given:** a reading from yesterday saying my last workout was 3 days ago
 - **When:** I look at it today

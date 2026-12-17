@@ -1,4 +1,4 @@
-//  Stories 2061–2064 (spec 2026-12-16-larry-today-widget-design.md): what the Larry today widget shows, read from the
+//  Stories 2061–2069 (spec 2026-12-16-larry-today-widget-design.md): what the Larry today widget shows, read from the
 //  Cockpit's `GET /widget/larry.json` (cockpit PR #98). The widget asks for it itself and keeps the last good reading,
 //  so a failed read leaves the previous one on screen with its age.
 

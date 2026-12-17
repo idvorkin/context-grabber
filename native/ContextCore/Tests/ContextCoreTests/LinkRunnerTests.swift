@@ -159,7 +159,7 @@ final class LinkRunnerTests: XCTestCase {
     XCTAssertEqual(LinkIntake.classify(unknown).fields(unknown)["ok"] as? Bool, false)
   }
 
-  /// Story 2063: a Cockpit page, such as the priorities page a Larry today row links, goes on to Safari; a thread link
+  /// Story 2066: a Cockpit page, such as the priorities page a Larry today row links, goes on to Safari; a thread link
   /// and another site's page route as before.
   func testACockpitPageGoesOnToSafari() throws {
     let page = try XCTUnwrap(URL(string: "https://c-5004.squeaker-teeth.ts.net:8444/session/7d7f837c3898ed37"))

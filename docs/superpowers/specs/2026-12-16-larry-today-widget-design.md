@@ -90,4 +90,4 @@ asks nothing and shows "Today's plan, one moment".
 
 ## Stories
 
-[2061–2064](../../stories/02-larry-widget.md#user-story-2061) in *Feeding Larry*.
+[2061–2069](../../stories/02-larry-widget.md#user-story-2061) in *Feeding Larry*.

@@ -1,4 +1,4 @@
-//  Stories 2061–2064 (spec 2026-12-16-larry-today-widget-design.md): the Larry today widget's reading, asked of the
+//  Stories 2061–2069 (spec 2026-12-16-larry-today-widget-design.md): the Larry today widget's reading, asked of the
 //  Cockpit by the widget itself and kept in the App Group, so a failed read leaves the last good one on screen.
 
 import ExtensionCore

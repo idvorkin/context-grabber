@@ -1,4 +1,4 @@
-//  Stories 2061–2064 (spec 2026-12-16-larry-today-widget-design.md): Larry today, the day's top three, the decisions
+//  Stories 2061–2069 (spec 2026-12-16-larry-today-widget-design.md): Larry today, the day's top three, the decisions
 //  waiting and the body figures, asked of the Cockpit by the widget itself about every half hour and on its refresh
 //  button. Views in Shared/LarryTodayView.swift, the reading in Shared/LarryTodayStore.swift.
 
@@ -7,15 +7,13 @@ import ExtensionCore
 import SwiftUI
 import WidgetKit
 
-/// The refresh button: asks the Cockpit again without opening the app. The widget reloads after it runs.
+/// The refresh button: asks the Cockpit again without opening the app. WidgetKit reloads the timeline after it runs,
+/// and the timeline does the asking.
 struct RefreshLarryTodayIntent: AppIntent {
   static let title: LocalizedStringResource = "Refresh Larry today"
   static let description = IntentDescription("Asks the Cockpit for today's priorities and decisions again.")
 
-  func perform() async throws -> some IntentResult {
-    _ = await LarryTodayStore.refresh(from: "button")
-    return .result()
-  }
+  func perform() async throws -> some IntentResult { .result() }
 }
 
 struct LarryTodayWidget: Widget {

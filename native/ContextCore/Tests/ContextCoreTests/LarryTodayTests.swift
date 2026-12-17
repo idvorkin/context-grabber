@@ -1,4 +1,4 @@
-// Stories 2061–2064: the Larry today widget's reading of the Cockpit's /widget/larry.json. The oracle is the spec's
+// Stories 2061–2069: the Larry today widget's reading of the Cockpit's /widget/larry.json. The oracle is the spec's
 // *What Igor sees*, *Taps*, *How fresh it is* and *Never a made-up number*; the fixture is the shape of cockpit PR #98.
 
 import ContextCore
