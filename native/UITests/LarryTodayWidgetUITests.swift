@@ -16,6 +16,25 @@ final class LarryTodayWidgetUITests: XCTestCase {
     return cockpit
   }
 
+  override func tearDown() {
+    if let cockpit = ProcessInfo.processInfo.environment["GRABBER_FAKE_COCKPIT"] {
+      try? post(cockpit, "/fake/asks", ["open": false])
+    }
+  }
+
+  /// The fake Cockpit's asks, and the chat igor2-88g.878 ("Lunch on Friday") they come from.
+  private func post(_ cockpit: String, _ path: String, _ body: [String: Any]) throws {
+    var request = URLRequest(url: try XCTUnwrap(URL(string: cockpit + path)))
+    request.httpMethod = "POST"
+    request.httpBody = try JSONSerialization.data(withJSONObject: body)
+    let done = expectation(description: "the fake Cockpit took \(path)")
+    URLSession.shared.dataTask(with: request) { _, response, _ in
+      XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+      done.fulfill()
+    }.resume()
+    wait(for: [done], timeout: 5)
+  }
+
   private func shot(_ name: String) {
     let picture = XCUIScreen.main.screenshot()
     let attachment = XCTAttachment(screenshot: picture)
@@ -30,6 +49,10 @@ final class LarryTodayWidgetUITests: XCTestCase {
 
   /// The large one: the body figures, the top three numbered, the decisions, and a decision's tap opens its chat.
   func testTheLargeWidgetShowsTheDayAndADecisionOpensItsChat() throws {
+    // A removal alert an earlier run left up would hold the home screen.
+    let leftover = springboard.alerts.buttons["Remove"]
+    if leftover.exists { tapUntilGone(leftover) }
+    try post(cockpit(), "/fake/asks", ["open": true])
     let app = XCUIApplication.forTests()
     // The app leaves this address in the App Group for the widget, which gets no launch hooks.
     app.launchEnvironment["GRABBER_CHAT_URL"] = try cockpit()
@@ -71,6 +94,16 @@ final class LarryTodayWidgetUITests: XCTestCase {
     XCTAssertFalse(home, "Grabber's home showed on the way")
   }
 
+  /// Taps an alert's button until the alert has gone: a tap lost to its animation left the alert up for every later
+  /// test once.
+  private func tapUntilGone(_ button: XCUIElement) {
+    let alert = springboard.alerts.firstMatch
+    for _ in 0..<5 where alert.exists {
+      if button.exists, button.isHittable { button.tap() }
+      RunLoop.current.run(until: Date().addingTimeInterval(1))
+    }
+  }
+
   /// Takes the widget this test added off again, or every run adds one until the page is full (as bead
   /// context-grabber-y5sv found for the Larry widget).
   private func removeTheLarryTodayWidget() {
@@ -86,8 +119,11 @@ final class LarryTodayWidgetUITests: XCTestCase {
       guard pollUntil(hittable, remove, timeout: 5) else { return }
       remove.tap()
       guard pollUntil(hittable, confirm, timeout: 5) else { return }
-      confirm.tap()
+      tapUntilGone(confirm)
     }
+    // Out of the home screen's edit mode, so the next test's long press opens its menu.
+    let done = springboard.buttons["Done"]
+    if done.appears(within: 2) { done.tap() }
     let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: widget)
     XCTAssertEqual(
       XCTWaiter().wait(for: [gone], timeout: 10), .completed,

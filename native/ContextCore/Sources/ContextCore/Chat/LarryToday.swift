@@ -14,6 +14,13 @@ public struct LarryToday: Codable, Equatable, Sendable {
     /// Its place in the list: two asks may share a title.
     public let index: Int
     public var id: Int { index }
+
+    public init(title: String, thread: String?, url: URL?, index: Int) {
+      self.title = title
+      self.thread = thread
+      self.url = url
+      self.index = index
+    }
   }
 
   public struct Body: Codable, Equatable, Sendable {
